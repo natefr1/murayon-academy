@@ -1,0 +1,432 @@
+//! Course content (lesson format v2) and its validator.
+//!
+//! Folder layout (academy-content/):
+//!   bundle.json                     { "version": "YYYY.MM.DD-n" }
+//!   <course>/course.json            syllabus (modules list lesson ids in order)
+//!   <course>/concepts.json          concept id -> short name ("py.print": "print()")
+//!   <course>/lessons/<id>.json      Lesson
+//!   projects/<id>.json              engineering project briefs
+
+use std::collections::{BTreeMap, HashSet};
+use std::fs;
+use std::path::Path;
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Module {
+    pub id: String,
+    pub title: String,
+    pub summary: String,
+    pub lessons: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Course {
+    pub id: String,
+    pub code: String,
+    pub title: String,
+    pub short: String,
+    pub track: String,
+    #[serde(default)]
+    pub lang: Option<String>,
+    pub hours: u32,
+    pub summary: String,
+    #[serde(default)]
+    pub requires: Vec<String>,
+    pub modules: Vec<Module>,
+    #[serde(default)]
+    pub capstone: Option<String>,
+    #[serde(default)]
+    pub projects: Vec<String>,
+    #[serde(default)]
+    pub labs: Vec<String>,
+    #[serde(default)]
+    pub note: Option<String>,
+    #[serde(default)]
+    pub version: u32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Predict {
+    pub question: String,
+    pub options: Vec<String>,
+    pub answer: usize,
+    pub why: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReadLine {
+    pub code: String,
+    pub explain: String,
+    #[serde(default)]
+    pub predict: Option<Predict>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Question {
+    pub q: String,
+    #[serde(default)]
+    pub code: Option<String>,
+    pub options: Vec<String>,
+    pub answer: usize,
+    pub why: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum Check {
+    /// Run the program; its output must equal `expect`.
+    Output { name: String, #[serde(default)] stdin: Option<String>, expect: String },
+    /// Run the program with `probe` appended; lines it prints starting with "@@" must equal `expect`.
+    Probe { name: String, probe: String, expect: String, #[serde(default)] stdin: Option<String>, #[serde(default)] say: Option<String> },
+    /// The code must match a regular expression.
+    Pattern { name: String, regex: String, #[serde(default)] say: Option<String> },
+    /// The program must run without an error.
+    Runs { name: String },
+}
+
+impl Check {
+    pub fn name(&self) -> &str {
+        match self {
+            Check::Output { name, .. } | Check::Probe { name, .. } | Check::Pattern { name, .. } | Check::Runs { name } => name,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Mistake {
+    pub regex: String,
+    pub say: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TypeStep {
+    /// What this line should achieve.
+    pub goal: String,
+    /// Why we need it.
+    pub why: String,
+    /// A nudge toward the idea, never the line itself.
+    pub hint: String,
+    /// The model line(s), revealed only by "Show me" after two tries.
+    pub line: String,
+    /// Explanation shown with the revealed line.
+    pub explain: String,
+    pub checks: Vec<Check>,
+    #[serde(default)]
+    pub mistakes: Vec<Mistake>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum Step {
+    Teach { title: String, body: String, #[serde(default)] code: Option<String> },
+    Read { title: String, #[serde(default)] intro: Option<String>, lines: Vec<ReadLine>, #[serde(default)] output: Option<String> },
+    Quiz { questions: Vec<Question> },
+    Type { title: String, goal: String, file: String, #[serde(default)] start: String, uses: Vec<String>, steps: Vec<TypeStep> },
+    Assignment {
+        title: String,
+        prompt: String,
+        requirements: Vec<String>,
+        file: String,
+        #[serde(default)]
+        start: String,
+        solution: String,
+        uses: Vec<String>,
+        checks: Vec<Check>,
+        #[serde(default)]
+        hints: Vec<String>,
+    },
+}
+
+impl Step {
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Step::Teach { .. } => "teach",
+            Step::Read { .. } => "read",
+            Step::Quiz { .. } => "quiz",
+            Step::Type { .. } => "type",
+            Step::Assignment { .. } => "assignment",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Card {
+    pub front: String,
+    pub back: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Lesson {
+    pub id: String,
+    pub course: String,
+    pub module: String,
+    pub title: String,
+    pub minutes: u32,
+    pub lang: String,
+    pub teaches: Vec<String>,
+    pub steps: Vec<Step>,
+    #[serde(default)]
+    pub cards: Vec<Card>,
+}
+
+/// Lightweight listing for Home/Course screens.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LessonMeta {
+    pub id: String,
+    pub course: String,
+    pub module: String,
+    pub title: String,
+    pub minutes: u32,
+    pub steps: usize,
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Bundle {
+    pub version: String,
+    pub courses: Vec<Course>,
+    pub lessons: BTreeMap<String, Lesson>,
+    /// course id -> concept id -> name
+    pub concepts: BTreeMap<String, BTreeMap<String, String>>,
+    pub projects: Vec<Value>,
+}
+
+impl Bundle {
+    pub fn load(root: &Path) -> Result<Bundle, String> {
+        let read = |p: &Path| fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()));
+        let meta: Value = serde_json::from_str(&read(&root.join("bundle.json"))?).map_err(|e| e.to_string())?;
+        let mut b = Bundle { version: meta["version"].as_str().unwrap_or("0").to_string(), ..Default::default() };
+        let mut dirs: Vec<_> = fs::read_dir(root).map_err(|e| e.to_string())?.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect();
+        dirs.sort();
+        for d in dirs {
+            let cf = d.join("course.json");
+            if cf.exists() {
+                let c: Course = serde_json::from_str(&read(&cf)?).map_err(|e| format!("{}: {e}", cf.display()))?;
+                if let Ok(s) = read(&d.join("concepts.json")) {
+                    b.concepts.insert(c.id.clone(), serde_json::from_str(&s).map_err(|e| format!("{}/concepts.json: {e}", c.id))?);
+                }
+                let ld = d.join("lessons");
+                if ld.is_dir() {
+                    let mut files: Vec<_> = fs::read_dir(&ld).map_err(|e| e.to_string())?.flatten().map(|e| e.path()).collect();
+                    files.sort();
+                    for f in files.into_iter().filter(|f| f.extension().is_some_and(|x| x == "json")) {
+                        let l: Lesson = serde_json::from_str(&read(&f)?).map_err(|e| format!("{}: {e}", f.display()))?;
+                        b.lessons.insert(l.id.clone(), l);
+                    }
+                }
+                b.courses.push(c);
+            }
+            if d.file_name().is_some_and(|n| n == "projects") {
+                let mut files: Vec<_> = fs::read_dir(&d).map_err(|e| e.to_string())?.flatten().map(|e| e.path()).collect();
+                files.sort();
+                for f in files {
+                    b.projects.push(serde_json::from_str(&read(&f)?).map_err(|e| format!("{}: {e}", f.display()))?);
+                }
+            }
+        }
+        const ORDER: &[&str] = &["foundations", "python", "bash", "sql", "html", "css", "javascript", "typescript", "cpp", "c", "rust", "java", "swift", "lua", "svl", "cs", "debugging", "interview"];
+        b.courses.sort_by_key(|c| ORDER.iter().position(|x| *x == c.id).unwrap_or(99));
+        Ok(b)
+    }
+
+    pub fn metas(&self) -> Vec<LessonMeta> {
+        self.lessons.values().map(|l| LessonMeta { id: l.id.clone(), course: l.course.clone(), module: l.module.clone(), title: l.title.clone(), minutes: l.minutes, steps: l.steps.len() }).collect()
+    }
+
+    /// Lessons of a course in syllabus order (authored ones only).
+    pub fn ordered(&self, course: &Course) -> Vec<&Lesson> {
+        course.modules.iter().flat_map(|m| m.lessons.iter()).filter_map(|id| self.lessons.get(id)).collect()
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Issue {
+    pub at: String,
+    pub msg: String,
+}
+
+pub const TEACH_MAX_WORDS: usize = 120;
+
+pub fn words(md: &str) -> usize {
+    let mut s = String::new();
+    let mut in_code = false;
+    for line in md.lines() {
+        if line.trim_start().starts_with("```") {
+            in_code = !in_code;
+            continue;
+        }
+        if !in_code {
+            s.push_str(line);
+            s.push(' ');
+        }
+    }
+    s.split_whitespace().count()
+}
+
+/// Structural rules: step order, short teach steps, and "only what was taught".
+pub fn validate(b: &Bundle) -> Vec<Issue> {
+    let mut out = vec![];
+    let mut bad = |at: &str, msg: String| out.push(Issue { at: at.to_string(), msg });
+    for c in &b.courses {
+        let concepts = b.concepts.get(&c.id);
+        let mut taught: HashSet<String> = HashSet::new();
+        for m in &c.modules {
+            for id in &m.lessons {
+                let Some(l) = b.lessons.get(id) else {
+                    bad(&m.id, format!("lists lesson '{id}' which does not exist"));
+                    continue;
+                };
+                if l.module != m.id || l.course != c.id {
+                    bad(id, format!("lesson says module '{}' / course '{}'", l.module, l.course));
+                }
+                for t in &l.teaches {
+                    if concepts.is_some_and(|cs| !cs.contains_key(t)) {
+                        bad(id, format!("teaches unknown concept '{t}' (add it to concepts.json)"));
+                    }
+                    taught.insert(t.clone());
+                }
+                // teach,read (repeated) then quiz, type, assignment
+                let kinds: Vec<&str> = l.steps.iter().map(|s| s.kind()).collect();
+                let n = kinds.len();
+                let pairs_ok = n >= 5 && (n - 3) % 2 == 0 && kinds[..n - 3].chunks(2).all(|p| p == ["teach", "read"]);
+                if !pairs_ok || kinds[n.saturating_sub(3)..] != ["quiz", "type", "assignment"] {
+                    bad(id, format!("steps must be (teach, read)+ then quiz, type, assignment; found {}", kinds.join(", ")));
+                }
+                for (i, s) in l.steps.iter().enumerate() {
+                    let at = format!("{id} step {}", i + 1);
+                    match s {
+                        Step::Teach { body, .. } => {
+                            let w = words(body);
+                            if w > TEACH_MAX_WORDS {
+                                bad(&at, format!("teach text is {w} words (max {TEACH_MAX_WORDS})"));
+                            }
+                        }
+                        Step::Read { lines, .. } => {
+                            for ln in lines {
+                                if let Some(p) = &ln.predict {
+                                    if p.answer >= p.options.len() {
+                                        bad(&at, "predict answer out of range".into());
+                                    }
+                                }
+                            }
+                        }
+                        Step::Quiz { questions } => {
+                            if questions.is_empty() {
+                                bad(&at, "quiz has no questions".into());
+                            }
+                            for q in questions {
+                                if q.answer >= q.options.len() {
+                                    bad(&at, format!("quiz answer out of range: {}", q.q));
+                                }
+                            }
+                        }
+                        Step::Type { uses, steps, .. } => {
+                            for u in uses.iter().filter(|u| !taught.contains(*u)) {
+                                bad(&at, format!("type-along uses '{u}', which has not been taught yet"));
+                            }
+                            for (j, ts) in steps.iter().enumerate() {
+                                if ts.checks.is_empty() {
+                                    bad(&format!("{at}.{}", j + 1), "type-along step has no checks".into());
+                                }
+                            }
+                        }
+                        Step::Assignment { uses, checks, requirements, .. } => {
+                            for u in uses.iter().filter(|u| !taught.contains(*u)) {
+                                bad(&at, format!("assignment uses '{u}', which has not been taught yet"));
+                            }
+                            if checks.is_empty() || requirements.is_empty() {
+                                bad(&at, "assignment needs requirements and checks".into());
+                            }
+                            for ch in checks {
+                                if !requirements.iter().any(|r| r == ch.name()) {
+                                    bad(&at, format!("check '{}' does not match a listed requirement", ch.name()));
+                                }
+                            }
+                        }
+                    }
+                }
+                // The assignment may only use what the type-along walked through.
+                let ty_uses: HashSet<&String> = l.steps.iter().filter_map(|s| if let Step::Type { uses, .. } = s { Some(uses) } else { None }).flatten().collect();
+                if let Some(Step::Assignment { uses, .. }) = l.steps.last() {
+                    for u in uses.iter().filter(|u| !ty_uses.contains(u)) {
+                        bad(id, format!("assignment uses '{u}' but the type-along never practised it"));
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn lesson(steps: Value, teaches: &[&str]) -> Lesson {
+        serde_json::from_value(serde_json::json!({
+            "id": "py-m01-l01", "course": "python", "module": "py-m01", "title": "t", "minutes": 10, "lang": "python",
+            "teaches": teaches, "steps": steps
+        })).unwrap()
+    }
+
+    fn bundle(l: Lesson) -> Bundle {
+        let c: Course = serde_json::from_value(serde_json::json!({
+            "id": "python", "code": "PY", "title": "Python", "short": "Python", "track": "language", "hours": 1, "summary": "",
+            "modules": [{ "id": "py-m01", "title": "m", "summary": "", "lessons": ["py-m01-l01"] }]
+        })).unwrap();
+        let mut b = Bundle { version: "1".into(), courses: vec![c], ..Default::default() };
+        b.lessons.insert(l.id.clone(), l);
+        b
+    }
+
+    fn good_steps(uses: &[&str]) -> Value {
+        serde_json::json!([
+            { "type": "teach", "title": "a", "body": "Short." },
+            { "type": "read", "title": "b", "lines": [{ "code": "print('hi')", "explain": "x" }] },
+            { "type": "quiz", "questions": [{ "q": "?", "options": ["a", "b"], "answer": 0, "why": "w" }] },
+            { "type": "type", "title": "t", "goal": "g", "file": "main.py", "uses": uses, "steps": [{ "goal": "g", "why": "w", "hint": "h", "line": "print('hi')", "explain": "e", "checks": [{ "kind": "runs", "name": "runs" }] }] },
+            { "type": "assignment", "title": "a", "prompt": "p", "requirements": ["prints hi"], "file": "main.py", "solution": "print('hi')", "uses": uses, "checks": [{ "kind": "output", "name": "prints hi", "expect": "hi" }] }
+        ])
+    }
+
+    #[test]
+    fn accepts_a_well_formed_lesson() {
+        let issues = validate(&bundle(lesson(good_steps(&["py.print"]), &["py.print"])));
+        assert!(issues.is_empty(), "{issues:?}");
+    }
+
+    #[test]
+    fn rejects_untaught_concepts() {
+        let issues = validate(&bundle(lesson(good_steps(&["py.print", "py.input"]), &["py.print"])));
+        assert!(issues.iter().any(|i| i.msg.contains("assignment uses 'py.input', which has not been taught")), "{issues:?}");
+    }
+
+    #[test]
+    fn rejects_wrong_step_order() {
+        let mut s = good_steps(&["py.print"]);
+        s.as_array_mut().unwrap().swap(2, 3);
+        let issues = validate(&bundle(lesson(s, &["py.print"])));
+        assert!(issues.iter().any(|i| i.msg.starts_with("steps must be")), "{issues:?}");
+    }
+
+    #[test]
+    fn rejects_long_teach_text() {
+        let mut s = good_steps(&["py.print"]);
+        s[0]["body"] = Value::String(vec!["word"; 121].join(" "));
+        let issues = validate(&bundle(lesson(s, &["py.print"])));
+        assert!(issues.iter().any(|i| i.msg.contains("121 words")), "{issues:?}");
+    }
+}
