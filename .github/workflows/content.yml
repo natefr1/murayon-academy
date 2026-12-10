@@ -1,7 +1,7 @@
 name: Content
 
 # Verifies every course package (validator + every reference solution passes, every starter
-# fails) and, when asked, publishes the content bundle so installed Academies update their
+# fails) on Linux (strict: every toolchain present) and Windows and, when asked, publishes the content bundle so installed Academies update their
 # lessons without a reinstall. Publishing needs the RELEASES_TOKEN secret with Contents
 # read/write on natefr1/murayon-academy-releases.
 on:
@@ -21,12 +21,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Linux has every MK1 toolchain (Swift included), so nothing may be skipped there.
           - os: ubuntu-latest
-            args: ''
+            args: '--strict'
           - os: windows-latest
             args: ''
-          - os: macos-latest
-            args: '--course swift --strict'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
@@ -38,6 +37,10 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
       - uses: dtolnay/rust-toolchain@stable
+      - name: Swift (Linux)
+        if: runner.os == 'Linux'
+        uses: swift-actions/setup-swift@v2
+        with: { swift-version: '6.0' }
       - name: Lua (Linux)
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y lua5.4 libx11-dev libxkbfile-dev libsecret-1-dev

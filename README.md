@@ -54,7 +54,7 @@ git commit -am "Academy 0.2.0" && git tag v0.2.0 && git push --tags
 
 `.github/workflows/release.yml` builds Windows and Linux installers and publishes them with `latest.yml`. Release notes: a short plain list of new features.
 
-**Content update** (new lessons without reinstalling): bump `academy-content/bundle.json` (`YYYY.MM.DD-n`), write `academy-content/NOTES.md`, then Actions → **Content** → Run workflow. It verifies every exercise on Linux, Windows and macOS (Swift), then uploads the gzipped bundle and `content.json` (with SHA-256) to the `content` prerelease. Installed apps offer it on next launch and verify the checksum before replacing anything.
+**Content update** (new lessons without reinstalling): bump `academy-content/bundle.json` (`YYYY.MM.DD-n`), write `academy-content/NOTES.md`, then Actions → **Content** → Run workflow. It verifies every exercise on Linux (all toolchains, Swift included) and Windows, then uploads the gzipped bundle and `content.json` (with SHA-256) to the `content` prerelease. Installed apps offer it on next launch and verify the checksum before replacing anything.
 
 ## GitHub publishing (one-time)
 
