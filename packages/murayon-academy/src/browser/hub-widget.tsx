@@ -2,7 +2,7 @@ import React from '@theia/core/shared/react';
 import { inject, injectable, postConstruct } from '@theia/core/shared/inversify';
 import { ReactWidget } from '@theia/core/lib/browser/widgets/react-widget';
 import { codicon } from '@theia/core/lib/browser/widgets/widget';
-import { Mark } from '@murayon/base/lib/browser/brand.js';
+import { AcademyMark } from './academy-mark.js';
 import { AcademyState, View } from './state.js';
 import { AcademyNav, HUB_ID } from './nav.js';
 import { Icon, Pill } from './ui.js';
@@ -72,7 +72,7 @@ export class HubWidget extends ReactWidget {
         const ctx: Ctx = { s: this.s, nav: this.nav };
         return <div className='acad-hub'>
             <nav className='acad-nav'>
-                <div className='acad-brand'><Mark size={18} /><span className='acad-brand-n'>MURAYON</span><span className='acad-brand-s'>ACADEMY</span></div>
+                <div className='acad-brand'><AcademyMark size={18} /><span className='acad-brand-n'>MURAYON</span><span className='acad-brand-s'>ACADEMY</span></div>
                 {NAV.map(([group, items]) => <div key={group} className='acad-nav-group'>
                     <div className='acad-nav-label'>{group}</div>
                     {items.map(i => <button key={i.label} className={`acad-nav-item ${this.active(i) ? 'on' : ''}`}
