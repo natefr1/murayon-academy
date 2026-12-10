@@ -34,6 +34,9 @@ fn main() {
         problems += 1;
         println!("  ✗ {at}: {msg}");
     };
+    for e in &b.errors {
+        bad("load", e);
+    }
     for i in validate(&b) {
         bad(&i.at, &i.msg);
     }
@@ -44,10 +47,10 @@ fn main() {
             for (i, s) in l.steps.iter().enumerate() {
                 let at = format!("{} step {}", l.id, i + 1);
                 match s {
-                    Step::Read { lines, output: Some(out), .. } => {
+                    Step::Read { lines, output: Some(out), stdin, .. } => {
                         let code = lines.iter().map(|x| x.code.as_str()).collect::<Vec<_>>().join("\n");
                         let file = if l.lang == "python" { "main.py" } else { continue };
-                        let r = run_files(&tools, &[(file.into(), code)], file, None, DEFAULT_TIMEOUT);
+                        let r = run_files(&tools, &[(file.into(), code)], file, stdin.as_deref(), DEFAULT_TIMEOUT);
                         if r.phase == "tools" { skipped += 1; if strict { bad(&at, &r.stderr); } continue; }
                         if norm(&r.stdout) != norm(out) { bad(&at, &format!("read-along output is {:?}, lesson says {:?}", norm(&r.stdout), norm(out))); } else { verified += 1; }
                     }

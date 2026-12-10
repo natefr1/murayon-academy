@@ -129,7 +129,7 @@ pub struct TypeStep {
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum Step {
     Teach { title: String, body: String, #[serde(default)] code: Option<String> },
-    Read { title: String, #[serde(default)] intro: Option<String>, lines: Vec<ReadLine>, #[serde(default)] output: Option<String> },
+    Read { title: String, #[serde(default)] intro: Option<String>, lines: Vec<ReadLine>, #[serde(default)] output: Option<String>, #[serde(default)] stdin: Option<String> },
     Quiz { questions: Vec<Question> },
     Type { title: String, goal: String, file: String, #[serde(default)] start: String, uses: Vec<String>, steps: Vec<TypeStep> },
     Assignment {
@@ -202,6 +202,8 @@ pub struct Bundle {
     /// course id -> concept id -> name
     pub concepts: BTreeMap<String, BTreeMap<String, String>>,
     pub projects: Vec<Value>,
+    /// Files that could not be read. They are skipped; everything else still loads.
+    pub errors: Vec<String>,
 }
 
 impl Bundle {
@@ -214,17 +216,25 @@ impl Bundle {
         for d in dirs {
             let cf = d.join("course.json");
             if cf.exists() {
-                let c: Course = serde_json::from_str(&read(&cf)?).map_err(|e| format!("{}: {e}", cf.display()))?;
+                let c: Course = match read(&cf).and_then(|s| serde_json::from_str(&s).map_err(|e| format!("{}: {e}", cf.display()))) {
+                    Ok(c) => c,
+                    Err(e) => { b.errors.push(e); continue; }
+                };
                 if let Ok(s) = read(&d.join("concepts.json")) {
-                    b.concepts.insert(c.id.clone(), serde_json::from_str(&s).map_err(|e| format!("{}/concepts.json: {e}", c.id))?);
+                    match serde_json::from_str(&s) {
+                        Ok(v) => { b.concepts.insert(c.id.clone(), v); }
+                        Err(e) => b.errors.push(format!("{}/concepts.json: {e}", c.id)),
+                    }
                 }
                 let ld = d.join("lessons");
                 if ld.is_dir() {
                     let mut files: Vec<_> = fs::read_dir(&ld).map_err(|e| e.to_string())?.flatten().map(|e| e.path()).collect();
                     files.sort();
                     for f in files.into_iter().filter(|f| f.extension().is_some_and(|x| x == "json")) {
-                        let l: Lesson = serde_json::from_str(&read(&f)?).map_err(|e| format!("{}: {e}", f.display()))?;
-                        b.lessons.insert(l.id.clone(), l);
+                        match read(&f).and_then(|s| serde_json::from_str::<Lesson>(&s).map_err(|e| format!("{}: {e}", f.display()))) {
+                            Ok(l) => { b.lessons.insert(l.id.clone(), l); }
+                            Err(e) => b.errors.push(e),
+                        }
                     }
                 }
                 b.courses.push(c);
@@ -233,7 +243,10 @@ impl Bundle {
                 let mut files: Vec<_> = fs::read_dir(&d).map_err(|e| e.to_string())?.flatten().map(|e| e.path()).collect();
                 files.sort();
                 for f in files {
-                    b.projects.push(serde_json::from_str(&read(&f)?).map_err(|e| format!("{}: {e}", f.display()))?);
+                    match read(&f).and_then(|s| serde_json::from_str(&s).map_err(|e| format!("{}: {e}", f.display()))) {
+                        Ok(v) => b.projects.push(v),
+                        Err(e) => b.errors.push(e),
+                    }
                 }
             }
         }

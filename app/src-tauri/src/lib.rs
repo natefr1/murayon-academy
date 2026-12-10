@@ -146,13 +146,17 @@ fn pref(app: State<App>, key: String, value: Option<String>) -> Res<Option<Strin
 
 /// Finds academy-content: bundled resource in an install, the repo folder in development.
 fn content_dir(handle: &tauri::AppHandle) -> PathBuf {
+    let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("..").join("academy-content");
+    if cfg!(debug_assertions) && repo.join("bundle.json").exists() {
+        return repo;
+    }
     if let Ok(r) = handle.path().resource_dir() {
         let p = r.join("academy-content");
         if p.join("bundle.json").exists() {
             return p;
         }
     }
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("..").join("academy-content")
+    repo
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -166,7 +170,10 @@ pub fn run() {
             let data = home.join(".murayon-academy");
             let work = dirs::document_dir().unwrap_or(home.clone()).join("MURAYON Academy");
             let (bundle, load_error) = match Bundle::load(&content_dir(a.handle())) {
-                Ok(b) => (b, None),
+                Ok(b) => {
+                    let err = (!b.errors.is_empty()).then(|| format!("Skipped {} file(s): {}", b.errors.len(), b.errors.join("; ")));
+                    (b, err)
+                }
                 Err(err) => (Bundle::default(), Some(err)),
             };
             let db = Store::open(&data.join("academy.db")).map_err(|x| x.to_string())?;
