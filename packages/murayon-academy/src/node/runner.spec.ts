@@ -12,6 +12,8 @@ describe('runner', function () {
     this.timeout(30000);
     const tools = new Toolchains();
     const r = new Runner(tools);
+    // Scan once up front so the timing test measures the run, not the first toolchain scan.
+    before(async function () { this.timeout(60000); await tools.scan(); });
 
     it('kills an infinite loop at the time limit', async () => {
         const t0 = Date.now();
