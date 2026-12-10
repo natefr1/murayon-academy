@@ -1,4 +1,5 @@
 import { ContainerModule, inject, injectable } from '@theia/core/shared/inversify';
+import { Emitter } from '@theia/core/lib/common/event';
 import { FrontendApplicationContribution } from '@theia/core/lib/browser/frontend-application-contribution';
 import { CommandContribution, CommandRegistry } from '@theia/core/lib/common/command';
 import { MessageService } from '@theia/core/lib/common/message-service';
@@ -8,19 +9,34 @@ import { UPDATE_PATH, UpdateClient, UpdateService, UpdateState } from '@murayon/
 const SKIP_KEY = 'academy.update.skip';
 
 /**
+ * RPC client handed to the Electron-main proxy. It has no dependencies, so the proxy
+ * can be created without needing UpdatePopup (which itself needs the proxy). Handing
+ * UpdatePopup in directly made a dependency cycle: the frontend container failed to
+ * resolve and the window stayed blank.
+ */
+@injectable()
+export class UpdateEvents implements UpdateClient {
+    private emitter = new Emitter<UpdateState>();
+    readonly onDidChange = this.emitter.event;
+    onState(s: UpdateState): void { this.emitter.fire(s); }
+}
+
+/**
  * Launch update popup (like SpinTech): when a newer version is found the window shows
  * a modal with the release notes and Update now / Skip this version / Later.
  */
 @injectable()
-export class UpdatePopup implements FrontendApplicationContribution, CommandContribution, UpdateClient {
+export class UpdatePopup implements FrontendApplicationContribution, CommandContribution {
     @inject(UpdateService) protected svc!: UpdateService;
     @inject(MessageService) protected msg!: MessageService;
+    @inject(UpdateEvents) protected events!: UpdateEvents;
 
     private s?: UpdateState;
     private el?: HTMLElement;
     private manual = false;
 
     async onStart(): Promise<void> {
+        this.events.onDidChange(s => this.onState(s));
         await this.svc.configure({ mode: 'notify', channel: 'stable' });
         this.onState(await this.svc.state());
     }
@@ -90,8 +106,11 @@ export class UpdatePopup implements FrontendApplicationContribution, CommandCont
 }
 
 export default new ContainerModule(bind => {
+    bind(UpdateEvents).toSelf().inSingletonScope();
     bind(UpdatePopup).toSelf().inSingletonScope();
-    bind(UpdateService).toDynamicValue(ctx => ElectronIpcConnectionProvider.createProxy<UpdateService>(ctx.container, UPDATE_PATH, ctx.container.get(UpdatePopup))).inSingletonScope();
+    bind(UpdateService).toDynamicValue(ctx =>
+        ElectronIpcConnectionProvider.createProxy<UpdateService>(ctx.container, UPDATE_PATH, ctx.container.get(UpdateEvents))
+    ).inSingletonScope();
     bind(FrontendApplicationContribution).toService(UpdatePopup);
     bind(CommandContribution).toService(UpdatePopup);
 });
