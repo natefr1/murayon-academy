@@ -1,0 +1,420 @@
+{
+  "id": "py-m11-l02",
+  "course": "python",
+  "module": "py-m11",
+  "title": "Test functions and a runner",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.test-func"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "One test per function",
+      "body": "Put each check in its own function whose name starts with `test_`:\n\n```python\ndef test_zero():\n    assert fuel_for(0) == 0\n\ndef test_ten():\n    assert fuel_for(10) == 30\n```\n\nSmall, named tests tell you **exactly** which behaviour broke. This is the exact style pytest uses."
+    },
+    {
+      "type": "read",
+      "title": "Running tests by hand",
+      "lines": [
+        {
+          "code": "def add(a, b):",
+          "explain": ""
+        },
+        {
+          "code": "    return a + b",
+          "explain": ""
+        },
+        {
+          "code": "def test_small():",
+          "explain": ""
+        },
+        {
+          "code": "    assert add(1, 2) == 3",
+          "explain": ""
+        },
+        {
+          "code": "def test_negative():",
+          "explain": ""
+        },
+        {
+          "code": "    assert add(-1, 1) == 0",
+          "explain": ""
+        },
+        {
+          "code": "for t in [test_small, test_negative]:",
+          "explain": "Functions are values: put them in a list."
+        },
+        {
+          "code": "    t()",
+          "explain": "Call each one."
+        },
+        {
+          "code": "print(\"2 passed\")",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`2 passed`",
+              "An error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "2 passed"
+    },
+    {
+      "type": "teach",
+      "title": "Counting passes and failures",
+      "body": "A test runner calls every test, catches `AssertionError`, and reports instead of stopping at the first failure:\n\n```python\nfor t in tests:\n    try:\n        t()\n        passed += 1\n    except AssertionError:\n        failed.append(t.__name__)\n```\n\nThat's essentially what pytest does, plus much more."
+    },
+    {
+      "type": "read",
+      "title": "A failing test is reported, not fatal",
+      "lines": [
+        {
+          "code": "def test_ok():",
+          "explain": ""
+        },
+        {
+          "code": "    assert 1 == 1",
+          "explain": ""
+        },
+        {
+          "code": "def test_bad():",
+          "explain": ""
+        },
+        {
+          "code": "    assert 1 == 2",
+          "explain": ""
+        },
+        {
+          "code": "failed = []",
+          "explain": ""
+        },
+        {
+          "code": "for t in [test_ok, test_bad]:",
+          "explain": ""
+        },
+        {
+          "code": "    try:",
+          "explain": ""
+        },
+        {
+          "code": "        t()",
+          "explain": ""
+        },
+        {
+          "code": "    except AssertionError:",
+          "explain": ""
+        },
+        {
+          "code": "        failed.append(t.__name__)",
+          "explain": ""
+        },
+        {
+          "code": "print(failed)",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`['test_bad']`",
+              "`[]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "['test_bad']"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why start test names with `test_`?",
+          "options": [
+            "Required by Python",
+            "So tools like pytest find them automatically"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Why catch AssertionError in a runner?",
+          "options": [
+            "To hide bugs",
+            "To keep running the other tests and report all failures"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Mini runner",
+      "goal": "We'll write two tests for a `shift` function (one deliberately wrong) and a runner that reports:\n\n```\n1 passed\nfailed: ['test_hold']\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.test-func",
+        "py.assert",
+        "py.try",
+        "py.except-type",
+        "py.counter",
+        "py.append",
+        "py.for-list",
+        "py.def",
+        "py.return",
+        "py.if",
+        "py.fstring",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Define `shift(rpm)` returning `\"Shift!\"` if `rpm >= 7000` else `\"Hold\"`",
+          "why": "",
+          "hint": "",
+          "line": "def shift(rpm):\n    if rpm >= 7000:\n        return \"Shift!\"\n    return \"Hold\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "shift",
+              "probe": "print(\"@@\" + repr((shift(8000), shift(1))))",
+              "expect": "('Shift!', 'Hold')",
+              "say": "Define `shift`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Define `test_shift` asserting `shift(7500) == \"Shift!\"`, and `test_hold` asserting `shift(6000) == \"Shift!\"` (wrong on purpose)",
+          "why": "A runner must report failures.",
+          "hint": "",
+          "line": "def test_shift():\n    assert shift(7500) == \"Shift!\"\ndef test_hold():\n    assert shift(6000) == \"Shift!\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "tests",
+              "regex": "def\\s+test_shift\\(\\s*\\)\\s*:[\\s\\S]*def\\s+test_hold\\(\\s*\\)\\s*:",
+              "say": "Define both test functions."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Set `passed = 0` and `failed = []`; loop over both tests, counting passes and collecting failing names",
+          "why": "",
+          "hint": "",
+          "line": "passed = 0\nfailed = []\nfor t in [test_shift, test_hold]:\n    try:\n        t()\n        passed = passed + 1\n    except AssertionError:\n        failed.append(t.__name__)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "counts",
+              "probe": "print(\"@@\" + repr((passed, failed)))",
+              "expect": "(1, ['test_hold'])",
+              "say": "Run both tests with try/except."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Show `N passed`, then `failed: [...]`",
+          "why": "",
+          "hint": "",
+          "line": "print(f\"{passed} passed\")\nprint(f\"failed: {failed}\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "report",
+              "expect": "1 passed\nfailed: ['test_hold']"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Runner for add",
+      "prompt": "Define `add(a, b)` returning `a + b`. Write `test_one` asserting `add(1, 1) == 2` and `test_two` asserting `add(2, 2) == 5` (wrong on purpose). Run both with a try/except loop and show `1 passed` and `failed: ['test_two']`.",
+      "requirements": [
+        "Shows `1 passed` then `failed: ['test_two']`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "def add(a, b):\n    return a + b\ndef test_one():\n    assert add(1, 1) == 2\ndef test_two():\n    assert add(2, 2) == 5\npassed = 0\nfailed = []\nfor t in [test_one, test_two]:\n    try:\n        t()\n        passed = passed + 1\n    except AssertionError:\n        failed.append(t.__name__)\nprint(f\"{passed} passed\")\nprint(f\"failed: {failed}\")\n",
+      "uses": [
+        "py.test-func",
+        "py.assert",
+        "py.try",
+        "py.except-type",
+        "py.counter",
+        "py.append",
+        "py.for-list",
+        "py.def",
+        "py.return",
+        "py.fstring",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `1 passed` then `failed: ['test_two']`",
+          "expect": "1 passed\nfailed: ['test_two']"
+        }
+      ],
+      "hints": [
+        "Same runner as the walkthrough."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does a test runner do?",
+      "back": "Calls every test, records passes and failures, reports at the end."
+    }
+  ]
+}

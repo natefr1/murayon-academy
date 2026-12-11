@@ -1,0 +1,365 @@
+{
+  "id": "py-m11-l07",
+  "course": "python",
+  "module": "py-m11",
+  "title": "Property-based testing and coverage",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.property-test"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Testing rules, not examples",
+      "body": "Example tests check a few inputs you thought of. **Property-based** tests check a rule that must hold for **any** input, using many generated inputs:\n\n- Sorting twice equals sorting once.\n- Converting km → miles → km gives back the original (nearly).\n\nThe library **Hypothesis** generates hundreds of tricky inputs for you. The idea works even with `random`."
+    },
+    {
+      "type": "read",
+      "title": "A property with random inputs",
+      "lines": [
+        {
+          "code": "import random",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(0)",
+          "explain": "Repeatable."
+        },
+        {
+          "code": "for _ in range(200):",
+          "explain": "`_` is a name for a loop variable you do not use."
+        },
+        {
+          "code": "    xs = [random.randint(-50, 50) for _ in range(5)]",
+          "explain": "A random list."
+        },
+        {
+          "code": "    assert sorted(sorted(xs)) == sorted(xs)",
+          "explain": "The property: sorting is idempotent."
+        },
+        {
+          "code": "print(\"property held 200 times\")",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`property held 200 times`",
+              "An AssertionError"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "property held 200 times"
+    },
+    {
+      "type": "teach",
+      "title": "Coverage: what did tests touch?",
+      "body": "**Coverage** measures which lines your tests actually ran:\n\n```bash\npip install pytest-cov\npytest --cov=mypackage\n```\n\nLines never run by any test are untested. Aim for high coverage on important logic, but remember: 100% coverage doesn't mean the asserts are good."
+    },
+    {
+      "type": "read",
+      "title": "Coverage commands",
+      "lines": [
+        {
+          "code": "pip install pytest-cov",
+          "explain": ""
+        },
+        {
+          "code": "pytest --cov=lapkit --cov-report=term-missing",
+          "explain": "Shows the percentage and the line numbers never run."
+        }
+      ],
+      "intro": "Terminal commands: read along."
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does a property-based test check?",
+          "options": [
+            "One example",
+            "A rule that must hold for many generated inputs"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Does 100% coverage prove the code is correct?",
+          "options": [
+            "Yes",
+            "No: it only shows lines were run"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Round-trip property",
+      "goal": "We'll check that encoding then decoding a list of numbers as text gives back the original, for 300 random lists:\n\n```\nround trip held 300 times\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.property-test",
+        "py.import",
+        "py.assert",
+        "py.split",
+        "py.comprehension",
+        "py.for-range",
+        "py.def",
+        "py.return",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Define `encode(xs)` returning the numbers joined with commas, and `decode(s)` turning that back into ints (empty string → `[]`)",
+          "why": "",
+          "hint": "",
+          "line": "def encode(xs):\n    return \",\".join(str(x) for x in xs)\ndef decode(s):\n    if s == \"\":\n        return []\n    return [int(p) for p in s.split(\",\")]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "round trip",
+              "probe": "print(\"@@\" + repr(decode(encode([3, -1]))))",
+              "expect": "[3, -1]",
+              "say": "Define both functions."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Import `random` and seed it with `1`",
+          "why": "",
+          "hint": "",
+          "line": "import random\nrandom.seed(1)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "seed",
+              "regex": "random\\.seed\\(\\s*1\\s*\\)",
+              "say": "Seed with 1."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "300 times: make a random list of 0–6 ints between -99 and 99 and assert `decode(encode(xs)) == xs`",
+          "why": "`random.randint(0, 6)` picks the length.",
+          "hint": "",
+          "line": "for _ in range(300):\n    xs = [random.randint(-99, 99) for _ in range(random.randint(0, 6))]\n    assert decode(encode(xs)) == xs",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "loop",
+              "regex": "for\\s+_\\s+in\\s+range\\(\\s*300\\s*\\)\\s*:[\\s\\S]*assert\\s+decode\\(\\s*encode\\(\\s*xs\\s*\\)\\s*\\)\\s*==\\s*xs",
+              "say": "Write the property loop."
+            },
+            {
+              "kind": "runs",
+              "name": "runs"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Show `round trip held 300 times`",
+          "why": "",
+          "hint": "",
+          "line": "print(\"round trip held 300 times\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "held",
+              "expect": "round trip held 300 times"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Reverse twice",
+      "prompt": "Import `random` and seed it with `2`. 200 times, make a random list of 5 ints (-50 to 50) and assert that reversing it twice (`xs[::-1][::-1]`) equals `xs`. Then show `reverse property held`.",
+      "requirements": [
+        "Shows `reverse property held`",
+        "Checks the property in a loop"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import random\nrandom.seed(2)\nfor _ in range(200):\n    xs = [random.randint(-50, 50) for _ in range(5)]\n    assert xs[::-1][::-1] == xs\nprint(\"reverse property held\")\n",
+      "uses": [
+        "py.property-test",
+        "py.import",
+        "py.assert",
+        "py.comprehension",
+        "py.for-range",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `reverse property held`",
+          "expect": "reverse property held"
+        },
+        {
+          "kind": "pattern",
+          "name": "Checks the property in a loop",
+          "regex": "for\\s+_\\s+in\\s+range\\(\\s*200\\s*\\)[\\s\\S]*assert\\s+xs\\[::-1\\]\\[::-1\\]\\s*==\\s*xs",
+          "say": "Assert the property inside a 200-round loop."
+        }
+      ],
+      "hints": [
+        "`xs[::-1]` is a slice that reverses a list."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Property test vs example test?",
+      "back": "Property: a rule checked on many generated inputs. Example: a few hand-picked cases."
+    }
+  ]
+}

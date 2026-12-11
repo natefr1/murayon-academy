@@ -1,0 +1,372 @@
+{
+  "id": "py-m11-l04",
+  "course": "python",
+  "module": "py-m11",
+  "title": "Testing errors",
+  "minutes": 12,
+  "lang": "python",
+  "teaches": [
+    "py.test-raises"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Errors are behaviour too",
+      "body": "If a function should raise on bad input, test that it does. `assertRaises` as a context manager:\n\n```python\nwith self.assertRaises(ValueError):\n    check_rpm(-5)\n```\n\nThe test **passes** only if the block raises that error. (pytest's version is `with pytest.raises(ValueError):`.)"
+    },
+    {
+      "type": "read",
+      "title": "Passing because it raised",
+      "lines": [
+        {
+          "code": "import io, unittest",
+          "explain": ""
+        },
+        {
+          "code": "def check(n):",
+          "explain": ""
+        },
+        {
+          "code": "    if n < 0:",
+          "explain": ""
+        },
+        {
+          "code": "        raise ValueError(\"negative\")",
+          "explain": ""
+        },
+        {
+          "code": "    return n",
+          "explain": ""
+        },
+        {
+          "code": "class T(unittest.TestCase):",
+          "explain": ""
+        },
+        {
+          "code": "    def test_negative(self):",
+          "explain": ""
+        },
+        {
+          "code": "        with self.assertRaises(ValueError):",
+          "explain": ""
+        },
+        {
+          "code": "            check(-1)",
+          "explain": ""
+        },
+        {
+          "code": "r = unittest.TextTestRunner(stream=io.StringIO()).run(unittest.defaultTestLoader.loadTestsFromTestCase(T))",
+          "explain": ""
+        },
+        {
+          "code": "print(r.wasSuccessful())",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`True`",
+              "`False`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "True"
+    },
+    {
+      "type": "teach",
+      "title": "When it does not raise",
+      "body": "If the block finishes **without** raising, `assertRaises` fails the test. That catches a common bug: validation that silently accepts bad data.\n\nTest both sides: good input returns the right value, bad input raises."
+    },
+    {
+      "type": "read",
+      "title": "Failing because it did not raise",
+      "lines": [
+        {
+          "code": "import io, unittest",
+          "explain": ""
+        },
+        {
+          "code": "def check(n):",
+          "explain": ""
+        },
+        {
+          "code": "    return n",
+          "explain": "Forgot to validate!"
+        },
+        {
+          "code": "class T(unittest.TestCase):",
+          "explain": ""
+        },
+        {
+          "code": "    def test_negative(self):",
+          "explain": ""
+        },
+        {
+          "code": "        with self.assertRaises(ValueError):",
+          "explain": ""
+        },
+        {
+          "code": "            check(-1)",
+          "explain": ""
+        },
+        {
+          "code": "r = unittest.TextTestRunner(stream=io.StringIO()).run(unittest.defaultTestLoader.loadTestsFromTestCase(T))",
+          "explain": ""
+        },
+        {
+          "code": "print(r.wasSuccessful())",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`True`",
+              "`False`"
+            ],
+            "answer": 1,
+            "why": ""
+          }
+        }
+      ],
+      "output": "False"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "When does `assertRaises(ValueError)` pass?",
+          "options": [
+            "When the block raises ValueError",
+            "When the block runs without errors"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why test error cases?",
+          "options": [
+            "They never happen",
+            "To make sure bad input is rejected, not silently accepted"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Test the price guard",
+      "goal": "We'll test a price validator for both good and bad input:\n\n```\n2 True\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.test-raises",
+        "py.unittest",
+        "py.raise",
+        "py.class",
+        "py.inherit",
+        "py.method",
+        "py.def",
+        "py.if",
+        "py.return",
+        "py.print"
+      ],
+      "steps": [
+        {
+          "goal": "Import `io, unittest`; define `price(p)` raising `ValueError(\"bad price\")` if `p <= 0`, else returning `p`",
+          "why": "",
+          "hint": "",
+          "line": "import io, unittest\ndef price(p):\n    if p <= 0:\n        raise ValueError(\"bad price\")\n    return p",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "price",
+              "probe": "print(\"@@\" + repr(price(5)))",
+              "expect": "5",
+              "say": "Define `price`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Define `class TestPrice(unittest.TestCase)`: `test_good` asserts `price(10) == 10`; `test_bad` uses `assertRaises(ValueError)` around `price(0)`",
+          "why": "",
+          "hint": "",
+          "line": "class TestPrice(unittest.TestCase):\n    def test_good(self):\n        self.assertEqual(price(10), 10)\n    def test_bad(self):\n        with self.assertRaises(ValueError):\n            price(0)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "tests",
+              "regex": "with\\s+self\\.assertRaises\\(\\s*ValueError\\s*\\)\\s*:\\s*\\n\\s+price\\(\\s*0\\s*\\)",
+              "say": "Use `with self.assertRaises(ValueError):` around `price(0)`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Run it quietly and show `testsRun` and `wasSuccessful()`",
+          "why": "",
+          "hint": "",
+          "line": "result = unittest.TextTestRunner(stream=io.StringIO()).run(unittest.defaultTestLoader.loadTestsFromTestCase(TestPrice))\nprint(result.testsRun, result.wasSuccessful())",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "2 True",
+              "expect": "2 True"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Test a speed guard",
+      "prompt": "Define `speed(v)` raising `ValueError` if `v < 0`, else returning `v`. Write `TestSpeed` with `test_ok` (`speed(5) == 5`) and `test_negative` (assertRaises around `speed(-1)`). Run quietly and show `testsRun` and `wasSuccessful()`.",
+      "requirements": [
+        "Shows `2 True`",
+        "Uses assertRaises"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import io, unittest\ndef speed(v):\n    if v < 0:\n        raise ValueError(\"negative\")\n    return v\nclass TestSpeed(unittest.TestCase):\n    def test_ok(self):\n        self.assertEqual(speed(5), 5)\n    def test_negative(self):\n        with self.assertRaises(ValueError):\n            speed(-1)\nresult = unittest.TextTestRunner(stream=io.StringIO()).run(unittest.defaultTestLoader.loadTestsFromTestCase(TestSpeed))\nprint(result.testsRun, result.wasSuccessful())\n",
+      "uses": [
+        "py.test-raises",
+        "py.unittest",
+        "py.raise",
+        "py.class",
+        "py.inherit",
+        "py.method",
+        "py.def",
+        "py.if",
+        "py.return",
+        "py.print"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `2 True`",
+          "expect": "2 True"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses assertRaises",
+          "regex": "self\\.assertRaises\\(\\s*ValueError\\s*\\)",
+          "say": "Use `self.assertRaises(ValueError)`."
+        }
+      ],
+      "hints": [
+        "Same shape as the price tests."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you test that an error is raised?",
+      "back": "`with self.assertRaises(ErrorType):` around the call."
+    }
+  ]
+}

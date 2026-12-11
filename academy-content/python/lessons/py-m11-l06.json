@@ -1,0 +1,389 @@
+{
+  "id": "py-m11-l06",
+  "course": "python",
+  "module": "py-m11",
+  "title": "Mocking",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "py.mock"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Faking what you can't control",
+      "body": "Some code talks to the network, the clock or a database. Tests shouldn't: they'd be slow and flaky. A **mock** is a fake object that records how it was used and returns what you tell it:\n\n```python\nfrom unittest.mock import Mock\n\napi = Mock()\napi.get_price.return_value = 24\napi.get_price(\"oil\")   # 24\n```"
+    },
+    {
+      "type": "read",
+      "title": "A Mock in action",
+      "lines": [
+        {
+          "code": "from unittest.mock import Mock",
+          "explain": ""
+        },
+        {
+          "code": "weather = Mock()",
+          "explain": "A fake with any methods you like."
+        },
+        {
+          "code": "weather.temp.return_value = 31",
+          "explain": "Calling `weather.temp()` will give 31."
+        },
+        {
+          "code": "def track_status(w):",
+          "explain": "Code under test: takes the service as a parameter."
+        },
+        {
+          "code": "    return \"hot\" if w.temp() > 30 else \"ok\"",
+          "explain": ""
+        },
+        {
+          "code": "print(track_status(weather))",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`hot`",
+              "`ok`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "hot"
+    },
+    {
+      "type": "teach",
+      "title": "Checking how it was called",
+      "body": "Mocks remember their calls, so you can check your code used them correctly:\n\n```python\napi.get_price.assert_called_once_with(\"oil\")\nprint(api.get_price.call_count)\n```\n\nDesign tip: pass services **in** as parameters (like `w` above). Then tests can hand in a mock instead of the real thing."
+    },
+    {
+      "type": "read",
+      "title": "Verifying calls",
+      "lines": [
+        {
+          "code": "from unittest.mock import Mock",
+          "explain": ""
+        },
+        {
+          "code": "mailer = Mock()",
+          "explain": ""
+        },
+        {
+          "code": "def alert(m, temp):",
+          "explain": ""
+        },
+        {
+          "code": "    if temp > 110:",
+          "explain": ""
+        },
+        {
+          "code": "        m.send(\"overheat\")",
+          "explain": ""
+        },
+        {
+          "code": "alert(mailer, 120)",
+          "explain": ""
+        },
+        {
+          "code": "alert(mailer, 90)",
+          "explain": ""
+        },
+        {
+          "code": "print(mailer.send.call_count)",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`1`",
+              "`2`"
+            ],
+            "answer": 0,
+            "why": "Only the 120 call sent."
+          }
+        }
+      ],
+      "output": "1"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why mock in tests?",
+          "options": [
+            "To make tests slower",
+            "To avoid real network/clock/database calls"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "How do you set what a mock method returns?",
+          "options": [
+            "`m.f = 5`",
+            "`m.f.return_value = 5`"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Mock a price API",
+      "goal": "We'll test a function that totals prices from a price service, using a mock:\n\n```\n48\nTrue\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.mock",
+        "py.from-import",
+        "py.def",
+        "py.param",
+        "py.return",
+        "py.for-list",
+        "py.counter",
+        "py.print"
+      ],
+      "steps": [
+        {
+          "goal": "Import `Mock` from `unittest.mock`",
+          "why": "",
+          "hint": "",
+          "line": "from unittest.mock import Mock",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "import",
+              "regex": "(?m)^from\\s+unittest\\.mock\\s+import\\s+Mock\\s*$",
+              "say": "Write the import."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Define `total(service, items)` that adds `service.price(item)` for each item and returns the total",
+          "why": "The service comes in as a parameter, so it can be faked.",
+          "hint": "",
+          "line": "def total(service, items):\n    t = 0\n    for item in items:\n        t = t + service.price(item)\n    return t",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "total",
+              "regex": "def\\s+total\\(\\s*service\\s*,\\s*items\\s*\\)\\s*:[\\s\\S]*service\\.price\\(\\s*item\\s*\\)",
+              "say": "Define `total` as described."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Make `fake = Mock()` whose `price` returns `24`; show `total(fake, [\"oil\", \"oil\"])`",
+          "why": "",
+          "hint": "",
+          "line": "fake = Mock()\nfake.price.return_value = 24\nprint(total(fake, [\"oil\", \"oil\"]))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "48",
+              "expect": "48"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Show whether `fake.price.call_count == 2`",
+          "why": "Check the code asked once per item.",
+          "hint": "",
+          "line": "print(fake.price.call_count == 2)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "48 True",
+              "expect": "48\nTrue"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Mock a sensor",
+      "prompt": "Import `Mock`. Define `status(sensor)` returning `\"hot\"` if `sensor.read() > 100`, else `\"ok\"`. Make a mock whose `read` returns `120`; show `status(mock)`, then show `mock.read.call_count`.",
+      "requirements": [
+        "Shows `hot` then `1`",
+        "Uses Mock"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "from unittest.mock import Mock\ndef status(sensor):\n    if sensor.read() > 100:\n        return \"hot\"\n    return \"ok\"\nm = Mock()\nm.read.return_value = 120\nprint(status(m))\nprint(m.read.call_count)\n",
+      "uses": [
+        "py.mock",
+        "py.from-import",
+        "py.def",
+        "py.param",
+        "py.return",
+        "py.print"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `hot` then `1`",
+          "expect": "hot\n1"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses Mock",
+          "regex": "Mock\\(\\s*\\)",
+          "say": "Create a `Mock()`."
+        }
+      ],
+      "hints": [
+        "Set `.read.return_value = 120`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a mock?",
+      "back": "A fake object that returns what you set and records how it was called."
+    }
+  ]
+}

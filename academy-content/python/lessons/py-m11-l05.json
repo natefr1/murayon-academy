@@ -1,0 +1,342 @@
+{
+  "id": "py-m11-l05",
+  "course": "python",
+  "module": "py-m11",
+  "title": "pytest style and fixtures",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.pytest"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "pytest: less ceremony",
+      "body": "**pytest** is the most popular Python test tool (`pip install pytest`). Tests are plain functions with plain `assert`. No classes needed:\n\n```python\ndef test_fuel():\n    assert fuel_for(10) == 30\n```\n\nRun `pytest` in a terminal: it finds `test_*.py` files and `test_*` functions, and shows exactly which values differed when an assert fails."
+    },
+    {
+      "type": "read",
+      "title": "A pytest file",
+      "lines": [
+        {
+          "code": "# test_fuel.py",
+          "explain": "pytest finds files named test_*.py."
+        },
+        {
+          "code": "from fuel import fuel_for",
+          "explain": ""
+        },
+        {
+          "code": "def test_ten():",
+          "explain": ""
+        },
+        {
+          "code": "    assert fuel_for(10) == 30",
+          "explain": ""
+        },
+        {
+          "code": "def test_zero():",
+          "explain": ""
+        },
+        {
+          "code": "    assert fuel_for(0) == 0",
+          "explain": ""
+        }
+      ],
+      "intro": "Read along: this file is run by the pytest tool, from a terminal."
+    },
+    {
+      "type": "teach",
+      "title": "Fixtures: shared setup",
+      "body": "A **fixture** prepares something tests need. pytest passes it in by **parameter name**:\n\n```python\nimport pytest\n\n@pytest.fixture\ndef garage():\n    return [\"RX-7\", \"S13\"]\n\ndef test_count(garage):\n    assert len(garage) == 2\n```\n\nEach test gets a **fresh** copy, so tests can't affect each other."
+    },
+    {
+      "type": "read",
+      "title": "Fixtures by hand",
+      "lines": [
+        {
+          "code": "def garage():",
+          "explain": "Plays the role of a fixture."
+        },
+        {
+          "code": "    return [\"RX-7\", \"S13\"]",
+          "explain": "A fresh list every call."
+        },
+        {
+          "code": "def test_add(g):",
+          "explain": ""
+        },
+        {
+          "code": "    g.append(\"AE86\")",
+          "explain": "Changes its own copy."
+        },
+        {
+          "code": "    assert len(g) == 3",
+          "explain": ""
+        },
+        {
+          "code": "def test_count(g):",
+          "explain": ""
+        },
+        {
+          "code": "    assert len(g) == 2",
+          "explain": "Unaffected by test_add."
+        },
+        {
+          "code": "for t in [test_add, test_count]:",
+          "explain": ""
+        },
+        {
+          "code": "    t(garage())",
+          "explain": "Like pytest: fresh fixture per test."
+        },
+        {
+          "code": "print(\"both passed\")",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`both passed`",
+              "An AssertionError"
+            ],
+            "answer": 0,
+            "why": "Each test got its own list."
+          }
+        }
+      ],
+      "output": "both passed"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "How does pytest give a test its fixture?",
+          "options": [
+            "A global variable",
+            "A parameter with the fixture's name"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Why does each test get a fresh fixture?",
+          "options": [
+            "Speed",
+            "So tests can't affect each other"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Fixture-style tests",
+      "goal": "We'll write pytest-style tests with a fixture function and run them like pytest would:\n\n```\n2 passed\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.pytest",
+        "py.test-func",
+        "py.assert",
+        "py.append",
+        "py.len",
+        "py.for-list",
+        "py.counter",
+        "py.def",
+        "py.return",
+        "py.fstring",
+        "py.print"
+      ],
+      "steps": [
+        {
+          "goal": "Define a fixture-style function `parts()` returning `{\"turbo\": 900}`",
+          "why": "",
+          "hint": "",
+          "line": "def parts():\n    return {\"turbo\": 900}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "parts",
+              "probe": "print(\"@@\" + repr(parts()))",
+              "expect": "{'turbo': 900}",
+              "say": "Define `parts`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Define `test_add(p)` that adds `\"seat\": 300` to `p` and asserts `len(p) == 2`, and `test_fresh(p)` asserting `len(p) == 1`",
+          "why": "",
+          "hint": "",
+          "line": "def test_add(p):\n    p[\"seat\"] = 300\n    assert len(p) == 2\ndef test_fresh(p):\n    assert len(p) == 1",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "tests",
+              "regex": "def\\s+test_add\\(\\s*p\\s*\\)[\\s\\S]*def\\s+test_fresh\\(\\s*p\\s*\\)",
+              "say": "Define both tests."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Run each with a fresh `parts()`, counting passes, then show `N passed`",
+          "why": "",
+          "hint": "",
+          "line": "passed = 0\nfor t in [test_add, test_fresh]:\n    t(parts())\n    passed = passed + 1\nprint(f\"{passed} passed\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "2 passed",
+              "expect": "2 passed"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Fresh list fixture",
+      "prompt": "Define `laps()` returning `[58, 61]`. Define `test_append(l)` that appends `57` and asserts `len(l) == 3`, and `test_len(l)` asserting `len(l) == 2`. Run each with a fresh `laps()`, then show `2 passed`.",
+      "requirements": [
+        "Shows `2 passed`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "def laps():\n    return [58, 61]\ndef test_append(l):\n    l.append(57)\n    assert len(l) == 3\ndef test_len(l):\n    assert len(l) == 2\npassed = 0\nfor t in [test_append, test_len]:\n    t(laps())\n    passed = passed + 1\nprint(f\"{passed} passed\")\n",
+      "uses": [
+        "py.pytest",
+        "py.test-func",
+        "py.assert",
+        "py.append",
+        "py.len",
+        "py.for-list",
+        "py.counter",
+        "py.def",
+        "py.return",
+        "py.fstring",
+        "py.print"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `2 passed`",
+          "expect": "2 passed"
+        }
+      ],
+      "hints": [
+        "Call `laps()` again for each test."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a fixture?",
+      "back": "Setup a test needs, given fresh to each test by parameter name."
+    }
+  ]
+}
