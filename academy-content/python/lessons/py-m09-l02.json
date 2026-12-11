@@ -1,0 +1,308 @@
+{
+  "id": "py-m09-l02",
+  "course": "python",
+  "module": "py-m09",
+  "title": "Hinting collections",
+  "minutes": 12,
+  "lang": "python",
+  "teaches": [
+    "py.hint-collections"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "What is inside",
+      "body": "For collections, say what they contain in square brackets:\n\n```python\ntimes: list[int] = [58, 61]\nspecs: dict[str, int] = {\"hp\": 255}\npoint: tuple[float, float] = (29.7, -95.3)\n```\n\n`dict[str, int]` means keys are strings and values are ints. A tuple lists the type of each position."
+    },
+    {
+      "type": "read",
+      "title": "A hinted function on lists",
+      "lines": [
+        {
+          "code": "def fastest(times: list[int]) -> int:",
+          "explain": "Takes a list of ints, returns one int."
+        },
+        {
+          "code": "    return min(times)",
+          "explain": "`min` gives the smallest item."
+        },
+        {
+          "code": "print(fastest([61, 58, 63]))",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`58`",
+              "`[58]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "58"
+    },
+    {
+      "type": "teach",
+      "title": "Nested types",
+      "body": "Types nest naturally:\n\n```python\nresults: dict[str, list[int]] = {\"Ava\": [58, 60]}\n```\n\n*\"A dictionary from driver name (str) to a list of lap times (ints).\"* Writing the hint forces you to be clear about your data's shape."
+    },
+    {
+      "type": "read",
+      "title": "A nested structure",
+      "lines": [
+        {
+          "code": "results: dict[str, list[int]] = {\"Ava\": [58, 60], \"Sam\": [57]}",
+          "explain": ""
+        },
+        {
+          "code": "print(len(results[\"Ava\"]))",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`2`",
+              "`1`"
+            ],
+            "answer": 0,
+            "why": "Ava has two laps."
+          }
+        }
+      ],
+      "output": "2"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "How do you hint \"a list of strings\"?",
+          "options": [
+            "`list(str)`",
+            "`list[str]`"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "What does `dict[str, float]` describe?",
+          "options": [
+            "Keys float, values str",
+            "Keys str, values float"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Best per driver",
+      "goal": "We'll write a hinted function that returns each driver's best lap:\n\n```\n{'Ava': 58, 'Sam': 57}\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.hint-collections",
+        "py.hints",
+        "py.dict-update",
+        "py.dict",
+        "py.for-list",
+        "py.def",
+        "py.return",
+        "py.print"
+      ],
+      "steps": [
+        {
+          "goal": "Define `best(results: dict[str, list[int]]) -> dict[str, int]:`",
+          "why": "",
+          "hint": "",
+          "line": "def best(results: dict[str, list[int]]) -> dict[str, int]:",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "hinted def",
+              "regex": "def\\s+best\\(\\s*results\\s*:\\s*dict\\[\\s*str\\s*,\\s*list\\[\\s*int\\s*\\]\\s*\\]\\s*\\)\\s*->\\s*dict\\[\\s*str\\s*,\\s*int\\s*\\]\\s*:",
+              "say": "Write the hinted def line."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "In the body: make an empty dict `out: dict[str, int] = {}`, loop over names storing `min(results[name])`, return `out`",
+          "why": "",
+          "hint": "",
+          "line": "    out: dict[str, int] = {}\n    for name in results:\n        out[name] = min(results[name])\n    return out",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "best works",
+              "probe": "print(\"@@\" + repr(best({\"a\": [3, 1]})))",
+              "expect": "{'a': 1}",
+              "say": "Fill the body as described."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Show `best({\"Ava\": [58, 60], \"Sam\": [57, 59]})`",
+          "why": "",
+          "hint": "",
+          "line": "print(best({\"Ava\": [58, 60], \"Sam\": [57, 59]}))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "bests",
+              "expect": "{'Ava': 58, 'Sam': 57}"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Total per item",
+      "prompt": "Define `totals(orders: dict[str, list[int]]) -> dict[str, int]` that returns each key's `sum` of its list. Show `totals({\"oil\": [2, 3], \"filter\": [1]})`.",
+      "requirements": [
+        "Shows `{'oil': 5, 'filter': 1}`",
+        "Function is hinted with collection types"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "def totals(orders: dict[str, list[int]]) -> dict[str, int]:\n    out: dict[str, int] = {}\n    for k in orders:\n        out[k] = sum(orders[k])\n    return out\nprint(totals({\"oil\": [2, 3], \"filter\": [1]}))\n",
+      "uses": [
+        "py.hint-collections",
+        "py.hints",
+        "py.dict-update",
+        "py.dict",
+        "py.for-list",
+        "py.def",
+        "py.return",
+        "py.print"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `{'oil': 5, 'filter': 1}`",
+          "expect": "{'oil': 5, 'filter': 1}"
+        },
+        {
+          "kind": "pattern",
+          "name": "Function is hinted with collection types",
+          "regex": "def\\s+totals\\(\\s*orders\\s*:\\s*dict\\[\\s*str\\s*,\\s*list\\[\\s*int\\s*\\]\\s*\\]\\s*\\)\\s*->\\s*dict\\[\\s*str\\s*,\\s*int\\s*\\]",
+          "say": "Hint it exactly as described."
+        }
+      ],
+      "hints": [
+        "Same shape as `best`, with `sum` instead of `min`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Hint for a dict from names to lists of ints?",
+      "back": "`dict[str, list[int]]`"
+    }
+  ]
+}

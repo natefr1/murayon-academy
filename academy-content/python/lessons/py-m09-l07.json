@@ -1,0 +1,374 @@
+{
+  "id": "py-m09-l07",
+  "course": "python",
+  "module": "py-m09",
+  "title": "Protocols",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.protocol"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "\"Anything with these methods\"",
+      "body": "Inheritance says \"is a kind of\". A **Protocol** says \"has these methods\", with no inheritance needed:\n\n```python\nfrom typing import Protocol\n\nclass Drivable(Protocol):\n    def drive(self) -> str: ...\n```\n\nAny class with a `drive(self) -> str` method counts as `Drivable`. The `...` means \"no body; this is just the shape\"."
+    },
+    {
+      "type": "read",
+      "title": "Two unrelated classes, one protocol",
+      "lines": [
+        {
+          "code": "from typing import Protocol",
+          "explain": ""
+        },
+        {
+          "code": "class Drivable(Protocol):",
+          "explain": ""
+        },
+        {
+          "code": "    def drive(self) -> str: ...",
+          "explain": ""
+        },
+        {
+          "code": "class Car:",
+          "explain": "Does NOT inherit from Drivable."
+        },
+        {
+          "code": "    def drive(self) -> str:",
+          "explain": ""
+        },
+        {
+          "code": "        return \"vroom\"",
+          "explain": ""
+        },
+        {
+          "code": "class Kart:",
+          "explain": ""
+        },
+        {
+          "code": "    def drive(self) -> str:",
+          "explain": ""
+        },
+        {
+          "code": "        return \"buzz\"",
+          "explain": ""
+        },
+        {
+          "code": "def test(d: Drivable) -> None:",
+          "explain": "Accepts anything with drive()."
+        },
+        {
+          "code": "    print(d.drive())",
+          "explain": ""
+        },
+        {
+          "code": "test(Kart())",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`buzz`",
+              "A type error"
+            ],
+            "answer": 0,
+            "why": "Kart has the right method, so it fits."
+          }
+        }
+      ],
+      "output": "buzz"
+    },
+    {
+      "type": "teach",
+      "title": "Duck typing, checked",
+      "body": "Python has always been **duck typed**: \"if it walks like a duck...\". Protocols let type checkers verify that, so you get flexibility *and* safety.\n\nThey're how you write code that works with any database, any logger, any car: whatever has the right methods."
+    },
+    {
+      "type": "read",
+      "title": "A protocol with data",
+      "lines": [
+        {
+          "code": "from typing import Protocol",
+          "explain": ""
+        },
+        {
+          "code": "class Priced(Protocol):",
+          "explain": ""
+        },
+        {
+          "code": "    price: int",
+          "explain": "Protocols can require attributes too."
+        },
+        {
+          "code": "class Part:",
+          "explain": ""
+        },
+        {
+          "code": "    def __init__(self, price: int) -> None:",
+          "explain": ""
+        },
+        {
+          "code": "        self.price = price",
+          "explain": ""
+        },
+        {
+          "code": "def total(items: list[Priced]) -> int:",
+          "explain": ""
+        },
+        {
+          "code": "    return sum(i.price for i in items)",
+          "explain": ""
+        },
+        {
+          "code": "print(total([Part(10), Part(5)]))",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`15`",
+              "An error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "15"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Does a class need to inherit from a Protocol to match it?",
+          "options": [
+            "Yes",
+            "No: having the right methods is enough"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "What does `...` mean as a method body in a Protocol?",
+          "options": [
+            "An error",
+            "No body; it only describes the shape"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Any sensor",
+      "goal": "We'll define a `Sensor` protocol and use two unrelated sensor classes with one function:\n\n```\n90\n1.2\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.protocol",
+        "py.hints",
+        "py.hint-collections",
+        "py.class",
+        "py.method",
+        "py.return",
+        "py.def",
+        "py.for-list",
+        "py.print"
+      ],
+      "steps": [
+        {
+          "goal": "Import `Protocol`; define `class Sensor(Protocol)` with `def read(self) -> float: ...`",
+          "why": "",
+          "hint": "",
+          "line": "from typing import Protocol\nclass Sensor(Protocol):\n    def read(self) -> float: ...",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "protocol",
+              "regex": "class\\s+Sensor\\(\\s*Protocol\\s*\\)\\s*:\\s*\\n\\s+def\\s+read\\(\\s*self\\s*\\)\\s*->\\s*float\\s*:\\s*\\.\\.\\.",
+              "say": "Define the protocol as described."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Define `class Coolant` whose `read` returns `90` and `class Boost` whose `read` returns `1.2`",
+          "why": "Neither inherits from Sensor.",
+          "hint": "",
+          "line": "class Coolant:\n    def read(self) -> float:\n        return 90\nclass Boost:\n    def read(self) -> float:\n        return 1.2",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "reads",
+              "probe": "print(\"@@\" + repr((Coolant().read(), Boost().read())))",
+              "expect": "(90, 1.2)",
+              "say": "Define both classes."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Define `show_all(sensors: list[Sensor]) -> None` printing each `read()`, and call it with both",
+          "why": "",
+          "hint": "",
+          "line": "def show_all(sensors: list[Sensor]) -> None:\n    for s in sensors:\n        print(s.read())\nshow_all([Coolant(), Boost()])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "readings",
+              "expect": "90\n1.2"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Any speaker",
+      "prompt": "Import `Protocol`. Define `class Speaker(Protocol)` with `def speak(self) -> str: ...`. Define `Horn` (speak returns `\"beep\"`) and `Radio` (returns `\"music\"`), not inheriting from Speaker.\n\nDefine `play(items: list[Speaker]) -> None` printing each `speak()`, and call it with `[Horn(), Radio()]`.",
+      "requirements": [
+        "Shows `beep` then `music`",
+        "Speaker is a Protocol"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "from typing import Protocol\nclass Speaker(Protocol):\n    def speak(self) -> str: ...\nclass Horn:\n    def speak(self) -> str:\n        return \"beep\"\nclass Radio:\n    def speak(self) -> str:\n        return \"music\"\ndef play(items: list[Speaker]) -> None:\n    for s in items:\n        print(s.speak())\nplay([Horn(), Radio()])\n",
+      "uses": [
+        "py.protocol",
+        "py.hints",
+        "py.hint-collections",
+        "py.class",
+        "py.method",
+        "py.return",
+        "py.def",
+        "py.for-list",
+        "py.print"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `beep` then `music`",
+          "expect": "beep\nmusic"
+        },
+        {
+          "kind": "pattern",
+          "name": "Speaker is a Protocol",
+          "regex": "class\\s+Speaker\\(\\s*Protocol\\s*\\)",
+          "say": "Define `class Speaker(Protocol):`."
+        }
+      ],
+      "hints": [
+        "Same shape as the Sensor walkthrough."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Protocol vs inheritance?",
+      "back": "Protocol: \"has these methods\". Inheritance: \"is a kind of\"."
+    }
+  ]
+}

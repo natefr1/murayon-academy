@@ -1,0 +1,275 @@
+{
+  "id": "py-m09-l04",
+  "course": "python",
+  "module": "py-m09",
+  "title": "isinstance and narrowing",
+  "minutes": 12,
+  "lang": "python",
+  "teaches": [
+    "py.isinstance"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Checking a value's type",
+      "body": "`isinstance(value, type)` is True if the value is of that type:\n\n```python\nisinstance(5, int)      # True\nisinstance(\"5\", int)    # False\n```\n\nWith a union like `int | str`, check which one you got before using it."
+    },
+    {
+      "type": "read",
+      "title": "Handling two types",
+      "lines": [
+        {
+          "code": "def show(v: int | str) -> str:",
+          "explain": ""
+        },
+        {
+          "code": "    if isinstance(v, int):",
+          "explain": ""
+        },
+        {
+          "code": "        return f\"number {v * 2}\"",
+          "explain": "Here `v` is definitely an int."
+        },
+        {
+          "code": "    return f\"text {v.upper()}\"",
+          "explain": "Here it must be a str."
+        },
+        {
+          "code": "print(show(4))",
+          "explain": ""
+        },
+        {
+          "code": "print(show(\"rx\"))",
+          "explain": "",
+          "predict": {
+            "question": "What does this line show?",
+            "options": [
+              "`text RX`",
+              "`number rxrx`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "number 8\ntext RX"
+    },
+    {
+      "type": "teach",
+      "title": "Narrowing",
+      "body": "After an `isinstance` check, type checkers **narrow** the type: inside the `if`, they know exactly what `v` is, so `v * 2` and `v.upper()` are both allowed in the right places.\n\n`isinstance` also accepts a tuple of types: `isinstance(v, (int, float))`."
+    },
+    {
+      "type": "read",
+      "title": "Number or not",
+      "lines": [
+        {
+          "code": "values = [3, \"x\", 2.5]",
+          "explain": ""
+        },
+        {
+          "code": "nums = [v for v in values if isinstance(v, (int, float))]",
+          "explain": ""
+        },
+        {
+          "code": "print(nums)",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`[3, 2.5]`",
+              "`[3, 'x', 2.5]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[3, 2.5]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is `isinstance(2.0, int)`?",
+          "options": [
+            "`True`",
+            "`False`"
+          ],
+          "answer": 1,
+          "why": "2.0 is a float."
+        },
+        {
+          "q": "What does narrowing mean?",
+          "options": [
+            "Making a list shorter",
+            "A checker knowing the exact type inside an isinstance branch"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Normalise a speed",
+      "goal": "Speeds arrive as numbers or as text like `\"120\"`. We'll normalise them to ints:\n\n```\n[120, 95, 80]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.isinstance",
+        "py.optional",
+        "py.hints",
+        "py.hint-collections",
+        "py.int-convert",
+        "py.comprehension",
+        "py.def",
+        "py.return",
+        "py.print"
+      ],
+      "steps": [
+        {
+          "goal": "Define `to_int(v: int | str) -> int`: if `v` is an int return it, else return `int(v)`",
+          "why": "",
+          "hint": "",
+          "line": "def to_int(v: int | str) -> int:\n    if isinstance(v, int):\n        return v\n    return int(v)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "to_int",
+              "probe": "print(\"@@\" + repr((to_int(5), to_int(\"6\"))))",
+              "expect": "(5, 6)",
+              "say": "Use `isinstance(v, int)`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Show `[to_int(v) for v in [120, \"95\", \"80\"]]`",
+          "why": "",
+          "hint": "",
+          "line": "print([to_int(v) for v in [120, \"95\", \"80\"]])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "ints",
+              "expect": "[120, 95, 80]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Labels",
+      "prompt": "Define `label(v: int | str) -> str`: if `v` is an int return `f\"#{v}\"`, otherwise return `v.upper()`. Show `[label(v) for v in [7, \"rx\"]]`.",
+      "requirements": [
+        "Shows `['#7', 'RX']`",
+        "Uses isinstance"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "def label(v: int | str) -> str:\n    if isinstance(v, int):\n        return f\"#{v}\"\n    return v.upper()\nprint([label(v) for v in [7, \"rx\"]])\n",
+      "uses": [
+        "py.isinstance",
+        "py.optional",
+        "py.hints",
+        "py.comprehension",
+        "py.def",
+        "py.return",
+        "py.print"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `['#7', 'RX']`",
+          "expect": "['#7', 'RX']"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses isinstance",
+          "regex": "isinstance\\(\\s*v\\s*,\\s*int\\s*\\)",
+          "say": "Check with `isinstance(v, int)`."
+        }
+      ],
+      "hints": [
+        "Same shape as `to_int`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does isinstance check?",
+      "back": "Whether a value is of a given type."
+    }
+  ]
+}

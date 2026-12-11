@@ -1,0 +1,396 @@
+{
+  "id": "py-m09-l06",
+  "course": "python",
+  "module": "py-m09",
+  "title": "Generics with TypeVar",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.generic"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Keeping the type flowing through",
+      "body": "`def first(items: list) -> object` loses information: a list of strings goes in, but the checker no longer knows a **string** comes out.\n\nA **type variable** links them:\n\n```python\nfrom typing import TypeVar\nT = TypeVar(\"T\")\n\ndef first(items: list[T]) -> T:\n    return items[0]\n```\n\nWhatever type the list holds, that's the return type."
+    },
+    {
+      "type": "read",
+      "title": "One function, any element type",
+      "lines": [
+        {
+          "code": "from typing import TypeVar",
+          "explain": ""
+        },
+        {
+          "code": "T = TypeVar(\"T\")",
+          "explain": "A placeholder type."
+        },
+        {
+          "code": "def last(items: list[T]) -> T:",
+          "explain": "Returns the same type the list holds."
+        },
+        {
+          "code": "    return items[-1]",
+          "explain": ""
+        },
+        {
+          "code": "print(last([1, 2, 3]) + 1)",
+          "explain": "Checker knows this is an int."
+        },
+        {
+          "code": "print(last([\"a\", \"b\"]).upper())",
+          "explain": "And this is a str.",
+          "predict": {
+            "question": "What does this line show?",
+            "options": [
+              "`B`",
+              "`b`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "4\nB"
+    },
+    {
+      "type": "teach",
+      "title": "Generic classes",
+      "body": "Classes can be generic too, using `Generic[T]`:\n\n```python\nfrom typing import Generic, TypeVar\nT = TypeVar(\"T\")\n\nclass Box(Generic[T]):\n    def __init__(self, item: T) -> None:\n        self.item = item\n```\n\n`Box[int]` holds ints, `Box[str]` holds strings: one class, checked precisely. (`-> None` hints a function that returns nothing.)"
+    },
+    {
+      "type": "read",
+      "title": "A generic container",
+      "lines": [
+        {
+          "code": "from typing import Generic, TypeVar",
+          "explain": ""
+        },
+        {
+          "code": "T = TypeVar(\"T\")",
+          "explain": ""
+        },
+        {
+          "code": "class Box(Generic[T]):",
+          "explain": ""
+        },
+        {
+          "code": "    def __init__(self, item: T) -> None:",
+          "explain": ""
+        },
+        {
+          "code": "        self.item = item",
+          "explain": ""
+        },
+        {
+          "code": "    def get(self) -> T:",
+          "explain": ""
+        },
+        {
+          "code": "        return self.item",
+          "explain": ""
+        },
+        {
+          "code": "print(Box(\"RX-7\").get())",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`RX-7`",
+              "`T`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "RX-7"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does a TypeVar do?",
+          "options": [
+            "Converts types",
+            "Links input and output types so the checker keeps track"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "`def f(x: T) -> T` with `f(3)` returns which type?",
+          "options": [
+            "`int`",
+            "`T`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Generic stack",
+      "goal": "We'll build a hinted generic `Stack` and use it with strings:\n\n```\nS13\n1\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.generic",
+        "py.hints",
+        "py.hint-collections",
+        "py.class",
+        "py.init",
+        "py.method",
+        "py.append",
+        "py.return",
+        "py.len",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Import `Generic` and `TypeVar` and create `T = TypeVar(\"T\")`",
+          "why": "",
+          "hint": "",
+          "line": "from typing import Generic, TypeVar\nT = TypeVar(\"T\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "typevar",
+              "regex": "T\\s*=\\s*TypeVar\\(\\s*\"T\"\\s*\\)",
+              "say": "Create `T = TypeVar(\"T\")`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Define `class Stack(Generic[T])` with `__init__` setting `self.items: list[T] = []`",
+          "why": "",
+          "hint": "",
+          "line": "class Stack(Generic[T]):\n    def __init__(self) -> None:\n        self.items: list[T] = []",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "empty",
+              "probe": "print(\"@@\" + repr(Stack().items))",
+              "expect": "[]",
+              "say": "Initialise `self.items` to an empty list."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Add `push(self, item: T) -> None` (append) and `pop(self) -> T` (return `self.items.pop()`)",
+          "why": "`.pop()` removes and returns the last item.",
+          "hint": "",
+          "line": "    def push(self, item: T) -> None:\n        self.items.append(item)\n    def pop(self) -> T:\n        return self.items.pop()",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "push/pop",
+              "probe": "print(\"@@\" + repr((lambda s: (s.push(1), s.push(2), s.pop())[2])(Stack())))",
+              "expect": "2",
+              "say": "Add both methods."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Make `s = Stack[str]()`, push `\"RX-7\"` and `\"S13\"`, show `s.pop()`, then `len(s.items)`",
+          "why": "",
+          "hint": "",
+          "line": "s = Stack[str]()\ns.push(\"RX-7\")\ns.push(\"S13\")\nprint(s.pop())\nprint(len(s.items))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "S13 then 1",
+              "expect": "S13\n1"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Generic first-or-default",
+      "prompt": "Import `TypeVar`; make `T`. Define `first_or(items: list[T], default: T) -> T` that returns `items[0]` if the list has items, otherwise `default`. Show `first_or([], \"none\")` and `first_or([5, 6], 0)`.",
+      "requirements": [
+        "Shows `none` then `5`",
+        "Uses TypeVar T in the hints"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "from typing import TypeVar\nT = TypeVar(\"T\")\ndef first_or(items: list[T], default: T) -> T:\n    if len(items) > 0:\n        return items[0]\n    return default\nprint(first_or([], \"none\"))\nprint(first_or([5, 6], 0))\n",
+      "uses": [
+        "py.generic",
+        "py.hints",
+        "py.hint-collections",
+        "py.return",
+        "py.len",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `none` then `5`",
+          "expect": "none\n5"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses TypeVar T in the hints",
+          "regex": "items\\s*:\\s*list\\[\\s*T\\s*\\]\\s*,\\s*default\\s*:\\s*T\\s*\\)\\s*->\\s*T",
+          "say": "Hint as `(items: list[T], default: T) -> T`."
+        }
+      ],
+      "hints": [
+        "Check `len(items) > 0`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why TypeVar?",
+      "back": "So the type that goes in is the type that comes out, as far as checkers know."
+    }
+  ]
+}

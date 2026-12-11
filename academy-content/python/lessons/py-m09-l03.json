@@ -1,0 +1,367 @@
+{
+  "id": "py-m09-l03",
+  "course": "python",
+  "module": "py-m09",
+  "title": "Unions and None",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.optional"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "One of several types",
+      "body": "`int | str` means \"an int **or** a str\". The most common case is \"a value **or** nothing\":\n\n```python\ndef find(name: str) -> int | None:\n    ...\n```\n\n`None` is Python's \"no value\" (it's what a function returns when it has no `return`). `X | None` says the result might be missing."
+    },
+    {
+      "type": "read",
+      "title": "A lookup that can fail",
+      "lines": [
+        {
+          "code": "def lap_time(laps: dict[str, int], name: str) -> int | None:",
+          "explain": ""
+        },
+        {
+          "code": "    if name in laps:",
+          "explain": ""
+        },
+        {
+          "code": "        return laps[name]",
+          "explain": ""
+        },
+        {
+          "code": "    return None",
+          "explain": "Explicitly nothing."
+        },
+        {
+          "code": "print(lap_time({\"Ava\": 58}, \"Sam\"))",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`0`",
+              "`None`"
+            ],
+            "answer": 1,
+            "why": ""
+          }
+        }
+      ],
+      "output": "None"
+    },
+    {
+      "type": "teach",
+      "title": "Checking for None",
+      "body": "Before using an `X | None` value, check it with `is None` / `is not None`:\n\n```python\nt = lap_time(laps, \"Sam\")\nif t is None:\n    print(\"no time\")\nelse:\n    print(t + 1)\n```\n\nType checkers know that inside `else`, `t` is definitely an `int`."
+    },
+    {
+      "type": "read",
+      "title": "Handling the missing case",
+      "lines": [
+        {
+          "code": "def first(items: list[str]) -> str | None:",
+          "explain": ""
+        },
+        {
+          "code": "    if len(items) == 0:",
+          "explain": ""
+        },
+        {
+          "code": "        return None",
+          "explain": ""
+        },
+        {
+          "code": "    return items[0]",
+          "explain": ""
+        },
+        {
+          "code": "x = first([])",
+          "explain": ""
+        },
+        {
+          "code": "if x is None:",
+          "explain": "`is None` checks for nothing."
+        },
+        {
+          "code": "    print(\"empty\")",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`empty`",
+              "An error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "empty"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `int | None` mean?",
+          "options": [
+            "Always an int",
+            "An int, or None"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "How do you check for None?",
+          "options": [
+            "`x == \"None\"`",
+            "`x is None`"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Find a driver",
+      "goal": "We'll look up a driver's number, handling \"not found\":\n\n**Ava** → `Number 7`. **Zed** → `Not found`.",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.optional",
+        "py.hints",
+        "py.hint-collections",
+        "py.dict",
+        "py.in",
+        "py.if",
+        "py.else",
+        "py.def",
+        "py.return",
+        "py.input",
+        "py.fstring",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Define `number_of(name: str) -> int | None` that returns the number from `{\"Ava\": 7, \"Sam\": 12}` or `None`",
+          "why": "",
+          "hint": "",
+          "line": "def number_of(name: str) -> int | None:\n    numbers = {\"Ava\": 7, \"Sam\": 12}\n    if name in numbers:\n        return numbers[name]\n    return None",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "finds",
+              "probe": "print(\"@@\" + repr((number_of(\"Sam\"), number_of(\"x\"))))",
+              "expect": "(12, None)",
+              "say": "Return the number, or None."
+            },
+            {
+              "kind": "pattern",
+              "name": "hinted",
+              "regex": "def\\s+number_of\\(\\s*name\\s*:\\s*str\\s*\\)\\s*->\\s*int\\s*\\|\\s*None\\s*:",
+              "say": "Hint the return as `int | None`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Read a name, store `number_of(name)` in `n`",
+          "why": "",
+          "hint": "",
+          "line": "n = number_of(input())",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "n =",
+              "regex": "n\\s*=\\s*number_of\\(\\s*input\\(\\s*\\)\\s*\\)",
+              "say": "Write `n = number_of(input())`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "If `n is None` show `Not found`, else `Number N`",
+          "why": "",
+          "hint": "",
+          "line": "if n is None:\n    print(\"Not found\")\nelse:\n    print(f\"Number {n}\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "Ava",
+              "expect": "Number 7",
+              "stdin": "Ava\n"
+            },
+            {
+              "kind": "output",
+              "name": "Zed",
+              "expect": "Not found",
+              "stdin": "Zed\n"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Price lookup",
+      "prompt": "Define `price_of(item: str) -> int | None` returning the price from `{\"oil\": 24, \"filter\": 9}` or `None`. Read an item name; show `$N` if found, else `Unknown item`.",
+      "requirements": [
+        "Shows `$24` for `oil`",
+        "Shows `Unknown item` for `tire`",
+        "Return is hinted `int | None`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "def price_of(item: str) -> int | None:\n    prices = {\"oil\": 24, \"filter\": 9}\n    if item in prices:\n        return prices[item]\n    return None\np = price_of(input())\nif p is None:\n    print(\"Unknown item\")\nelse:\n    print(f\"${p}\")\n",
+      "uses": [
+        "py.optional",
+        "py.hints",
+        "py.hint-collections",
+        "py.dict",
+        "py.in",
+        "py.if",
+        "py.else",
+        "py.def",
+        "py.return",
+        "py.input",
+        "py.fstring",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `$24` for `oil`",
+          "expect": "$24",
+          "stdin": "oil\n"
+        },
+        {
+          "kind": "output",
+          "name": "Shows `Unknown item` for `tire`",
+          "expect": "Unknown item",
+          "stdin": "tire\n"
+        },
+        {
+          "kind": "pattern",
+          "name": "Return is hinted `int | None`",
+          "regex": "->\\s*int\\s*\\|\\s*None",
+          "say": "Hint the return as `int | None`."
+        }
+      ],
+      "hints": [
+        "Check with `is None`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does `X | None` warn the caller about?",
+      "back": "The value may be missing; check `is None` first."
+    }
+  ]
+}

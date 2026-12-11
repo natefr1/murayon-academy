@@ -1,0 +1,269 @@
+{
+  "id": "py-m09-l01",
+  "course": "python",
+  "module": "py-m09",
+  "title": "Type hints",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.hints"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Saying what type you expect",
+      "body": "A **type hint** says what kind of value a variable, parameter or return is:\n\n```python\ndef fuel_for(laps: int) -> int:\n    return laps * 3\n\nname: str = \"Ava\"\n```\n\n`laps: int` means \"laps should be a whole number\"; `-> int` means \"returns a whole number\". Common types: `int`, `float` (decimal), `str`, `bool`."
+    },
+    {
+      "type": "read",
+      "title": "Hints don't change how code runs",
+      "lines": [
+        {
+          "code": "def double(n: int) -> int:",
+          "explain": "Hinted."
+        },
+        {
+          "code": "    return n * 2",
+          "explain": ""
+        },
+        {
+          "code": "print(double(4))",
+          "explain": ""
+        },
+        {
+          "code": "print(double(\"ab\"))",
+          "explain": "Python does NOT enforce hints at run time...",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "An error",
+              "`abab`"
+            ],
+            "answer": 1,
+            "why": "Hints are for tools and readers; Python runs it anyway."
+          }
+        }
+      ],
+      "output": "8\nabab"
+    },
+    {
+      "type": "teach",
+      "title": "Who reads hints",
+      "body": "Hints are checked by **tools**, not by Python itself:\n\n- Your editor (the Studio IDE included) uses them for autocomplete and red squiggles.\n- **mypy** and **pyright** scan your code and report type mistakes before you run it.\n\nIn professional codebases, hints on every function are expected. They're documentation that tools can verify."
+    },
+    {
+      "type": "read",
+      "title": "Reading hints back",
+      "lines": [
+        {
+          "code": "def area(w: float, h: float) -> float:",
+          "explain": ""
+        },
+        {
+          "code": "    return w * h",
+          "explain": ""
+        },
+        {
+          "code": "print(area.__annotations__[\"return\"].__name__)",
+          "explain": "Hints are stored on the function.",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`float`",
+              "`area`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "float"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `-> str` mean?",
+          "options": [
+            "The function takes a string",
+            "The function returns a string"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Does Python stop you passing the wrong type?",
+          "options": [
+            "Yes, at run time",
+            "No; tools like mypy report it"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Hinted helper",
+      "goal": "We'll write a fully hinted function and use it:\n\n```\nLap 3: 58.5s\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.hints",
+        "py.def",
+        "py.param",
+        "py.return",
+        "py.fstring",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Define `describe(lap: int, secs: float) -> str` returning `f\"Lap {lap}: {secs}s\"`",
+          "why": "",
+          "hint": "Hints after each parameter and after `->`.",
+          "line": "def describe(lap: int, secs: float) -> str:\n    return f\"Lap {lap}: {secs}s\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "hinted def",
+              "regex": "def\\s+describe\\(\\s*lap\\s*:\\s*int\\s*,\\s*secs\\s*:\\s*float\\s*\\)\\s*->\\s*str\\s*:",
+              "say": "Write the hinted `def` line exactly."
+            },
+            {
+              "kind": "probe",
+              "name": "returns text",
+              "probe": "print(\"@@\" + repr(describe(1, 2.0)))",
+              "expect": "'Lap 1: 2.0s'",
+              "say": "Return the f-string."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Show `describe(3, 58.5)`",
+          "why": "",
+          "hint": "",
+          "line": "print(describe(3, 58.5))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "lap text",
+              "expect": "Lap 3: 58.5s"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Hinted area",
+      "prompt": "Define `area(w: float, h: float) -> float` that returns `w * h`. Show `area(2.5, 4.0)`.",
+      "requirements": [
+        "Shows `10.0`",
+        "Parameters and return are hinted"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "def area(w: float, h: float) -> float:\n    return w * h\nprint(area(2.5, 4.0))\n",
+      "uses": [
+        "py.hints",
+        "py.def",
+        "py.param",
+        "py.return",
+        "py.print"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `10.0`",
+          "expect": "10.0"
+        },
+        {
+          "kind": "pattern",
+          "name": "Parameters and return are hinted",
+          "regex": "def\\s+area\\(\\s*w\\s*:\\s*float\\s*,\\s*h\\s*:\\s*float\\s*\\)\\s*->\\s*float\\s*:",
+          "say": "Hint both parameters and the return as `float`."
+        }
+      ],
+      "hints": [
+        "`name: type` for parameters, `-> type` before the colon."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you hint a return type?",
+      "back": "`def f(...) -> int:`"
+    }
+  ]
+}
