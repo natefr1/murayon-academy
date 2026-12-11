@@ -1,0 +1,397 @@
+{
+  "id": "py-m14-l06",
+  "course": "python",
+  "module": "py-m14",
+  "title": "An API with a database",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "py.api-db"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Routes that read and write SQL",
+      "body": "Put the two together: routes call the database instead of a Python list.\n\n```python\n@app.post(\"/laps\", status_code=201)\ndef add(lap: Lap):\n    db.execute(\"INSERT INTO laps VALUES (?, ?)\", (lap.driver, lap.secs))\n    db.commit()\n    return lap\n```\n\nFor a quick app, a module-level connection is fine; we pass `check_same_thread=False` because FastAPI may call routes from other threads."
+    },
+    {
+      "type": "read",
+      "title": "One route, one query",
+      "lines": [
+        {
+          "code": "import sqlite3",
+          "explain": ""
+        },
+        {
+          "code": "from fastapi import FastAPI",
+          "explain": ""
+        },
+        {
+          "code": "from fastapi.testclient import TestClient",
+          "explain": ""
+        },
+        {
+          "code": "db = sqlite3.connect(\":memory:\", check_same_thread=False)",
+          "explain": ""
+        },
+        {
+          "code": "db.execute(\"CREATE TABLE cars (name TEXT)\")",
+          "explain": ""
+        },
+        {
+          "code": "db.execute(\"INSERT INTO cars VALUES ('RX-7')\")",
+          "explain": ""
+        },
+        {
+          "code": "app = FastAPI()",
+          "explain": ""
+        },
+        {
+          "code": "@app.get(\"/cars\")",
+          "explain": ""
+        },
+        {
+          "code": "def cars():",
+          "explain": ""
+        },
+        {
+          "code": "    return [row[0] for row in db.execute(\"SELECT name FROM cars\")]",
+          "explain": "Turn row tuples into a plain list."
+        },
+        {
+          "code": "print(TestClient(app).get(\"/cars\").json())",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`['RX-7']`",
+              "`[('RX-7',)]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "['RX-7']"
+    },
+    {
+      "type": "teach",
+      "title": "Shaping responses",
+      "body": "Rows are tuples; APIs should return clear JSON objects. Build dicts from rows:\n\n```python\nreturn [{\"driver\": d, \"secs\": s} for d, s in rows]\n```\n\nBigger projects use an **ORM** (like SQLAlchemy or SQLModel) to map rows to classes. Same idea, more automation."
+    },
+    {
+      "type": "read",
+      "title": "Rows to dicts",
+      "lines": [
+        {
+          "code": "rows = [(\"Ava\", 58), (\"Sam\", 57)]",
+          "explain": "What a SELECT might return."
+        },
+        {
+          "code": "print([{\"driver\": d, \"secs\": s} for d, s in rows][1])",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`{'driver': 'Sam', 'secs': 57}`",
+              "`('Sam', 57)`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "{'driver': 'Sam', 'secs': 57}"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why `check_same_thread=False` here?",
+          "options": [
+            "Speed",
+            "FastAPI may run routes on other threads"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "What is an ORM?",
+          "options": [
+            "A database",
+            "A library mapping rows to classes"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Laps service",
+      "goal": "We'll build POST and GET routes backed by SQLite:\n\n```\n201\n201\n[{'driver': 'Sam', 'secs': 57}, {'driver': 'Ava', 'secs': 58}]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.api-db",
+        "py.sqlite",
+        "py.pydantic",
+        "py.fastapi",
+        "py.comprehension",
+        "py.class",
+        "py.def",
+        "py.return",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Set up: imports, `db` (in memory, `check_same_thread=False`) with table `laps (driver TEXT, secs INTEGER)`, `class Lap(BaseModel)` (`driver: str`, `secs: int`), and `app`",
+          "why": "",
+          "hint": "",
+          "line": "import sqlite3\nfrom fastapi import FastAPI\nfrom pydantic import BaseModel\ndb = sqlite3.connect(\":memory:\", check_same_thread=False)\ndb.execute(\"CREATE TABLE laps (driver TEXT, secs INTEGER)\")\nclass Lap(BaseModel):\n    driver: str\n    secs: int\napp = FastAPI()",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "setup",
+              "probe": "print(\"@@\" + repr(Lap(driver=\"a\", secs=1).secs))",
+              "expect": "1",
+              "say": "Set everything up."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Add `POST /laps` (status 201) inserting the lap and returning it",
+          "why": "",
+          "hint": "",
+          "line": "@app.post(\"/laps\", status_code=201)\ndef add(lap: Lap):\n    db.execute(\"INSERT INTO laps VALUES (?, ?)\", (lap.driver, lap.secs))\n    db.commit()\n    return lap",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "post",
+              "regex": "@app\\.post\\(\\s*\"/laps\"\\s*,\\s*status_code\\s*=\\s*201\\s*\\)[\\s\\S]*INSERT\\s+INTO\\s+laps\\s+VALUES\\s*\\(\\s*\\?\\s*,\\s*\\?\\s*\\)",
+              "say": "Insert with placeholders."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Add `GET /laps` returning dicts for all laps ordered by `secs`",
+          "why": "",
+          "hint": "",
+          "line": "@app.get(\"/laps\")\ndef all_laps():\n    rows = db.execute(\"SELECT driver, secs FROM laps ORDER BY secs\").fetchall()\n    return [{\"driver\": d, \"secs\": s} for d, s in rows]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "get",
+              "regex": "@app\\.get\\(\\s*\"/laps\"\\s*\\)",
+              "say": "Add the GET route."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "POST Ava 58 and Sam 57 (show each status), then show GET `/laps`",
+          "why": "",
+          "hint": "",
+          "line": "from fastapi.testclient import TestClient\nclient = TestClient(app)\nprint(client.post(\"/laps\", json={\"driver\": \"Ava\", \"secs\": 58}).status_code)\nprint(client.post(\"/laps\", json={\"driver\": \"Sam\", \"secs\": 57}).status_code)\nprint(client.get(\"/laps\").json())",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "service",
+              "expect": "201\n201\n[{'driver': 'Sam', 'secs': 57}, {'driver': 'Ava', 'secs': 58}]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Notes service",
+      "prompt": "Build a FastAPI app backed by an in-memory SQLite table `notes (text TEXT)`: `POST /notes` (status 201) takes a model with `text: str` and inserts it; `GET /notes` returns a list of the texts. Post `\"buy oil\"` then `\"check tires\"`, and show GET `/notes`.",
+      "requirements": [
+        "Shows `['buy oil', 'check tires']`",
+        "Uses SQL placeholders"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import sqlite3\nfrom fastapi import FastAPI\nfrom pydantic import BaseModel\ndb = sqlite3.connect(\":memory:\", check_same_thread=False)\ndb.execute(\"CREATE TABLE notes (text TEXT)\")\nclass Note(BaseModel):\n    text: str\napp = FastAPI()\n@app.post(\"/notes\", status_code=201)\ndef add(note: Note):\n    db.execute(\"INSERT INTO notes VALUES (?)\", (note.text,))\n    db.commit()\n    return note\n@app.get(\"/notes\")\ndef notes():\n    return [row[0] for row in db.execute(\"SELECT text FROM notes\")]\nfrom fastapi.testclient import TestClient\nclient = TestClient(app)\nclient.post(\"/notes\", json={\"text\": \"buy oil\"})\nclient.post(\"/notes\", json={\"text\": \"check tires\"})\nprint(client.get(\"/notes\").json())\n",
+      "uses": [
+        "py.api-db",
+        "py.sqlite",
+        "py.pydantic",
+        "py.fastapi",
+        "py.comprehension",
+        "py.class",
+        "py.def",
+        "py.return",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `['buy oil', 'check tires']`",
+          "expect": "['buy oil', 'check tires']"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses SQL placeholders",
+          "regex": "VALUES\\s*\\(\\s*\\?\\s*\\)",
+          "say": "Insert with `VALUES (?)`."
+        }
+      ],
+      "hints": [
+        "`(note.text,)` is a one-item tuple."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Where should API data live long-term?",
+      "back": "In a database, queried with placeholders."
+    }
+  ],
+  "packages": [
+    "fastapi",
+    "httpx"
+  ]
+}

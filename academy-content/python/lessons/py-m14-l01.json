@@ -1,0 +1,417 @@
+{
+  "id": "py-m14-l01",
+  "course": "python",
+  "module": "py-m14",
+  "title": "Your first API",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.fastapi"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "What a backend is",
+      "body": "A **backend** is a program on a server that apps talk to over HTTP. A **REST API** organises it as **routes**: a method plus a path, like `GET /laps`.\n\n**FastAPI** is a modern Python framework for building them:\n\n```python\nfrom fastapi import FastAPI\napp = FastAPI()\n\n@app.get(\"/\")\ndef home():\n    return {\"status\": \"ok\"}\n```\n\nReturned dictionaries are sent as JSON automatically."
+    },
+    {
+      "type": "read",
+      "title": "Testing without a server",
+      "lines": [
+        {
+          "code": "from fastapi import FastAPI",
+          "explain": ""
+        },
+        {
+          "code": "app = FastAPI()",
+          "explain": "The application."
+        },
+        {
+          "code": "@app.get(\"/\")",
+          "explain": "Route decorator: GET requests to / call the function below."
+        },
+        {
+          "code": "def home():",
+          "explain": ""
+        },
+        {
+          "code": "    return {\"status\": \"ok\"}",
+          "explain": ""
+        },
+        {
+          "code": "from fastapi.testclient import TestClient",
+          "explain": "Sends requests to the app directly, no network needed."
+        },
+        {
+          "code": "client = TestClient(app)",
+          "explain": ""
+        },
+        {
+          "code": "r = client.get(\"/\")",
+          "explain": ""
+        },
+        {
+          "code": "print(r.status_code, r.json())",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`200 {'status': 'ok'}`",
+              "`404`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "200 {'status': 'ok'}"
+    },
+    {
+      "type": "teach",
+      "title": "Running it for real",
+      "body": "To serve the API on your machine, save it as `main.py` and run (after `pip install \"fastapi[standard]\"`):\n\n```bash\nfastapi dev main.py\n```\n\nThen open `http://127.0.0.1:8000/docs`: FastAPI generates interactive documentation from your code. In these lessons, `TestClient` lets the checker call your routes directly."
+    },
+    {
+      "type": "read",
+      "title": "Two routes",
+      "lines": [
+        {
+          "code": "from fastapi import FastAPI",
+          "explain": ""
+        },
+        {
+          "code": "from fastapi.testclient import TestClient",
+          "explain": ""
+        },
+        {
+          "code": "app = FastAPI()",
+          "explain": ""
+        },
+        {
+          "code": "@app.get(\"/health\")",
+          "explain": ""
+        },
+        {
+          "code": "def health():",
+          "explain": ""
+        },
+        {
+          "code": "    return {\"ok\": True}",
+          "explain": ""
+        },
+        {
+          "code": "@app.get(\"/version\")",
+          "explain": ""
+        },
+        {
+          "code": "def version():",
+          "explain": ""
+        },
+        {
+          "code": "    return {\"version\": \"0.1.0\"}",
+          "explain": ""
+        },
+        {
+          "code": "print(TestClient(app).get(\"/version\").json()[\"version\"])",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`0.1.0`",
+              "`True`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "0.1.0"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `@app.get(\"/laps\")` do?",
+          "options": [
+            "Downloads laps",
+            "Makes the function below handle GET /laps"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "What is TestClient for?",
+          "options": [
+            "Production traffic",
+            "Calling routes in tests without a running server"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Garage API",
+      "goal": "We'll build an API with a home route and a cars route, and call both:\n\n```\n200 {'app': 'garage'}\n['RX-7', 'S13']\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.fastapi",
+        "py.decorator",
+        "py.from-import",
+        "py.def",
+        "py.return",
+        "py.dict",
+        "py.list",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Import `FastAPI`, create `app`",
+          "why": "",
+          "hint": "",
+          "line": "from fastapi import FastAPI\napp = FastAPI()",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "app",
+              "probe": "print(\"@@\" + repr(type(app).__name__))",
+              "expect": "'FastAPI'",
+              "say": "Create `app = FastAPI()`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Add `GET /` returning `{\"app\": \"garage\"}`",
+          "why": "",
+          "hint": "",
+          "line": "@app.get(\"/\")\ndef home():\n    return {\"app\": \"garage\"}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "route",
+              "regex": "@app\\.get\\(\\s*\"/\"\\s*\\)\\s*\\ndef\\s+\\w+\\(\\s*\\)\\s*:\\s*\\n\\s+return\\s+\\{\\s*\"app\"\\s*:\\s*\"garage\"\\s*\\}",
+              "say": "Add the route."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Add `GET /cars` returning `[\"RX-7\", \"S13\"]`",
+          "why": "",
+          "hint": "",
+          "line": "@app.get(\"/cars\")\ndef cars():\n    return [\"RX-7\", \"S13\"]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "cars",
+              "regex": "@app\\.get\\(\\s*\"/cars\"\\s*\\)",
+              "say": "Add the /cars route."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Make a `TestClient`; show `/`'s status and JSON, then `/cars`'s JSON",
+          "why": "",
+          "hint": "",
+          "line": "from fastapi.testclient import TestClient\nclient = TestClient(app)\nr = client.get(\"/\")\nprint(r.status_code, r.json())\nprint(client.get(\"/cars\").json())",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "calls",
+              "expect": "200 {'app': 'garage'}\n['RX-7', 'S13']"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Status API",
+      "prompt": "Build a FastAPI `app` with `GET /status` returning `{\"online\": True}`. Using `TestClient`, show the status code and JSON.",
+      "requirements": [
+        "Shows `200 {'online': True}`",
+        "Defines a GET /status route"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "from fastapi import FastAPI\napp = FastAPI()\n@app.get(\"/status\")\ndef status():\n    return {\"online\": True}\nfrom fastapi.testclient import TestClient\nclient = TestClient(app)\nr = client.get(\"/status\")\nprint(r.status_code, r.json())\n",
+      "uses": [
+        "py.fastapi",
+        "py.decorator",
+        "py.from-import",
+        "py.def",
+        "py.return",
+        "py.dict",
+        "py.print"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `200 {'online': True}`",
+          "expect": "200 {'online': True}"
+        },
+        {
+          "kind": "pattern",
+          "name": "Defines a GET /status route",
+          "regex": "@app\\.get\\(\\s*\"/status\"\\s*\\)",
+          "say": "Add `@app.get(\"/status\")`."
+        }
+      ],
+      "hints": [
+        "Same shape as the garage API."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a route?",
+      "back": "A method + path handled by a function, e.g. GET /laps."
+    }
+  ],
+  "packages": [
+    "fastapi",
+    "httpx"
+  ]
+}

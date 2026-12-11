@@ -1,0 +1,416 @@
+{
+  "id": "py-m14-l03",
+  "course": "python",
+  "module": "py-m14",
+  "title": "Request bodies with Pydantic",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.pydantic"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Validated JSON input",
+      "body": "For `POST` requests, describe the expected JSON body with a **Pydantic model**:\n\n```python\nfrom pydantic import BaseModel\n\nclass Lap(BaseModel):\n    driver: str\n    seconds: float\n```\n\nA route parameter typed `lap: Lap` receives the body, already validated: missing or wrong fields get an automatic 422."
+    },
+    {
+      "type": "read",
+      "title": "Posting a lap",
+      "lines": [
+        {
+          "code": "from fastapi import FastAPI",
+          "explain": ""
+        },
+        {
+          "code": "from fastapi.testclient import TestClient",
+          "explain": ""
+        },
+        {
+          "code": "from pydantic import BaseModel",
+          "explain": ""
+        },
+        {
+          "code": "class Lap(BaseModel):",
+          "explain": "Looks like a dataclass."
+        },
+        {
+          "code": "    driver: str",
+          "explain": ""
+        },
+        {
+          "code": "    seconds: float",
+          "explain": ""
+        },
+        {
+          "code": "app = FastAPI()",
+          "explain": ""
+        },
+        {
+          "code": "@app.post(\"/laps\")",
+          "explain": "POST, not GET."
+        },
+        {
+          "code": "def add(lap: Lap):",
+          "explain": "The JSON body becomes a Lap object."
+        },
+        {
+          "code": "    return {\"saved\": lap.driver}",
+          "explain": ""
+        },
+        {
+          "code": "client = TestClient(app)",
+          "explain": ""
+        },
+        {
+          "code": "print(client.post(\"/laps\", json={\"driver\": \"Ava\", \"seconds\": 58.2}).json())",
+          "explain": "`json=` sends a JSON body."
+        },
+        {
+          "code": "print(client.post(\"/laps\", json={\"driver\": \"Ava\"}).status_code)",
+          "explain": "Missing seconds.",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`200`",
+              "`422`"
+            ],
+            "answer": 1,
+            "why": ""
+          }
+        }
+      ],
+      "output": "{'saved': 'Ava'}\n422"
+    },
+    {
+      "type": "teach",
+      "title": "Models in responses",
+      "body": "Models can be **returned** too; FastAPI turns them into JSON. `model.model_dump()` gives a plain dict.\n\nOptional fields get defaults: `notes: str = \"\"`. Using the same model for input and output keeps your API's shape consistent and documented."
+    },
+    {
+      "type": "read",
+      "title": "Returning a model",
+      "lines": [
+        {
+          "code": "from pydantic import BaseModel",
+          "explain": ""
+        },
+        {
+          "code": "class Part(BaseModel):",
+          "explain": ""
+        },
+        {
+          "code": "    name: str",
+          "explain": ""
+        },
+        {
+          "code": "    price: int",
+          "explain": ""
+        },
+        {
+          "code": "    notes: str = \"\"",
+          "explain": "Optional, defaults to empty."
+        },
+        {
+          "code": "p = Part(name=\"seat\", price=300)",
+          "explain": ""
+        },
+        {
+          "code": "print(p.model_dump())",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`{'name': 'seat', 'price': 300, 'notes': ''}`",
+              "`Part(name='seat')`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "{'name': 'seat', 'price': 300, 'notes': ''}"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What happens if a POST body is missing a required field?",
+          "options": [
+            "The route crashes",
+            "FastAPI replies 422 automatically"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "How does the TestClient send a JSON body?",
+          "options": [
+            "`body=`",
+            "`json=`"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Parts API",
+      "goal": "We'll accept new parts by POST, store them in a list, and list them:\n\n```\n201\n[{'name': 'turbo', 'price': 900}]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.pydantic",
+        "py.fastapi",
+        "py.class",
+        "py.hints",
+        "py.append",
+        "py.list",
+        "py.def",
+        "py.return",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Import `FastAPI` and `BaseModel`; define `class Part(BaseModel)` with `name: str` and `price: int`; create `app` and `PARTS = []`",
+          "why": "",
+          "hint": "",
+          "line": "from fastapi import FastAPI\nfrom pydantic import BaseModel\nclass Part(BaseModel):\n    name: str\n    price: int\napp = FastAPI()\nPARTS = []",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "model",
+              "probe": "print(\"@@\" + repr(Part(name=\"a\", price=1).price))",
+              "expect": "1",
+              "say": "Define the model, app and list."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Add `POST /parts` (with `status_code=201`) that appends `part.model_dump()` to `PARTS` and returns `part`",
+          "why": "201 means \"created\".",
+          "hint": "`@app.post(\"/parts\", status_code=201)`",
+          "line": "@app.post(\"/parts\", status_code=201)\ndef add_part(part: Part):\n    PARTS.append(part.model_dump())\n    return part",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "post",
+              "regex": "@app\\.post\\(\\s*\"/parts\"\\s*,\\s*status_code\\s*=\\s*201\\s*\\)",
+              "say": "Add the POST route with status 201."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Add `GET /parts` returning `PARTS`",
+          "why": "",
+          "hint": "",
+          "line": "@app.get(\"/parts\")\ndef list_parts():\n    return PARTS",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "get",
+              "regex": "@app\\.get\\(\\s*\"/parts\"\\s*\\)",
+              "say": "Add the GET route."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "POST `{\"name\": \"turbo\", \"price\": 900}` and show the status; then show GET `/parts` JSON",
+          "why": "",
+          "hint": "",
+          "line": "from fastapi.testclient import TestClient\nclient = TestClient(app)\nprint(client.post(\"/parts\", json={\"name\": \"turbo\", \"price\": 900}).status_code)\nprint(client.get(\"/parts\").json())",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "created and listed",
+              "expect": "201\n[{'name': 'turbo', 'price': 900}]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Driver signup",
+      "prompt": "Define `class Driver(BaseModel)` with `name: str` and `number: int`. Add `POST /drivers` returning `{\"welcome\": driver.name}`. Using TestClient, show the JSON for posting `{\"name\": \"Sam\", \"number\": 12}`, then the status code for posting `{\"name\": \"Sam\"}`.",
+      "requirements": [
+        "Shows `{'welcome': 'Sam'}` then `422`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "from fastapi import FastAPI\nfrom pydantic import BaseModel\nclass Driver(BaseModel):\n    name: str\n    number: int\napp = FastAPI()\n@app.post(\"/drivers\")\ndef signup(driver: Driver):\n    return {\"welcome\": driver.name}\nfrom fastapi.testclient import TestClient\nclient = TestClient(app)\nprint(client.post(\"/drivers\", json={\"name\": \"Sam\", \"number\": 12}).json())\nprint(client.post(\"/drivers\", json={\"name\": \"Sam\"}).status_code)\n",
+      "uses": [
+        "py.pydantic",
+        "py.fastapi",
+        "py.class",
+        "py.hints",
+        "py.def",
+        "py.return",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `{'welcome': 'Sam'}` then `422`",
+          "expect": "{'welcome': 'Sam'}\n422"
+        }
+      ],
+      "hints": [
+        "The parameter `driver: Driver` receives the body."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does a Pydantic model give an API?",
+      "back": "Automatic validation of JSON bodies (422 on bad input)."
+    }
+  ],
+  "packages": [
+    "fastapi",
+    "httpx"
+  ]
+}

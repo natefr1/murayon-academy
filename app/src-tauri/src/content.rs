@@ -186,6 +186,9 @@ pub struct Lesson {
     pub steps: Vec<Step>,
     #[serde(default)]
     pub cards: Vec<Card>,
+    /// Third-party packages the lesson's code needs (e.g. fastapi). Shown with an install command.
+    #[serde(default)]
+    pub packages: Vec<String>,
 }
 
 /// Lightweight listing for Home/Course screens.

@@ -24,7 +24,7 @@ export type Step =
     | { type: 'type'; title: string; goal: string; file: string; start: string; uses: string[]; steps: TypeStep[] }
     | { type: 'assignment'; title: string; prompt: string; requirements: string[]; file: string; start: string; uses: string[]; checks: Check[]; hints: string[] };
 
-export interface Lesson { id: string; course: string; module: string; title: string; minutes: number; lang: string; teaches: string[]; steps: Step[] }
+export interface Lesson { id: string; course: string; module: string; title: string; minutes: number; lang: string; teaches: string[]; steps: Step[]; packages?: string[] }
 
 export interface LessonProgress { lesson: string; pos: number; done: number[]; subs: string[]; assisted: number[]; seen: number }
 

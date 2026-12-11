@@ -77,10 +77,10 @@ def assignment(title, prompt, reqs, solution, uses, checks, hints, start=''):
 
 LESSONS = []
 MOD = ['py-m01']
-def lesson(n, title, minutes, teaches, steps, cards=()):
+def lesson(n, title, minutes, teaches, steps, cards=(), packages=()):
     m = MOD[0]
     LESSONS.append({'id': f'{m}-l{n:02d}', 'course': 'python', 'module': m, 'title': title, 'minutes': minutes,
-                    'lang': 'python', 'teaches': teaches, 'steps': steps, 'cards': [{'front': a, 'back': b} for a, b in cards]})
+                    'lang': 'python', 'teaches': teaches, 'steps': steps, 'cards': [{'front': a, 'back': b} for a, b in cards], **({'packages': list(packages)} if packages else {})})
 
 # ---------------------------------------------------------------- 1
 lesson(1, 'Your first line of Python', 15, ['py.print', 'py.string'], [
@@ -648,6 +648,7 @@ exec(open(os.path.join(os.path.dirname(__file__) or '.', 'v2_py_m10.py')).read()
 exec(open(os.path.join(os.path.dirname(__file__) or '.', 'v2_py_m11.py')).read())  # Module 11
 exec(open(os.path.join(os.path.dirname(__file__) or '.', 'v2_py_m12.py')).read())  # Module 12
 exec(open(os.path.join(os.path.dirname(__file__) or '.', 'v2_py_m13.py')).read())  # Module 13
+exec(open(os.path.join(os.path.dirname(__file__) or '.', 'v2_py_m14.py')).read())  # Module 14
 
 def write():
     cf = f'{ROOT}/python/course.json'

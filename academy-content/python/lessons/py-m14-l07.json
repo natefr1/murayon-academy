@@ -1,0 +1,409 @@
+{
+  "id": "py-m14-l07",
+  "course": "python",
+  "module": "py-m14",
+  "title": "Authentication",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "py.auth"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Never store passwords",
+      "body": "Store a **hash** of the password, never the password itself. A hash is a one-way scramble: easy to compute, impossible to reverse.\n\nUse a slow hash with a random **salt**, built into Python:\n\n```python\nimport hashlib, os\nsalt = os.urandom(16)\nh = hashlib.pbkdf2_hmac(\"sha256\", b\"hunter2\", salt, 100_000)\n```\n\nTo check a login, hash the attempt with the same salt and compare."
+    },
+    {
+      "type": "read",
+      "title": "Hash and verify",
+      "lines": [
+        {
+          "code": "import hashlib, hmac, os",
+          "explain": ""
+        },
+        {
+          "code": "salt = os.urandom(16)",
+          "explain": "Random bytes, stored alongside the hash."
+        },
+        {
+          "code": "stored = hashlib.pbkdf2_hmac(\"sha256\", b\"rotary\", salt, 100_000)",
+          "explain": "100,000 rounds: slow on purpose, to make guessing expensive."
+        },
+        {
+          "code": "attempt = hashlib.pbkdf2_hmac(\"sha256\", b\"rotary\", salt, 100_000)",
+          "explain": ""
+        },
+        {
+          "code": "print(hmac.compare_digest(stored, attempt))",
+          "explain": "`compare_digest` compares safely (constant time)."
+        },
+        {
+          "code": "print(b\"rotary\" in stored)",
+          "explain": "The password is not inside the hash.",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`True`",
+              "`False`"
+            ],
+            "answer": 1,
+            "why": ""
+          }
+        }
+      ],
+      "output": "True\nFalse"
+    },
+    {
+      "type": "teach",
+      "title": "Protecting routes with an API key",
+      "body": "Clients prove who they are with a token in a **header**. FastAPI reads headers with `Header`:\n\n```python\nfrom fastapi import Header, HTTPException\n\n@app.get(\"/secret\")\ndef secret(x_api_key: str = Header()):\n    if x_api_key != KEY:\n        raise HTTPException(status_code=401)\n```\n\n`x_api_key` reads the `x-api-key` header. Real apps keep keys in environment variables, never in code."
+    },
+    {
+      "type": "read",
+      "title": "Calling with a header",
+      "lines": [
+        {
+          "code": "from fastapi import FastAPI, Header, HTTPException",
+          "explain": ""
+        },
+        {
+          "code": "from fastapi.testclient import TestClient",
+          "explain": ""
+        },
+        {
+          "code": "app = FastAPI()",
+          "explain": ""
+        },
+        {
+          "code": "@app.get(\"/garage\")",
+          "explain": ""
+        },
+        {
+          "code": "def garage(x_api_key: str = Header()):",
+          "explain": ""
+        },
+        {
+          "code": "    if x_api_key != \"k1\":",
+          "explain": ""
+        },
+        {
+          "code": "        raise HTTPException(status_code=401, detail=\"bad key\")",
+          "explain": ""
+        },
+        {
+          "code": "    return [\"RX-7\"]",
+          "explain": ""
+        },
+        {
+          "code": "client = TestClient(app)",
+          "explain": ""
+        },
+        {
+          "code": "print(client.get(\"/garage\", headers={\"x-api-key\": \"k1\"}).json())",
+          "explain": ""
+        },
+        {
+          "code": "print(client.get(\"/garage\", headers={\"x-api-key\": \"nope\"}).status_code)",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`401`",
+              "`200`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "['RX-7']\n401"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "How should passwords be stored?",
+          "options": [
+            "Plain text",
+            "Salted slow hash"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Which status means \"not authenticated\"?",
+          "options": [
+            "401",
+            "404"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Login and protected route",
+      "goal": "We'll store a hashed password, check logins, and protect a route with the resulting token:\n\n```\n200\n401\n['secret setup sheet']\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.auth",
+        "py.http-errors",
+        "py.pydantic",
+        "py.fastapi",
+        "py.import",
+        "py.def",
+        "py.if",
+        "py.return",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Import `hashlib, hmac, os`; make `SALT = os.urandom(16)`; define `hash_pw(pw)` returning `pbkdf2_hmac(\"sha256\", pw.encode(), SALT, 100_000)`; store `USER_HASH = hash_pw(\"rotary\")` and `TOKEN = \"t-123\"`",
+          "why": "",
+          "hint": "",
+          "line": "import hashlib, hmac, os\nSALT = os.urandom(16)\ndef hash_pw(pw):\n    return hashlib.pbkdf2_hmac(\"sha256\", pw.encode(), SALT, 100_000)\nUSER_HASH = hash_pw(\"rotary\")\nTOKEN = \"t-123\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "hash check",
+              "probe": "print(\"@@\" + repr(hmac.compare_digest(hash_pw(\"rotary\"), USER_HASH)))",
+              "expect": "True",
+              "say": "Set up the hash function and stored hash."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Create `app` and `class Login(BaseModel)` with `password: str`; add `POST /login` returning `{\"token\": TOKEN}` if the hash matches, else raising 401",
+          "why": "",
+          "hint": "",
+          "line": "from fastapi import FastAPI, Header, HTTPException\nfrom pydantic import BaseModel\napp = FastAPI()\nclass Login(BaseModel):\n    password: str\n@app.post(\"/login\")\ndef login(body: Login):\n    if not hmac.compare_digest(hash_pw(body.password), USER_HASH):\n        raise HTTPException(status_code=401, detail=\"wrong password\")\n    return {\"token\": TOKEN}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "login",
+              "regex": "@app\\.post\\(\\s*\"/login\"\\s*\\)[\\s\\S]*compare_digest\\(",
+              "say": "Compare hashes with `hmac.compare_digest`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Add `GET /setups` requiring header `x-token` equal to `TOKEN` (else 401), returning `[\"secret setup sheet\"]`",
+          "why": "",
+          "hint": "",
+          "line": "@app.get(\"/setups\")\ndef setups(x_token: str = Header()):\n    if x_token != TOKEN:\n        raise HTTPException(status_code=401, detail=\"bad token\")\n    return [\"secret setup sheet\"]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "setups",
+              "regex": "def\\s+setups\\(\\s*x_token\\s*:\\s*str\\s*=\\s*Header\\(\\s*\\)\\s*\\)",
+              "say": "Read the header with `x_token: str = Header()`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Show the status of a correct login, of a wrong one, then GET `/setups` with the token from the correct login",
+          "why": "",
+          "hint": "",
+          "line": "from fastapi.testclient import TestClient\nclient = TestClient(app)\nr = client.post(\"/login\", json={\"password\": \"rotary\"})\nprint(r.status_code)\nprint(client.post(\"/login\", json={\"password\": \"piston\"}).status_code)\nprint(client.get(\"/setups\", headers={\"x-token\": r.json()[\"token\"]}).json())",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "flow",
+              "expect": "200\n401\n['secret setup sheet']"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Password checker",
+      "prompt": "Using `hashlib.pbkdf2_hmac(\"sha256\", ..., salt, 100_000)` with `salt = os.urandom(16)`, store the hash of `\"jdm4life\"`. Define `check(pw)` returning whether the hash of `pw` matches (use `hmac.compare_digest`). Show `check(\"jdm4life\")` then `check(\"guess\")`.",
+      "requirements": [
+        "Shows `True` then `False`",
+        "Uses pbkdf2_hmac and compare_digest"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import hashlib, hmac, os\nsalt = os.urandom(16)\nstored = hashlib.pbkdf2_hmac(\"sha256\", \"jdm4life\".encode(), salt, 100_000)\ndef check(pw):\n    return hmac.compare_digest(hashlib.pbkdf2_hmac(\"sha256\", pw.encode(), salt, 100_000), stored)\nprint(check(\"jdm4life\"))\nprint(check(\"guess\"))\n",
+      "uses": [
+        "py.auth",
+        "py.import",
+        "py.def",
+        "py.return",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `True` then `False`",
+          "expect": "True\nFalse"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses pbkdf2_hmac and compare_digest",
+          "regex": "pbkdf2_hmac\\([\\s\\S]*compare_digest\\(",
+          "say": "Hash with pbkdf2_hmac and compare with compare_digest."
+        }
+      ],
+      "hints": [
+        "`.encode()` turns the password string into bytes."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why salt and slow-hash passwords?",
+      "back": "So stolen hashes cannot be reversed or guessed cheaply."
+    }
+  ],
+  "packages": [
+    "fastapi",
+    "httpx"
+  ]
+}

@@ -1,0 +1,406 @@
+{
+  "id": "py-m14-l02",
+  "course": "python",
+  "module": "py-m14",
+  "title": "Path and query parameters",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.fastapi-params"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Values in the path",
+      "body": "Put `{name}` in the path and a matching **function parameter**; FastAPI fills it in:\n\n```python\n@app.get(\"/drivers/{driver_id}\")\ndef driver(driver_id: int):\n    return {\"id\": driver_id}\n```\n\nThe type hint matters: FastAPI converts `\"7\"` to `7`, and answers **422** automatically if it can't."
+    },
+    {
+      "type": "read",
+      "title": "A path parameter",
+      "lines": [
+        {
+          "code": "from fastapi import FastAPI",
+          "explain": ""
+        },
+        {
+          "code": "from fastapi.testclient import TestClient",
+          "explain": ""
+        },
+        {
+          "code": "app = FastAPI()",
+          "explain": ""
+        },
+        {
+          "code": "@app.get(\"/laps/{n}\")",
+          "explain": ""
+        },
+        {
+          "code": "def lap(n: int):",
+          "explain": "Converted to int."
+        },
+        {
+          "code": "    return {\"lap\": n, \"next\": n + 1}",
+          "explain": ""
+        },
+        {
+          "code": "client = TestClient(app)",
+          "explain": ""
+        },
+        {
+          "code": "print(client.get(\"/laps/4\").json())",
+          "explain": ""
+        },
+        {
+          "code": "print(client.get(\"/laps/four\").status_code)",
+          "explain": "Not a number.",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`200`",
+              "`422`"
+            ],
+            "answer": 1,
+            "why": "Validation error, for free."
+          }
+        }
+      ],
+      "output": "{'lap': 4, 'next': 5}\n422"
+    },
+    {
+      "type": "teach",
+      "title": "Query parameters",
+      "body": "Function parameters **not** in the path become **query parameters**: `/search?q=turbo&limit=5`.\n\n```python\n@app.get(\"/search\")\ndef search(q: str, limit: int = 10):\n    ...\n```\n\nA default value makes it optional."
+    },
+    {
+      "type": "read",
+      "title": "Optional query",
+      "lines": [
+        {
+          "code": "from fastapi import FastAPI",
+          "explain": ""
+        },
+        {
+          "code": "from fastapi.testclient import TestClient",
+          "explain": ""
+        },
+        {
+          "code": "app = FastAPI()",
+          "explain": ""
+        },
+        {
+          "code": "@app.get(\"/parts\")",
+          "explain": ""
+        },
+        {
+          "code": "def parts(max_price: int = 1000):",
+          "explain": ""
+        },
+        {
+          "code": "    return [p for p, c in [(\"turbo\", 900), (\"seat\", 300)] if c <= max_price]",
+          "explain": ""
+        },
+        {
+          "code": "client = TestClient(app)",
+          "explain": ""
+        },
+        {
+          "code": "print(client.get(\"/parts\").json())",
+          "explain": "Default 1000."
+        },
+        {
+          "code": "print(client.get(\"/parts?max_price=500\").json())",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`['seat']`",
+              "`['turbo', 'seat']`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "['turbo', 'seat']\n['seat']"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "In `/drivers/{id}`, how does the function receive `id`?",
+          "options": [
+            "A global variable",
+            "A parameter with the same name"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "What status does FastAPI return when a parameter has the wrong type?",
+          "options": [
+            "500",
+            "422"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Lap lookup API",
+      "goal": "We'll serve laps by driver name (path) with an optional limit (query):\n\n```\n[58, 60]\n[58]\n404\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.fastapi-params",
+        "py.fastapi",
+        "py.hints",
+        "py.default",
+        "py.slice",
+        "py.dict",
+        "py.def",
+        "py.return",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Create `app`; store `LAPS = {\"ava\": [58, 60, 61], \"sam\": [57, 59]}`",
+          "why": "",
+          "hint": "",
+          "line": "from fastapi import FastAPI\napp = FastAPI()\nLAPS = {\"ava\": [58, 60, 61], \"sam\": [57, 59]}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "laps",
+              "probe": "print(\"@@\" + repr(LAPS[\"sam\"]))",
+              "expect": "[57, 59]",
+              "say": "Set up `app` and `LAPS`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Add `GET /laps/{driver}` with `limit: int = 2`, returning the first `limit` laps",
+          "why": "",
+          "hint": "",
+          "line": "@app.get(\"/laps/{driver}\")\ndef laps(driver: str, limit: int = 2):\n    return LAPS[driver][:limit]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "route",
+              "regex": "@app\\.get\\(\\s*\"/laps/\\{driver\\}\"\\s*\\)\\s*\\ndef\\s+\\w+\\(\\s*driver\\s*:\\s*str\\s*,\\s*limit\\s*:\\s*int\\s*=\\s*2\\s*\\)",
+              "say": "Add the route with both parameters."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "With a TestClient, show `/laps/ava`, then `/laps/ava?limit=1`",
+          "why": "",
+          "hint": "",
+          "line": "from fastapi.testclient import TestClient\nclient = TestClient(app)\nprint(client.get(\"/laps/ava\").json())\nprint(client.get(\"/laps/ava?limit=1\").json())",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "two calls",
+              "expect": "[58, 60]\n[58]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Show the status code for an unknown route, `/nope`",
+          "why": "Unknown paths get 404 automatically.",
+          "hint": "",
+          "line": "print(client.get(\"/nope\").status_code)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "three",
+              "expect": "[58, 60]\n[58]\n404"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Square API",
+      "prompt": "Build `GET /square/{n}` (with `n: int`) returning `{\"result\": n * n}`. Using `TestClient`, show the JSON for `/square/9` and the status code for `/square/nine`.",
+      "requirements": [
+        "Shows `{'result': 81}` then `422`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "from fastapi import FastAPI\napp = FastAPI()\n@app.get(\"/square/{n}\")\ndef square(n: int):\n    return {\"result\": n * n}\nfrom fastapi.testclient import TestClient\nclient = TestClient(app)\nprint(client.get(\"/square/9\").json())\nprint(client.get(\"/square/nine\").status_code)\n",
+      "uses": [
+        "py.fastapi-params",
+        "py.fastapi",
+        "py.hints",
+        "py.dict",
+        "py.def",
+        "py.return",
+        "py.print"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `{'result': 81}` then `422`",
+          "expect": "{'result': 81}\n422"
+        }
+      ],
+      "hints": [
+        "`{n}` in the path and `n: int` in the function."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Path vs query parameter?",
+      "back": "Path: part of the URL path ({id}). Query: after ? (name=value)."
+    }
+  ],
+  "packages": [
+    "fastapi",
+    "httpx"
+  ]
+}

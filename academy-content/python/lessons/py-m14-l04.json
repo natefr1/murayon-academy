@@ -1,0 +1,373 @@
+{
+  "id": "py-m14-l04",
+  "course": "python",
+  "module": "py-m14",
+  "title": "Errors and status codes",
+  "minutes": 12,
+  "lang": "python",
+  "teaches": [
+    "py.http-errors"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Saying \"no\" properly",
+      "body": "Good APIs answer with the right **status code**:\n\n| Code | Meaning |\n|---|---|\n| 200 / 201 | OK / created |\n| 400 | bad request |\n| 401 / 403 | not logged in / not allowed |\n| 404 | not found |\n| 500 | server bug |\n\nIn FastAPI, `raise HTTPException(status_code=404, detail=\"...\")` sends an error response."
+    },
+    {
+      "type": "read",
+      "title": "A 404 with detail",
+      "lines": [
+        {
+          "code": "from fastapi import FastAPI, HTTPException",
+          "explain": ""
+        },
+        {
+          "code": "from fastapi.testclient import TestClient",
+          "explain": ""
+        },
+        {
+          "code": "app = FastAPI()",
+          "explain": ""
+        },
+        {
+          "code": "CARS = {\"rx7\": \"Mazda RX-7\"}",
+          "explain": ""
+        },
+        {
+          "code": "@app.get(\"/cars/{key}\")",
+          "explain": ""
+        },
+        {
+          "code": "def car(key: str):",
+          "explain": ""
+        },
+        {
+          "code": "    if key not in CARS:",
+          "explain": ""
+        },
+        {
+          "code": "        raise HTTPException(status_code=404, detail=\"car not found\")",
+          "explain": ""
+        },
+        {
+          "code": "    return {\"name\": CARS[key]}",
+          "explain": ""
+        },
+        {
+          "code": "r = TestClient(app).get(\"/cars/civic\")",
+          "explain": ""
+        },
+        {
+          "code": "print(r.status_code, r.json())",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`404 {'detail': 'car not found'}`",
+              "`500`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "404 {'detail': 'car not found'}"
+    },
+    {
+      "type": "teach",
+      "title": "400 for business rules",
+      "body": "Pydantic catches **shape** problems (422). Your own rules, like \"price must be positive\" or \"lap can't be under 30 s\", should raise **400** with a clear `detail` message.\n\nThe client can then show that message to the user."
+    },
+    {
+      "type": "read",
+      "title": "A rule check",
+      "lines": [
+        {
+          "code": "from fastapi import FastAPI, HTTPException",
+          "explain": ""
+        },
+        {
+          "code": "from fastapi.testclient import TestClient",
+          "explain": ""
+        },
+        {
+          "code": "app = FastAPI()",
+          "explain": ""
+        },
+        {
+          "code": "@app.get(\"/fuel/{laps}\")",
+          "explain": ""
+        },
+        {
+          "code": "def fuel(laps: int):",
+          "explain": ""
+        },
+        {
+          "code": "    if laps <= 0:",
+          "explain": ""
+        },
+        {
+          "code": "        raise HTTPException(status_code=400, detail=\"laps must be positive\")",
+          "explain": ""
+        },
+        {
+          "code": "    return {\"litres\": laps * 3}",
+          "explain": ""
+        },
+        {
+          "code": "print(TestClient(app).get(\"/fuel/0\").status_code)",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`400`",
+              "`422`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "400"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which status means \"not found\"?",
+          "options": [
+            "400",
+            "404"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "How do you send an error from a FastAPI route?",
+          "options": [
+            "`return 404`",
+            "`raise HTTPException(status_code=404, ...)`"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Safe parts lookup",
+      "goal": "We'll return a part's price, with a 404 for unknown parts and a 400 for a bad discount:\n\n```\n200 {'price': 900}\n404\n400 discount too big\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.http-errors",
+        "py.fastapi-params",
+        "py.fastapi",
+        "py.raise",
+        "py.default",
+        "py.dict",
+        "py.in",
+        "py.if",
+        "py.logic",
+        "py.def",
+        "py.return",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Import `FastAPI, HTTPException`; create `app`; `PRICES = {\"turbo\": 900, \"seat\": 300}`",
+          "why": "",
+          "hint": "",
+          "line": "from fastapi import FastAPI, HTTPException\napp = FastAPI()\nPRICES = {\"turbo\": 900, \"seat\": 300}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "prices",
+              "probe": "print(\"@@\" + repr(PRICES[\"seat\"]))",
+              "expect": "300",
+              "say": "Set up the app and prices."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Add `GET /price/{part}` with `discount: int = 0`: 404 `\"unknown part\"` if missing; 400 `\"discount too big\"` if discount > 50; else `{\"price\": price - discount}`",
+          "why": "",
+          "hint": "",
+          "line": "@app.get(\"/price/{part}\")\ndef price(part: str, discount: int = 0):\n    if part not in PRICES:\n        raise HTTPException(status_code=404, detail=\"unknown part\")\n    if discount > 50:\n        raise HTTPException(status_code=400, detail=\"discount too big\")\n    return {\"price\": PRICES[part] - discount}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "route",
+              "regex": "raise\\s+HTTPException\\(\\s*status_code\\s*=\\s*404[\\s\\S]*raise\\s+HTTPException\\(\\s*status_code\\s*=\\s*400",
+              "say": "Raise 404 then 400 as described."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Show status+JSON for `/price/turbo`, the status for `/price/wing`, and status+detail for `/price/seat?discount=80`",
+          "why": "",
+          "hint": "",
+          "line": "from fastapi.testclient import TestClient\nclient = TestClient(app)\nr = client.get(\"/price/turbo\")\nprint(r.status_code, r.json())\nprint(client.get(\"/price/wing\").status_code)\nr = client.get(\"/price/seat?discount=80\")\nprint(r.status_code, r.json()[\"detail\"])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "three calls",
+              "expect": "200 {'price': 900}\n404\n400 discount too big"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Driver lookup",
+      "prompt": "Build `GET /drivers/{number}` (`number: int`) using `DRIVERS = {7: \"Ava\", 12: \"Sam\"}`: return `{\"name\": ...}` or raise a 404 with detail `\"no such driver\"`. Show the JSON for `/drivers/7`, then status and detail for `/drivers/99`.",
+      "requirements": [
+        "Shows `{'name': 'Ava'}` then `404 no such driver`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "from fastapi import FastAPI, HTTPException\napp = FastAPI()\nDRIVERS = {7: \"Ava\", 12: \"Sam\"}\n@app.get(\"/drivers/{number}\")\ndef driver(number: int):\n    if number not in DRIVERS:\n        raise HTTPException(status_code=404, detail=\"no such driver\")\n    return {\"name\": DRIVERS[number]}\nfrom fastapi.testclient import TestClient\nclient = TestClient(app)\nprint(client.get(\"/drivers/7\").json())\nr = client.get(\"/drivers/99\")\nprint(r.status_code, r.json()[\"detail\"])\n",
+      "uses": [
+        "py.http-errors",
+        "py.fastapi-params",
+        "py.fastapi",
+        "py.raise",
+        "py.dict",
+        "py.in",
+        "py.if",
+        "py.def",
+        "py.return",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `{'name': 'Ava'}` then `404 no such driver`",
+          "expect": "{'name': 'Ava'}\n404 no such driver"
+        }
+      ],
+      "hints": [
+        "Check `if number not in DRIVERS:` first."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "422 vs 400?",
+      "back": "422: body/params have the wrong shape. 400: your own rule was broken."
+    }
+  ],
+  "packages": [
+    "fastapi",
+    "httpx"
+  ]
+}

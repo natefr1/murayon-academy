@@ -1,0 +1,333 @@
+{
+  "id": "py-m14-l05",
+  "course": "python",
+  "module": "py-m14",
+  "title": "SQLite databases",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "py.sqlite"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Data that survives restarts",
+      "body": "Lists in memory vanish when the server restarts. A **database** stores data on disk. **SQLite** is a whole database in one file, built into Python:\n\n```python\nimport sqlite3\ndb = sqlite3.connect(\"garage.db\")\ndb.execute(\"CREATE TABLE cars (name TEXT, hp INTEGER)\")\n```\n\nDatabases are queried with **SQL**: `CREATE TABLE`, `INSERT`, `SELECT`. (The SQL course goes deep; here we use the basics.)"
+    },
+    {
+      "type": "read",
+      "title": "Create, insert, select",
+      "lines": [
+        {
+          "code": "import sqlite3",
+          "explain": ""
+        },
+        {
+          "code": "db = sqlite3.connect(\":memory:\")",
+          "explain": "\":memory:\" makes a temporary database, perfect for tests."
+        },
+        {
+          "code": "db.execute(\"CREATE TABLE cars (name TEXT, hp INTEGER)\")",
+          "explain": "A table with two columns."
+        },
+        {
+          "code": "db.execute(\"INSERT INTO cars VALUES (?, ?)\", (\"RX-7\", 255))",
+          "explain": "`?` placeholders, values passed separately."
+        },
+        {
+          "code": "db.execute(\"INSERT INTO cars VALUES (?, ?)\", (\"S13\", 205))",
+          "explain": ""
+        },
+        {
+          "code": "rows = db.execute(\"SELECT name FROM cars WHERE hp > 210\").fetchall()",
+          "explain": "A list of row tuples."
+        },
+        {
+          "code": "print(rows)",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`[('RX-7',)]`",
+              "`['RX-7', 'S13']`"
+            ],
+            "answer": 0,
+            "why": "Each row is a tuple, even with one column."
+          }
+        }
+      ],
+      "output": "[('RX-7',)]"
+    },
+    {
+      "type": "teach",
+      "title": "Never build SQL with f-strings",
+      "body": "Always use `?` placeholders for values. Building SQL with f-strings allows **SQL injection**: a user typing `'; DROP TABLE cars; --` could destroy your data.\n\n```python\ndb.execute(\"SELECT * FROM cars WHERE name = ?\", (name,))   # safe\n```\n\nCall `db.commit()` to save changes to a file database."
+    },
+    {
+      "type": "read",
+      "title": "Counting with SQL",
+      "lines": [
+        {
+          "code": "import sqlite3",
+          "explain": ""
+        },
+        {
+          "code": "db = sqlite3.connect(\":memory:\")",
+          "explain": ""
+        },
+        {
+          "code": "db.execute(\"CREATE TABLE laps (driver TEXT, secs INTEGER)\")",
+          "explain": ""
+        },
+        {
+          "code": "db.executemany(\"INSERT INTO laps VALUES (?, ?)\", [(\"Ava\", 58), (\"Ava\", 60), (\"Sam\", 57)])",
+          "explain": "Many rows at once."
+        },
+        {
+          "code": "print(db.execute(\"SELECT COUNT(*) FROM laps WHERE driver = ?\", (\"Ava\",)).fetchone()[0])",
+          "explain": "`fetchone()` gives one row.",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`2`",
+              "`3`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "2"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `?` in SQL do?",
+          "options": [
+            "Marks a placeholder for a safely-passed value",
+            "Asks a question"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why never build SQL with f-strings?",
+          "options": [
+            "Speed",
+            "SQL injection"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Lap database",
+      "goal": "We'll store laps in SQLite and query the best lap per driver:\n\n```\n[('Ava', 58), ('Sam', 57)]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.sqlite",
+        "py.import",
+        "py.list",
+        "py.tuple",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Import `sqlite3`; connect to `\":memory:\"` as `db`; create table `laps (driver TEXT, secs INTEGER)`",
+          "why": "",
+          "hint": "",
+          "line": "import sqlite3\ndb = sqlite3.connect(\":memory:\")\ndb.execute(\"CREATE TABLE laps (driver TEXT, secs INTEGER)\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "table",
+              "probe": "print(\"@@\" + repr(db.execute(\"SELECT COUNT(*) FROM laps\").fetchone()[0]))",
+              "expect": "0",
+              "say": "Create the table."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Insert `(\"Ava\", 58)`, `(\"Ava\", 61)`, `(\"Sam\", 57)`, `(\"Sam\", 59)` with `executemany`",
+          "why": "",
+          "hint": "",
+          "line": "db.executemany(\"INSERT INTO laps VALUES (?, ?)\", [(\"Ava\", 58), (\"Ava\", 61), (\"Sam\", 57), (\"Sam\", 59)])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "rows",
+              "probe": "print(\"@@\" + repr(db.execute(\"SELECT COUNT(*) FROM laps\").fetchone()[0]))",
+              "expect": "4",
+              "say": "Insert all four rows."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Select `driver, MIN(secs)` grouped by driver, ordered by driver, and show the rows",
+          "why": "`GROUP BY` makes one row per driver; `MIN` picks the smallest.",
+          "hint": "",
+          "line": "print(db.execute(\"SELECT driver, MIN(secs) FROM laps GROUP BY driver ORDER BY driver\").fetchall())",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "bests",
+              "expect": "[('Ava', 58), ('Sam', 57)]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Parts table",
+      "prompt": "In an in-memory SQLite database, create `parts (name TEXT, price INTEGER)`, insert `(\"turbo\", 900)`, `(\"seat\", 300)`, `(\"wheels\", 700)`, then show the names of parts under `800`, ordered by name, using a `?` placeholder for 800.",
+      "requirements": [
+        "Shows `[('seat',), ('wheels',)]`",
+        "Uses a ? placeholder"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import sqlite3\ndb = sqlite3.connect(\":memory:\")\ndb.execute(\"CREATE TABLE parts (name TEXT, price INTEGER)\")\ndb.executemany(\"INSERT INTO parts VALUES (?, ?)\", [(\"turbo\", 900), (\"seat\", 300), (\"wheels\", 700)])\nprint(db.execute(\"SELECT name FROM parts WHERE price < ? ORDER BY name\", (800,)).fetchall())\n",
+      "uses": [
+        "py.sqlite",
+        "py.import",
+        "py.list",
+        "py.tuple",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `[('seat',), ('wheels',)]`",
+          "expect": "[('seat',), ('wheels',)]"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses a ? placeholder",
+          "regex": "price\\s*<\\s*\\?",
+          "say": "Use `price < ?` with `(800,)`."
+        }
+      ],
+      "hints": [
+        "`(800,)` is a one-item tuple."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you pass values into SQL safely?",
+      "back": "`?` placeholders with a tuple of values."
+    }
+  ]
+}

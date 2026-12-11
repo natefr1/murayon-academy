@@ -9,7 +9,7 @@ Rules: (teach, read)+ → quiz → type-along → assignment. Teach ≤120 words
 - [x] M01 essentials (8)  - [x] M02 control flow (8)  - [x] M03 collections (11)
 - [x] M04 functions (8)  - [x] M05 OOP (9)  - [x] M06 errors (7)  - [x] M07 files/data (8)  - [x] M08 intermediate (9)
 - [x] M09 typing (7)  - [x] M10 packaging (7)  - [x] M11 testing (7)  - [x] M12 concurrency (7)  - [x] M13 networking (6)
-- [ ] M14 backend  - [ ] M15 data  - [ ] M16 AI  - [ ] M17 performance  - [ ] M18 production
+- [x] M14 backend (7)  - [ ] M15 data  - [ ] M16 AI  - [ ] M17 performance  - [ ] M18 production
 
 ## Other MK1 courses (not started in v2)
 Foundations, Bash, SQL, HTML, CSS, JavaScript, TypeScript, C++, C, Rust, Java, Swift, Lua, SVL, Computer Science, Debugging, Interview Prep
