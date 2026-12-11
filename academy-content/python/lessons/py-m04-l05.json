@@ -1,0 +1,436 @@
+{
+  "id": "py-m04-l05",
+  "course": "python",
+  "module": "py-m04",
+  "title": "Scope: inside vs outside",
+  "minutes": 12,
+  "lang": "python",
+  "teaches": [
+    "py.scope"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Variables made inside stay inside",
+      "body": "A variable created **inside** a function only exists while that function runs. This is called its **scope**.\n\n```python\ndef make():\n    secret = 42\n\nmake()\nprint(secret)   # error: name 'secret' is not defined\n```\n\nParameters work the same way: they only exist inside the function. To get a value out, `return` it."
+    },
+    {
+      "type": "read",
+      "title": "Getting a value out",
+      "lines": [
+        {
+          "code": "def make():",
+          "explain": "Defines `make`."
+        },
+        {
+          "code": "    secret = 42",
+          "explain": "Only exists inside `make`."
+        },
+        {
+          "code": "    return secret",
+          "explain": "Hands the value out."
+        },
+        {
+          "code": "value = make()",
+          "explain": "The outside code stores what came back."
+        },
+        {
+          "code": "print(value)",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`42`",
+              "An error"
+            ],
+            "answer": 0,
+            "why": "The value came out through `return`."
+          }
+        }
+      ],
+      "output": "42"
+    },
+    {
+      "type": "teach",
+      "title": "Same name, different variable",
+      "body": "A variable inside a function can share a name with one outside. They are **separate**: changing the inside one doesn't touch the outside one.\n\nFunctions *can* read outside variables, but keep things clear: pass values in as parameters and send them out with `return`."
+    },
+    {
+      "type": "read",
+      "title": "Two variables called speed",
+      "lines": [
+        {
+          "code": "speed = 50",
+          "explain": "Outside `speed`."
+        },
+        {
+          "code": "def boost():",
+          "explain": "Defines `boost`."
+        },
+        {
+          "code": "    speed = 200",
+          "explain": "A **new** inside `speed`; the outside one is untouched."
+        },
+        {
+          "code": "boost()",
+          "explain": "Runs it."
+        },
+        {
+          "code": "print(speed)",
+          "explain": "Which `speed`? The outside one.",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`50`",
+              "`200`"
+            ],
+            "answer": 0,
+            "why": "The inside variable disappeared when `boost` finished."
+          }
+        }
+      ],
+      "output": "50"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Can you use a variable made inside a function after it finishes?",
+          "options": [
+            "Yes",
+            "No: return it instead"
+          ],
+          "answer": 1,
+          "why": "Inside variables only exist during the call."
+        },
+        {
+          "q": "What does this show?",
+          "options": [
+            "`1`",
+            "`5`"
+          ],
+          "answer": 0,
+          "why": "The function makes its own `x`; the outside `x` stays 1.",
+          "code": "x = 1\ndef f():\n    x = 5\nf()\nprint(x)"
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Score keeper",
+      "goal": "We'll pass a score into a function, add a bonus inside, and return the result so the outside code can use it:\n\n```\n100\n150\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.scope",
+        "py.return",
+        "py.param",
+        "py.def",
+        "py.variable",
+        "py.math",
+        "py.print"
+      ],
+      "steps": [
+        {
+          "goal": "Store `100` in `score`",
+          "why": "The outside value.",
+          "hint": "",
+          "line": "score = 100",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "score is 100",
+              "probe": "print(\"@@\" + repr(score))",
+              "expect": "100",
+              "say": "Write `score = 100`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Start defining `add_bonus` with a parameter `points`",
+          "why": "The score comes in through the parameter.",
+          "hint": "",
+          "line": "def add_bonus(points):",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "def add_bonus(points):",
+              "regex": "(?m)^def\\s+add_bonus\\(\\s*points\\s*\\)\\s*:\\s*$",
+              "say": "Write `def add_bonus(points):`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^def\\s+\\w+\\s*:",
+              "say": "A function needs round brackets after its name, even with no inputs: `def name():`."
+            },
+            {
+              "regex": "(?m)^def\\s+\\w+\\([^)]*\\)\\s*$",
+              "say": "The `def` line ends with a colon."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "In the body, return `points` plus `50`",
+          "why": "The new total goes back out through `return`.",
+          "hint": "",
+          "line": "    return points + 50",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "add_bonus works",
+              "probe": "print(\"@@\" + repr(add_bonus(10)))",
+              "expect": "60",
+              "say": "Write `    return points + 50`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Store `add_bonus(score)` in `new_score`",
+          "why": "Only the returned value leaves the function.",
+          "hint": "",
+          "line": "new_score = add_bonus(score)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "new_score is 150",
+              "probe": "print(\"@@\" + repr(new_score))",
+              "expect": "150",
+              "say": "Write `new_score = add_bonus(score)`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Show `score`, then `new_score`",
+          "why": "The outside `score` was never changed.",
+          "hint": "Two prints.",
+          "line": "print(score)\nprint(new_score)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "100 then 150",
+              "expect": "100\n150"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Discount",
+      "prompt": "Store `80` in `price`. Define `discount(amount)` that returns `amount` minus `20`. Store `discount(price)` in `sale`. Show `price`, then `sale`.",
+      "requirements": [
+        "Shows `80` then `60`",
+        "`discount` returns the new value"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "price = 80\ndef discount(amount):\n    return amount - 20\nsale = discount(price)\nprint(price)\nprint(sale)\n",
+      "uses": [
+        "py.scope",
+        "py.return",
+        "py.param",
+        "py.def",
+        "py.variable",
+        "py.math",
+        "py.print"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `80` then `60`",
+          "expect": "80\n60"
+        },
+        {
+          "kind": "probe",
+          "name": "`discount` returns the new value",
+          "probe": "print(\"@@\" + repr(discount(50)))",
+          "expect": "30",
+          "say": "The body should `return amount - 20`."
+        }
+      ],
+      "hints": [
+        "The value comes out with `return`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is scope?",
+      "back": "Where a variable exists. Inside-function variables vanish when it ends."
+    }
+  ]
+}

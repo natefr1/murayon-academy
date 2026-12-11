@@ -1,0 +1,453 @@
+{
+  "id": "py-m04-l08",
+  "course": "python",
+  "module": "py-m04",
+  "title": "Closures: functions that remember",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.closure"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Functions can make functions",
+      "body": "A function can define another function inside it and **return** it:\n\n```python\ndef make_adder(amount):\n    def add(n):\n        return n + amount\n    return add\n\nplus5 = make_adder(5)\nprint(plus5(10))   # 15\n```\n\n`plus5` is the inner `add` function, and it still **remembers** `amount` was 5. That memory is called a **closure**."
+    },
+    {
+      "type": "read",
+      "title": "Two functions from one maker",
+      "lines": [
+        {
+          "code": "def multiplier(k):",
+          "explain": "A function that makes functions."
+        },
+        {
+          "code": "    def times(n):",
+          "explain": "The inner function."
+        },
+        {
+          "code": "        return n * k",
+          "explain": "Uses `k` from the outer function."
+        },
+        {
+          "code": "    return times",
+          "explain": "Returns the function itself (no brackets: not calling it)."
+        },
+        {
+          "code": "double = multiplier(2)",
+          "explain": "`double` remembers k = 2."
+        },
+        {
+          "code": "triple = multiplier(3)",
+          "explain": "`triple` remembers k = 3."
+        },
+        {
+          "code": "print(double(10) + triple(10))",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`50`",
+              "`20`",
+              "`30`"
+            ],
+            "answer": 0,
+            "why": "20 + 30 = 50."
+          }
+        }
+      ],
+      "output": "50"
+    },
+    {
+      "type": "teach",
+      "title": "Why it matters",
+      "body": "Closures let you build **configured** functions: a tax calculator for each state, a converter for each unit, a shift light for each car's redline.\n\nNote `return times` has **no** brackets. With brackets, `times()` would *call* it; without, you hand back the function itself."
+    },
+    {
+      "type": "read",
+      "title": "A configured checker",
+      "lines": [
+        {
+          "code": "def redline_check(limit):",
+          "explain": "Makes a checker for one car."
+        },
+        {
+          "code": "    def check(rpm):",
+          "explain": "The inner function."
+        },
+        {
+          "code": "        return rpm >= limit",
+          "explain": "True when at or over this car's limit."
+        },
+        {
+          "code": "    return check",
+          "explain": "Hand back the checker."
+        },
+        {
+          "code": "rotary = redline_check(9000)",
+          "explain": "A checker that remembers 9000."
+        },
+        {
+          "code": "print(rotary(8000))",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`True`",
+              "`False`"
+            ],
+            "answer": 1,
+            "why": "8000 is below 9000."
+          }
+        }
+      ],
+      "output": "False"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does a closure remember?",
+          "options": [
+            "Every call it made",
+            "Values from the function that created it",
+            "Nothing"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "In `return times`, why no brackets?",
+          "options": [
+            "Typo",
+            "To return the function itself instead of calling it"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Unit converter maker",
+      "goal": "We'll write a function that makes converters, then build a miles-to-km converter (×1.6):\n\n```\n16.0\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.closure",
+        "py.def",
+        "py.param",
+        "py.return",
+        "py.variable",
+        "py.math",
+        "py.print"
+      ],
+      "steps": [
+        {
+          "goal": "Start defining `converter` with a parameter `factor`",
+          "why": "Each converter remembers its own factor.",
+          "hint": "",
+          "line": "def converter(factor):",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "def converter(factor):",
+              "regex": "(?m)^def\\s+converter\\(\\s*factor\\s*\\)\\s*:\\s*$",
+              "say": "Write `def converter(factor):`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^def\\s+\\w+\\s*:",
+              "say": "A function needs round brackets after its name, even with no inputs: `def name():`."
+            },
+            {
+              "regex": "(?m)^def\\s+\\w+\\([^)]*\\)\\s*$",
+              "say": "The `def` line ends with a colon."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Inside it, define `convert(value)` that returns `value * factor`",
+          "why": "The inner function uses `factor` from the outer one.",
+          "hint": "A nested `def` (4 spaces) with an 8-space `return`.",
+          "line": "    def convert(value):\n        return value * factor",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "inner function",
+              "regex": "(?m)^    def\\s+convert\\(\\s*value\\s*\\)\\s*:\\s*\\n        return\\s+value\\s*\\*\\s*factor",
+              "say": "Indent `def convert(value):` 4 spaces and its return 8."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Return the inner function (without calling it)",
+          "why": "Hand back `convert` itself.",
+          "hint": "No brackets.",
+          "line": "    return convert",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "converter(2)(3) is 6",
+              "probe": "print(\"@@\" + repr(converter(2)(3)))",
+              "expect": "6",
+              "say": "Add `    return convert`, without brackets."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "return\\s+convert\\(",
+              "say": "With brackets you call it. Return `convert` with no brackets."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Store `converter(1.6)` in `miles_to_km`",
+          "why": "",
+          "hint": "",
+          "line": "miles_to_km = converter(1.6)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "miles_to_km works",
+              "probe": "print(\"@@\" + repr(miles_to_km(5)))",
+              "expect": "8.0",
+              "say": "Write `miles_to_km = converter(1.6)`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Show `miles_to_km(10)`",
+          "why": "",
+          "hint": "",
+          "line": "print(miles_to_km(10))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "16.0",
+              "expect": "16.0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Adder maker",
+      "prompt": "Define `make_adder(amount)` that returns an inner function `add(n)` which returns `n + amount`.\n\nStore `make_adder(5)` in `plus5` and show `plus5(10)`.",
+      "requirements": [
+        "Shows `15`",
+        "`make_adder` returns a function"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "def make_adder(amount):\n    def add(n):\n        return n + amount\n    return add\nplus5 = make_adder(5)\nprint(plus5(10))\n",
+      "uses": [
+        "py.closure",
+        "py.def",
+        "py.param",
+        "py.return",
+        "py.variable",
+        "py.math",
+        "py.print"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `15`",
+          "expect": "15"
+        },
+        {
+          "kind": "probe",
+          "name": "`make_adder` returns a function",
+          "probe": "print(\"@@\" + repr(make_adder(100)(1)))",
+          "expect": "101",
+          "say": "Return the inner `add` function without calling it."
+        }
+      ],
+      "hints": [
+        "The inner `def` is indented 4 spaces.",
+        "End the outer function with `return add`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a closure?",
+      "back": "An inner function that remembers values from the function that made it."
+    }
+  ]
+}

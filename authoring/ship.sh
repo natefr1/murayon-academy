@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Usage: authoring/ship.sh 0.2.3 "message"  -> regenerate, verify, bump, commit, push (release is automatic)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+python3 authoring/v2_python.py
+cargo run -q --manifest-path app/src-tauri/Cargo.toml --bin content-check -- academy-content --course python | tail -2
+node scripts/bump.mjs "$1"
+echo "{\"version\": \"$(date -u +%Y.%m.%d)-$1\"}" > academy-content/bundle.json
+cargo build -q --manifest-path app/src-tauri/Cargo.toml
+git add -A
+git -c user.name="Nathan Muraya" -c user.email="natefr1@users.noreply.github.com" commit -qm "$1: $2"
+git -c push.negotiate=true push -q origin main
+git log --oneline -1
