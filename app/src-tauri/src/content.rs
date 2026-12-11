@@ -23,6 +23,10 @@ pub struct Module {
     pub lessons: Vec<String>,
 }
 
+fn software() -> String {
+    "software".into()
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Course {
@@ -31,6 +35,9 @@ pub struct Course {
     pub title: String,
     pub short: String,
     pub track: String,
+    /// The "major" this course belongs to (software, math, physics, ...).
+    #[serde(default = "software")]
+    pub major: String,
     #[serde(default)]
     pub lang: Option<String>,
     pub hours: u32,
@@ -351,8 +358,14 @@ pub fn validate(b: &Bundle) -> Vec<Issue> {
                                 bad(&at, format!("type-along uses '{u}', which has not been taught yet"));
                             }
                             for (j, ts) in steps.iter().enumerate() {
+                                let sat = format!("{at}.{}", j + 1);
                                 if ts.checks.is_empty() {
-                                    bad(&format!("{at}.{}", j + 1), "type-along step has no checks".into());
+                                    bad(&sat, "type-along step has no checks".into());
+                                }
+                                for re in ts.mistakes.iter().map(|m| &m.regex).chain(ts.checks.iter().filter_map(|c| if let Check::Pattern { regex, .. } = c { Some(regex) } else { None })) {
+                                    if let Err(err) = regex::Regex::new(re) {
+                                        bad(&sat, format!("bad regex {re:?}: {err}"));
+                                    }
                                 }
                             }
                         }
@@ -364,6 +377,11 @@ pub fn validate(b: &Bundle) -> Vec<Issue> {
                                 bad(&at, "assignment needs requirements and checks".into());
                             }
                             for ch in checks {
+                                if let Check::Pattern { regex, .. } = ch {
+                                    if let Err(err) = regex::Regex::new(regex) {
+                                        bad(&at, format!("bad regex {regex:?}: {err}"));
+                                    }
+                                }
                                 if !requirements.iter().any(|r| r == ch.name()) {
                                     bad(&at, format!("check '{}' does not match a listed requirement", ch.name()));
                                 }

@@ -2,7 +2,7 @@
 
 export interface Module { id: string; title: string; summary: string; lessons: string[] }
 export interface Course {
-    id: string; code: string; title: string; short: string; track: string; lang?: string; hours: number; summary: string;
+    id: string; code: string; title: string; short: string; track: string; major: string; lang?: string; hours: number; summary: string;
     requires: string[]; modules: Module[]; capstone?: string; projects: string[]; labs: string[]; note?: string;
 }
 export interface LessonMeta { id: string; course: string; module: string; title: string; minutes: number; steps: number }

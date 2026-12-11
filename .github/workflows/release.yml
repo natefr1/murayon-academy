@@ -10,14 +10,31 @@ name: Release
 # Without the signing key the installers still build, but no OTA update is produced.
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: ['app/src-tauri/tauri.conf.json']   # a version bump ships an update
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
+  # Skip when this version is already published (e.g. tauri.conf.json changed for another reason).
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      ship: ${{ steps.v.outputs.ship }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: v
+        run: |
+          v=$(node -p "require('./app/src-tauri/tauri.conf.json').version")
+          if git ls-remote --tags https://github.com/natefr1/murayon-academy-releases "refs/tags/v$v" | grep -q .; then
+            echo "v$v is already released"; echo "ship=false" >> "$GITHUB_OUTPUT"
+          else echo "ship=true" >> "$GITHUB_OUTPUT"; fi
+
   build:
+    needs: version
+    if: needs.version.outputs.ship == 'true'
     strategy:
       fail-fast: false
       matrix:
