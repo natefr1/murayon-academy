@@ -1,0 +1,379 @@
+{
+  "id": "py-m12-l07",
+  "course": "python",
+  "module": "py-m12",
+  "title": "Queues: producers and consumers",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.queue"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Passing work between threads",
+      "body": "A **queue** is a thread-safe line: producers `put` items in, consumers `get` them out in order. No locks needed, as the queue handles it.\n\n```python\nimport queue\nq = queue.Queue()\nq.put(\"job 1\")\nprint(q.get())   # job 1\n```\n\nThis is how real systems pass jobs from a web server to background workers."
+    },
+    {
+      "type": "read",
+      "title": "First in, first out",
+      "lines": [
+        {
+          "code": "import queue",
+          "explain": ""
+        },
+        {
+          "code": "q = queue.Queue()",
+          "explain": ""
+        },
+        {
+          "code": "for job in [\"a\", \"b\", \"c\"]:",
+          "explain": ""
+        },
+        {
+          "code": "    q.put(job)",
+          "explain": ""
+        },
+        {
+          "code": "print(q.get(), q.get())",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`a b`",
+              "`c b`"
+            ],
+            "answer": 0,
+            "why": "Queues are first in, first out."
+          }
+        }
+      ],
+      "output": "a b"
+    },
+    {
+      "type": "teach",
+      "title": "A worker thread",
+      "body": "A worker loops forever, taking jobs; a special value like `None` tells it to stop:\n\n```python\ndef worker():\n    while True:\n        job = q.get()\n        if job is None:\n            break\n        handle(job)\n```\n\nThe main program puts jobs, then `None`, then joins the worker."
+    },
+    {
+      "type": "read",
+      "title": "One worker",
+      "lines": [
+        {
+          "code": "import queue, threading",
+          "explain": ""
+        },
+        {
+          "code": "q = queue.Queue()",
+          "explain": ""
+        },
+        {
+          "code": "done = []",
+          "explain": ""
+        },
+        {
+          "code": "def worker():",
+          "explain": ""
+        },
+        {
+          "code": "    while True:",
+          "explain": ""
+        },
+        {
+          "code": "        job = q.get()",
+          "explain": "Waits until an item is available."
+        },
+        {
+          "code": "        if job is None:",
+          "explain": "The stop signal."
+        },
+        {
+          "code": "            break",
+          "explain": ""
+        },
+        {
+          "code": "        done.append(job.upper())",
+          "explain": ""
+        },
+        {
+          "code": "t = threading.Thread(target=worker)",
+          "explain": ""
+        },
+        {
+          "code": "t.start()",
+          "explain": ""
+        },
+        {
+          "code": "for j in [\"oil\", \"tires\"]:",
+          "explain": ""
+        },
+        {
+          "code": "    q.put(j)",
+          "explain": ""
+        },
+        {
+          "code": "q.put(None)",
+          "explain": ""
+        },
+        {
+          "code": "t.join()",
+          "explain": ""
+        },
+        {
+          "code": "print(done)",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`['OIL', 'TIRES']`",
+              "`[]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "['OIL', 'TIRES']"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What order does a Queue give items back?",
+          "options": [
+            "Random",
+            "First in, first out"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "How does the worker know to stop?",
+          "options": [
+            "It never stops",
+            "A special stop value like None"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Pit crew queue",
+      "goal": "A worker thread will process pit jobs from a queue until told to stop:\n\n```\n['fuel done', 'tires done', 'wing done']\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.queue",
+        "py.thread",
+        "py.break",
+        "py.while",
+        "py.import",
+        "py.append",
+        "py.for-list",
+        "py.def",
+        "py.if",
+        "py.fstring",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Import `queue, threading`; make `jobs = queue.Queue()` and `log = []`",
+          "why": "",
+          "hint": "",
+          "line": "import queue, threading\njobs = queue.Queue()\nlog = []",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "setup",
+              "probe": "print(\"@@\" + repr(log))",
+              "expect": "[]",
+              "say": "Set up the queue and log."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Define `crew()` that loops: get a job; on `None` break; else append `f\"{job} done\"` to `log`",
+          "why": "",
+          "hint": "",
+          "line": "def crew():\n    while True:\n        job = jobs.get()\n        if job is None:\n            break\n        log.append(f\"{job} done\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "crew",
+              "regex": "def\\s+crew\\(\\s*\\)\\s*:[\\s\\S]*jobs\\.get\\(\\s*\\)[\\s\\S]*if\\s+job\\s+is\\s+None\\s*:\\s*\\n\\s+break",
+              "say": "Define `crew` as described."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Start a crew thread, put `\"fuel\"`, `\"tires\"`, `\"wing\"`, then `None`; join and show `log`",
+          "why": "",
+          "hint": "",
+          "line": "t = threading.Thread(target=crew)\nt.start()\nfor j in [\"fuel\", \"tires\", \"wing\"]:\n    jobs.put(j)\njobs.put(None)\nt.join()\nprint(log)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "log",
+              "expect": "['fuel done', 'tires done', 'wing done']"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Uppercase worker",
+      "prompt": "Using a `queue.Queue` and one worker thread that stops on `None`, uppercase the words `\"rx\"`, `\"s13\"` into a list `out`. Join the worker and show `out`.",
+      "requirements": [
+        "Shows `['RX', 'S13']`",
+        "Uses queue.Queue"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import queue, threading\nq = queue.Queue()\nout = []\ndef worker():\n    while True:\n        w = q.get()\n        if w is None:\n            break\n        out.append(w.upper())\nt = threading.Thread(target=worker)\nt.start()\nfor w in [\"rx\", \"s13\"]:\n    q.put(w)\nq.put(None)\nt.join()\nprint(out)\n",
+      "uses": [
+        "py.queue",
+        "py.thread",
+        "py.break",
+        "py.while",
+        "py.import",
+        "py.append",
+        "py.for-list",
+        "py.def",
+        "py.if",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `['RX', 'S13']`",
+          "expect": "['RX', 'S13']"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses queue.Queue",
+          "regex": "queue\\.Queue\\(",
+          "say": "Create a `queue.Queue()`."
+        }
+      ],
+      "hints": [
+        "Same shape as the pit crew."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a queue for?",
+      "back": "Passing work safely between threads, first in first out."
+    }
+  ]
+}

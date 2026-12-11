@@ -1,0 +1,321 @@
+{
+  "id": "py-m12-l04",
+  "course": "python",
+  "module": "py-m12",
+  "title": "Processes for heavy maths",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.process"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "The GIL",
+      "body": "In standard Python, only **one thread runs Python code at a time** (the **GIL**, Global Interpreter Lock). Threads are great for *waiting*, but don't speed up heavy *calculation*.\n\nFor CPU-heavy work, use **processes**: separate Pythons, each on its own CPU core.\n\n```python\nfrom concurrent.futures import ProcessPoolExecutor\n```\n\nSame API as the thread pool."
+    },
+    {
+      "type": "read",
+      "title": "A process pool",
+      "lines": [
+        {
+          "code": "from concurrent.futures import ProcessPoolExecutor",
+          "explain": ""
+        },
+        {
+          "code": "def heavy(n):",
+          "explain": ""
+        },
+        {
+          "code": "    return sum(i * i for i in range(n))",
+          "explain": "Pure calculation."
+        },
+        {
+          "code": "if __name__ == \"__main__\":",
+          "explain": "Required: new processes import this file, and must not re-run the pool."
+        },
+        {
+          "code": "    with ProcessPoolExecutor() as pool:",
+          "explain": ""
+        },
+        {
+          "code": "        print(list(pool.map(heavy, [10, 100])))",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`[285, 328350]`",
+              "An error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[285, 328350]"
+    },
+    {
+      "type": "teach",
+      "title": "Threads or processes?",
+      "body": "| Work | Use |\n|---|---|\n| Waiting (network, disk, APIs) | threads or asyncio |\n| Calculation (maths, images, parsing huge data) | processes |\n\nProcesses cost more to start and can't share variables directly: arguments and results are copied between them. Always use the **main guard**."
+    },
+    {
+      "type": "read",
+      "title": "Picking the tool",
+      "lines": [
+        {
+          "code": "jobs = {\"download 50 pages\": \"threads\", \"render 50 images\": \"processes\"}",
+          "explain": "A rule of thumb as data."
+        },
+        {
+          "code": "print(jobs[\"render 50 images\"])",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`threads`",
+              "`processes`"
+            ],
+            "answer": 1,
+            "why": "Rendering is calculation."
+          }
+        }
+      ],
+      "output": "processes"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why don't threads speed up heavy maths in standard Python?",
+          "options": [
+            "They do",
+            "The GIL lets only one thread run Python code at a time"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Why is the main guard required with processes?",
+          "options": [
+            "Style",
+            "New processes import the file and must not start pools again"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Prime counter",
+      "goal": "We'll count primes in several ranges across processes:\n\n```\n[25, 21]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.process",
+        "py.from-import",
+        "py.main-guard",
+        "py.genexpr",
+        "py.def",
+        "py.param",
+        "py.return",
+        "py.print"
+      ],
+      "steps": [
+        {
+          "goal": "Import `ProcessPoolExecutor`; define `is_prime(n)`: False below 2, else True if no `d` in `range(2, n)` divides it",
+          "why": "`n % d == 0` means d divides n.",
+          "hint": "",
+          "line": "from concurrent.futures import ProcessPoolExecutor\ndef is_prime(n):\n    if n < 2:\n        return False\n    return all(n % d != 0 for d in range(2, n))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "primes",
+              "probe": "print(\"@@\" + repr([n for n in range(10) if is_prime(n)]))",
+              "expect": "[2, 3, 5, 7]",
+              "say": "Define `is_prime`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Define `count_primes(bounds)` taking a `(start, stop)` tuple and returning how many primes are in `range(start, stop)`",
+          "why": "",
+          "hint": "",
+          "line": "def count_primes(bounds):\n    start, stop = bounds\n    return sum(1 for n in range(start, stop) if is_prime(n))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "count",
+              "probe": "print(\"@@\" + repr(count_primes((0, 10))))",
+              "expect": "4",
+              "say": "Define `count_primes`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Under a main guard, map `count_primes` over `[(0, 100), (100, 200)]` with a process pool and show the list",
+          "why": "",
+          "hint": "",
+          "line": "if __name__ == \"__main__\":\n    with ProcessPoolExecutor() as pool:\n        print(list(pool.map(count_primes, [(0, 100), (100, 200)])))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "counts",
+              "expect": "[25, 21]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Sum of squares in processes",
+      "prompt": "Import `ProcessPoolExecutor`. Define `sq_sum(n)` returning `sum(i * i for i in range(n))`. Under a main guard, map it over `[3, 4]` with a process pool and show the list.",
+      "requirements": [
+        "Shows `[5, 14]`",
+        "Uses ProcessPoolExecutor with a main guard"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "from concurrent.futures import ProcessPoolExecutor\ndef sq_sum(n):\n    return sum(i * i for i in range(n))\nif __name__ == \"__main__\":\n    with ProcessPoolExecutor() as pool:\n        print(list(pool.map(sq_sum, [3, 4])))\n",
+      "uses": [
+        "py.process",
+        "py.from-import",
+        "py.main-guard",
+        "py.genexpr",
+        "py.def",
+        "py.param",
+        "py.return",
+        "py.print"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `[5, 14]`",
+          "expect": "[5, 14]"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses ProcessPoolExecutor with a main guard",
+          "regex": "if\\s+__name__\\s*==\\s*\"__main__\"\\s*:[\\s\\S]*ProcessPoolExecutor\\(",
+          "say": "Create the pool under the main guard."
+        }
+      ],
+      "hints": [
+        "0+1+4 = 5; 0+1+4+9 = 14."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Threads vs processes?",
+      "back": "Threads for waiting; processes for heavy calculation."
+    }
+  ]
+}

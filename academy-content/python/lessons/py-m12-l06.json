@@ -1,0 +1,357 @@
+{
+  "id": "py-m12-l06",
+  "course": "python",
+  "module": "py-m12",
+  "title": "asyncio.gather",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.gather"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Many waits at once",
+      "body": "Awaiting one coroutine after another is still sequential. `asyncio.gather` runs several **concurrently** and returns all their results, in order:\n\n```python\nresults = await asyncio.gather(read(\"a\"), read(\"b\"), read(\"c\"))\n```\n\nThree 0.1 s waits take about 0.1 s total, not 0.3 s."
+    },
+    {
+      "type": "read",
+      "title": "Concurrent sleeps",
+      "lines": [
+        {
+          "code": "import asyncio, time",
+          "explain": ""
+        },
+        {
+          "code": "async def job(n):",
+          "explain": ""
+        },
+        {
+          "code": "    await asyncio.sleep(0.2)",
+          "explain": ""
+        },
+        {
+          "code": "    return n * 10",
+          "explain": ""
+        },
+        {
+          "code": "async def main():",
+          "explain": ""
+        },
+        {
+          "code": "    start = time.time()",
+          "explain": ""
+        },
+        {
+          "code": "    out = await asyncio.gather(job(1), job(2), job(3))",
+          "explain": "All three wait together."
+        },
+        {
+          "code": "    print(out)",
+          "explain": ""
+        },
+        {
+          "code": "    print(time.time() - start < 0.4)",
+          "explain": ""
+        },
+        {
+          "code": "asyncio.run(main())",
+          "explain": "",
+          "predict": {
+            "question": "What is the second line shown?",
+            "options": [
+              "`True`",
+              "`False`"
+            ],
+            "answer": 0,
+            "why": "About 0.2 s, not 0.6 s."
+          }
+        }
+      ],
+      "output": "[10, 20, 30]\nTrue"
+    },
+    {
+      "type": "teach",
+      "title": "Gathering from a list",
+      "body": "Build the coroutines with a comprehension and unpack the list into `gather` with `*`:\n\n```python\nnames = [\"us\", \"eu\", \"jp\"]\nresults = await asyncio.gather(*[ping(n) for n in names])\n```\n\nThe `*` spreads a list into separate arguments, the same `*` as in `*args`."
+    },
+    {
+      "type": "read",
+      "title": "Unpacking a list into gather",
+      "lines": [
+        {
+          "code": "import asyncio",
+          "explain": ""
+        },
+        {
+          "code": "async def size(s):",
+          "explain": ""
+        },
+        {
+          "code": "    await asyncio.sleep(0.01)",
+          "explain": ""
+        },
+        {
+          "code": "    return len(s)",
+          "explain": ""
+        },
+        {
+          "code": "async def main():",
+          "explain": ""
+        },
+        {
+          "code": "    print(await asyncio.gather(*[size(w) for w in [\"RX\", \"S13\"]]))",
+          "explain": ""
+        },
+        {
+          "code": "asyncio.run(main())",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`[2, 3]`",
+              "`5`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[2, 3]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What order are gather's results in?",
+          "options": [
+            "Finish order",
+            "The order the coroutines were passed"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "What does `*` do in `gather(*coros)`?",
+          "options": [
+            "Multiplies",
+            "Spreads the list into separate arguments"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Ping every region",
+      "goal": "We'll ping four regions concurrently and show results plus timing:\n\n```\n['us 20ms', 'eu 90ms', 'jp 150ms', 'au 180ms']\nTrue\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.gather",
+        "py.async",
+        "py.import",
+        "py.comprehension",
+        "py.dict",
+        "py.def",
+        "py.return",
+        "py.fstring",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Import `asyncio, time`; define `async def ping(region)` that sleeps `0.2` and returns `f\"{region} {ms}ms\"` using `{\"us\": 20, \"eu\": 90, \"jp\": 150, \"au\": 180}`",
+          "why": "",
+          "hint": "",
+          "line": "import asyncio, time\nasync def ping(region):\n    await asyncio.sleep(0.2)\n    ms = {\"us\": 20, \"eu\": 90, \"jp\": 150, \"au\": 180}[region]\n    return f\"{region} {ms}ms\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "ping",
+              "probe": "print(\"@@\" + repr(asyncio.run(ping(\"jp\"))))",
+              "expect": "'jp 150ms'",
+              "say": "Define `ping`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Define `async def main()` that times a `gather` over a comprehension of `ping` for `[\"us\", \"eu\", \"jp\", \"au\"]`, printing results and whether it took under `0.4` s",
+          "why": "",
+          "hint": "",
+          "line": "async def main():\n    start = time.time()\n    out = await asyncio.gather(*[ping(r) for r in [\"us\", \"eu\", \"jp\", \"au\"]])\n    print(out)\n    print(time.time() - start < 0.4)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "gather",
+              "regex": "asyncio\\.gather\\(\\s*\\*\\s*\\[",
+              "say": "Gather over a list with `*`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Run `main`",
+          "why": "",
+          "hint": "",
+          "line": "asyncio.run(main())",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "pings",
+              "expect": "['us 20ms', 'eu 90ms', 'jp 150ms', 'au 180ms']\nTrue"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Gather doubles",
+      "prompt": "Import `asyncio`. Define `async def double(n)` that awaits `asyncio.sleep(0.05)` and returns `n * 2`. In `async def main()`, gather `double` for `[1, 2, 3]` (with `*` and a comprehension) and print the list. Run it.",
+      "requirements": [
+        "Shows `[2, 4, 6]`",
+        "Uses asyncio.gather"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import asyncio\nasync def double(n):\n    await asyncio.sleep(0.05)\n    return n * 2\nasync def main():\n    print(await asyncio.gather(*[double(n) for n in [1, 2, 3]]))\nasyncio.run(main())\n",
+      "uses": [
+        "py.gather",
+        "py.async",
+        "py.import",
+        "py.comprehension",
+        "py.def",
+        "py.return",
+        "py.print"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `[2, 4, 6]`",
+          "expect": "[2, 4, 6]"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses asyncio.gather",
+          "regex": "asyncio\\.gather\\(",
+          "say": "Use `asyncio.gather`."
+        }
+      ],
+      "hints": [
+        "`gather(*[double(n) for n in ...])`"
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does asyncio.gather do?",
+      "back": "Runs coroutines concurrently and returns their results in order."
+    }
+  ]
+}

@@ -1,0 +1,341 @@
+{
+  "id": "py-m12-l05",
+  "course": "python",
+  "module": "py-m12",
+  "title": "async and await",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.async"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Waiting without threads",
+      "body": "**asyncio** handles thousands of waits in **one** thread. Functions defined with `async def` are **coroutines**; inside them, `await` pauses until something is ready, letting other coroutines run meanwhile.\n\n```python\nimport asyncio\n\nasync def hello():\n    await asyncio.sleep(0.1)\n    return \"hi\"\n\nprint(asyncio.run(hello()))\n```\n\n`asyncio.run` starts the event loop and runs a coroutine to completion."
+    },
+    {
+      "type": "read",
+      "title": "A single coroutine",
+      "lines": [
+        {
+          "code": "import asyncio",
+          "explain": ""
+        },
+        {
+          "code": "async def lap():",
+          "explain": "`async def` makes a coroutine function."
+        },
+        {
+          "code": "    await asyncio.sleep(0.1)",
+          "explain": "Pause without blocking other coroutines."
+        },
+        {
+          "code": "    return 58",
+          "explain": ""
+        },
+        {
+          "code": "print(asyncio.run(lap()))",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`58`",
+              "`<coroutine object>`"
+            ],
+            "answer": 0,
+            "why": "`asyncio.run` runs it and gives the result."
+          }
+        }
+      ],
+      "output": "58"
+    },
+    {
+      "type": "teach",
+      "title": "Calling a coroutine",
+      "body": "Calling `lap()` doesn't run it; it creates a coroutine object. It only runs when **awaited** (inside another async function) or passed to `asyncio.run`.\n\nRule: `await` only works **inside** `async def`. Use `asyncio.sleep`, never `time.sleep`, in async code: `time.sleep` freezes everything."
+    },
+    {
+      "type": "read",
+      "title": "Awaiting from another coroutine",
+      "lines": [
+        {
+          "code": "import asyncio",
+          "explain": ""
+        },
+        {
+          "code": "async def get_temp():",
+          "explain": ""
+        },
+        {
+          "code": "    await asyncio.sleep(0.05)",
+          "explain": ""
+        },
+        {
+          "code": "    return 90",
+          "explain": ""
+        },
+        {
+          "code": "async def main():",
+          "explain": ""
+        },
+        {
+          "code": "    t = await get_temp()",
+          "explain": "Wait for the result."
+        },
+        {
+          "code": "    print(f\"temp {t}\")",
+          "explain": ""
+        },
+        {
+          "code": "asyncio.run(main())",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`temp 90`",
+              "Nothing"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "temp 90"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Where can you use `await`?",
+          "options": [
+            "Anywhere",
+            "Only inside `async def`"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Why not `time.sleep` in async code?",
+          "options": [
+            "It is fine",
+            "It blocks the whole event loop"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Async sensor read",
+      "goal": "We'll read two sensors one after the other with async functions:\n\n```\ncoolant 90\noil 105\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.async",
+        "py.import",
+        "py.def",
+        "py.param",
+        "py.return",
+        "py.dict",
+        "py.fstring",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Import `asyncio`; define `async def read(name)` that awaits `asyncio.sleep(0.05)` and returns `{\"coolant\": 90, \"oil\": 105}[name]`",
+          "why": "",
+          "hint": "",
+          "line": "import asyncio\nasync def read(name):\n    await asyncio.sleep(0.05)\n    return {\"coolant\": 90, \"oil\": 105}[name]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "read",
+              "probe": "print(\"@@\" + repr(asyncio.run(read(\"oil\"))))",
+              "expect": "105",
+              "say": "Define `read` as described."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Define `async def main()` that awaits both reads and prints them",
+          "why": "",
+          "hint": "",
+          "line": "async def main():\n    c = await read(\"coolant\")\n    o = await read(\"oil\")\n    print(f\"coolant {c}\")\n    print(f\"oil {o}\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "main",
+              "regex": "async\\s+def\\s+main\\(\\s*\\)\\s*:[\\s\\S]*await\\s+read\\(\\s*\"coolant\"\\s*\\)[\\s\\S]*await\\s+read\\(\\s*\"oil\"\\s*\\)",
+              "say": "Await both reads in `main`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Run `main` with `asyncio.run`",
+          "why": "",
+          "hint": "",
+          "line": "asyncio.run(main())",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "readings",
+              "expect": "coolant 90\noil 105"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Async greeting",
+      "prompt": "Import `asyncio`. Define `async def greet(name)` that awaits `asyncio.sleep(0.05)` and returns `f\"hi {name}\"`. Define `async def main()` that awaits `greet(\"Ava\")` and prints the result. Run it.",
+      "requirements": [
+        "Shows `hi Ava`",
+        "Uses async def and await"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import asyncio\nasync def greet(name):\n    await asyncio.sleep(0.05)\n    return f\"hi {name}\"\nasync def main():\n    print(await greet(\"Ava\"))\nasyncio.run(main())\n",
+      "uses": [
+        "py.async",
+        "py.import",
+        "py.def",
+        "py.param",
+        "py.return",
+        "py.fstring",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `hi Ava`",
+          "expect": "hi Ava"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses async def and await",
+          "regex": "async\\s+def[\\s\\S]*await",
+          "say": "Use `async def` and `await`."
+        }
+      ],
+      "hints": [
+        "`asyncio.run(main())` at the end."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does `asyncio.run` do?",
+      "back": "Starts the event loop and runs a coroutine to completion."
+    }
+  ]
+}

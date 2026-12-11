@@ -1,0 +1,398 @@
+{
+  "id": "py-m12-l02",
+  "course": "python",
+  "module": "py-m12",
+  "title": "Race conditions and locks",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.lock"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Two threads, one variable",
+      "body": "`count = count + 1` is really three steps: read, add, store. If two threads interleave those steps, one update can be **lost**. That's a **race condition**: a bug that appears randomly.\n\nA `Lock` lets only one thread at a time into a section of code:\n\n```python\nlock = threading.Lock()\nwith lock:\n    count = count + 1\n```"
+    },
+    {
+      "type": "read",
+      "title": "A protected counter",
+      "lines": [
+        {
+          "code": "import threading",
+          "explain": ""
+        },
+        {
+          "code": "count = 0",
+          "explain": ""
+        },
+        {
+          "code": "lock = threading.Lock()",
+          "explain": ""
+        },
+        {
+          "code": "def add_many():",
+          "explain": ""
+        },
+        {
+          "code": "    global count",
+          "explain": "`global` lets a function change a variable defined outside it."
+        },
+        {
+          "code": "    for _ in range(10000):",
+          "explain": ""
+        },
+        {
+          "code": "        with lock:",
+          "explain": "Only one thread at a time in here."
+        },
+        {
+          "code": "            count = count + 1",
+          "explain": ""
+        },
+        {
+          "code": "ts = [threading.Thread(target=add_many) for _ in range(4)]",
+          "explain": ""
+        },
+        {
+          "code": "for t in ts:",
+          "explain": ""
+        },
+        {
+          "code": "    t.start()",
+          "explain": ""
+        },
+        {
+          "code": "for t in ts:",
+          "explain": ""
+        },
+        {
+          "code": "    t.join()",
+          "explain": ""
+        },
+        {
+          "code": "print(count)",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`40000`",
+              "Some random smaller number"
+            ],
+            "answer": 0,
+            "why": "The lock prevents lost updates."
+          }
+        }
+      ],
+      "output": "40000"
+    },
+    {
+      "type": "teach",
+      "title": "Keep locked sections small",
+      "body": "While one thread holds the lock, the others wait. Lock only the few lines that touch shared data, not slow work like network calls.\n\nBetter still: avoid shared variables. Have each thread **return** its result (next lesson's pools do exactly that)."
+    },
+    {
+      "type": "read",
+      "title": "Lock just the shared part",
+      "lines": [
+        {
+          "code": "import threading",
+          "explain": ""
+        },
+        {
+          "code": "totals = {}",
+          "explain": "Shared between threads."
+        },
+        {
+          "code": "lock = threading.Lock()",
+          "explain": ""
+        },
+        {
+          "code": "def record(name, value):",
+          "explain": ""
+        },
+        {
+          "code": "    result = value * 2",
+          "explain": "Slow work, outside the lock."
+        },
+        {
+          "code": "    with lock:",
+          "explain": ""
+        },
+        {
+          "code": "        totals[name] = result",
+          "explain": "Only the shared write is locked."
+        },
+        {
+          "code": "ts = [threading.Thread(target=record, args=(n, v)) for n, v in [(\"a\", 1), (\"b\", 2)]]",
+          "explain": ""
+        },
+        {
+          "code": "for t in ts:",
+          "explain": ""
+        },
+        {
+          "code": "    t.start()",
+          "explain": ""
+        },
+        {
+          "code": "for t in ts:",
+          "explain": ""
+        },
+        {
+          "code": "    t.join()",
+          "explain": ""
+        },
+        {
+          "code": "print(totals[\"b\"])",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`4`",
+              "`2`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "4"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is a race condition?",
+          "options": [
+            "A slow program",
+            "A bug where threads interleave and corrupt shared data"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "What should be inside `with lock:`?",
+          "options": [
+            "As much code as possible",
+            "Only the lines touching shared data"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Safe ticket counter",
+      "goal": "We'll sell tickets from 5 threads safely:\n\n```\n500\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.lock",
+        "py.thread",
+        "py.import",
+        "py.counter",
+        "py.for-range",
+        "py.comprehension",
+        "py.for-list",
+        "py.def",
+        "py.print"
+      ],
+      "steps": [
+        {
+          "goal": "Import `threading`; set `sold = 0` and `lock = threading.Lock()`",
+          "why": "",
+          "hint": "",
+          "line": "import threading\nsold = 0\nlock = threading.Lock()",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "sold",
+              "probe": "print(\"@@\" + repr(sold))",
+              "expect": "0",
+              "say": "Set up `sold` and `lock`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Define `sell()`: `global sold`, then 100 times, under the lock, add 1 to `sold`",
+          "why": "",
+          "hint": "",
+          "line": "def sell():\n    global sold\n    for _ in range(100):\n        with lock:\n            sold = sold + 1",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "sell",
+              "regex": "def\\s+sell\\(\\s*\\)\\s*:\\s*\\n\\s+global\\s+sold[\\s\\S]*with\\s+lock\\s*:\\s*\\n\\s+sold\\s*=\\s*sold\\s*\\+\\s*1",
+              "say": "Define `sell` as described."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Run `sell` in 5 threads (start all, join all) and show `sold`",
+          "why": "",
+          "hint": "",
+          "line": "ts = [threading.Thread(target=sell) for _ in range(5)]\nfor t in ts:\n    t.start()\nfor t in ts:\n    t.join()\nprint(sold)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "500",
+              "expect": "500"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Safe adder",
+      "prompt": "With a `Lock`, have 3 threads each add `1` to a shared `total` 1000 times (use `global total` in the function). Join all and show `total`.",
+      "requirements": [
+        "Shows `3000`",
+        "Uses a Lock"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import threading\ntotal = 0\nlock = threading.Lock()\ndef add():\n    global total\n    for _ in range(1000):\n        with lock:\n            total = total + 1\nts = [threading.Thread(target=add) for _ in range(3)]\nfor t in ts:\n    t.start()\nfor t in ts:\n    t.join()\nprint(total)\n",
+      "uses": [
+        "py.lock",
+        "py.thread",
+        "py.import",
+        "py.counter",
+        "py.for-range",
+        "py.comprehension",
+        "py.for-list",
+        "py.def",
+        "py.print"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `3000`",
+          "expect": "3000"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses a Lock",
+          "regex": "with\\s+lock\\s*:",
+          "say": "Update `total` inside `with lock:`."
+        }
+      ],
+      "hints": [
+        "Same shape as `sell`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does a Lock prevent?",
+      "back": "Two threads changing shared data at the same time."
+    }
+  ]
+}

@@ -1,0 +1,418 @@
+{
+  "id": "py-m12-l01",
+  "course": "python",
+  "module": "py-m12",
+  "title": "Threads",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.thread"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Doing things at the same time",
+      "body": "Normally a program does one thing at a time. A **thread** runs a function **alongside** the rest of the program, which helps when work involves **waiting** (downloads, disk, sensors).\n\n```python\nimport threading\nt = threading.Thread(target=download, args=(\"a.txt\",))\nt.start()   # begins running\nt.join()    # wait for it to finish\n```\n\n`args` is a tuple, so one argument needs a trailing comma: `(\"a.txt\",)`."
+    },
+    {
+      "type": "read",
+      "title": "Three waits in parallel",
+      "lines": [
+        {
+          "code": "import threading, time",
+          "explain": ""
+        },
+        {
+          "code": "def wait():",
+          "explain": ""
+        },
+        {
+          "code": "    time.sleep(0.3)",
+          "explain": "Pretend to wait 0.3 s for a network reply."
+        },
+        {
+          "code": "start = time.time()",
+          "explain": "`time.time()` is the current time in seconds."
+        },
+        {
+          "code": "threads = [threading.Thread(target=wait) for _ in range(3)]",
+          "explain": "Three threads."
+        },
+        {
+          "code": "for t in threads:",
+          "explain": ""
+        },
+        {
+          "code": "    t.start()",
+          "explain": "All begin waiting at once."
+        },
+        {
+          "code": "for t in threads:",
+          "explain": ""
+        },
+        {
+          "code": "    t.join()",
+          "explain": "Wait for all to finish."
+        },
+        {
+          "code": "print(time.time() - start < 0.6)",
+          "explain": "",
+          "predict": {
+            "question": "Did it take less than 0.6 s (instead of 0.9 s)?",
+            "options": [
+              "`True`",
+              "`False`"
+            ],
+            "answer": 0,
+            "why": "The waits overlapped."
+          }
+        }
+      ],
+      "output": "True"
+    },
+    {
+      "type": "teach",
+      "title": "start vs join",
+      "body": "`start()` returns immediately; the thread runs in the background. `join()` blocks until that thread is done.\n\nForget `join` and your program may print results before the threads have produced them. Always join threads whose results you need."
+    },
+    {
+      "type": "read",
+      "title": "Collecting results",
+      "lines": [
+        {
+          "code": "import threading",
+          "explain": ""
+        },
+        {
+          "code": "results = []",
+          "explain": ""
+        },
+        {
+          "code": "def work(n):",
+          "explain": ""
+        },
+        {
+          "code": "    results.append(n * n)",
+          "explain": "Each thread adds its answer."
+        },
+        {
+          "code": "ts = [threading.Thread(target=work, args=(n,)) for n in [1, 2, 3]]",
+          "explain": ""
+        },
+        {
+          "code": "for t in ts:",
+          "explain": ""
+        },
+        {
+          "code": "    t.start()",
+          "explain": ""
+        },
+        {
+          "code": "for t in ts:",
+          "explain": ""
+        },
+        {
+          "code": "    t.join()",
+          "explain": ""
+        },
+        {
+          "code": "print(sorted(results))",
+          "explain": "Threads can finish in any order, so sort.",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`[1, 4, 9]`",
+              "`[]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[1, 4, 9]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "When do threads help most?",
+          "options": [
+            "Heavy maths",
+            "Waiting (network, disk)"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "What does `join()` do?",
+          "options": [
+            "Starts the thread",
+            "Waits for the thread to finish"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Parallel pings",
+      "goal": "We'll \"ping\" three servers in parallel (each ping waits 0.2 s) and show the results:\n\n```\n['eu ok', 'jp ok', 'us ok']\nTrue\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.thread",
+        "py.import",
+        "py.append",
+        "py.comprehension",
+        "py.for-list",
+        "py.def",
+        "py.param",
+        "py.print"
+      ],
+      "steps": [
+        {
+          "goal": "Import `threading` and `time`; make `results = []`",
+          "why": "",
+          "hint": "",
+          "line": "import threading, time\nresults = []",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "results",
+              "probe": "print(\"@@\" + repr(results))",
+              "expect": "[]",
+              "say": "Create `results = []`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Define `ping(region)` that sleeps `0.2` then appends `f\"{region} ok\"`",
+          "why": "",
+          "hint": "",
+          "line": "def ping(region):\n    time.sleep(0.2)\n    results.append(f\"{region} ok\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "ping",
+              "regex": "def\\s+ping\\(\\s*region\\s*\\)\\s*:\\s*\\n\\s+time\\.sleep\\(\\s*0\\.2\\s*\\)\\s*\\n\\s+results\\.append\\(\\s*f\"\\{region\\} ok\"\\s*\\)",
+              "say": "Define `ping` as described."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Record `start = time.time()`; make threads for `\"us\"`, `\"eu\"`, `\"jp\"`; start them all, then join them all",
+          "why": "",
+          "hint": "",
+          "line": "start = time.time()\nts = [threading.Thread(target=ping, args=(r,)) for r in [\"us\", \"eu\", \"jp\"]]\nfor t in ts:\n    t.start()\nfor t in ts:\n    t.join()",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "all done",
+              "probe": "print(\"@@\" + repr(sorted(results)))",
+              "expect": "['eu ok', 'jp ok', 'us ok']",
+              "say": "Start and join three threads."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Show `sorted(results)`, then whether it took under `0.5` s",
+          "why": "",
+          "hint": "",
+          "line": "print(sorted(results))\nprint(time.time() - start < 0.5)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "parallel",
+              "expect": "['eu ok', 'jp ok', 'us ok']\nTrue"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Parallel squares",
+      "prompt": "Using threads, compute `n * n` for `n` in `[4, 5, 6]`, appending each to `results`. Start all threads, join them all, then show `sorted(results)`.",
+      "requirements": [
+        "Shows `[16, 25, 36]`",
+        "Uses threading.Thread"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import threading\nresults = []\ndef sq(n):\n    results.append(n * n)\nts = [threading.Thread(target=sq, args=(n,)) for n in [4, 5, 6]]\nfor t in ts:\n    t.start()\nfor t in ts:\n    t.join()\nprint(sorted(results))\n",
+      "uses": [
+        "py.thread",
+        "py.import",
+        "py.append",
+        "py.comprehension",
+        "py.for-list",
+        "py.def",
+        "py.param",
+        "py.print"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `[16, 25, 36]`",
+          "expect": "[16, 25, 36]"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses threading.Thread",
+          "regex": "threading\\.Thread\\(",
+          "say": "Create threads with `threading.Thread`."
+        }
+      ],
+      "hints": [
+        "`args=(n,)` needs the trailing comma."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "start vs join?",
+      "back": "start begins the thread; join waits for it to finish."
+    }
+  ]
+}
