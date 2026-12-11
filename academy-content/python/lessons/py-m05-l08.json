@@ -1,0 +1,449 @@
+{
+  "id": "py-m05-l08",
+  "course": "python",
+  "module": "py-m05",
+  "title": "@property",
+  "minutes": 12,
+  "lang": "python",
+  "teaches": [
+    "py.property"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "A method that looks like an attribute",
+      "body": "Some values are **worked out** from others, like a car's power-to-weight ratio. Put `@property` above a method and it is read like an attribute, with no brackets:\n\n```python\nclass Car:\n    def __init__(self, hp, kg):\n        self.hp = hp\n        self.kg = kg\n\n    @property\n    def ratio(self):\n        return self.hp / self.kg\n```\n\n`car.ratio`, not `car.ratio()`."
+    },
+    {
+      "type": "read",
+      "title": "Always up to date",
+      "lines": [
+        {
+          "code": "class Box:",
+          "explain": ""
+        },
+        {
+          "code": "    def __init__(self, w, h):",
+          "explain": ""
+        },
+        {
+          "code": "        self.w = w",
+          "explain": ""
+        },
+        {
+          "code": "        self.h = h",
+          "explain": ""
+        },
+        {
+          "code": "    @property",
+          "explain": "Marks the next method as a property."
+        },
+        {
+          "code": "    def area(self):",
+          "explain": ""
+        },
+        {
+          "code": "        return self.w * self.h",
+          "explain": ""
+        },
+        {
+          "code": "b = Box(2, 3)",
+          "explain": ""
+        },
+        {
+          "code": "b.w = 10",
+          "explain": "Change a stored value."
+        },
+        {
+          "code": "print(b.area)",
+          "explain": "Read like an attribute; worked out right now.",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`6`",
+              "`30`"
+            ],
+            "answer": 1,
+            "why": "It uses the current w (10) × h (3)."
+          }
+        }
+      ],
+      "output": "30"
+    },
+    {
+      "type": "teach",
+      "title": "Why not store it?",
+      "body": "If you stored `self.area = w * h` in `__init__`, it would go **stale** when `w` changes. A property is recalculated every time it's read, so it can never be out of date.\n\nThe `@` line is a **decorator**: a marker that changes how the function below it behaves. More on these later."
+    },
+    {
+      "type": "read",
+      "title": "Stale vs live",
+      "lines": [
+        {
+          "code": "class Tank:",
+          "explain": ""
+        },
+        {
+          "code": "    def __init__(self, litres):",
+          "explain": ""
+        },
+        {
+          "code": "        self.litres = litres",
+          "explain": ""
+        },
+        {
+          "code": "    @property",
+          "explain": ""
+        },
+        {
+          "code": "    def gallons(self):",
+          "explain": ""
+        },
+        {
+          "code": "        return self.litres // 4",
+          "explain": "Roughly 4 litres per gallon (`//` drops the remainder)."
+        },
+        {
+          "code": "t = Tank(40)",
+          "explain": ""
+        },
+        {
+          "code": "t.litres = 20",
+          "explain": ""
+        },
+        {
+          "code": "print(t.gallons)",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`10`",
+              "`5`"
+            ],
+            "answer": 1,
+            "why": "Worked out from the current 20 litres."
+          }
+        }
+      ],
+      "output": "5"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "How do you read a property called `ratio`?",
+          "options": [
+            "`car.ratio()`",
+            "`car.ratio`"
+          ],
+          "answer": 1,
+          "why": "No brackets."
+        },
+        {
+          "q": "Why use a property instead of storing the value?",
+          "options": [
+            "It is faster",
+            "It is always worked out from current data, so never stale"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Power to weight",
+      "goal": "We'll add a property that works out horsepower per 100 kg:\n\n```\n20\n25\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.property",
+        "py.init",
+        "py.class",
+        "py.attr",
+        "py.return",
+        "py.math",
+        "py.print"
+      ],
+      "steps": [
+        {
+          "goal": "Define `class Car:` with `__init__(self, hp, kg)` storing both",
+          "why": "",
+          "hint": "",
+          "line": "class Car:\n    def __init__(self, hp, kg):\n        self.hp = hp\n        self.kg = kg",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "stores both",
+              "probe": "print(\"@@\" + repr((Car(1, 2).hp, Car(1, 2).kg)))",
+              "expect": "(1, 2)",
+              "say": "Store `hp` and `kg` on self."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^class\\s+\\w+\\s*$",
+              "say": "The `class` line ends with a colon."
+            },
+            {
+              "regex": "def\\s+\\w+\\(\\s*\\)",
+              "say": "A method inside a class needs `self` as its first parameter."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Add a property `per_100kg` returning `self.hp * 100 // self.kg`",
+          "why": "Worked out fresh every time it is read.",
+          "hint": "`@property` on its own line, then the method.",
+          "line": "    @property\n    def per_100kg(self):\n        return self.hp * 100 // self.kg",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "property works",
+              "probe": "print(\"@@\" + repr(Car(100, 1000).per_100kg))",
+              "expect": "10",
+              "say": "Put `@property` above `def per_100kg(self):`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^class\\s+\\w+\\s*$",
+              "say": "The `class` line ends with a colon."
+            },
+            {
+              "regex": "def\\s+\\w+\\(\\s*\\)",
+              "say": "A method inside a class needs `self` as its first parameter."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Build `Car(250, 1250)` as `c` and show `c.per_100kg`",
+          "why": "No brackets when reading a property.",
+          "hint": "",
+          "line": "c = Car(250, 1250)\nprint(c.per_100kg)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "shows 20",
+              "expect": "20"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^class\\s+\\w+\\s*$",
+              "say": "The `class` line ends with a colon."
+            },
+            {
+              "regex": "def\\s+\\w+\\(\\s*\\)",
+              "say": "A method inside a class needs `self` as its first parameter."
+            },
+            {
+              "regex": "per_100kg\\(\\)",
+              "say": "A property is read without brackets."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Change `c.kg` to `1000` and show `c.per_100kg` again",
+          "why": "It recalculates from the new weight.",
+          "hint": "",
+          "line": "c.kg = 1000\nprint(c.per_100kg)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "20 then 25",
+              "expect": "20\n25"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^class\\s+\\w+\\s*$",
+              "say": "The `class` line ends with a colon."
+            },
+            {
+              "regex": "def\\s+\\w+\\(\\s*\\)",
+              "say": "A method inside a class needs `self` as its first parameter."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Rectangle area property",
+      "prompt": "Define `class Rect` with `__init__(self, w, h)` and an `area` **property** returning `w * h`. Build `Rect(2, 3)` as `r`, show `r.area`, set `r.w = 5`, show `r.area` again.",
+      "requirements": [
+        "Shows `6` then `15`",
+        "`area` is a property"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "class Rect:\n    def __init__(self, w, h):\n        self.w = w\n        self.h = h\n    @property\n    def area(self):\n        return self.w * self.h\nr = Rect(2, 3)\nprint(r.area)\nr.w = 5\nprint(r.area)\n",
+      "uses": [
+        "py.property",
+        "py.init",
+        "py.class",
+        "py.attr",
+        "py.return",
+        "py.math",
+        "py.print"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `6` then `15`",
+          "expect": "6\n15"
+        },
+        {
+          "kind": "probe",
+          "name": "`area` is a property",
+          "probe": "print(\"@@\" + repr(isinstance(Rect.__dict__[\"area\"], property)))",
+          "expect": "True",
+          "say": "Put `@property` above `def area(self):`."
+        }
+      ],
+      "hints": [
+        "`@property` goes directly above `def area(self):`.",
+        "Read it as `r.area`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does @property do?",
+      "back": "Lets a method be read like an attribute, worked out each time."
+    }
+  ]
+}

@@ -639,6 +639,7 @@ lesson(8, 'Reading what the user types', 15, ['py.input', 'py.int-convert'], [
 exec(open(os.path.join(os.path.dirname(__file__) or '.', 'v2_py_m02.py')).read())  # Module 2
 exec(open(os.path.join(os.path.dirname(__file__) or '.', 'v2_py_m03.py')).read())  # Module 3
 exec(open(os.path.join(os.path.dirname(__file__) or '.', 'v2_py_m04.py')).read())  # Module 4
+exec(open(os.path.join(os.path.dirname(__file__) or '.', 'v2_py_m05.py')).read())  # Module 5
 
 def write():
     cf = f'{ROOT}/python/course.json'

@@ -1,0 +1,502 @@
+{
+  "id": "py-m05-l07",
+  "course": "python",
+  "module": "py-m05",
+  "title": "Overriding and super()",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "py.super"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Replacing a parent method",
+      "body": "If the child defines a method with the **same name** as the parent's, the child's version wins. This is **overriding**:\n\n```python\nclass Vehicle:\n    def sound(self):\n        return \"vroom\"\n\nclass EV(Vehicle):\n    def sound(self):\n        return \"hum\"\n```\n\n`EV().sound()` gives \"hum\". Different classes answering the same call in their own way is called **polymorphism**."
+    },
+    {
+      "type": "read",
+      "title": "Same call, different answers",
+      "lines": [
+        {
+          "code": "class Vehicle:",
+          "explain": ""
+        },
+        {
+          "code": "    def sound(self):",
+          "explain": ""
+        },
+        {
+          "code": "        return \"vroom\"",
+          "explain": ""
+        },
+        {
+          "code": "class EV(Vehicle):",
+          "explain": ""
+        },
+        {
+          "code": "    def sound(self):",
+          "explain": "Overrides the parent version."
+        },
+        {
+          "code": "        return \"hum\"",
+          "explain": ""
+        },
+        {
+          "code": "for v in [Vehicle(), EV()]:",
+          "explain": "Same method name on each."
+        },
+        {
+          "code": "    print(v.sound())",
+          "explain": "",
+          "predict": {
+            "question": "What does the program show?",
+            "options": [
+              "`vroom` then `hum`",
+              "`vroom` twice"
+            ],
+            "answer": 0,
+            "why": "Each object uses its own class's version."
+          }
+        }
+      ],
+      "output": "vroom\nhum"
+    },
+    {
+      "type": "teach",
+      "title": "super(): use the parent's version too",
+      "body": "Often the child wants the parent's `__init__` **plus** something extra. `super()` calls the parent's version:\n\n```python\nclass EV(Vehicle):\n    def __init__(self, name, battery):\n        super().__init__(name)\n        self.battery = battery\n```\n\nThe parent sets `self.name`; the child adds `self.battery`. No copy-pasting."
+    },
+    {
+      "type": "read",
+      "title": "Extending __init__",
+      "lines": [
+        {
+          "code": "class Vehicle:",
+          "explain": ""
+        },
+        {
+          "code": "    def __init__(self, name):",
+          "explain": ""
+        },
+        {
+          "code": "        self.name = name",
+          "explain": ""
+        },
+        {
+          "code": "class EV(Vehicle):",
+          "explain": ""
+        },
+        {
+          "code": "    def __init__(self, name, battery):",
+          "explain": "Takes one extra input."
+        },
+        {
+          "code": "        super().__init__(name)",
+          "explain": "Runs Vehicle's `__init__`, which sets `self.name`."
+        },
+        {
+          "code": "        self.battery = battery",
+          "explain": "Then adds its own attribute."
+        },
+        {
+          "code": "e = EV(\"Model 3\", 75)",
+          "explain": ""
+        },
+        {
+          "code": "print(e.name + \" \" + str(e.battery))",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`Model 3 75`",
+              "An error"
+            ],
+            "answer": 0,
+            "why": "Both attributes are set."
+          }
+        }
+      ],
+      "output": "Model 3 75"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is overriding?",
+          "options": [
+            "Deleting a parent method",
+            "Defining a method with the same name in the child"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "What does `super().__init__(name)` do?",
+          "options": [
+            "Builds a new parent object",
+            "Runs the parent's `__init__` on this object"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Electric car",
+      "goal": "We'll override a method and extend `__init__` with `super()`:\n\n```\nTaycan: 93 kWh\nhum\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.super",
+        "py.inherit",
+        "py.method",
+        "py.init",
+        "py.class",
+        "py.attr",
+        "py.return",
+        "py.str",
+        "py.concat",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Define `class Car:` with `__init__(self, name)` and `sound(self)` returning `\"vroom\"`",
+          "why": "",
+          "hint": "",
+          "line": "class Car:\n    def __init__(self, name):\n        self.name = name\n    def sound(self):\n        return \"vroom\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "Car works",
+              "probe": "print(\"@@\" + repr((Car(\"a\").name, Car(\"a\").sound())))",
+              "expect": "('a', 'vroom')",
+              "say": "Define Car with `__init__` and `sound`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^class\\s+\\w+\\s*$",
+              "say": "The `class` line ends with a colon."
+            },
+            {
+              "regex": "def\\s+\\w+\\(\\s*\\)",
+              "say": "A method inside a class needs `self` as its first parameter."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Start `class EV(Car):` with `__init__(self, name, kwh)`",
+          "why": "One extra input on top of the parent's.",
+          "hint": "",
+          "line": "class EV(Car):\n    def __init__(self, name, kwh):",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "EV init",
+              "regex": "(?m)^class\\s+EV\\(\\s*Car\\s*\\)\\s*:\\s*\\n    def\\s+__init__\\(\\s*self\\s*,\\s*name\\s*,\\s*kwh\\s*\\)\\s*:",
+              "say": "Write `class EV(Car):` and its `__init__(self, name, kwh):`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^class\\s+\\w+\\s*$",
+              "say": "The `class` line ends with a colon."
+            },
+            {
+              "regex": "def\\s+\\w+\\(\\s*\\)",
+              "say": "A method inside a class needs `self` as its first parameter."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "In it, call the parent `__init__` with `name`, then store `self.kwh`",
+          "why": "The parent handles `name`; we add `kwh`.",
+          "hint": "8 spaces.",
+          "line": "        super().__init__(name)\n        self.kwh = kwh",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "EV init works",
+              "probe": "print(\"@@\" + repr((EV(\"x\", 1).name, EV(\"x\", 1).kwh)))",
+              "expect": "('x', 1)",
+              "say": "Call `super().__init__(name)` then `self.kwh = kwh`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^class\\s+\\w+\\s*$",
+              "say": "The `class` line ends with a colon."
+            },
+            {
+              "regex": "def\\s+\\w+\\(\\s*\\)",
+              "say": "A method inside a class needs `self` as its first parameter."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Override `sound(self)` in `EV` to return `\"hum\"`",
+          "why": "",
+          "hint": "4 spaces for the def.",
+          "line": "    def sound(self):\n        return \"hum\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "EV sound",
+              "probe": "print(\"@@\" + repr(EV(\"x\", 1).sound()))",
+              "expect": "'hum'",
+              "say": "Add `sound` in EV returning \"hum\"."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^class\\s+\\w+\\s*$",
+              "say": "The `class` line ends with a colon."
+            },
+            {
+              "regex": "def\\s+\\w+\\(\\s*\\)",
+              "say": "A method inside a class needs `self` as its first parameter."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Build `EV(\"Taycan\", 93)` as `e`; show `name: kwh kWh`, then its sound",
+          "why": "",
+          "hint": "",
+          "line": "e = EV(\"Taycan\", 93)\nprint(e.name + \": \" + str(e.kwh) + \" kWh\")\nprint(e.sound())",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "both lines",
+              "expect": "Taycan: 93 kWh\nhum"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^class\\s+\\w+\\s*$",
+              "say": "The `class` line ends with a colon."
+            },
+            {
+              "regex": "def\\s+\\w+\\(\\s*\\)",
+              "say": "A method inside a class needs `self` as its first parameter."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Shapes",
+      "prompt": "Define `class Shape` with `__init__(self, name)` and `area(self)` returning `0`.\nDefine `class Square(Shape)` with `__init__(self, side)` that calls `super().__init__(\"square\")` and stores `side`, and overrides `area` to return `side * side`.\n\nBuild `Square(4)`; show its `name`, then its `area()`.",
+      "requirements": [
+        "Shows `square` then `16`",
+        "Square overrides area and uses super()"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "class Shape:\n    def __init__(self, name):\n        self.name = name\n    def area(self):\n        return 0\nclass Square(Shape):\n    def __init__(self, side):\n        super().__init__(\"square\")\n        self.side = side\n    def area(self):\n        return self.side * self.side\ns = Square(4)\nprint(s.name)\nprint(s.area())\n",
+      "uses": [
+        "py.super",
+        "py.inherit",
+        "py.method",
+        "py.init",
+        "py.class",
+        "py.attr",
+        "py.return",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `square` then `16`",
+          "expect": "square\n16"
+        },
+        {
+          "kind": "probe",
+          "name": "Square overrides area and uses super()",
+          "probe": "print(\"@@\" + repr((Shape(\"x\").area(), Square(3).area(), Square(3).name)))",
+          "expect": "(0, 9, 'square')",
+          "say": "Override `area` in Square and call `super().__init__(\"square\")`."
+        }
+      ],
+      "hints": [
+        "`super().__init__(\"square\")` sets the name.",
+        "Square's `area` returns `self.side * self.side`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does `super()` give you?",
+      "back": "Access to the parent class's methods from the child."
+    }
+  ]
+}
