@@ -1,0 +1,18 @@
+# Lesson writing progress (v2 format)
+
+Generator: `python3 authoring/v2_python.py` (Python; each module is `v2_py_mNN.py`, exec'd in order).
+Verify: `npm run content:check -- academy-content --course python`. Ship: `npm run bump -- X.Y.Z`, commit, push (release is automatic).
+
+Rules: (teach, read)+ → quiz → type-along → assignment. Teach ≤120 words. Assignment uses only concepts the type-along used.
+
+## Python
+- [x] M01 essentials (8)  - [x] M02 control flow (8)  - [x] M03 collections (11)
+- [ ] M04 functions  - [ ] M05 OOP  - [ ] M06 errors  - [ ] M07 files/data  - [ ] M08 intermediate
+- [ ] M09 typing  - [ ] M10 packaging  - [ ] M11 testing  - [ ] M12 concurrency  - [ ] M13 networking
+- [ ] M14 backend  - [ ] M15 data  - [ ] M16 AI  - [ ] M17 performance  - [ ] M18 production
+
+## Other MK1 courses (not started in v2)
+Foundations, Bash, SQL, HTML, CSS, JavaScript, TypeScript, C++, C, Rust, Java, Swift, Lua, SVL, Computer Science, Debugging, Interview Prep
+
+## Majors (after coding MK1)
+Math (needs numeric-answer + mental-math drill steps), Physics, Chemistry, Chemical eng., Mechanical eng.
