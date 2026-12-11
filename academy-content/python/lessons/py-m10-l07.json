@@ -1,0 +1,351 @@
+{
+  "id": "py-m10-l07",
+  "course": "python",
+  "module": "py-m10",
+  "title": "pyproject.toml",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.pyproject"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "The project's ID card",
+      "body": "Modern Python projects describe themselves in **pyproject.toml**: name, version, Python version and dependencies. Build tools and PyPI read it.\n\n```toml\n[project]\nname = \"lapkit\"\nversion = \"0.1.0\"\nrequires-python = \">=3.11\"\ndependencies = [\"requests>=2.32\"]\n```\n\nTOML is a simple settings format: `[sections]` and `key = value` lines."
+    },
+    {
+      "type": "read",
+      "title": "Reading TOML with tomllib",
+      "lines": [
+        {
+          "code": "import tomllib",
+          "explain": "Built into Python 3.11+."
+        },
+        {
+          "code": "data = tomllib.loads('[project]\\nname = \"lapkit\"\\nversion = \"0.1.0\"\\n')",
+          "explain": "Parses TOML text into dictionaries."
+        },
+        {
+          "code": "print(data[\"project\"][\"name\"])",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`lapkit`",
+              "`project`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "lapkit"
+    },
+    {
+      "type": "teach",
+      "title": "Building and publishing",
+      "body": "With a `pyproject.toml` in place, publishing is a few commands:\n\n```bash\npip install build twine\npython -m build          # makes dist/*.whl and *.tar.gz\ntwine upload dist/*      # sends them to PyPI\n```\n\nAfter that, anyone can `pip install lapkit`. Use `pip install -e .` while developing to install your own project in editable mode."
+    },
+    {
+      "type": "read",
+      "title": "The commands",
+      "lines": [
+        {
+          "code": "python -m build",
+          "explain": "Creates a wheel (.whl) and source archive in dist/."
+        },
+        {
+          "code": "twine upload dist/*",
+          "explain": "Uploads to PyPI (needs an account and token)."
+        },
+        {
+          "code": "pip install -e .",
+          "explain": "Installs the project you are working on, live-linked to your source."
+        }
+      ],
+      "intro": "Terminal commands: read along."
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is pyproject.toml for?",
+          "options": [
+            "Running tests",
+            "Describing the project: name, version, dependencies"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "What does `python -m build` produce?",
+          "options": [
+            "A wheel and source archive in dist/",
+            "A virtual environment"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Project summary",
+      "goal": "We'll write a pyproject.toml, read it back with `tomllib`, and print a summary:\n\n```\nlapkit 0.1.0\n1 dependency\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.pyproject",
+        "py.import",
+        "py.pathlib",
+        "py.dict",
+        "py.len",
+        "py.fstring",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Import `tomllib` and `Path`",
+          "why": "",
+          "hint": "",
+          "line": "import tomllib\nfrom pathlib import Path",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "imports",
+              "regex": "(?m)^import\\s+tomllib\\s*$[\\s\\S]*^from\\s+pathlib\\s+import\\s+Path\\s*$",
+              "say": "Import both."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `pyproject.toml` with a `[project]` section: name `lapkit`, version `0.1.0`, dependencies `[\"requests>=2.32\"]`",
+          "why": "",
+          "hint": "",
+          "line": "Path(\"pyproject.toml\").write_text('[project]\\nname = \"lapkit\"\\nversion = \"0.1.0\"\\ndependencies = [\"requests>=2.32\"]\\n')",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "file written",
+              "probe": "print(\"@@\" + repr(tomllib.loads(Path(\"pyproject.toml\").read_text())[\"project\"][\"name\"]))",
+              "expect": "'lapkit'",
+              "say": "Write the TOML text."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Parse it into `project` (the `\"project\"` table)",
+          "why": "",
+          "hint": "`tomllib.loads(...)[\"project\"]`.",
+          "line": "project = tomllib.loads(Path(\"pyproject.toml\").read_text())[\"project\"]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "project",
+              "probe": "print(\"@@\" + repr(project[\"version\"]))",
+              "expect": "'0.1.0'",
+              "say": "Parse and take the project table."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Show `name version`, then `N dependency`",
+          "why": "",
+          "hint": "",
+          "line": "print(f\"{project['name']} {project['version']}\")\nprint(f\"{len(project['dependencies'])} dependency\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "summary",
+              "expect": "lapkit 0.1.0\n1 dependency"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Read a version",
+      "prompt": "Import `tomllib` and `Path`. Write `pyproject.toml` with `[project]`, `name = \"murayon\"` and `version = \"2.0.0\"`. Parse it and show the version.",
+      "requirements": [
+        "Shows `2.0.0`",
+        "Uses tomllib"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import tomllib\nfrom pathlib import Path\nPath(\"pyproject.toml\").write_text('[project]\\nname = \"murayon\"\\nversion = \"2.0.0\"\\n')\nproject = tomllib.loads(Path(\"pyproject.toml\").read_text())[\"project\"]\nprint(project[\"version\"])\n",
+      "uses": [
+        "py.pyproject",
+        "py.import",
+        "py.pathlib",
+        "py.dict",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `2.0.0`",
+          "expect": "2.0.0"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses tomllib",
+          "regex": "tomllib\\.loads?\\(",
+          "say": "Parse with `tomllib`."
+        }
+      ],
+      "hints": [
+        "Same steps as the walkthrough."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Which file describes a modern Python project?",
+      "back": "pyproject.toml"
+    }
+  ]
+}

@@ -1,0 +1,347 @@
+{
+  "id": "py-m10-l06",
+  "course": "python",
+  "module": "py-m10",
+  "title": "pip and requirements",
+  "minutes": 12,
+  "lang": "python",
+  "teaches": [
+    "py.pip"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Installing packages",
+      "body": "**pip** installs packages from PyPI, the public package index:\n\n```bash\npip install requests\npip install requests==2.32.3    # exact version\npip freeze > requirements.txt   # record what's installed\npip install -r requirements.txt # install from the list\n```\n\n`requirements.txt` lists one package per line, usually pinned with `==` so everyone gets the same versions."
+    },
+    {
+      "type": "read",
+      "title": "A requirements file",
+      "lines": [
+        {
+          "code": "requests==2.32.3",
+          "explain": "Package name, `==`, exact version."
+        },
+        {
+          "code": "fastapi==0.115.0",
+          "explain": ""
+        },
+        {
+          "code": "pytest>=8.0",
+          "explain": "`>=` allows newer versions."
+        }
+      ],
+      "intro": "This is the text of a requirements.txt file."
+    },
+    {
+      "type": "teach",
+      "title": "Reading requirements in code",
+      "body": "Tools often parse requirements files. Each line splits on `==` into a name and a version:\n\n```python\nname, version = \"requests==2.32.3\".split(\"==\")\n```\n\nBlank lines and lines starting with `#` (comments) should be skipped."
+    },
+    {
+      "type": "read",
+      "title": "Parsing one line",
+      "lines": [
+        {
+          "code": "line = \"fastapi==0.115.0\"",
+          "explain": ""
+        },
+        {
+          "code": "name, version = line.split(\"==\")",
+          "explain": "Unpacks the two parts."
+        },
+        {
+          "code": "print(version)",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`fastapi`",
+              "`0.115.0`"
+            ],
+            "answer": 1,
+            "why": ""
+          }
+        }
+      ],
+      "output": "0.115.0"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `pip freeze > requirements.txt` do?",
+          "options": [
+            "Installs packages",
+            "Writes the installed packages and versions to a file"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "What does `==` mean in requirements?",
+          "options": [
+            "At least that version",
+            "Exactly that version"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Pin checker",
+      "goal": "We'll parse a requirements text into a dictionary of name → version, skipping comments and blanks:\n\n```\n{'requests': '2.32.3', 'fastapi': '0.115.0'}\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.pip",
+        "py.split",
+        "py.read-file",
+        "py.dict-update",
+        "py.for-list",
+        "py.if",
+        "py.logic",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Store `\"# deps\\nrequests==2.32.3\\n\\nfastapi==0.115.0\\n\"` in `text`",
+          "why": "",
+          "hint": "",
+          "line": "text = \"# deps\\nrequests==2.32.3\\n\\nfastapi==0.115.0\\n\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "text",
+              "probe": "print(\"@@\" + repr(text))",
+              "expect": "'# deps\\nrequests==2.32.3\\n\\nfastapi==0.115.0\\n'",
+              "say": "Store the text exactly."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Make an empty dict `pins`; loop over `text.split(\"\\n\")` as `line`, stripping it",
+          "why": "",
+          "hint": "",
+          "line": "pins = {}\nfor line in text.split(\"\\n\"):\n    line = line.strip()",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "loop",
+              "regex": "for\\s+line\\s+in\\s+text\\.split\\(\\s*\"\\\\n\"\\s*\\)\\s*:\\s*\\n\\s+line\\s*=\\s*line\\.strip\\(\\)",
+              "say": "Loop and strip as described."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Inside: if the line is not empty and doesn't start with `#`, split on `==` and store it",
+          "why": "`.startswith(\"#\")` checks the first characters.",
+          "hint": "",
+          "line": "    if line != \"\" and not line.startswith(\"#\"):\n        name, version = line.split(\"==\")\n        pins[name] = version",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "pins",
+              "probe": "print(\"@@\" + repr(pins))",
+              "expect": "{'requests': '2.32.3', 'fastapi': '0.115.0'}",
+              "say": "Fill `pins` as described."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Show `pins`",
+          "why": "",
+          "hint": "",
+          "line": "print(pins)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "pins",
+              "expect": "{'requests': '2.32.3', 'fastapi': '0.115.0'}"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Package names",
+      "prompt": "Store `\"numpy==2.1.0\\n# test\\npytest==8.3.0\\n\"` in `text`. Using the same loop shape, build `pins` (skipping blanks and comments) and show `list(pins)`.",
+      "requirements": [
+        "Shows `['numpy', 'pytest']`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "text = \"numpy==2.1.0\\n# test\\npytest==8.3.0\\n\"\npins = {}\nfor line in text.split(\"\\n\"):\n    line = line.strip()\n    if line != \"\" and not line.startswith(\"#\"):\n        name, version = line.split(\"==\")\n        pins[name] = version\nprint(list(pins))\n",
+      "uses": [
+        "py.pip",
+        "py.split",
+        "py.dict-update",
+        "py.for-list",
+        "py.if",
+        "py.logic",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `['numpy', 'pytest']`",
+          "expect": "['numpy', 'pytest']"
+        }
+      ],
+      "hints": [
+        "`list(pins)` gives the keys."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you install from a requirements file?",
+      "back": "`pip install -r requirements.txt`"
+    }
+  ]
+}

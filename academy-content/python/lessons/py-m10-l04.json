@@ -1,0 +1,332 @@
+{
+  "id": "py-m10-l04",
+  "course": "python",
+  "module": "py-m10",
+  "title": "Packages",
+  "minutes": 12,
+  "lang": "python",
+  "teaches": [
+    "py.package"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Folders of modules",
+      "body": "A **package** is a folder of modules with an `__init__.py` file inside (it can be empty). Import with dots:\n\n```\ngarage/\n    __init__.py\n    engine.py\n```\n\n```python\nfrom garage.engine import start\n```\n\nPackages organise larger projects, and they're what you publish to PyPI."
+    },
+    {
+      "type": "read",
+      "title": "Building a package",
+      "lines": [
+        {
+          "code": "from pathlib import Path",
+          "explain": ""
+        },
+        {
+          "code": "Path(\"garage\").mkdir(exist_ok=True)",
+          "explain": "The package folder."
+        },
+        {
+          "code": "Path(\"garage/__init__.py\").write_text(\"\")",
+          "explain": "Marks it as a package."
+        },
+        {
+          "code": "Path(\"garage/engine.py\").write_text(\"def start():\\n    return \\\"vroom\\\"\\n\")",
+          "explain": "A module inside it."
+        },
+        {
+          "code": "from garage.engine import start",
+          "explain": "Dots follow the folders."
+        },
+        {
+          "code": "print(start())",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`vroom`",
+              "An error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "vroom"
+    },
+    {
+      "type": "teach",
+      "title": "What __init__.py can do",
+      "body": "Code in `__init__.py` runs when the package is imported. It's often used to expose the main names at the top level:\n\n```python\n# garage/__init__.py\nfrom .engine import start\n```\n\nThe `.` means \"from this package\". Now `from garage import start` works."
+    },
+    {
+      "type": "read",
+      "title": "Re-exporting",
+      "lines": [
+        {
+          "code": "from pathlib import Path",
+          "explain": ""
+        },
+        {
+          "code": "Path(\"shop\").mkdir(exist_ok=True)",
+          "explain": ""
+        },
+        {
+          "code": "Path(\"shop/prices.py\").write_text(\"OIL = 24\\n\")",
+          "explain": ""
+        },
+        {
+          "code": "Path(\"shop/__init__.py\").write_text(\"from .prices import OIL\\n\")",
+          "explain": "Re-exports OIL."
+        },
+        {
+          "code": "from shop import OIL",
+          "explain": "Straight from the package."
+        },
+        {
+          "code": "print(OIL)",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`24`",
+              "An error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "24"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What file marks a folder as a package?",
+          "options": [
+            "`main.py`",
+            "`__init__.py`"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "In `from .engine import start`, what does `.` mean?",
+          "options": [
+            "The current package",
+            "The home folder"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Tools package",
+      "goal": "We'll build a `tools` package with a `convert` module and use it:\n\n```\n8.0\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.package",
+        "py.from-import",
+        "py.pathlib",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Import `Path`, make a `tools` folder, and an empty `tools/__init__.py`",
+          "why": "",
+          "hint": "",
+          "line": "from pathlib import Path\nPath(\"tools\").mkdir(exist_ok=True)\nPath(\"tools/__init__.py\").write_text(\"\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "package exists",
+              "probe": "print(\"@@\" + repr(Path(\"tools/__init__.py\").exists()))",
+              "expect": "True",
+              "say": "Create the folder and the empty `__init__.py`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `tools/convert.py` with `def km(m):\\n    return m * 1.6\\n`",
+          "why": "",
+          "hint": "",
+          "line": "Path(\"tools/convert.py\").write_text(\"def km(m):\\n    return m * 1.6\\n\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "module",
+              "probe": "print(\"@@\" + repr(Path(\"tools/convert.py\").exists()))",
+              "expect": "True",
+              "say": "Write the module."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "From `tools.convert` import `km` and show `km(5)`",
+          "why": "",
+          "hint": "",
+          "line": "from tools.convert import km\nprint(km(5))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "8.0",
+              "expect": "8.0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Physics package",
+      "prompt": "Build a package `physics` (folder + empty `__init__.py`) with a module `motion.py` containing `def speed(d, t):\\n    return d / t\\n`. Import `speed` from `physics.motion` and show `speed(100, 4)`.",
+      "requirements": [
+        "Shows `25.0`",
+        "physics is a package"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "from pathlib import Path\nPath(\"physics\").mkdir(exist_ok=True)\nPath(\"physics/__init__.py\").write_text(\"\")\nPath(\"physics/motion.py\").write_text(\"def speed(d, t):\\n    return d / t\\n\")\nfrom physics.motion import speed\nprint(speed(100, 4))\n",
+      "uses": [
+        "py.package",
+        "py.from-import",
+        "py.pathlib",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `25.0`",
+          "expect": "25.0"
+        },
+        {
+          "kind": "probe",
+          "name": "physics is a package",
+          "probe": "print(\"@@\" + repr(Path(\"physics/__init__.py\").exists()))",
+          "expect": "True",
+          "say": "Create `physics/__init__.py`."
+        }
+      ],
+      "hints": [
+        "Same steps as the tools package."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What makes a folder a package?",
+      "back": "An `__init__.py` file inside it."
+    }
+  ]
+}

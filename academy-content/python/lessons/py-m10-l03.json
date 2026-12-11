@@ -1,0 +1,315 @@
+{
+  "id": "py-m10-l03",
+  "course": "python",
+  "module": "py-m10",
+  "title": "Your own modules",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.main-guard"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Any .py file is a module",
+      "body": "Put functions in `helpers.py` and another file can `import helpers`. That's how big programs are split into manageable files.\n\nHere, so the checker can run it, we'll **write** the module file from code with `pathlib`, then import it. In a real project you'd just create the file in your editor."
+    },
+    {
+      "type": "read",
+      "title": "Making and importing a module",
+      "lines": [
+        {
+          "code": "from pathlib import Path",
+          "explain": ""
+        },
+        {
+          "code": "Path(\"units.py\").write_text(\"def km(miles):\\n    return miles * 1.6\\n\")",
+          "explain": "Creates units.py next to our program."
+        },
+        {
+          "code": "import units",
+          "explain": "Loads it like any module."
+        },
+        {
+          "code": "print(units.km(10))",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`16.0`",
+              "`10`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "16.0"
+    },
+    {
+      "type": "teach",
+      "title": "if __name__ == \"__main__\"",
+      "body": "When a file is **run directly**, Python sets its `__name__` to `\"__main__\"`. When it's **imported**, `__name__` is the module's name.\n\nSo code under this guard only runs when the file is the main program, not when someone imports it:\n\n```python\nif __name__ == \"__main__\":\n    print(\"running as a script\")\n```"
+    },
+    {
+      "type": "read",
+      "title": "The guard in action",
+      "lines": [
+        {
+          "code": "from pathlib import Path",
+          "explain": ""
+        },
+        {
+          "code": "Path(\"tool.py\").write_text(\"def hi():\\n    return \\\"hi\\\"\\nif __name__ == \\\"__main__\\\":\\n    print(\\\"tool run directly\\\")\\n\")",
+          "explain": "tool.py has a guarded print."
+        },
+        {
+          "code": "import tool",
+          "explain": "Imported, so its __name__ is \"tool\" and the guarded print does NOT run."
+        },
+        {
+          "code": "print(tool.hi())",
+          "explain": "",
+          "predict": {
+            "question": "What does the program show?",
+            "options": [
+              "`tool run directly` then `hi`",
+              "Only `hi`"
+            ],
+            "answer": 1,
+            "why": ""
+          }
+        }
+      ],
+      "output": "hi"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is `__name__` when a file is run directly?",
+          "options": [
+            "The file name",
+            "`\"__main__\"`"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Why use the main guard?",
+          "options": [
+            "Speed",
+            "So importing the file doesn't run its script code"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "A geometry module",
+      "goal": "We'll write a `geometry.py` module, import it, and use it, plus guard our own script code:\n\n```\n12\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.main-guard",
+        "py.import",
+        "py.pathlib",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Import `Path` and write `geometry.py` containing `def area(w, h):\\n    return w * h\\n`",
+          "why": "",
+          "hint": "",
+          "line": "from pathlib import Path\nPath(\"geometry.py\").write_text(\"def area(w, h):\\n    return w * h\\n\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "module written",
+              "probe": "print(\"@@\" + repr(Path(\"geometry.py\").read_text()))",
+              "expect": "'def area(w, h):\\n    return w * h\\n'",
+              "say": "Write the module text exactly."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Import `geometry`",
+          "why": "",
+          "hint": "",
+          "line": "import geometry",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "imported",
+              "probe": "print(\"@@\" + repr(geometry.area(2, 2)))",
+              "expect": "4",
+              "say": "Write `import geometry`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Under a main guard, show `geometry.area(3, 4)`",
+          "why": "Our script code only runs when this file is the main program.",
+          "hint": "",
+          "line": "if __name__ == \"__main__\":\n    print(geometry.area(3, 4))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "12",
+              "expect": "12"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Greeting module",
+      "prompt": "Write `greet.py` containing `def hello(name):\\n    return \"Hello, \" + name\\n` using `Path(...).write_text`. Import `greet`, and under a main guard show `greet.hello(\"Ava\")`.",
+      "requirements": [
+        "Shows `Hello, Ava`",
+        "Uses a main guard"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "from pathlib import Path\nPath(\"greet.py\").write_text(\"def hello(name):\\n    return \\\"Hello, \\\" + name\\n\")\nimport greet\nif __name__ == \"__main__\":\n    print(greet.hello(\"Ava\"))\n",
+      "uses": [
+        "py.main-guard",
+        "py.import",
+        "py.pathlib",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `Hello, Ava`",
+          "expect": "Hello, Ava"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses a main guard",
+          "regex": "if\\s+__name__\\s*==\\s*\"__main__\"\\s*:",
+          "say": "Add `if __name__ == \"__main__\":`."
+        }
+      ],
+      "hints": [
+        "Inside the module text, quotes need a backslash: `\\\"Hello, \\\"`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does the main guard do?",
+      "back": "Runs code only when the file is executed directly, not imported."
+    }
+  ]
+}
