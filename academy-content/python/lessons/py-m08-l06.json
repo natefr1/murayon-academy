@@ -1,0 +1,355 @@
+{
+  "id": "py-m08-l06",
+  "course": "python",
+  "module": "py-m08",
+  "title": "Decorators",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "py.decorator"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Wrapping a function",
+      "body": "A **decorator** is a function that takes a function and returns a new one that does something **extra** around it. It's a closure with a function inside:\n\n```python\ndef loud(func):\n    def wrapper():\n        print(\"before\")\n        func()\n        print(\"after\")\n    return wrapper\n```\n\n`loud(greet)` gives a new function that prints around `greet`."
+    },
+    {
+      "type": "read",
+      "title": "Wrapping by hand",
+      "lines": [
+        {
+          "code": "def loud(func):",
+          "explain": ""
+        },
+        {
+          "code": "    def wrapper():",
+          "explain": ""
+        },
+        {
+          "code": "        print(\">>\")",
+          "explain": ""
+        },
+        {
+          "code": "        func()",
+          "explain": "Calls the original."
+        },
+        {
+          "code": "    return wrapper",
+          "explain": ""
+        },
+        {
+          "code": "def hi():",
+          "explain": ""
+        },
+        {
+          "code": "    print(\"hi\")",
+          "explain": ""
+        },
+        {
+          "code": "hi = loud(hi)",
+          "explain": "Replace `hi` with the wrapped version."
+        },
+        {
+          "code": "hi()",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`hi`",
+              "`>>` then `hi`"
+            ],
+            "answer": 1,
+            "why": ""
+          }
+        }
+      ],
+      "output": ">>\nhi"
+    },
+    {
+      "type": "teach",
+      "title": "The @ shortcut",
+      "body": "`@loud` above a `def` does the replacing for you:\n\n```python\n@loud\ndef hi():\n    print(\"hi\")\n```\n\nis the same as writing `hi = loud(hi)` after it. You've already used decorators: `@property` and `@dataclass`."
+    },
+    {
+      "type": "read",
+      "title": "With @",
+      "lines": [
+        {
+          "code": "def twice(func):",
+          "explain": ""
+        },
+        {
+          "code": "    def wrapper():",
+          "explain": ""
+        },
+        {
+          "code": "        func()",
+          "explain": ""
+        },
+        {
+          "code": "        func()",
+          "explain": ""
+        },
+        {
+          "code": "    return wrapper",
+          "explain": ""
+        },
+        {
+          "code": "@twice",
+          "explain": ""
+        },
+        {
+          "code": "def beep():",
+          "explain": ""
+        },
+        {
+          "code": "    print(\"beep\")",
+          "explain": ""
+        },
+        {
+          "code": "beep()",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`beep` once",
+              "`beep` twice"
+            ],
+            "answer": 1,
+            "why": ""
+          }
+        }
+      ],
+      "output": "beep\nbeep"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does a decorator take and return?",
+          "options": [
+            "A value and a value",
+            "A function and a (new) function"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "`@d` above `def f():` is the same as...",
+          "options": [
+            "`f = d(f)`",
+            "`d = f(d)`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Timer banner",
+      "goal": "We'll write a decorator that prints a start and end line around any no-argument function:\n\n```\n[start]\nwarming up\n[end]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.decorator",
+        "py.closure",
+        "py.def",
+        "py.return",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Define `banner(func)` with an inner `wrapper()` that prints `[start]`, calls `func()`, prints `[end]`; return `wrapper`",
+          "why": "",
+          "hint": "",
+          "line": "def banner(func):\n    def wrapper():\n        print(\"[start]\")\n        func()\n        print(\"[end]\")\n    return wrapper",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "banner",
+              "regex": "def\\s+banner\\(\\s*func\\s*\\)\\s*:[\\s\\S]*def\\s+wrapper\\(\\s*\\)\\s*:[\\s\\S]*func\\(\\s*\\)[\\s\\S]*return\\s+wrapper",
+              "say": "Define the decorator as described."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Decorate a function `warm()` that prints `warming up`",
+          "why": "",
+          "hint": "`@banner` on the line above `def`.",
+          "line": "@banner\ndef warm():\n    print(\"warming up\")",
+          "explain": "Decorated, but not called yet.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "decorated",
+              "regex": "(?m)^@banner\\s*\\ndef\\s+warm\\(\\s*\\)\\s*:\\s*\\n\\s+print\\(\"warming up\"\\)",
+              "say": "Put `@banner` above `def warm():`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Call `warm()`",
+          "why": "",
+          "hint": "",
+          "line": "warm()",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "wrapped",
+              "expect": "[start]\nwarming up\n[end]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Stars",
+      "prompt": "Write a decorator `stars(func)` whose wrapper prints `***`, calls the function, then prints `***`. Decorate `title()` (which prints `MURAYON`) and call it.",
+      "requirements": [
+        "Shows `***`, `MURAYON`, `***`",
+        "Uses @stars"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "def stars(func):\n    def wrapper():\n        print(\"***\")\n        func()\n        print(\"***\")\n    return wrapper\n@stars\ndef title():\n    print(\"MURAYON\")\ntitle()\n",
+      "uses": [
+        "py.decorator",
+        "py.closure",
+        "py.def",
+        "py.return",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `***`, `MURAYON`, `***`",
+          "expect": "***\nMURAYON\n***"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses @stars",
+          "regex": "(?m)^@stars\\s*$",
+          "say": "Put `@stars` above `def title():`."
+        }
+      ],
+      "hints": [
+        "Same shape as `banner`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a decorator?",
+      "back": "A function that wraps another function to add behaviour."
+    }
+  ]
+}

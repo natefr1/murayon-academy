@@ -1,0 +1,362 @@
+{
+  "id": "py-m08-l05",
+  "course": "python",
+  "module": "py-m08",
+  "title": "*args and **kwargs",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.args"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Any number of arguments",
+      "body": "A parameter with `*` collects **any number** of extra positional arguments into a tuple:\n\n```python\ndef total(*nums):\n    return sum(nums)\n\ntotal(1, 2, 3)   # 6\n```\n\nThe name `args` is just a convention; the `*` is what matters."
+    },
+    {
+      "type": "read",
+      "title": "Collecting positionals",
+      "lines": [
+        {
+          "code": "def show(*items):",
+          "explain": "`items` will be a tuple of everything passed."
+        },
+        {
+          "code": "    print(len(items))",
+          "explain": ""
+        },
+        {
+          "code": "show(\"a\", \"b\", \"c\")",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`1`",
+              "`3`"
+            ],
+            "answer": 1,
+            "why": ""
+          }
+        }
+      ],
+      "output": "3"
+    },
+    {
+      "type": "teach",
+      "title": "Any number of named arguments",
+      "body": "`**` collects extra **keyword** arguments into a dictionary:\n\n```python\ndef specs(**info):\n    for key in info:\n        print(key, info[key])\n\nspecs(hp=255, kg=1300)\n```\n\n`*args` and `**kwargs` together let a function accept anything, which is exactly what decorators need next."
+    },
+    {
+      "type": "read",
+      "title": "Collecting keywords",
+      "lines": [
+        {
+          "code": "def tag(**opts):",
+          "explain": "`opts` is a dictionary."
+        },
+        {
+          "code": "    return opts[\"color\"]",
+          "explain": ""
+        },
+        {
+          "code": "print(tag(color=\"red\", size=2))",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`red`",
+              "`{'color': 'red'}`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "red"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "In `def f(*args)`, what type is `args`?",
+          "options": [
+            "list",
+            "tuple",
+            "dict"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "In `def f(**kw)`, what type is `kw`?",
+          "options": [
+            "tuple",
+            "dict"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Flexible logger",
+      "goal": "We'll write a logger that accepts any message parts and any named fields:\n\n```\nboot ok\ntemp=90\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.args",
+        "py.def",
+        "py.split",
+        "py.for-list",
+        "py.dict",
+        "py.fstring",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Start `def log(*parts, **fields):`",
+          "why": "",
+          "hint": "",
+          "line": "def log(*parts, **fields):",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "def log",
+              "regex": "(?m)^def\\s+log\\(\\s*\\*parts\\s*,\\s*\\*\\*fields\\s*\\)\\s*:\\s*$",
+              "say": "Write `def log(*parts, **fields):`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "In the body, show the parts joined with spaces",
+          "why": "`parts` is a tuple of strings.",
+          "hint": "`\" \".join(parts)`.",
+          "line": "    print(\" \".join(parts))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "joins parts",
+              "probe": "print(\"@@\" + repr(log(\"a\", \"b\")))",
+              "expect": "None",
+              "say": "Write `    print(\" \".join(parts))`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Then loop over `fields` and show each as `key=value`",
+          "why": "",
+          "hint": "",
+          "line": "    for k in fields:\n        print(f\"{k}={fields[k]}\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "fields loop",
+              "regex": "(?m)^    for\\s+k\\s+in\\s+fields\\s*:\\s*\\n        print\\(\\s*f\"\\{k\\}=\\{fields\\[k\\]\\}\"\\s*\\)",
+              "say": "Loop `for k in fields:` and print `f\"{k}={fields[k]}\"`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Call `log(\"boot\", \"ok\", temp=90)`",
+          "why": "",
+          "hint": "",
+          "line": "log(\"boot\", \"ok\", temp=90)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "logged",
+              "expect": "boot ok\ntemp=90"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Tag printer",
+      "prompt": "Define `tags(*names, **opts)` that shows the names joined with spaces, then each option as `key=value`. Call `tags(\"rx7\", \"jdm\", year=1992)`.",
+      "requirements": [
+        "Shows `rx7 jdm` then `year=1992`",
+        "Uses *args and **kwargs"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "def tags(*names, **opts):\n    print(\" \".join(names))\n    for k in opts:\n        print(f\"{k}={opts[k]}\")\ntags(\"rx7\", \"jdm\", year=1992)\n",
+      "uses": [
+        "py.args",
+        "py.def",
+        "py.split",
+        "py.for-list",
+        "py.dict",
+        "py.fstring",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `rx7 jdm` then `year=1992`",
+          "expect": "rx7 jdm\nyear=1992"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses *args and **kwargs",
+          "regex": "def\\s+tags\\(\\s*\\*\\w+\\s*,\\s*\\*\\*\\w+\\s*\\)",
+          "say": "Use `*names, **opts`."
+        }
+      ],
+      "hints": [
+        "Same shape as `log`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What do * and ** collect?",
+      "back": "*: extra positional args (tuple). **: extra keyword args (dict)."
+    }
+  ]
+}

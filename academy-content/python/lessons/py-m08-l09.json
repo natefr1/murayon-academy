@@ -1,0 +1,357 @@
+{
+  "id": "py-m08-l09",
+  "course": "python",
+  "module": "py-m08",
+  "title": "@contextmanager",
+  "minutes": 12,
+  "lang": "python",
+  "teaches": [
+    "py.contextlib"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "A context manager from a generator",
+      "body": "Writing a class is a lot for a simple setup/clean-up pair. `@contextmanager` turns a generator into one:\n\n```python\nfrom contextlib import contextmanager\n\n@contextmanager\ndef section():\n    print(\"begin\")\n    yield\n    print(\"end\")\n```\n\nCode before `yield` is the enter part; code after it is the exit part."
+    },
+    {
+      "type": "read",
+      "title": "Same result, less code",
+      "lines": [
+        {
+          "code": "from contextlib import contextmanager",
+          "explain": ""
+        },
+        {
+          "code": "@contextmanager",
+          "explain": ""
+        },
+        {
+          "code": "def tag():",
+          "explain": ""
+        },
+        {
+          "code": "    print(\"<b>\")",
+          "explain": "Enter part."
+        },
+        {
+          "code": "    yield",
+          "explain": "The `with` block runs here."
+        },
+        {
+          "code": "    print(\"</b>\")",
+          "explain": "Exit part."
+        },
+        {
+          "code": "with tag():",
+          "explain": ""
+        },
+        {
+          "code": "    print(\"bold\")",
+          "explain": "",
+          "predict": {
+            "question": "What does the program show?",
+            "options": [
+              "`<b>`, `bold`, `</b>`",
+              "`bold`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "<b>\nbold\n</b>"
+    },
+    {
+      "type": "teach",
+      "title": "Guaranteed clean-up with finally",
+      "body": "To make the exit part run even when the block raises, wrap the `yield` in `try` / `finally`:\n\n```python\n@contextmanager\ndef section():\n    print(\"begin\")\n    try:\n        yield\n    finally:\n        print(\"end\")\n```\n\nA value after `yield` is what `as` receives: `yield conn` → `with connect() as conn:`."
+    },
+    {
+      "type": "read",
+      "title": "yield a value",
+      "lines": [
+        {
+          "code": "from contextlib import contextmanager",
+          "explain": ""
+        },
+        {
+          "code": "@contextmanager",
+          "explain": ""
+        },
+        {
+          "code": "def opened(name):",
+          "explain": ""
+        },
+        {
+          "code": "    print(\"open \" + name)",
+          "explain": ""
+        },
+        {
+          "code": "    try:",
+          "explain": ""
+        },
+        {
+          "code": "        yield name.upper()",
+          "explain": "This value goes to `as`."
+        },
+        {
+          "code": "    finally:",
+          "explain": ""
+        },
+        {
+          "code": "        print(\"close\")",
+          "explain": ""
+        },
+        {
+          "code": "with opened(\"db\") as h:",
+          "explain": ""
+        },
+        {
+          "code": "    print(h)",
+          "explain": "",
+          "predict": {
+            "question": "What is shown in the middle?",
+            "options": [
+              "`db`",
+              "`DB`"
+            ],
+            "answer": 1,
+            "why": ""
+          }
+        }
+      ],
+      "output": "open db\nDB\nclose"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "In a @contextmanager generator, what runs before `yield`?",
+          "options": [
+            "The exit part",
+            "The enter part"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Why wrap `yield` in try/finally?",
+          "options": [
+            "Speed",
+            "So the exit part runs even if the block raises"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Engine session",
+      "goal": "We'll make a context manager with `@contextmanager` that starts and stops an engine, even on errors:\n\n```\nengine on\nRX-7\nengine off\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.contextlib",
+        "py.context",
+        "py.yield",
+        "py.finally",
+        "py.def",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Import `contextmanager` from `contextlib`",
+          "why": "",
+          "hint": "",
+          "line": "from contextlib import contextmanager",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "import",
+              "regex": "(?m)^from\\s+contextlib\\s+import\\s+contextmanager\\s*$",
+              "say": "Write the import."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Define `engine(name)` decorated with `@contextmanager`: print `engine on`, then in try/finally yield `name` and finally print `engine off`",
+          "why": "",
+          "hint": "",
+          "line": "@contextmanager\ndef engine(name):\n    print(\"engine on\")\n    try:\n        yield name\n    finally:\n        print(\"engine off\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "engine",
+              "regex": "@contextmanager\\s*\\ndef\\s+engine\\(\\s*name\\s*\\)\\s*:[\\s\\S]*try\\s*:\\s*\\n\\s+yield\\s+name[\\s\\S]*finally\\s*:\\s*\\n\\s+print\\(\"engine off\"\\)",
+              "say": "Define `engine` as described."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Use `with engine(\"RX-7\") as car:` and print `car`",
+          "why": "",
+          "hint": "",
+          "line": "with engine(\"RX-7\") as car:\n    print(car)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "session",
+              "expect": "engine on\nRX-7\nengine off"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Tag maker",
+      "prompt": "Import `contextmanager`. Write `@contextmanager def tag(name)` that prints `<name>`, yields inside try/finally, and finally prints `</name>` (use f-strings).\n\nUse it: `with tag(\"h1\"):` around `print(\"Title\")`.",
+      "requirements": [
+        "Shows `<h1>`, `Title`, `</h1>`",
+        "Uses @contextmanager"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "from contextlib import contextmanager\n@contextmanager\ndef tag(name):\n    print(f\"<{name}>\")\n    try:\n        yield\n    finally:\n        print(f\"</{name}>\")\nwith tag(\"h1\"):\n    print(\"Title\")\n",
+      "uses": [
+        "py.contextlib",
+        "py.context",
+        "py.yield",
+        "py.finally",
+        "py.def",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `<h1>`, `Title`, `</h1>`",
+          "expect": "<h1>\nTitle\n</h1>"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses @contextmanager",
+          "regex": "@contextmanager",
+          "say": "Decorate `tag` with `@contextmanager`."
+        }
+      ],
+      "hints": [
+        "Enter part before `yield`, exit part in `finally`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does @contextmanager do?",
+      "back": "Turns a generator into a context manager: before yield = enter, after = exit."
+    }
+  ]
+}

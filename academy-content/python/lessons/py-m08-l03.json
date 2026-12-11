@@ -1,0 +1,283 @@
+{
+  "id": "py-m08-l03",
+  "course": "python",
+  "module": "py-m08",
+  "title": "Generators: yield",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.yield"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Functions that produce values one at a time",
+      "body": "A function with `yield` instead of `return` is a **generator**. Calling it gives an iterator; each `next` runs until the next `yield`:\n\n```python\ndef countdown(n):\n    while n > 0:\n        yield n\n        n = n - 1\n\nfor x in countdown(3):\n    print(x)\n```\n\nThe function **pauses** at each `yield` and resumes where it left off."
+    },
+    {
+      "type": "read",
+      "title": "Pausing and resuming",
+      "lines": [
+        {
+          "code": "def gears():",
+          "explain": ""
+        },
+        {
+          "code": "    yield 1",
+          "explain": "Pauses here first time."
+        },
+        {
+          "code": "    yield 2",
+          "explain": "Then here."
+        },
+        {
+          "code": "    yield 3",
+          "explain": ""
+        },
+        {
+          "code": "g = gears()",
+          "explain": "Nothing runs yet."
+        },
+        {
+          "code": "print(next(g))",
+          "explain": ""
+        },
+        {
+          "code": "print(next(g))",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`1`",
+              "`2`"
+            ],
+            "answer": 1,
+            "why": "It resumed after the first yield."
+          }
+        }
+      ],
+      "output": "1\n2"
+    },
+    {
+      "type": "teach",
+      "title": "Why generators",
+      "body": "A generator makes values **on demand** instead of building a whole list in memory. A list of a billion numbers would fill your RAM; a generator of them uses almost none.\n\n`list(gen)` collects everything into a list when you do want it all."
+    },
+    {
+      "type": "read",
+      "title": "Collecting",
+      "lines": [
+        {
+          "code": "def evens(limit):",
+          "explain": ""
+        },
+        {
+          "code": "    for n in range(0, limit, 2):",
+          "explain": "`range(start, stop, step)`: counts up by 2."
+        },
+        {
+          "code": "        yield n",
+          "explain": ""
+        },
+        {
+          "code": "print(list(evens(7)))",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`[0, 2, 4, 6]`",
+              "`[2, 4, 6]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[0, 2, 4, 6]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does calling a generator function give?",
+          "options": [
+            "The first value",
+            "An iterator"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "What happens at `yield`?",
+          "options": [
+            "The function ends",
+            "It hands out a value and pauses"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "RPM sweep",
+      "goal": "We'll write a generator that sweeps RPM upward in steps and print each value:\n\n```\n1000\n3000\n5000\n7000\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.yield",
+        "py.def",
+        "py.param",
+        "py.while",
+        "py.counter",
+        "py.compare",
+        "py.for-list",
+        "py.print"
+      ],
+      "steps": [
+        {
+          "goal": "Define `sweep(start, stop, step)` that yields `rpm` from `start` while it is at most `stop`, adding `step` each time",
+          "why": "",
+          "hint": "A while loop with `yield rpm` then `rpm = rpm + step`.",
+          "line": "def sweep(start, stop, step):\n    rpm = start\n    while rpm <= stop:\n        yield rpm\n        rpm = rpm + step",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "sweep works",
+              "probe": "print(\"@@\" + repr(list(sweep(1, 5, 2))))",
+              "expect": "[1, 3, 5]",
+              "say": "Define `sweep` as described."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Loop over `sweep(1000, 7000, 2000)` and show each value",
+          "why": "",
+          "hint": "",
+          "line": "for r in sweep(1000, 7000, 2000):\n    print(r)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "sweep",
+              "expect": "1000\n3000\n5000\n7000"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Count by",
+      "prompt": "Write a generator `count_by(start, stop, step)` that yields `n` from `start` while `n` is at most `stop`, adding `step` each time. Loop over `count_by(5, 20, 5)` and show each value.",
+      "requirements": [
+        "Shows 5, 10, 15, 20 on separate lines",
+        "Uses yield"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "def count_by(start, stop, step):\n    n = start\n    while n <= stop:\n        yield n\n        n = n + step\nfor x in count_by(5, 20, 5):\n    print(x)\n",
+      "uses": [
+        "py.yield",
+        "py.def",
+        "py.param",
+        "py.while",
+        "py.counter",
+        "py.compare",
+        "py.for-list",
+        "py.print"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows 5, 10, 15, 20 on separate lines",
+          "expect": "5\n10\n15\n20"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses yield",
+          "regex": "\\byield\\b",
+          "say": "Use `yield` in the function."
+        }
+      ],
+      "hints": [
+        "Same shape as `sweep`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "return vs yield?",
+      "back": "return ends the function; yield hands out a value and pauses."
+    }
+  ]
+}

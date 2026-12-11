@@ -1,0 +1,355 @@
+{
+  "id": "py-m08-l08",
+  "course": "python",
+  "module": "py-m08",
+  "title": "Context managers",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.context"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "What with really does",
+      "body": "`with` works with any object that has two methods:\n\n- `__enter__(self)`: runs at the start; what it returns goes after `as`.\n- `__exit__(self, exc_type, exc, tb)`: runs at the end, **even if an error happened**.\n\nFiles use this to close themselves. You can write your own for anything that needs setup and guaranteed clean-up."
+    },
+    {
+      "type": "read",
+      "title": "A simple context manager",
+      "lines": [
+        {
+          "code": "class Session:",
+          "explain": ""
+        },
+        {
+          "code": "    def __enter__(self):",
+          "explain": ""
+        },
+        {
+          "code": "        print(\"open\")",
+          "explain": ""
+        },
+        {
+          "code": "        return self",
+          "explain": ""
+        },
+        {
+          "code": "    def __exit__(self, exc_type, exc, tb):",
+          "explain": "Three parameters describe any error (all None if none)."
+        },
+        {
+          "code": "        print(\"close\")",
+          "explain": ""
+        },
+        {
+          "code": "with Session():",
+          "explain": ""
+        },
+        {
+          "code": "    print(\"working\")",
+          "explain": "",
+          "predict": {
+            "question": "What does the program show?",
+            "options": [
+              "`open`, `working`, `close`",
+              "`working` only"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "open\nworking\nclose"
+    },
+    {
+      "type": "teach",
+      "title": "Clean-up even on errors",
+      "body": "If the block raises, `__exit__` still runs, and then the error carries on (unless `__exit__` returns True).\n\nThat guarantee is why `with` is the safe way to handle files, locks and connections."
+    },
+    {
+      "type": "read",
+      "title": "Exit runs on error",
+      "lines": [
+        {
+          "code": "class Guard:",
+          "explain": ""
+        },
+        {
+          "code": "    def __enter__(self):",
+          "explain": ""
+        },
+        {
+          "code": "        return self",
+          "explain": ""
+        },
+        {
+          "code": "    def __exit__(self, exc_type, exc, tb):",
+          "explain": ""
+        },
+        {
+          "code": "        print(\"cleaned up\")",
+          "explain": ""
+        },
+        {
+          "code": "try:",
+          "explain": ""
+        },
+        {
+          "code": "    with Guard():",
+          "explain": ""
+        },
+        {
+          "code": "        int(\"x\")",
+          "explain": "Raises."
+        },
+        {
+          "code": "except ValueError:",
+          "explain": ""
+        },
+        {
+          "code": "    print(\"caught\")",
+          "explain": "",
+          "predict": {
+            "question": "What does the program show?",
+            "options": [
+              "`caught` only",
+              "`cleaned up` then `caught`"
+            ],
+            "answer": 1,
+            "why": ""
+          }
+        }
+      ],
+      "output": "cleaned up\ncaught"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which method runs at the end of a `with` block?",
+          "options": [
+            "`__enter__`",
+            "`__exit__`"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Does `__exit__` run if the block raises an error?",
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Pit lane timer",
+      "goal": "We'll write a context manager that announces entering and leaving the pit lane:\n\n```\npit in\nchanging tires\npit out\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.context",
+        "py.class",
+        "py.method",
+        "py.return",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Define `class Pit:` with `__enter__` printing `pit in` and returning `self`",
+          "why": "",
+          "hint": "",
+          "line": "class Pit:\n    def __enter__(self):\n        print(\"pit in\")\n        return self",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "enter",
+              "regex": "def\\s+__enter__\\(\\s*self\\s*\\)\\s*:\\s*\\n\\s+print\\(\"pit in\"\\)\\s*\\n\\s+return\\s+self",
+              "say": "Define `__enter__` as described."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Add `__exit__(self, exc_type, exc, tb)` printing `pit out`",
+          "why": "",
+          "hint": "",
+          "line": "    def __exit__(self, exc_type, exc, tb):\n        print(\"pit out\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "exit",
+              "regex": "def\\s+__exit__\\(\\s*self\\s*,\\s*exc_type\\s*,\\s*exc\\s*,\\s*tb\\s*\\)\\s*:\\s*\\n\\s+print\\(\"pit out\"\\)",
+              "say": "Define `__exit__` as described."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Use `with Pit():` around `print(\"changing tires\")`",
+          "why": "",
+          "hint": "",
+          "line": "with Pit():\n    print(\"changing tires\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "pit stop",
+              "expect": "pit in\nchanging tires\npit out"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Section markers",
+      "prompt": "Write a class `Section` whose `__enter__` prints `begin` (and returns `self`) and whose `__exit__` prints `end`. Use it with `with` around `print(\"body\")`.",
+      "requirements": [
+        "Shows `begin`, `body`, `end`",
+        "Defines __enter__ and __exit__"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "class Section:\n    def __enter__(self):\n        print(\"begin\")\n        return self\n    def __exit__(self, exc_type, exc, tb):\n        print(\"end\")\nwith Section():\n    print(\"body\")\n",
+      "uses": [
+        "py.context",
+        "py.class",
+        "py.method",
+        "py.return",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `begin`, `body`, `end`",
+          "expect": "begin\nbody\nend"
+        },
+        {
+          "kind": "pattern",
+          "name": "Defines __enter__ and __exit__",
+          "regex": "__enter__[\\s\\S]*__exit__",
+          "say": "Define both methods."
+        }
+      ],
+      "hints": [
+        "`__exit__` takes `self, exc_type, exc, tb`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What two methods make a context manager?",
+      "back": "`__enter__` and `__exit__`."
+    }
+  ]
+}

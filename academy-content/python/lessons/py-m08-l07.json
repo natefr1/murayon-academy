@@ -1,0 +1,415 @@
+{
+  "id": "py-m08-l07",
+  "course": "python",
+  "module": "py-m08",
+  "title": "Decorators for any function",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.decorator-args"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Passing arguments through",
+      "body": "Our `wrapper()` took no arguments, so it only worked on no-argument functions. Use `*args, **kwargs` to accept anything and pass it on, and **return** the result:\n\n```python\ndef logged(func):\n    def wrapper(*args, **kwargs):\n        print(\"calling \" + func.__name__)\n        return func(*args, **kwargs)\n    return wrapper\n```\n\n`func.__name__` is the function's name as text."
+    },
+    {
+      "type": "read",
+      "title": "A logging decorator",
+      "lines": [
+        {
+          "code": "def logged(func):",
+          "explain": ""
+        },
+        {
+          "code": "    def wrapper(*args, **kwargs):",
+          "explain": "Accepts anything."
+        },
+        {
+          "code": "        print(\"calling \" + func.__name__)",
+          "explain": ""
+        },
+        {
+          "code": "        return func(*args, **kwargs)",
+          "explain": "Passes everything on, and returns the result."
+        },
+        {
+          "code": "    return wrapper",
+          "explain": ""
+        },
+        {
+          "code": "@logged",
+          "explain": ""
+        },
+        {
+          "code": "def add(a, b):",
+          "explain": ""
+        },
+        {
+          "code": "    return a + b",
+          "explain": ""
+        },
+        {
+          "code": "print(add(2, 3))",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`5`",
+              "`calling add` then `5`"
+            ],
+            "answer": 1,
+            "why": ""
+          }
+        }
+      ],
+      "output": "calling add\n5"
+    },
+    {
+      "type": "teach",
+      "title": "Keep the name with functools.wraps",
+      "body": "After decorating, `add.__name__` would say `\"wrapper\"`. Fix that with `@functools.wraps(func)` on the wrapper:\n\n```python\nimport functools\n\ndef logged(func):\n    @functools.wraps(func)\n    def wrapper(*args, **kwargs):\n        ...\n```\n\nAlways use it in real decorators: debuggers and docs rely on the name."
+    },
+    {
+      "type": "read",
+      "title": "wraps keeps the name",
+      "lines": [
+        {
+          "code": "import functools",
+          "explain": ""
+        },
+        {
+          "code": "def plain(func):",
+          "explain": ""
+        },
+        {
+          "code": "    @functools.wraps(func)",
+          "explain": ""
+        },
+        {
+          "code": "    def wrapper(*args, **kwargs):",
+          "explain": ""
+        },
+        {
+          "code": "        return func(*args, **kwargs)",
+          "explain": ""
+        },
+        {
+          "code": "    return wrapper",
+          "explain": ""
+        },
+        {
+          "code": "@plain",
+          "explain": ""
+        },
+        {
+          "code": "def speed():",
+          "explain": ""
+        },
+        {
+          "code": "    return 1",
+          "explain": ""
+        },
+        {
+          "code": "print(speed.__name__)",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`wrapper`",
+              "`speed`"
+            ],
+            "answer": 1,
+            "why": ""
+          }
+        }
+      ],
+      "output": "speed"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why `*args, **kwargs` in a wrapper?",
+          "options": [
+            "Speed",
+            "So it can wrap functions with any arguments"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "What happens if the wrapper forgets `return`?",
+          "options": [
+            "Nothing",
+            "The decorated function always returns None"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Call counter",
+      "goal": "We'll write a decorator that counts how many times a function runs:\n\n```\n8\n3 calls\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.decorator-args",
+        "py.decorator",
+        "py.args",
+        "py.closure",
+        "py.def",
+        "py.return",
+        "py.attr",
+        "py.counter",
+        "py.fstring",
+        "py.print"
+      ],
+      "steps": [
+        {
+          "goal": "Import `functools`",
+          "why": "",
+          "hint": "",
+          "line": "import functools",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "import",
+              "regex": "(?m)^import\\s+functools\\s*$",
+              "say": "Write `import functools`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Define `counted(func)`: a wraps-decorated `wrapper(*args, **kwargs)` that adds 1 to `wrapper.calls` and returns `func(*args, **kwargs)`; set `wrapper.calls = 0` and return `wrapper`",
+          "why": "Functions are objects, so they can hold attributes like `calls`.",
+          "hint": "",
+          "line": "def counted(func):\n    @functools.wraps(func)\n    def wrapper(*args, **kwargs):\n        wrapper.calls = wrapper.calls + 1\n        return func(*args, **kwargs)\n    wrapper.calls = 0\n    return wrapper",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "counts",
+              "probe": "print(\"@@\" + repr((lambda f: (f(), f(), f.calls)[2])(counted(lambda: 1))))",
+              "expect": "2",
+              "say": "Define `counted` as described."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Decorate `double(n)` returning `n * 2`",
+          "why": "",
+          "hint": "",
+          "line": "@counted\ndef double(n):\n    return n * 2",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "double",
+              "probe": "print(\"@@\" + repr(double(3)))",
+              "expect": "6",
+              "say": "Decorate `double`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Call `double(1)`, `double(2)`, show `double(4)`, then show `f\"{double.calls} calls\"`",
+          "why": "",
+          "hint": "",
+          "line": "double(1)\ndouble(2)\nprint(double(4))\nprint(f\"{double.calls} calls\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "8 then 3 calls",
+              "expect": "8\n3 calls"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Shout decorator",
+      "prompt": "Import `functools`. Write a decorator `shout(func)` whose wraps-decorated `wrapper(*args, **kwargs)` returns the function's result with `.upper()`.\n\nDecorate `greet(name)` returning `\"hi \" + name`, then show `greet(\"ava\")` and `greet.__name__`.",
+      "requirements": [
+        "Shows `HI AVA` then `greet`",
+        "Uses functools.wraps"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import functools\ndef shout(func):\n    @functools.wraps(func)\n    def wrapper(*args, **kwargs):\n        return func(*args, **kwargs).upper()\n    return wrapper\n@shout\ndef greet(name):\n    return \"hi \" + name\nprint(greet(\"ava\"))\nprint(greet.__name__)\n",
+      "uses": [
+        "py.decorator-args",
+        "py.decorator",
+        "py.args",
+        "py.closure",
+        "py.def",
+        "py.return",
+        "py.print"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `HI AVA` then `greet`",
+          "expect": "HI AVA\ngreet"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses functools.wraps",
+          "regex": "@functools\\.wraps\\(\\s*func\\s*\\)",
+          "say": "Add `@functools.wraps(func)` above the wrapper."
+        }
+      ],
+      "hints": [
+        "`.upper()` gives a capitalised copy of a string."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How does a wrapper accept any arguments?",
+      "back": "`def wrapper(*args, **kwargs)` and `func(*args, **kwargs)`."
+    }
+  ]
+}
