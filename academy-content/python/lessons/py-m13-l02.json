@@ -1,0 +1,308 @@
+{
+  "id": "py-m13-l02",
+  "course": "python",
+  "module": "py-m13",
+  "title": "HTTP requests",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.http-get"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Asking a server for something",
+      "body": "**HTTP** is how browsers and apps talk to servers: the client sends a **request** (method + path), the server sends a **response** (status code + body).\n\n- `GET` = fetch, `POST` = send data.\n- Status `200` = OK, `404` = not found, `500` = server error.\n\nPython's built-in client is `urllib.request`. (The popular `requests` library is friendlier; same ideas.)"
+    },
+    {
+      "type": "read",
+      "title": "A GET to a local server",
+      "lines": [
+        {
+          "code": "port = srv.server_address[1]",
+          "explain": "The starter file runs a tiny server on your machine; `port` is its port number."
+        },
+        {
+          "code": "import urllib.request",
+          "explain": ""
+        },
+        {
+          "code": "with urllib.request.urlopen(f\"http://127.0.0.1:{port}/ping\") as r:",
+          "explain": "Sends GET /ping."
+        },
+        {
+          "code": "    print(r.status, r.read().decode())",
+          "explain": "`read()` gives bytes; `.decode()` turns them into text.",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`200 pong`",
+              "`404`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "intro": "In the walkthrough, a small test server is provided at the top of the file. This read-along shows only the client part."
+    },
+    {
+      "type": "teach",
+      "title": "Bytes vs text",
+      "body": "Networks carry **bytes**, not text. `.decode()` converts bytes to a string (UTF-8 by default); `.encode()` goes the other way.\n\nAlways use `with urlopen(...) as r:` so the connection closes. A non-200 status raises `urllib.error.HTTPError`, which you can catch."
+    },
+    {
+      "type": "read",
+      "title": "encode and decode",
+      "lines": [
+        {
+          "code": "data = \"RX-7\".encode()",
+          "explain": "Text → bytes."
+        },
+        {
+          "code": "print(data)",
+          "explain": "Bytes print with a b prefix."
+        },
+        {
+          "code": "print(data.decode())",
+          "explain": "Bytes → text.",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`RX-7`",
+              "`b'RX-7'`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "b'RX-7'\nRX-7"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does status 404 mean?",
+          "options": [
+            "OK",
+            "Not found"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "What does `.decode()` do?",
+          "options": [
+            "Encrypts",
+            "Turns bytes into text"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Talk to the test server",
+      "goal": "The top of the file has a provided test server. We'll send it two GET requests:\n\n```\n200 pong\nhello from /garage\n```",
+      "file": "main.py",
+      "start": "# --- provided: a tiny test server on your own machine ---\nimport threading\nfrom http.server import HTTPServer, BaseHTTPRequestHandler\nclass Handler(BaseHTTPRequestHandler):\n    def do_GET(self):\n        body = \"pong\" if self.path == \"/ping\" else \"hello from \" + self.path\n        self.send_response(200)\n        self.end_headers()\n        self.wfile.write(body.encode())\n    def log_message(self, *args):\n        pass\nsrv = HTTPServer((\"127.0.0.1\", 0), Handler)\nthreading.Thread(target=srv.serve_forever, daemon=True).start()\nport = srv.server_address[1]\n# --- your code below ---\n",
+      "uses": [
+        "py.http-get",
+        "py.import",
+        "py.fstring",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Import `urllib.request`",
+          "why": "",
+          "hint": "",
+          "line": "import urllib.request",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "import",
+              "regex": "(?m)^import\\s+urllib\\.request\\s*$",
+              "say": "Write `import urllib.request`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "GET `/ping` and show the status and decoded body",
+          "why": "",
+          "hint": "`with urllib.request.urlopen(f\"http://127.0.0.1:{port}/ping\") as r:`",
+          "line": "with urllib.request.urlopen(f\"http://127.0.0.1:{port}/ping\") as r:\n    print(r.status, r.read().decode())",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "pong",
+              "expect": "200 pong"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "GET `/garage` and show just the decoded body",
+          "why": "",
+          "hint": "",
+          "line": "with urllib.request.urlopen(f\"http://127.0.0.1:{port}/garage\") as r:\n    print(r.read().decode())",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "both",
+              "expect": "200 pong\nhello from /garage"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "GET a path",
+      "prompt": "The starter file has the test server. Import `urllib.request`, GET `/tracks` and show the decoded body.",
+      "requirements": [
+        "Shows `hello from /tracks`",
+        "Uses urlopen"
+      ],
+      "file": "main.py",
+      "start": "# --- provided: a tiny test server on your own machine ---\nimport threading\nfrom http.server import HTTPServer, BaseHTTPRequestHandler\nclass Handler(BaseHTTPRequestHandler):\n    def do_GET(self):\n        body = \"pong\" if self.path == \"/ping\" else \"hello from \" + self.path\n        self.send_response(200)\n        self.end_headers()\n        self.wfile.write(body.encode())\n    def log_message(self, *args):\n        pass\nsrv = HTTPServer((\"127.0.0.1\", 0), Handler)\nthreading.Thread(target=srv.serve_forever, daemon=True).start()\nport = srv.server_address[1]\n# --- your code below ---\n",
+      "solution": "# --- provided: a tiny test server on your own machine ---\nimport threading\nfrom http.server import HTTPServer, BaseHTTPRequestHandler\nclass Handler(BaseHTTPRequestHandler):\n    def do_GET(self):\n        body = \"pong\" if self.path == \"/ping\" else \"hello from \" + self.path\n        self.send_response(200)\n        self.end_headers()\n        self.wfile.write(body.encode())\n    def log_message(self, *args):\n        pass\nsrv = HTTPServer((\"127.0.0.1\", 0), Handler)\nthreading.Thread(target=srv.serve_forever, daemon=True).start()\nport = srv.server_address[1]\n# --- your code below ---\nimport urllib.request\nwith urllib.request.urlopen(f\"http://127.0.0.1:{port}/tracks\") as r:\n    print(r.read().decode())\n",
+      "uses": [
+        "py.http-get",
+        "py.import",
+        "py.fstring",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `hello from /tracks`",
+          "expect": "hello from /tracks"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses urlopen",
+          "regex": "urlopen\\(",
+          "say": "Use `urllib.request.urlopen`."
+        }
+      ],
+      "hints": [
+        "Same as the walkthrough with a different path."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What are GET and POST?",
+      "back": "GET fetches data; POST sends data."
+    }
+  ]
+}

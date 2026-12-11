@@ -1,0 +1,312 @@
+{
+  "id": "py-m13-l01",
+  "course": "python",
+  "module": "py-m13",
+  "title": "URLs",
+  "minutes": 12,
+  "lang": "python",
+  "teaches": [
+    "py.url"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Anatomy of a URL",
+      "body": "`https://api.murayon.com:8443/laps?driver=ava&limit=5`\n\n- **scheme** `https`: the protocol\n- **host** `api.murayon.com`, **port** `8443`\n- **path** `/laps`\n- **query** `driver=ava&limit=5`: key=value pairs joined by `&`\n\n`urllib.parse` splits URLs into these parts."
+    },
+    {
+      "type": "read",
+      "title": "Splitting a URL",
+      "lines": [
+        {
+          "code": "from urllib.parse import urlparse",
+          "explain": ""
+        },
+        {
+          "code": "u = urlparse(\"https://api.murayon.com:8443/laps?driver=ava\")",
+          "explain": ""
+        },
+        {
+          "code": "print(u.hostname)",
+          "explain": ""
+        },
+        {
+          "code": "print(u.path)",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`/laps`",
+              "`laps?driver=ava`"
+            ],
+            "answer": 0,
+            "why": "The query is separate."
+          }
+        }
+      ],
+      "output": "api.murayon.com\n/laps"
+    },
+    {
+      "type": "teach",
+      "title": "Building query strings safely",
+      "body": "Spaces and symbols aren't allowed raw in URLs; they must be **encoded** (`space` → `+` or `%20`). Don't build query strings by hand:\n\n```python\nfrom urllib.parse import urlencode\nurlencode({\"q\": \"rx 7\", \"page\": 2})\n# 'q=rx+7&page=2'\n```\n\n`parse_qs` goes the other way, giving a dict of lists."
+    },
+    {
+      "type": "read",
+      "title": "Encode and decode",
+      "lines": [
+        {
+          "code": "from urllib.parse import urlencode, parse_qs",
+          "explain": ""
+        },
+        {
+          "code": "q = urlencode({\"car\": \"RX-7 FC\", \"year\": 1989})",
+          "explain": ""
+        },
+        {
+          "code": "print(q)",
+          "explain": ""
+        },
+        {
+          "code": "print(parse_qs(q)[\"car\"][0])",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`RX-7 FC`",
+              "`RX-7+FC`"
+            ],
+            "answer": 0,
+            "why": "Decoding restores the space."
+          }
+        }
+      ],
+      "output": "car=RX-7+FC&year=1989\nRX-7 FC"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "In `/laps?driver=ava`, what is the query?",
+          "options": [
+            "`/laps`",
+            "`driver=ava`"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Why use `urlencode`?",
+          "options": [
+            "Style",
+            "It correctly encodes spaces and symbols"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Build a search URL",
+      "goal": "We'll build a parts-search URL with an encoded query and check its parts:\n\n```\nhttps://parts.example/search?q=front+lip&max=300\n/search\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.url",
+        "py.from-import",
+        "py.fstring",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Import `urlencode` and `urlparse` from `urllib.parse`",
+          "why": "",
+          "hint": "",
+          "line": "from urllib.parse import urlencode, urlparse",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "import",
+              "regex": "from\\s+urllib\\.parse\\s+import\\s+urlencode\\s*,\\s*urlparse",
+              "say": "Write the import."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Store `f\"https://parts.example/search?{urlencode({...})}\"` in `url`, with `q` = `\"front lip\"` and `max` = `300`",
+          "why": "",
+          "hint": "",
+          "line": "url = f\"https://parts.example/search?{urlencode({'q': 'front lip', 'max': 300})}\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "url",
+              "probe": "print(\"@@\" + repr(url))",
+              "expect": "'https://parts.example/search?q=front+lip&max=300'",
+              "say": "Build the URL with urlencode."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Show `url`, then its path",
+          "why": "",
+          "hint": "",
+          "line": "print(url)\nprint(urlparse(url).path)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "url",
+              "expect": "https://parts.example/search?q=front+lip&max=300\n/search"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Parse a query",
+      "prompt": "Import `urlparse` and `parse_qs`. For `\"https://murayon.com/laps?driver=Sam+Lee&limit=3\"`, show the hostname, then the decoded `driver` value.",
+      "requirements": [
+        "Shows `murayon.com` then `Sam Lee`",
+        "Uses parse_qs"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "from urllib.parse import urlparse, parse_qs\nu = urlparse(\"https://murayon.com/laps?driver=Sam+Lee&limit=3\")\nprint(u.hostname)\nprint(parse_qs(u.query)[\"driver\"][0])\n",
+      "uses": [
+        "py.url",
+        "py.from-import",
+        "py.print"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `murayon.com` then `Sam Lee`",
+          "expect": "murayon.com\nSam Lee"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses parse_qs",
+          "regex": "parse_qs\\(",
+          "say": "Decode the query with `parse_qs`."
+        }
+      ],
+      "hints": [
+        "`u.query` is the part after `?`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Parts of a URL?",
+      "back": "scheme, host, port, path, query."
+    }
+  ]
+}

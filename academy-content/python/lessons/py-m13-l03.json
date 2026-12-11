@@ -1,0 +1,319 @@
+{
+  "id": "py-m13-l03",
+  "course": "python",
+  "module": "py-m13",
+  "title": "JSON APIs",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.http-json"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "APIs speak JSON",
+      "body": "Most web **APIs** return JSON. Fetch the body, decode it, then `json.loads` it into Python data:\n\n```python\nwith urllib.request.urlopen(url) as r:\n    data = json.loads(r.read().decode())\n```\n\n`json.load(r)` also works directly on the response."
+    },
+    {
+      "type": "read",
+      "title": "Parsing an API response",
+      "lines": [
+        {
+          "code": "import json",
+          "explain": ""
+        },
+        {
+          "code": "raw = b'{\"driver\": \"Ava\", \"best\": 58}'",
+          "explain": "What a server might send (bytes)."
+        },
+        {
+          "code": "data = json.loads(raw.decode())",
+          "explain": ""
+        },
+        {
+          "code": "print(data[\"best\"] + 1)",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`59`",
+              "An error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "59"
+    },
+    {
+      "type": "teach",
+      "title": "Sending JSON with POST",
+      "body": "To send data, build a `Request` with a JSON body, a `Content-Type` header and method `POST`:\n\n```python\nreq = urllib.request.Request(url, data=json.dumps(payload).encode(),\n                             headers={\"Content-Type\": \"application/json\"}, method=\"POST\")\n```\n\n**Headers** are extra key-value info on a request or response."
+    },
+    {
+      "type": "read",
+      "title": "Building a POST request",
+      "lines": [
+        {
+          "code": "import json, urllib.request",
+          "explain": ""
+        },
+        {
+          "code": "payload = {\"driver\": \"Sam\", \"lap\": 57}",
+          "explain": ""
+        },
+        {
+          "code": "req = urllib.request.Request(\"http://example.invalid/laps\", data=json.dumps(payload).encode(), headers={\"Content-Type\": \"application/json\"}, method=\"POST\")",
+          "explain": "Built, not sent."
+        },
+        {
+          "code": "print(req.get_method(), req.data)",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`POST` and the JSON bytes",
+              "`GET None`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "POST b'{\"driver\": \"Sam\", \"lap\": 57}'"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What turns a JSON response body into Python data?",
+          "options": [
+            "`json.dumps`",
+            "`json.loads`"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Which header says the body is JSON?",
+          "options": [
+            "`Content-Type: application/json`",
+            "`Accept: text`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Lap API client",
+      "goal": "The provided server returns JSON lap lists at `/laps/ava` and `/laps/sam`. We'll fetch both and find each driver's best:\n\n```\nava 58\nsam 57\n```",
+      "file": "main.py",
+      "start": "# --- provided: a tiny test server on your own machine ---\nimport threading\nfrom http.server import HTTPServer, BaseHTTPRequestHandler\nclass Handler(BaseHTTPRequestHandler):\n    def do_GET(self):\n        import json\n        laps = {\"/laps/ava\": [58, 60], \"/laps/sam\": [57, 59]}\n        body = json.dumps(laps.get(self.path, []))\n        self.send_response(200)\n        self.end_headers()\n        self.wfile.write(body.encode())\n    def log_message(self, *args):\n        pass\nsrv = HTTPServer((\"127.0.0.1\", 0), Handler)\nthreading.Thread(target=srv.serve_forever, daemon=True).start()\nport = srv.server_address[1]\n# --- your code below ---\n",
+      "uses": [
+        "py.http-json",
+        "py.http-get",
+        "py.json",
+        "py.import",
+        "py.def",
+        "py.return",
+        "py.for-list",
+        "py.fstring",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Import `json` and `urllib.request`",
+          "why": "",
+          "hint": "",
+          "line": "import json, urllib.request",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "import",
+              "regex": "(?m)^import\\s+json\\s*,\\s*urllib\\.request\\s*$",
+              "say": "Write the import."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Define `get_laps(name)` that GETs `/laps/{name}` and returns the parsed JSON",
+          "why": "",
+          "hint": "",
+          "line": "def get_laps(name):\n    with urllib.request.urlopen(f\"http://127.0.0.1:{port}/laps/{name}\") as r:\n        return json.loads(r.read().decode())",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "get_laps",
+              "probe": "print(\"@@\" + repr(get_laps(\"ava\")))",
+              "expect": "[58, 60]",
+              "say": "Define `get_laps` as described."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "For `\"ava\"` and `\"sam\"`, show the name and `min` of their laps",
+          "why": "",
+          "hint": "",
+          "line": "for name in [\"ava\", \"sam\"]:\n    print(f\"{name} {min(get_laps(name))}\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "bests",
+              "expect": "ava 58\nsam 57"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Total laps",
+      "prompt": "Using the provided server, fetch `/laps/sam` as JSON and show the sum of its laps.",
+      "requirements": [
+        "Shows `116`",
+        "Parses the response with json"
+      ],
+      "file": "main.py",
+      "start": "# --- provided: a tiny test server on your own machine ---\nimport threading\nfrom http.server import HTTPServer, BaseHTTPRequestHandler\nclass Handler(BaseHTTPRequestHandler):\n    def do_GET(self):\n        import json\n        laps = {\"/laps/ava\": [58, 60], \"/laps/sam\": [57, 59]}\n        body = json.dumps(laps.get(self.path, []))\n        self.send_response(200)\n        self.end_headers()\n        self.wfile.write(body.encode())\n    def log_message(self, *args):\n        pass\nsrv = HTTPServer((\"127.0.0.1\", 0), Handler)\nthreading.Thread(target=srv.serve_forever, daemon=True).start()\nport = srv.server_address[1]\n# --- your code below ---\n",
+      "solution": "# --- provided: a tiny test server on your own machine ---\nimport threading\nfrom http.server import HTTPServer, BaseHTTPRequestHandler\nclass Handler(BaseHTTPRequestHandler):\n    def do_GET(self):\n        import json\n        laps = {\"/laps/ava\": [58, 60], \"/laps/sam\": [57, 59]}\n        body = json.dumps(laps.get(self.path, []))\n        self.send_response(200)\n        self.end_headers()\n        self.wfile.write(body.encode())\n    def log_message(self, *args):\n        pass\nsrv = HTTPServer((\"127.0.0.1\", 0), Handler)\nthreading.Thread(target=srv.serve_forever, daemon=True).start()\nport = srv.server_address[1]\n# --- your code below ---\nimport json, urllib.request\nwith urllib.request.urlopen(f\"http://127.0.0.1:{port}/laps/sam\") as r:\n    laps = json.loads(r.read().decode())\nprint(sum(laps))\n",
+      "uses": [
+        "py.http-json",
+        "py.http-get",
+        "py.json",
+        "py.import",
+        "py.print"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `116`",
+          "expect": "116"
+        },
+        {
+          "kind": "pattern",
+          "name": "Parses the response with json",
+          "regex": "json\\.loads?\\(",
+          "say": "Parse with `json.loads`."
+        }
+      ],
+      "hints": [
+        "57 + 59 = 116."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you read a JSON API?",
+      "back": "GET it, decode the bytes, json.loads the text."
+    }
+  ]
+}

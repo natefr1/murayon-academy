@@ -1,0 +1,353 @@
+{
+  "id": "py-m13-l06",
+  "course": "python",
+  "module": "py-m13",
+  "title": "Async servers and WebSockets",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.async-net"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Many clients, one thread",
+      "body": "A thread per client doesn't scale to thousands. `asyncio` servers handle many connections in one thread:\n\n```python\nasync def handle(reader, writer):\n    line = await reader.readline()\n    writer.write(line.upper())\n    await writer.drain()\n    writer.close()\n\nserver = await asyncio.start_server(handle, \"127.0.0.1\", 0)\n```\n\nEach client gets its own `handle` coroutine."
+    },
+    {
+      "type": "read",
+      "title": "An async echo",
+      "lines": [
+        {
+          "code": "import asyncio",
+          "explain": ""
+        },
+        {
+          "code": "async def handle(reader, writer):",
+          "explain": ""
+        },
+        {
+          "code": "    data = await reader.readline()",
+          "explain": ""
+        },
+        {
+          "code": "    writer.write(data.upper())",
+          "explain": ""
+        },
+        {
+          "code": "    await writer.drain()",
+          "explain": "Wait until it is sent."
+        },
+        {
+          "code": "    writer.close()",
+          "explain": ""
+        },
+        {
+          "code": "async def main():",
+          "explain": ""
+        },
+        {
+          "code": "    server = await asyncio.start_server(handle, \"127.0.0.1\", 0)",
+          "explain": ""
+        },
+        {
+          "code": "    port = server.sockets[0].getsockname()[1]",
+          "explain": ""
+        },
+        {
+          "code": "    reader, writer = await asyncio.open_connection(\"127.0.0.1\", port)",
+          "explain": "Client side."
+        },
+        {
+          "code": "    writer.write(b\"boost\\n\")",
+          "explain": ""
+        },
+        {
+          "code": "    print((await reader.readline()).decode().strip())",
+          "explain": ""
+        },
+        {
+          "code": "    server.close()",
+          "explain": ""
+        },
+        {
+          "code": "asyncio.run(main())",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`BOOST`",
+              "`boost`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "BOOST"
+    },
+    {
+      "type": "teach",
+      "title": "WebSockets",
+      "body": "**WebSockets** keep a two-way connection open between a browser and a server, for live data: chat, dashboards, telemetry. They start as an HTTP request, then \"upgrade\".\n\nIn Python the `websockets` library (`pip install websockets`) follows the same async shape: `async for message in ws:` and `await ws.send(...)`. Everything from this lesson carries over."
+    },
+    {
+      "type": "read",
+      "title": "WebSocket server shape",
+      "lines": [
+        {
+          "code": "import websockets",
+          "explain": "Third-party: pip install websockets"
+        },
+        {
+          "code": "async def telemetry(ws):",
+          "explain": ""
+        },
+        {
+          "code": "    async for msg in ws:",
+          "explain": "Each message from this client."
+        },
+        {
+          "code": "        await ws.send(f\"ack {msg}\")",
+          "explain": ""
+        },
+        {
+          "code": "# await websockets.serve(telemetry, \"0.0.0.0\", 8765)",
+          "explain": "Starts the server."
+        }
+      ],
+      "intro": "Read along: this needs the websockets package, so it is not run here."
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why async servers?",
+          "options": [
+            "They are simpler",
+            "One thread can handle many connections"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "What are WebSockets for?",
+          "options": [
+            "Downloading files",
+            "Live two-way messages that stay connected"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Async telemetry",
+      "goal": "We'll build an async server that replies with a reading for each sensor name, and query it twice:\n\n```\ncoolant=90\noil=105\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.async-net",
+        "py.gather",
+        "py.async",
+        "py.import",
+        "py.dict",
+        "py.def",
+        "py.fstring",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Import `asyncio`; store `READINGS = {\"coolant\": 90, \"oil\": 105}`; define `async def handle(reader, writer)` that reads a line, replies `f\"{name}={value}\\n\"`, drains and closes",
+          "why": "",
+          "hint": "",
+          "line": "import asyncio\nREADINGS = {\"coolant\": 90, \"oil\": 105}\nasync def handle(reader, writer):\n    name = (await reader.readline()).decode().strip()\n    writer.write(f\"{name}={READINGS[name]}\\n\".encode())\n    await writer.drain()\n    writer.close()",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "handle",
+              "regex": "async\\s+def\\s+handle\\(\\s*reader\\s*,\\s*writer\\s*\\)\\s*:[\\s\\S]*await\\s+reader\\.readline\\(\\s*\\)[\\s\\S]*await\\s+writer\\.drain\\(\\s*\\)",
+              "say": "Define `handle` as described."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Define `async def ask(port, name)` that connects, sends `name + \"\\n\"`, and returns the stripped reply",
+          "why": "",
+          "hint": "",
+          "line": "async def ask(port, name):\n    reader, writer = await asyncio.open_connection(\"127.0.0.1\", port)\n    writer.write((name + \"\\n\").encode())\n    reply = (await reader.readline()).decode().strip()\n    writer.close()\n    return reply",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "ask",
+              "regex": "async\\s+def\\s+ask\\(\\s*port\\s*,\\s*name\\s*\\)\\s*:[\\s\\S]*open_connection\\(",
+              "say": "Define `ask` as described."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "In `async def main()`, start the server on port 0, gather `ask` for both sensors, print each, close the server; then run it",
+          "why": "",
+          "hint": "",
+          "line": "async def main():\n    server = await asyncio.start_server(handle, \"127.0.0.1\", 0)\n    port = server.sockets[0].getsockname()[1]\n    for r in await asyncio.gather(ask(port, \"coolant\"), ask(port, \"oil\")):\n        print(r)\n    server.close()\nasyncio.run(main())",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "readings",
+              "expect": "coolant=90\noil=105"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Async uppercase server",
+      "prompt": "Write an asyncio server whose `handle` reads a line and replies with it uppercased. In `main`, start it on port 0, connect with `open_connection`, send `b\"murayon\\n\"`, print the stripped reply, and close the server.",
+      "requirements": [
+        "Shows `MURAYON`",
+        "Uses asyncio.start_server"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import asyncio\nasync def handle(reader, writer):\n    writer.write((await reader.readline()).upper())\n    await writer.drain()\n    writer.close()\nasync def main():\n    server = await asyncio.start_server(handle, \"127.0.0.1\", 0)\n    port = server.sockets[0].getsockname()[1]\n    reader, writer = await asyncio.open_connection(\"127.0.0.1\", port)\n    writer.write(b\"murayon\\n\")\n    print((await reader.readline()).decode().strip())\n    writer.close()\n    server.close()\nasyncio.run(main())\n",
+      "uses": [
+        "py.async-net",
+        "py.async",
+        "py.import",
+        "py.def",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `MURAYON`",
+          "expect": "MURAYON"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses asyncio.start_server",
+          "regex": "asyncio\\.start_server\\(",
+          "say": "Start the server with `asyncio.start_server`."
+        }
+      ],
+      "hints": [
+        "Same pieces as the walkthrough, with one client."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How does an asyncio server serve many clients?",
+      "back": "One coroutine per connection, all in one thread."
+    }
+  ]
+}

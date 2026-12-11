@@ -1,0 +1,339 @@
+{
+  "id": "py-m13-l04",
+  "course": "python",
+  "module": "py-m13",
+  "title": "TCP sockets",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "py.socket"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Below HTTP",
+      "body": "HTTP runs on top of **TCP**: a reliable two-way stream of bytes between two programs. A **socket** is one end of that connection.\n\n- A **server** socket `bind`s to an address, `listen`s, and `accept`s connections.\n- A **client** socket `connect`s to it.\n- Both `sendall` and `recv` bytes."
+    },
+    {
+      "type": "read",
+      "title": "Client side",
+      "lines": [
+        {
+          "code": "import socket",
+          "explain": ""
+        },
+        {
+          "code": "c = socket.create_connection((\"127.0.0.1\", port))",
+          "explain": "Connect to a server."
+        },
+        {
+          "code": "c.sendall(b\"hello\")",
+          "explain": "Send bytes."
+        },
+        {
+          "code": "reply = c.recv(1024)",
+          "explain": "Receive up to 1024 bytes."
+        },
+        {
+          "code": "c.close()",
+          "explain": ""
+        }
+      ],
+      "intro": "The client half of a connection, read along. The walkthrough builds both halves."
+    },
+    {
+      "type": "teach",
+      "title": "An echo server",
+      "body": "An **echo server** sends back whatever it receives, the \"hello world\" of networking:\n\n```python\nsrv = socket.create_server((\"127.0.0.1\", 0))\nconn, addr = srv.accept()\ndata = conn.recv(1024)\nconn.sendall(data)\n```\n\nPort `0` asks the OS for any free port; `srv.getsockname()[1]` tells you which. `accept` waits for a client, so the server runs in a thread."
+    },
+    {
+      "type": "read",
+      "title": "Server and client together",
+      "lines": [
+        {
+          "code": "import socket, threading",
+          "explain": ""
+        },
+        {
+          "code": "srv = socket.create_server((\"127.0.0.1\", 0))",
+          "explain": ""
+        },
+        {
+          "code": "port = srv.getsockname()[1]",
+          "explain": ""
+        },
+        {
+          "code": "def serve():",
+          "explain": ""
+        },
+        {
+          "code": "    conn, _ = srv.accept()",
+          "explain": "Waits for one client."
+        },
+        {
+          "code": "    conn.sendall(conn.recv(1024).upper())",
+          "explain": "Echo back in capitals."
+        },
+        {
+          "code": "    conn.close()",
+          "explain": ""
+        },
+        {
+          "code": "threading.Thread(target=serve, daemon=True).start()",
+          "explain": ""
+        },
+        {
+          "code": "c = socket.create_connection((\"127.0.0.1\", port))",
+          "explain": ""
+        },
+        {
+          "code": "c.sendall(b\"rx-7\")",
+          "explain": ""
+        },
+        {
+          "code": "print(c.recv(1024).decode())",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`RX-7`",
+              "`rx-7`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "RX-7"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which side calls `accept`?",
+          "options": [
+            "Client",
+            "Server"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "What does port 0 mean when binding?",
+          "options": [
+            "Port zero",
+            "Let the OS pick a free port"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Echo server",
+      "goal": "We'll build an echo server and talk to it:\n\n```\nping back\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.socket",
+        "py.thread",
+        "py.import",
+        "py.def",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Import `socket, threading`; create a server on `(\"127.0.0.1\", 0)` and store its port",
+          "why": "",
+          "hint": "",
+          "line": "import socket, threading\nsrv = socket.create_server((\"127.0.0.1\", 0))\nport = srv.getsockname()[1]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "port",
+              "probe": "print(\"@@\" + repr(port > 0))",
+              "expect": "True",
+              "say": "Create the server and read its port."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Define `serve()`: accept one connection, receive up to 1024 bytes, send back that data plus `b\" back\"`, close",
+          "why": "",
+          "hint": "",
+          "line": "def serve():\n    conn, _ = srv.accept()\n    conn.sendall(conn.recv(1024) + b\" back\")\n    conn.close()",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "serve",
+              "regex": "def\\s+serve\\(\\s*\\)\\s*:[\\s\\S]*srv\\.accept\\(\\s*\\)[\\s\\S]*sendall\\(",
+              "say": "Define `serve` as described."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Run `serve` in a daemon thread; connect, send `b\"ping\"`, and show the decoded reply",
+          "why": "",
+          "hint": "",
+          "line": "threading.Thread(target=serve, daemon=True).start()\nc = socket.create_connection((\"127.0.0.1\", port))\nc.sendall(b\"ping\")\nprint(c.recv(1024).decode())\nc.close()",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "echo",
+              "expect": "ping back"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Reverse server",
+      "prompt": "Build a socket server (port 0, in a daemon thread) that receives one message and sends it back **reversed** (`data[::-1]`). Connect, send `b\"MURAYON\"`, show the decoded reply.",
+      "requirements": [
+        "Shows `NOYARUM`",
+        "Uses sockets"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import socket, threading\nsrv = socket.create_server((\"127.0.0.1\", 0))\nport = srv.getsockname()[1]\ndef serve():\n    conn, _ = srv.accept()\n    conn.sendall(conn.recv(1024)[::-1])\n    conn.close()\nthreading.Thread(target=serve, daemon=True).start()\nc = socket.create_connection((\"127.0.0.1\", port))\nc.sendall(b\"MURAYON\")\nprint(c.recv(1024).decode())\nc.close()\n",
+      "uses": [
+        "py.socket",
+        "py.thread",
+        "py.import",
+        "py.def",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `NOYARUM`",
+          "expect": "NOYARUM"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses sockets",
+          "regex": "socket\\.create_server\\(",
+          "say": "Create the server with `socket.create_server`."
+        }
+      ],
+      "hints": [
+        "Same shape as the echo server."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a socket?",
+      "back": "One end of a network connection that sends and receives bytes."
+    }
+  ]
+}
