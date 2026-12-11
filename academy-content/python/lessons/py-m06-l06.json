@@ -1,0 +1,475 @@
+{
+  "id": "py-m06-l06",
+  "course": "python",
+  "module": "py-m06",
+  "title": "Custom exceptions",
+  "minutes": 12,
+  "lang": "python",
+  "teaches": [
+    "py.custom-exc"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Your own error types",
+      "body": "You can make your own error type by **inheriting** from `Exception`:\n\n```python\nclass OverheatError(Exception):\n    pass\n\nraise OverheatError(\"coolant at 120C\")\n```\n\nA named type makes errors self-explaining, and callers can catch exactly that problem with `except OverheatError:`."
+    },
+    {
+      "type": "read",
+      "title": "Catching a custom error",
+      "lines": [
+        {
+          "code": "class EmptyTankError(Exception):",
+          "explain": "A new error type."
+        },
+        {
+          "code": "    pass",
+          "explain": ""
+        },
+        {
+          "code": "def drive(fuel):",
+          "explain": ""
+        },
+        {
+          "code": "    if fuel == 0:",
+          "explain": ""
+        },
+        {
+          "code": "        raise EmptyTankError(\"no fuel\")",
+          "explain": ""
+        },
+        {
+          "code": "    return \"driving\"",
+          "explain": ""
+        },
+        {
+          "code": "try:",
+          "explain": ""
+        },
+        {
+          "code": "    drive(0)",
+          "explain": ""
+        },
+        {
+          "code": "except EmptyTankError as e:",
+          "explain": "Catches only this type."
+        },
+        {
+          "code": "    print(\"Refuel: \" + str(e))",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`Refuel: no fuel`",
+              "`driving`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "Refuel: no fuel"
+    },
+    {
+      "type": "teach",
+      "title": "Custom errors are still Exceptions",
+      "body": "Because it inherits from `Exception`, your error works everywhere a built-in one does: `raise`, `except ... as e`, `str(e)`.\n\nName them ending in `Error` so readers know what they are."
+    },
+    {
+      "type": "read",
+      "title": "Different handling per type",
+      "lines": [
+        {
+          "code": "class TooColdError(Exception):",
+          "explain": ""
+        },
+        {
+          "code": "    pass",
+          "explain": ""
+        },
+        {
+          "code": "try:",
+          "explain": ""
+        },
+        {
+          "code": "    raise TooColdError(\"tires cold\")",
+          "explain": ""
+        },
+        {
+          "code": "except ValueError:",
+          "explain": "Not this type."
+        },
+        {
+          "code": "    print(\"value\")",
+          "explain": ""
+        },
+        {
+          "code": "except TooColdError:",
+          "explain": "This one."
+        },
+        {
+          "code": "    print(\"warm up\")",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`value`",
+              "`warm up`"
+            ],
+            "answer": 1,
+            "why": ""
+          }
+        }
+      ],
+      "output": "warm up"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does a custom exception inherit from?",
+          "options": [
+            "`Error`",
+            "`Exception`"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Why make custom exception types?",
+          "options": [
+            "They are faster",
+            "Clearer names, and callers can catch exactly that problem"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Overheat guard",
+      "goal": "We'll define an `OverheatError`, raise it from a check, and catch it:\n\n**95** → `ok`. **130** → `Overheat: 130`.",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.custom-exc",
+        "py.raise",
+        "py.except-as",
+        "py.try",
+        "py.inherit",
+        "py.class",
+        "py.def",
+        "py.param",
+        "py.return",
+        "py.if",
+        "py.compare",
+        "py.input",
+        "py.int-convert",
+        "py.str",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Define `class OverheatError(Exception):` with an empty body",
+          "why": "",
+          "hint": "",
+          "line": "class OverheatError(Exception):\n    pass",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "is an Exception",
+              "probe": "print(\"@@\" + repr(issubclass(OverheatError, Exception)))",
+              "expect": "True",
+              "say": "Write `class OverheatError(Exception):` and `pass`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(try|except[^:\\n]*|finally)\\s*$",
+              "say": "`try`, `except` and `finally` lines end with a colon."
+            },
+            {
+              "regex": "\\bcatch\\b",
+              "say": "Python uses `except`, not `catch`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Define `check(temp)`: if `temp` is over `110`, raise `OverheatError(str(temp))`; otherwise return `\"ok\"`",
+          "why": "",
+          "hint": "",
+          "line": "def check(temp):\n    if temp > 110:\n        raise OverheatError(str(temp))\n    return \"ok\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "check(90) is ok",
+              "probe": "print(\"@@\" + repr(check(90)))",
+              "expect": "'ok'",
+              "say": "Define `check` as described."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(try|except[^:\\n]*|finally)\\s*$",
+              "say": "`try`, `except` and `finally` lines end with a colon."
+            },
+            {
+              "regex": "\\bcatch\\b",
+              "say": "Python uses `except`, not `catch`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "In a `try`, read a whole number and show `check` of it",
+          "why": "",
+          "hint": "",
+          "line": "try:\n    print(check(int(input())))",
+          "explain": "Runs once the `except` block is added next.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "try line",
+              "regex": "(?m)^try\\s*:\\s*\\n    print\\(\\s*check\\(\\s*int\\(\\s*input\\(\\s*\\)\\s*\\)\\s*\\)\\s*\\)",
+              "say": "Write `try:` and `    print(check(int(input())))`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(try|except[^:\\n]*|finally)\\s*$",
+              "say": "`try`, `except` and `finally` lines end with a colon."
+            },
+            {
+              "regex": "\\bcatch\\b",
+              "say": "Python uses `except`, not `catch`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Catch `OverheatError` as `e` and show `\"Overheat: \"` joined with the message",
+          "why": "",
+          "hint": "",
+          "line": "except OverheatError as e:\n    print(\"Overheat: \" + str(e))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "130 overheats",
+              "expect": "Overheat: 130",
+              "stdin": "130\n"
+            },
+            {
+              "kind": "output",
+              "name": "95 ok",
+              "expect": "ok",
+              "stdin": "95\n"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(try|except[^:\\n]*|finally)\\s*$",
+              "say": "`try`, `except` and `finally` lines end with a colon."
+            },
+            {
+              "regex": "\\bcatch\\b",
+              "say": "Python uses `except`, not `catch`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Low battery",
+      "prompt": "Define `class LowBatteryError(Exception)`. Define `use(percent)` that raises `LowBatteryError(\"battery low\")` if `percent` is below `10`, otherwise returns `\"running\"`.\n\nIn a `try`, read a whole number and show `use` of it. Catch `LowBatteryError` as `e` and show `str(e)`.",
+      "requirements": [
+        "Shows `running` for `50`",
+        "Shows `battery low` for `5`",
+        "LowBatteryError is an Exception"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "class LowBatteryError(Exception):\n    pass\ndef use(percent):\n    if percent < 10:\n        raise LowBatteryError(\"battery low\")\n    return \"running\"\ntry:\n    print(use(int(input())))\nexcept LowBatteryError as e:\n    print(str(e))\n",
+      "uses": [
+        "py.custom-exc",
+        "py.raise",
+        "py.except-as",
+        "py.try",
+        "py.inherit",
+        "py.class",
+        "py.def",
+        "py.param",
+        "py.return",
+        "py.if",
+        "py.compare",
+        "py.input",
+        "py.int-convert",
+        "py.str",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `running` for `50`",
+          "expect": "running",
+          "stdin": "50\n"
+        },
+        {
+          "kind": "output",
+          "name": "Shows `battery low` for `5`",
+          "expect": "battery low",
+          "stdin": "5\n"
+        },
+        {
+          "kind": "probe",
+          "name": "LowBatteryError is an Exception",
+          "probe": "print(\"@@\" + repr(issubclass(LowBatteryError, Exception)))",
+          "expect": "True",
+          "say": "Inherit from `Exception`.",
+          "stdin": "50\n"
+        }
+      ],
+      "hints": [
+        "`class LowBatteryError(Exception):` with `pass`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you make a custom exception?",
+      "back": "`class MyError(Exception): pass`"
+    }
+  ]
+}

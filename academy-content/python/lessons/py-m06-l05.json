@@ -1,0 +1,390 @@
+{
+  "id": "py-m06-l05",
+  "course": "python",
+  "module": "py-m06",
+  "title": "raise: signalling an error",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.raise"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Your own errors",
+      "body": "Your functions can raise errors too, when they're given something that makes no sense:\n\n```python\ndef set_speed(kmh):\n    if kmh < 0:\n        raise ValueError(\"speed can't be negative\")\n    return kmh\n```\n\n`raise` stops the function immediately, like an error from Python itself. The caller can catch it with `try`/`except`."
+    },
+    {
+      "type": "read",
+      "title": "Raising and catching",
+      "lines": [
+        {
+          "code": "def check_age(age):",
+          "explain": ""
+        },
+        {
+          "code": "    if age < 0:",
+          "explain": ""
+        },
+        {
+          "code": "        raise ValueError(\"age must be positive\")",
+          "explain": "Stops here with an error."
+        },
+        {
+          "code": "    return age",
+          "explain": ""
+        },
+        {
+          "code": "try:",
+          "explain": ""
+        },
+        {
+          "code": "    check_age(-3)",
+          "explain": ""
+        },
+        {
+          "code": "except ValueError as e:",
+          "explain": ""
+        },
+        {
+          "code": "    print(str(e))",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`-3`",
+              "`age must be positive`"
+            ],
+            "answer": 1,
+            "why": "The message we raised."
+          }
+        }
+      ],
+      "output": "age must be positive"
+    },
+    {
+      "type": "teach",
+      "title": "Why raise instead of print?",
+      "body": "A function that just *prints* a warning lets the program carry on with bad data. Raising forces the **caller** to deal with it, or the program stops loudly.\n\nFail loudly and early: it's much easier to find a bug at the moment bad data appears than three steps later."
+    },
+    {
+      "type": "read",
+      "title": "Uncaught raise",
+      "lines": [
+        {
+          "code": "def half(n):",
+          "explain": ""
+        },
+        {
+          "code": "    if n % 2 != 0:",
+          "explain": "`%` gives the remainder after dividing; odd numbers have remainder 1."
+        },
+        {
+          "code": "        raise ValueError(\"needs an even number\")",
+          "explain": ""
+        },
+        {
+          "code": "    return n // 2",
+          "explain": ""
+        },
+        {
+          "code": "print(half(10))",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`5`",
+              "An error"
+            ],
+            "answer": 0,
+            "why": "10 is even."
+          }
+        }
+      ],
+      "output": "5"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `raise` do?",
+          "options": [
+            "Prints a warning",
+            "Stops with an error the caller can catch"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "How do you give the error a message?",
+          "options": [
+            "`raise ValueError(\"msg\")`",
+            "`raise \"msg\"`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Validated RPM",
+      "goal": "We'll write a function that refuses impossible RPM values, then use it safely.\n\n**6500** → `6500`. **-5** → `rpm must be 0 or more`.",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.raise",
+        "py.except-as",
+        "py.except-type",
+        "py.try",
+        "py.def",
+        "py.param",
+        "py.return",
+        "py.if",
+        "py.compare",
+        "py.input",
+        "py.int-convert",
+        "py.str",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Define `check_rpm(rpm)`: if `rpm` is below `0`, raise `ValueError(\"rpm must be 0 or more\")`; otherwise return `rpm`",
+          "why": "The function guards against bad data.",
+          "hint": "",
+          "line": "def check_rpm(rpm):\n    if rpm < 0:\n        raise ValueError(\"rpm must be 0 or more\")\n    return rpm",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "returns good values",
+              "probe": "print(\"@@\" + repr(check_rpm(5)))",
+              "expect": "5",
+              "say": "Define `check_rpm` as described."
+            },
+            {
+              "kind": "pattern",
+              "name": "raises for negative",
+              "regex": "raise\\s+ValueError\\(\\s*\"rpm must be 0 or more\"\\s*\\)",
+              "say": "Raise `ValueError(\"rpm must be 0 or more\")`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(try|except[^:\\n]*|finally)\\s*$",
+              "say": "`try`, `except` and `finally` lines end with a colon."
+            },
+            {
+              "regex": "\\bcatch\\b",
+              "say": "Python uses `except`, not `catch`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "In a `try`, read a whole number and show `check_rpm` of it",
+          "why": "",
+          "hint": "",
+          "line": "try:\n    print(check_rpm(int(input())))",
+          "explain": "Python now expects an `except` block, so it can't run until the next step.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "try line",
+              "regex": "(?m)^try\\s*:\\s*\\n    print\\(\\s*check_rpm\\(\\s*int\\(\\s*input\\(\\s*\\)\\s*\\)\\s*\\)\\s*\\)",
+              "say": "Write `try:` and `    print(check_rpm(int(input())))`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(try|except[^:\\n]*|finally)\\s*$",
+              "say": "`try`, `except` and `finally` lines end with a colon."
+            },
+            {
+              "regex": "\\bcatch\\b",
+              "say": "Python uses `except`, not `catch`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Catch `ValueError` as `e` and show its message",
+          "why": "",
+          "hint": "",
+          "line": "except ValueError as e:\n    print(str(e))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "-5 rejected",
+              "expect": "rpm must be 0 or more",
+              "stdin": "-5\n"
+            },
+            {
+              "kind": "output",
+              "name": "6500 shows",
+              "expect": "6500",
+              "stdin": "6500\n"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(try|except[^:\\n]*|finally)\\s*$",
+              "say": "`try`, `except` and `finally` lines end with a colon."
+            },
+            {
+              "regex": "\\bcatch\\b",
+              "say": "Python uses `except`, not `catch`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Positive price",
+      "prompt": "Define `price(p)` that raises `ValueError(\"price must be positive\")` if `p` is `0` or less, otherwise returns `p`.\n\nIn a `try`, read a whole number and show `price` of it. Catch `ValueError` as `e` and show `str(e)`.",
+      "requirements": [
+        "Shows `20` for `20`",
+        "Shows `price must be positive` for `0`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "def price(p):\n    if p <= 0:\n        raise ValueError(\"price must be positive\")\n    return p\ntry:\n    print(price(int(input())))\nexcept ValueError as e:\n    print(str(e))\n",
+      "uses": [
+        "py.raise",
+        "py.except-as",
+        "py.except-type",
+        "py.try",
+        "py.def",
+        "py.param",
+        "py.return",
+        "py.if",
+        "py.compare",
+        "py.input",
+        "py.int-convert",
+        "py.str",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `20` for `20`",
+          "expect": "20",
+          "stdin": "20\n"
+        },
+        {
+          "kind": "output",
+          "name": "Shows `price must be positive` for `0`",
+          "expect": "price must be positive",
+          "stdin": "0\n"
+        }
+      ],
+      "hints": [
+        "\"0 or less\" is `<= 0`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "When should a function raise?",
+      "back": "When given data that makes no sense, so the caller must deal with it."
+    }
+  ]
+}

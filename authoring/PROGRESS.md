@@ -7,7 +7,7 @@ Rules: (teach, read)+ → quiz → type-along → assignment. Teach ≤120 words
 
 ## Python
 - [x] M01 essentials (8)  - [x] M02 control flow (8)  - [x] M03 collections (11)
-- [x] M04 functions (8)  - [x] M05 OOP (9)  - [ ] M06 errors  - [ ] M07 files/data  - [ ] M08 intermediate
+- [x] M04 functions (8)  - [x] M05 OOP (9)  - [x] M06 errors (7)  - [ ] M07 files/data  - [ ] M08 intermediate
 - [ ] M09 typing  - [ ] M10 packaging  - [ ] M11 testing  - [ ] M12 concurrency  - [ ] M13 networking
 - [ ] M14 backend  - [ ] M15 data  - [ ] M16 AI  - [ ] M17 performance  - [ ] M18 production
 
