@@ -227,6 +227,46 @@ pub struct Competency {
     pub supports: Vec<String>,
 }
 
+/// One section of a certification exam: `count` items of one kind drawn from the given courses.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExamSection {
+    pub name: String,
+    /// "drill" (no-calculator numeric), "quiz" (concept questions) or "assignment" (code graded by the checker)
+    pub kind: String,
+    pub courses: Vec<String>,
+    pub count: usize,
+    #[serde(default)]
+    pub critical: bool,
+}
+
+/// An academy-issued certification. Not an accredited qualification.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Certification {
+    pub id: String,
+    pub title: String,
+    /// math, programming, cs, ...
+    pub subject: String,
+    /// foundation, intermediate, professional, advanced, mastery
+    pub tier: String,
+    pub description: String,
+    /// Courses the exam covers; finishing them is recommended before attempting.
+    pub courses: Vec<String>,
+    pub sections: Vec<ExamSection>,
+    /// Minimum overall percentage.
+    pub pass: f64,
+    /// Minimum percentage in every critical section.
+    pub critical_min: f64,
+    pub minutes: u32,
+    /// A passing attempt is provisional until another pass at least this many days later.
+    #[serde(default)]
+    pub retention_days: u32,
+    /// Requires a capstone defense that the app cannot assess yet.
+    #[serde(default)]
+    pub requires_defense: bool,
+}
+
 /// Lightweight listing for Home/Course screens.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -250,6 +290,9 @@ pub struct Bundle {
     pub concepts: BTreeMap<String, BTreeMap<String, String>>,
     pub projects: Vec<Value>,
     pub competencies: Vec<Competency>,
+    pub certifications: Vec<Certification>,
+    /// The twelve-month pathway definition (read by the UI).
+    pub pathway: Value,
     /// Files that could not be read. They are skipped; everything else still loads.
     pub errors: Vec<String>,
 }
@@ -259,6 +302,20 @@ impl Bundle {
         let read = |p: &Path| fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()));
         let meta: Value = serde_json::from_str(&read(&root.join("bundle.json"))?).map_err(|e| e.to_string())?;
         let mut b = Bundle { version: meta["version"].as_str().unwrap_or("0").to_string(), ..Default::default() };
+        let certs = root.join("certifications.json");
+        if certs.exists() {
+            match read(&certs).and_then(|s| serde_json::from_str(&s).map_err(|e| format!("certifications.json: {e}"))) {
+                Ok(v) => b.certifications = v,
+                Err(e) => b.errors.push(e),
+            }
+        }
+        let path = root.join("pathway.json");
+        if path.exists() {
+            match read(&path).and_then(|s| serde_json::from_str(&s).map_err(|e| format!("pathway.json: {e}"))) {
+                Ok(v) => b.pathway = v,
+                Err(e) => b.errors.push(e),
+            }
+        }
         let cpath = root.join("competencies.json");
         if cpath.exists() {
             match read(&cpath).and_then(|s| serde_json::from_str(&s).map_err(|e| format!("competencies.json: {e}"))) {
@@ -389,9 +446,56 @@ pub fn validate_competencies(b: &Bundle) -> Vec<Issue> {
     out
 }
 
+/// Counts the exam items each section could draw from.
+pub fn exam_pool(b: &Bundle, sec: &ExamSection) -> usize {
+    b.lessons.values().filter(|l| sec.courses.contains(&l.course)).map(|l| {
+        l.steps.iter().map(|st| match (sec.kind.as_str(), st) {
+            ("drill", Step::Drill { problems, .. }) => problems.len(),
+            ("quiz", Step::Quiz { questions }) => questions.len(),
+            ("assignment", Step::Assignment { .. }) => 1,
+            _ => 0,
+        }).sum::<usize>()
+    }).sum()
+}
+
+/// Certification rules: known courses, sensible thresholds, enough items to draw each section from.
+pub fn validate_certs(b: &Bundle) -> Vec<Issue> {
+    let mut out = vec![];
+    let course_ids: HashSet<&str> = b.courses.iter().map(|c| c.id.as_str()).collect();
+    let mut seen = HashSet::new();
+    for c in &b.certifications {
+        let at = format!("certifications.json {}", c.id);
+        if !seen.insert(c.id.clone()) {
+            out.push(Issue { at: at.clone(), msg: "duplicate certification id".into() });
+        }
+        if !["foundation", "intermediate", "professional", "advanced", "mastery"].contains(&c.tier.as_str()) {
+            out.push(Issue { at: at.clone(), msg: format!("unknown tier '{}'", c.tier) });
+        }
+        if !(0.0..=100.0).contains(&c.pass) || !(0.0..=100.0).contains(&c.critical_min) || c.sections.is_empty() {
+            out.push(Issue { at: at.clone(), msg: "needs sections and thresholds between 0 and 100".into() });
+        }
+        for k in c.courses.iter().chain(c.sections.iter().flat_map(|s| s.courses.iter())) {
+            if !course_ids.contains(k.as_str()) {
+                out.push(Issue { at: at.clone(), msg: format!("unknown course '{k}'") });
+            }
+        }
+        for sec in &c.sections {
+            if !["drill", "quiz", "assignment"].contains(&sec.kind.as_str()) {
+                out.push(Issue { at: at.clone(), msg: format!("unknown section kind '{}'", sec.kind) });
+            }
+            let pool = exam_pool(b, sec);
+            if pool < sec.count * 2 {
+                out.push(Issue { at: at.clone(), msg: format!("section '{}' needs {} items but only {pool} exist (want at least twice as many)", sec.name, sec.count) });
+            }
+        }
+    }
+    out
+}
+
 /// Structural rules: step order, short teach steps, and "only what was taught".
 pub fn validate(b: &Bundle) -> Vec<Issue> {
     let mut out = validate_competencies(b);
+    out.extend(validate_certs(b));
     let mut bad = |at: &str, msg: String| out.push(Issue { at: at.to_string(), msg });
     for c in &b.courses {
         let concepts = b.concepts.get(&c.id);

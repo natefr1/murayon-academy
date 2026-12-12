@@ -59,12 +59,18 @@ def passign(title, prompt, req, solution, uses, hints, start=''):
 _ENV = {'math': math, 'Fraction': Fraction, 'sqrt': math.sqrt, 'pi': math.pi, 'log10': math.log10, 'log': math.log}
 
 
-def P(q, expr, method, tol=0, unit=None):
-    """One drill problem. `expr` is a Python expression (string) or a number; the answer is computed."""
+def P(q, expr, method, tol=0, unit=None, eq=None):
+    """One drill problem. `expr` is a Python expression (string) or a number; the answer is computed.
+    `eq` is the original equation written as 'left == right' in x; generation fails unless the answer satisfies it."""
     ans = eval(expr, _ENV) if isinstance(expr, str) else expr
     ans = float(ans)
     if not math.isfinite(ans):
         raise SystemExit(f'drill answer is not finite: {q}')
+    if eq is not None:
+        left, right = eq.split('==')
+        env = dict(_ENV, x=ans)
+        if abs(eval(left, env) - eval(right, env)) > 1e-9 * max(1, abs(ans)):
+            raise SystemExit(f'drill answer {ans} does not satisfy {eq}: {q}')
     return {'q': d(q), 'answer': round(ans, 10), 'tol': tol, **({'unit': unit} if unit else {}), 'method': d(method)}
 
 

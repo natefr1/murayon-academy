@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
-import type { Catalog, CheckRes, Lesson, LessonProgress, RunRes, SkillStats, Toolchain } from './types';
+import type { Catalog, CertAttempt, CheckRes, DiagResult, ExamItem, ExamResult, Lesson, LessonProgress, ReviewSummary, RunRes, SkillStats, Toolchain } from './types';
 
 export const api = {
     catalog: () => invoke<Catalog>('catalog'),
@@ -18,6 +18,13 @@ export const api = {
         invoke<{ passed: boolean; results: [string, CheckRes][] }>('challenge', { course, module, answers }),
     logAttempt: (skill: string, level: number, ok: boolean, ms: number) => invoke<void>('log_attempt', { skill, level, ok, ms }),
     skillStats: () => invoke<SkillStats[]>('skill_stats'),
+    saveDiagnostic: (course: string, results: [string, number, number][]) => invoke<void>('save_diagnostic', { course, results }),
+    diagnostics: () => invoke<DiagResult[]>('diagnostics'),
+    review: (limit?: number) => invoke<ReviewSummary>('review', { limit: limit ?? null }),
+    reviewGrade: (item: string, grade: number) => invoke<void>('review_grade', { item, grade }),
+    certAttempts: () => invoke<CertAttempt[]>('cert_attempts'),
+    examStart: (cert: string) => invoke<ExamItem[]>('exam_start', { cert }),
+    examSubmit: (cert: string, answers: Record<string, string>) => invoke<ExamResult>('exam_submit', { cert, answers }),
     pref: (key: string, value?: string) => invoke<string | null>('pref', { key, value: value ?? null }),
 };
 

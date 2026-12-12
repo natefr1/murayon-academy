@@ -30,20 +30,21 @@ PLANNED = {
 
 FEATURES = [
     ('Lesson format v2 with verified read-alongs, walkthroughs and assignments', 'implemented'),
-    ('No-calculator practice steps (drill) with computed answers', 'implemented'),
-    ('Applied Reasoning trainer: generated mental-maths, estimation, code-tracing problems; adaptive levels; accuracy, speed and retention from logged attempts', 'implemented'),
+    ('No-calculator practice steps (drill) with computed answers; equation drills verified against the original equation', 'implemented'),
+    ('Applied Reasoning trainer: generated problems, adaptive levels, accuracy, speed and retention from logged attempts', 'implemented'),
     ('Module challenge: test out by passing every module assignment without help, graded by the app', 'implemented'),
-    ('Universal competency graph with validated prerequisites and traceable status (Knowledge map)', 'implemented'),
-    ('Adaptive diagnostic per course with competency classification and auto-assigned instruction level', 'not started'),
+    ('Universal competency graph with traceable status (Knowledge map)', 'implemented'),
+    ('Course diagnostics: ~3 items per module (calculation, output prediction, concept), adaptive early stop, per-module classification and full/condensed instruction', 'implemented'),
+    ('Competency levels per module (unfamiliar → mastered, retention review required), each with its evidence', 'implemented'),
+    ('Spaced review (SM-2 style) of recall cards and practice problems from finished lessons, interleaved across courses; current recall and long-term retention scored separately', 'implemented'),
+    ('Certifications: 5 tiers, exams drawn and graded by the backend, per-section minimums, retention re-test for mastery', 'implemented (capstone defense not yet assessable: mastery stays provisional)'),
+    ('Twelve-month pathway: phases, weekly hours, forecasts, readiness by category, daily plan with study/project/recovery days', 'implemented'),
+    ('Maths workspace: calculator with LaTeX, function graphing with parameter sliders, roots and intersections, exact matrix calculator with elimination steps', 'implemented'),
+    ('Maths workspace: 3D graphing, symbolic manipulation, node-based models, units, handwriting input', 'not started'),
     ('Misconception detection and targeted repair modules', 'not started'),
-    ('Spaced repetition of lesson concepts (beyond the trainer)', 'not started'),
     ('Technology-selection challenges and cross-language exercises', 'not started'),
-    ('Mathematics workspace: LaTeX, graphing, matrices, symbolic computation, node-based models', 'not started'),
-    ('Certification tiers and mastery examinations', 'not started'),
-    ('Twelve-month pathway, weekly-hours configuration and completion forecasts', 'not started'),
-    ('Daily personalised session generator', 'partial: the trainer builds daily reasoning sessions'),
     ('AI tutor', 'not started'),
-    ('Expanded dashboard and weekly/monthly reports', 'not started'),
+    ('Weekly and monthly improvement reports', 'not started'),
 ]
 
 

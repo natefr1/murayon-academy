@@ -1,5 +1,6 @@
 pub mod checks;
 pub mod content;
+pub mod mastery;
 pub mod runner;
 pub mod store;
 pub mod tools;
@@ -11,9 +12,10 @@ use serde::Serialize;
 use tauri::{Manager, State};
 
 use checks::{grade, CheckRes};
-use content::{Bundle, Competency, Course, Lesson, LessonMeta, Step};
+use content::{Bundle, Certification, Competency, Course, Lesson, LessonMeta, Step};
+use mastery::{ExamItem, ExamResult, ReviewSummary};
 use runner::{run_files, RunRes, DEFAULT_TIMEOUT};
-use store::{LessonProgress, SkillStats, Store};
+use store::{CertAttempt, DiagResult, LessonProgress, SkillStats, Store};
 use tools::{Toolchain, Tools};
 
 pub struct App {
@@ -21,6 +23,8 @@ pub struct App {
     load_error: Option<String>,
     tools: Tools,
     db: Mutex<Store>,
+    /// Exams in progress: certification id -> the items drawn for it.
+    exams: Mutex<std::collections::HashMap<String, Vec<ExamItem>>>,
     work: PathBuf,
     data: PathBuf,
 }
@@ -33,6 +37,8 @@ struct Catalog {
     lessons: Vec<LessonMeta>,
     concepts: std::collections::BTreeMap<String, std::collections::BTreeMap<String, String>>,
     competencies: Vec<Competency>,
+    certifications: Vec<Certification>,
+    pathway: serde_json::Value,
     error: Option<String>,
 }
 
@@ -45,7 +51,7 @@ fn e<E: std::fmt::Display>(x: E) -> String {
 #[tauri::command]
 fn catalog(app: State<App>) -> Catalog {
     let b = &app.bundle;
-    Catalog { version: b.version.clone(), courses: b.courses.clone(), lessons: b.metas(), concepts: b.concepts.clone(), competencies: b.competencies.clone(), error: app.load_error.clone() }
+    Catalog { version: b.version.clone(), courses: b.courses.clone(), lessons: b.metas(), concepts: b.concepts.clone(), competencies: b.competencies.clone(), certifications: b.certifications.clone(), pathway: b.pathway.clone(), error: app.load_error.clone() }
 }
 
 #[tauri::command]
@@ -157,6 +163,53 @@ fn skill_stats(app: State<App>) -> Res<Vec<SkillStats>> {
 }
 
 #[tauri::command]
+fn save_diagnostic(app: State<App>, course: String, results: Vec<(String, i64, i64)>) -> Res<()> {
+    app.db.lock().unwrap().save_diagnostic(&course, &results).map_err(e)
+}
+
+#[tauri::command]
+fn diagnostics(app: State<App>) -> Res<Vec<DiagResult>> {
+    app.db.lock().unwrap().diagnostics().map_err(e)
+}
+
+#[tauri::command]
+fn review(app: State<App>, limit: Option<usize>) -> Res<ReviewSummary> {
+    let db = app.db.lock().unwrap();
+    let p = db.progress().map_err(e)?;
+    mastery::review_sync(&app.bundle, &db, &p).map_err(e)?;
+    mastery::review_summary(&app.bundle, &db, limit.unwrap_or(30)).map_err(e)
+}
+
+#[tauri::command]
+fn review_grade(app: State<App>, item: String, grade: i64) -> Res<()> {
+    app.db.lock().unwrap().review_grade(&item, grade.clamp(0, 3)).map(|_| ()).map_err(e)
+}
+
+#[tauri::command]
+fn cert_attempts(app: State<App>) -> Res<Vec<CertAttempt>> {
+    app.db.lock().unwrap().cert_attempts().map_err(e)
+}
+
+/// Draws a fresh exam. Answers are never sent to the interface; grading happens in exam_submit.
+#[tauri::command]
+fn exam_start(app: State<App>, cert: String) -> Res<Vec<ExamItem>> {
+    let c = app.bundle.certifications.iter().find(|c| c.id == cert).ok_or("Certification not found")?;
+    let items = mastery::exam_draw(&app.bundle, c, mastery::seed());
+    app.exams.lock().unwrap().insert(cert, items.clone());
+    Ok(items)
+}
+
+#[tauri::command]
+async fn exam_submit(app: State<'_, App>, cert: String, answers: std::collections::HashMap<String, String>) -> Res<ExamResult> {
+    let c = app.bundle.certifications.iter().find(|c| c.id == cert).ok_or("Certification not found")?;
+    let items = app.exams.lock().unwrap().remove(&cert).ok_or("This exam was not started, or was already submitted. Start a new attempt.")?;
+    let r = mastery::exam_grade(&app.bundle, &app.tools, c, &items, &answers);
+    let details = serde_json::to_string(&r).map_err(e)?;
+    app.db.lock().unwrap().cert_record(&cert, r.score, r.passed, &details).map_err(e)?;
+    Ok(r)
+}
+
+#[tauri::command]
 async fn toolchains(app: State<'_, App>, refresh: bool) -> Res<Vec<Toolchain>> {
     Ok(app.tools.scan(refresh))
 }
@@ -216,10 +269,10 @@ pub fn run() {
             };
             let db = Store::open(&data.join("academy.db")).map_err(|x| x.to_string())?;
             let svl = db.get("svl.path");
-            a.manage(App { bundle, load_error, tools: Tools::with_svl(svl), db: Mutex::new(db), work, data });
+            a.manage(App { bundle, load_error, tools: Tools::with_svl(svl), db: Mutex::new(db), exams: Mutex::new(Default::default()), work, data });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![catalog, lesson, progress, set_pos, complete, load_code, save_code, run_code, check, challenge, log_attempt, skill_stats, toolchains, paths, pref])
+        .invoke_handler(tauri::generate_handler![catalog, lesson, progress, set_pos, complete, load_code, save_code, run_code, check, challenge, log_attempt, skill_stats, save_diagnostic, diagnostics, review, review_grade, cert_attempts, exam_start, exam_submit, toolchains, paths, pref])
         .run(tauri::generate_context!())
         .expect("error while running MURAYON Academy");
 }

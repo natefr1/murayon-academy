@@ -1,0 +1,215 @@
+{
+  "id": "m110-m05-l01",
+  "course": "math110",
+  "module": "m110-m05",
+  "title": "Orders of magnitude",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m110.magnitude"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Getting the size right",
+      "body": "Most costly mistakes are factor-of-10 errors, not small slips. An **order-of-magnitude estimate** rounds each input to one significant figure and tracks the powers of ten.\n\nServer storage: 50,000 users × 200 photos × 3 MB = 5 × 10⁴ × 2 × 10² × 3 × 10⁶ = 30 × 10¹² = **3 × 10¹³ bytes ≈ 30 TB**.\n\nFinish with a reasonableness check: is 30 TB plausible for 10 million photos? About 3 MB each, yes."
+    },
+    {
+      "type": "read",
+      "title": "Powers of ten bookkeeping",
+      "lines": [
+        {
+          "code": "users, photos, mb = 5e4, 2e2, 3e6",
+          "explain": ""
+        },
+        {
+          "code": "total = users * photos * mb",
+          "explain": ""
+        },
+        {
+          "code": "print(f\"{total:.1e} bytes\", total / 1e12, \"TB\")",
+          "explain": ""
+        }
+      ],
+      "output": "3.0e+13 bytes 30.0 TB"
+    },
+    {
+      "type": "teach",
+      "title": "Fermi questions",
+      "body": "Break an unknown quantity into factors you can estimate:\n\nEnergy for 40 monitors at 30 W, 10 h/day, 22 days: 40 × 30 = 1,200 W; × 220 h ≈ 264,000 Wh ≈ **260 kWh per month**.\n\nErrors in different factors partly cancel, so Fermi estimates are usually within a factor of 2 or 3."
+    },
+    {
+      "type": "read",
+      "title": "A monthly energy estimate",
+      "lines": [
+        {
+          "code": "watts, hours = 40 * 30, 10 * 22",
+          "explain": ""
+        },
+        {
+          "code": "print(watts * hours / 1000, \"kWh\")",
+          "explain": ""
+        },
+        {
+          "code": "print(round(watts * hours / 1000 * 0.14, 2), \"dollars at $0.14/kWh\")",
+          "explain": ""
+        }
+      ],
+      "output": "264.0 kWh\n36.96 dollars at $0.14/kWh"
+    },
+    {
+      "type": "drill",
+      "title": "Magnitude",
+      "problems": [
+        {
+          "q": "50,000 × 200 × 3,000,000 (e.g. 3e13)",
+          "answer": 30000000000000.0,
+          "tol": 0,
+          "method": "5 × 2 × 3 = 30; 10⁴⁺²⁺⁶ = 10¹²: 3 × 10¹³."
+        },
+        {
+          "q": "Seconds in a day (within 5%)",
+          "answer": 86400.0,
+          "tol": 4000,
+          "method": "24 × 3,600 = 86,400 ≈ 10⁵."
+        },
+        {
+          "q": "40 devices × 30 W × 220 h, in kWh (within 5%)",
+          "answer": 264.0,
+          "tol": 13,
+          "unit": "kWh",
+          "method": "1,200 W × 220 h = 264 kWh."
+        },
+        {
+          "q": "Bytes in 4 K video at 25 MB/s for one hour, in GB (within 5%)",
+          "answer": 90.0,
+          "tol": 4.5,
+          "unit": "GB",
+          "method": "25 × 3,600 = 90,000 MB = 90 GB."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What kind of error does an order-of-magnitude estimate catch?",
+          "options": [
+            "Factor-of-10 errors",
+            "Rounding in the last digit"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "10⁴ × 10² × 10⁶ = ?",
+          "options": [
+            "10¹²",
+            "10⁴⁸"
+          ],
+          "answer": 0,
+          "why": "Add exponents."
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Fermi calculator",
+      "goal": "```\nestimate 3.0e+13, exact 2.89e+13, ratio 0.96\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m110.magnitude"
+      ],
+      "steps": [
+        {
+          "goal": "Round a number to one significant figure",
+          "why": "",
+          "hint": "",
+          "line": "import math\n\ndef one_sig(x):\n    p = 10 ** math.floor(math.log10(x))\n    return round(x / p) * p",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Estimate a product from rounded factors and compare with the exact value",
+          "why": "",
+          "hint": "",
+          "line": "factors = [48_000, 215, 2.8e6]\nest = math.prod(one_sig(f) for f in factors)\nexact = math.prod(factors)\nprint(f\"estimate {est:.1e}, exact {exact:.2e}, ratio {exact / est:.2f}\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "estimate 3.0e+13, exact 2.89e+13, ratio 0.96"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Order of magnitude",
+      "prompt": "Print the order of magnitude (the power of ten) of 3.15e7 using `math.floor(math.log10(x))`.",
+      "requirements": [
+        "Prints 7"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nprint(math.floor(math.log10(3.15e7)))\n",
+      "uses": [
+        "m110.magnitude"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints 7",
+          "expect": "7"
+        }
+      ],
+      "hints": [
+        "log10 gives the exponent."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Fermi estimate?",
+      "back": "Break a quantity into factors, round each to one significant figure, multiply, then sanity-check."
+    }
+  ]
+}

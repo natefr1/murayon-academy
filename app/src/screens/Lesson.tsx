@@ -10,6 +10,7 @@ import { DrillStep } from '../steps/Drill';
 import { TypeAlong } from '../steps/TypeAlong';
 import { Assignment } from '../steps/Assignment';
 import { ordered } from './Home';
+import { moduleStatus } from '../mastery';
 
 export const KIND_LABEL: Record<Step['type'], string> = {
     teach: 'Learn', read: 'Read-along', drill: 'Practice', quiz: 'Quiz', type: 'Walkthrough', assignment: 'Assignment'
@@ -58,6 +59,15 @@ export function LessonPlayer({ ctx, id }: { ctx: Ctx; id: string }) {
     const last = at === lesson.steps.length - 1;
     const canNext = done.has(at);
     const coding = step.type === 'type' || step.type === 'assignment';
+    // Condensed instruction: if the diagnostic showed this module is understood, explanations can be skipped.
+    const condensed = moduleStatus(ctx, course, lesson.module).instruction === 'condensed';
+    const explainSteps = lesson.steps.map((s, i) => ({ s, i })).filter(x => x.s.type === 'teach' || x.s.type === 'read');
+    const firstPractice = lesson.steps.findIndex(s => s.type !== 'teach' && s.type !== 'read');
+    const skipExplanations = async () => {
+        for (const x of explainSteps) { if (!done.has(x.i)) { await api.complete(id, x.i, null, 1, false); } }
+        await ctx.refresh();
+        setAt(firstPractice);
+    };
     const props: StepProps = { lesson, index: at, step, done: done.has(at), subsDone, onDone: (t, a) => markDone(at, t, a), onSub };
 
     if (finished) {
@@ -88,6 +98,12 @@ export function LessonPlayer({ ctx, id }: { ctx: Ctx; id: string }) {
         <div className='lesson-shell'>
             <LessonBar ctx={ctx} lesson={lesson} courseName={course.short} at={at} done={done} setAt={setAt} />
             {coding && !!lesson.packages?.length && <PackagesNote packages={lesson.packages} lang={lesson.lang} />}
+            {condensed && (step.type === 'teach' || step.type === 'read') && explainSteps.some(x => !done.has(x.i)) && (
+                <div className='condensed-note'>
+                    <span>Condensed instruction: your diagnostic showed you understand this module. Skim the explanations, or go straight to the practice, quiz, walkthrough and assignment.</span>
+                    <button className='btn ghost small' onClick={skipExplanations}>Skip to practice</button>
+                </div>
+            )}
             <div className={`lesson-body ${coding ? 'coding' : 'reading'}`}>
                 {step.type === 'teach' && <TeachStep key={at} {...(props as StepProps<typeof step>)} />}
                 {step.type === 'read' && <ReadStep key={at} {...(props as StepProps<typeof step>)} />}

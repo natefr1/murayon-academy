@@ -1,0 +1,211 @@
+{
+  "id": "m130-m07-l03",
+  "course": "math130",
+  "module": "m130-m07",
+  "title": "Building a model",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m130.modelling"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "From situation to equations",
+      "body": "A **mathematical model** states assumptions, then relationships, then predictions you can test.\n\nCharging an EV battery at constant power: energy E = P·t, with 90% efficiency → E_stored = 0.9·P·t. From 20% to 80% of 60 kWh at 11 kW: 36 kWh = 0.9 × 11 × t → **t ≈ 3.64 h**.\n\nAssumptions to state: constant power, constant efficiency. Real chargers taper above 80%, which is exactly where this model stops being valid."
+    },
+    {
+      "type": "read",
+      "title": "A charging model",
+      "lines": [
+        {
+          "code": "capacity, p_kw, eff = 60, 11, 0.9",
+          "explain": ""
+        },
+        {
+          "code": "need = capacity * (0.8 - 0.2)",
+          "explain": "kWh to add."
+        },
+        {
+          "code": "print(round(need / (p_kw * eff), 2), \"h\")",
+          "explain": ""
+        }
+      ],
+      "output": "3.64 h"
+    },
+    {
+      "type": "teach",
+      "title": "Test the model against data",
+      "body": "A model earns trust by predicting measurements it wasn't built from. Compare predicted and measured values; if errors are systematic (always low), an assumption is wrong.\n\nReport the **error**, not just the prediction."
+    },
+    {
+      "type": "read",
+      "title": "Prediction against measurement",
+      "lines": [
+        {
+          "code": "model = lambda t: 0.9 * 11 * t",
+          "explain": "kWh added after t hours."
+        },
+        {
+          "code": "measured = [(1, 9.8), (2, 19.9), (3, 29.5)]",
+          "explain": ""
+        },
+        {
+          "code": "print([round(m - model(t), 2) for t, m in measured])",
+          "explain": "Small, mixed-sign errors: the model is adequate here."
+        }
+      ],
+      "output": "[-0.1, 0.1, -0.2]"
+    },
+    {
+      "type": "drill",
+      "title": "Modelling",
+      "problems": [
+        {
+          "q": "60 kWh battery, 20% → 80% at 11 kW, 90% efficient. Hours (two decimals)?",
+          "answer": 3.6363636364,
+          "tol": 0.005,
+          "unit": "h",
+          "method": "36 / 9.9."
+        },
+        {
+          "q": "Same battery at 7.4 kW. Hours (two decimals)?",
+          "answer": 5.4054054054,
+          "tol": 0.005,
+          "unit": "h",
+          "method": "36 / 6.66."
+        },
+        {
+          "q": "Model error at t = 2 h if measured 19.9 kWh and predicted 19.8 kWh",
+          "answer": 0.1,
+          "tol": 1e-09,
+          "unit": "kWh",
+          "method": "+0.1 kWh."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What must a model state alongside its equations?",
+          "options": [
+            "Its assumptions and limits",
+            "Only the answer"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Errors that are always positive suggest...",
+          "options": [
+            "a systematic flaw in an assumption",
+            "random noise"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Charging planner",
+      "goal": "```\nhome 7.4 kW 5.41 h\npublic 11 kW 3.64 h\nDC 50 kW 0.8 h\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m130.modelling",
+        "m130.literal"
+      ],
+      "steps": [
+        {
+          "goal": "A function: hours to charge between two levels",
+          "why": "",
+          "hint": "",
+          "line": "def charge_hours(capacity_kwh, start, end, power_kw, eff=0.9):\n    return capacity_kwh * (end - start) / (power_kw * eff)",
+          "explain": "Valid only while charging power is constant (roughly below 80%).",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "def\\s+charge_hours\\(capacity_kwh,\\s+start,\\s+end,\\s+power_kw,\\s+eff=0\\.9\\):",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Compare home and public chargers for the same session",
+          "why": "",
+          "hint": "",
+          "line": "for name, kw in [(\"home 7.4 kW\", 7.4), (\"public 11 kW\", 11), (\"DC 50 kW\", 50)]:\n    print(name, round(charge_hours(60, 0.2, 0.8, kw), 2), \"h\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "home 7.4 kW 5.41 h\npublic 11 kW 3.64 h\nDC 50 kW 0.8 h"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Model residuals",
+      "prompt": "For the model `0.9 * 11 * t` and measurements `[(1, 9.8), (2, 19.9), (3, 29.5)]`, print the largest absolute error rounded to 2 decimals.",
+      "requirements": [
+        "Prints 0.2"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "model = lambda t: 0.9 * 11 * t\ndata = [(1, 9.8), (2, 19.9), (3, 29.5)]\nprint(round(max(abs(m - model(t)) for t, m in data), 2))\n",
+      "uses": [
+        "m130.modelling"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints 0.2",
+          "expect": "0.2"
+        }
+      ],
+      "hints": [
+        "abs(measured − predicted)."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What makes a model trustworthy?",
+      "back": "Stated assumptions and predictions that match data it was not built from."
+    }
+  ]
+}

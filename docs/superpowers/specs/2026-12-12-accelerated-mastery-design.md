@@ -35,14 +35,23 @@ Progress is tracked in `docs/CURRICULUM_MANIFEST.md`, which is generated from th
 - No fictional or themed content in new material (spec Part I); existing car/garage examples in
   programming courses are kept because they are realistic engineering contexts.
 
+## Increment 2 (0.15.0)
+
+| Spec part | What was built |
+|---|---|
+| V | **MATH110 Mental Mathematics** (18 lessons), **MATH120 Pre-Algebra** (15), **MATH130 Algebra I** (21). Equation drills carry their original equation; generation fails if the answer doesn't satisfy it. |
+| III | **Course diagnostics**: about three items per module (a calculation, an output prediction, a concept question) drawn from the lessons; "I don't know" instead of guessing; adaptive stop after two empty modules. Raw counts are stored; levels derive from them. |
+| III, XVI | **Module levels** with evidence: not assessed, unfamiliar, developing, understood (diagnostic ≥ 67%), practically competent (all lessons done), advanced (done without help, or challenge passed), mastered (a professional+ certification covering the course passed), retention review required (review items > 3 days overdue). Understood modules get **condensed instruction**: a "Skip to practice" option on explanation steps. |
+| III | **Spaced review**: recall cards and practice problems from finished lessons; SM-2 style intervals; interleaved across courses; tested-out lessons are reviewed at once. Current recall (last 30) and long-term retention (reviews after a 7+ day gap) are separate numbers. |
+| XII | **Certifications**: 19 definitions (maths foundation, intermediate and mastery; programming foundation; one professional certification per language; CS advanced; interview professional). The backend draws the exam and grades it; answers never reach the interface. Pass marks rise with tier; critical sections have their own minimum; mastery needs 95/90, a retention re-test after 30 days and a capstone defense that the app can't assess yet, so it stays provisional. |
+| XIII, XIV | **Plan**: six phases from the spec mapped to available courses, weekly-hours setting, forecasts against month targets, hours needed when behind, readiness by category with its basis, and today's plan from the spec's six-hour template (scaled; Saturday project day, Sunday recovery day; Friday exam day when an exam is ready). |
+| VIII | **Workspace**: calculator (variables, degrees/radians, LaTeX rendering via KaTeX), function grapher (three curves, parameter sliders, roots and intersections), exact matrix calculator (solve, determinant, inverse, rank, transpose, products, 2×2 eigenvalues) with every elimination step. |
+
+Rulings: diagnostics only recommend; they never mark lessons complete (spec: no mastery from multiple choice). Exams may be attempted any time, since the spec allows challenging a prerequisite; course coverage is shown as a recommendation. Exam programs may be run but their checks are hidden.
+
 ## Next increments (in order)
 
-1. MATH110 Mental Mathematics (course built on the trainer skills, with method lessons), MATH120, MATH130.
-2. Adaptive diagnostic per course: short mixed drill + code tasks per module, classifying each
-   competency (unfamiliar → mastered) and recommending full / condensed / challenge.
-3. Spaced review queue across all lessons (cards already exist on every lesson).
-4. MATH140–MATH200, then PHY100 with Python simulations.
-5. Math workspace v1: LaTeX rendering, function plotting, matrix calculator, units.
-6. Certification tiers and examinations; twelve-month pathway with weekly hours and forecasts.
-7. Technology-selection and cross-language challenges; dashboard reports.
-8. AI tutor (needs a model provider decision from Nathan: local model or API key).
+1. MATH140–MATH200, then PHY100 with Python simulations.
+2. Technology-selection and cross-language challenges; weekly/monthly reports.
+3. Workspace v2: units and dimensional analysis, 3D graphs, symbolic rearrangement.
+4. AI tutor (needs a model provider decision from Nathan: local model or API key).

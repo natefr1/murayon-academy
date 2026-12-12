@@ -26,6 +26,11 @@ export function Home({ ctx }: { ctx: Ctx }) {
 
     return (
         <div className='home'>
+            <div className='home-strip'>
+                <button className='chip' onClick={() => go({ to: 'plan' })}>Today's plan →</button>
+                <button className='chip' onClick={() => go({ to: 'review' })}>{ctx.review.dueCount ? `${ctx.review.dueCount} review items due` : 'Review: nothing due'}</button>
+                <button className='chip' onClick={() => go({ to: 'reasoning' })}>Reasoning session</button>
+            </div>
             {lastCourse && <Continue ctx={ctx} c={lastCourse} />}
             {started.length > 0 && (
                 <section>

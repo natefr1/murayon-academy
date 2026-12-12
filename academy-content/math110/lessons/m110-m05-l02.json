@@ -1,0 +1,220 @@
+{
+  "id": "m110-m05-l02",
+  "course": "math110",
+  "module": "m110-m05",
+  "title": "Estimating square roots",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "m110.root-est"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Bracket, then interpolate",
+      "body": "For √83: bracket between squares you know, 9² = 81 and 10² = 100. Then use the tangent-line step:\n\n√(a² + d) ≈ a + d / (2a) = 9 + 2/18 = **9.11** (true 9.110)\n\nFor larger numbers, pair digits from the decimal point: √8,300 = √83 × 10 ≈ **91.1**.\n\nThe step slightly over-estimates; for d larger than about a, bracket from the square above instead."
+    },
+    {
+      "type": "read",
+      "title": "Estimate versus true",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "for n in (83, 50, 120, 8300):",
+          "explain": ""
+        },
+        {
+          "code": "    a = math.isqrt(n)",
+          "explain": "Largest whole number whose square is at most n."
+        },
+        {
+          "code": "    print(n, round(a + (n - a * a) / (2 * a), 3), round(math.sqrt(n), 3))",
+          "explain": ""
+        }
+      ],
+      "output": "83 9.111 9.11\n50 7.071 7.071\n120 11.0 10.954\n8300 91.104 91.104"
+    },
+    {
+      "type": "teach",
+      "title": "From the square above",
+      "body": "√95: 10² = 100 is closer than 9² = 81. Step down: √(b² − d) ≈ b − d/(2b) = 10 − 5/20 = **9.75** (true 9.747)."
+    },
+    {
+      "type": "read",
+      "title": "Stepping down",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "print(10 - 5 / 20, round(math.sqrt(95), 3))",
+          "explain": ""
+        }
+      ],
+      "output": "9.75 9.747"
+    },
+    {
+      "type": "drill",
+      "title": "Square roots",
+      "problems": [
+        {
+          "q": "√83 (two decimals)",
+          "answer": 9.1104335791,
+          "tol": 0.02,
+          "method": "9 + 2/18 ≈ 9.11."
+        },
+        {
+          "q": "√95 (two decimals)",
+          "answer": 9.7467943448,
+          "tol": 0.02,
+          "method": "10 − 5/20 = 9.75."
+        },
+        {
+          "q": "√8,300 (one decimal)",
+          "answer": 91.1043357914,
+          "tol": 0.2,
+          "method": "√83 × 10 ≈ 91.1."
+        },
+        {
+          "q": "√0.5 (two decimals)",
+          "answer": 0.7071067812,
+          "tol": 0.01,
+          "method": "√2/2 ≈ 0.707."
+        },
+        {
+          "q": "Side of a square 2,000 m² plot (one decimal)",
+          "answer": 44.72135955,
+          "tol": 0.15,
+          "unit": "m",
+          "method": "45² = 2,025: 45 − 25/90 ≈ 44.7."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "√(a² + d) ≈ ?",
+          "options": [
+            "a + d/(2a)",
+            "a + d/a"
+          ],
+          "answer": 0,
+          "why": "The tangent line of √x."
+        },
+        {
+          "q": "√8,300 relates to √83 how?",
+          "options": [
+            "10 times larger",
+            "100 times larger"
+          ],
+          "answer": 0,
+          "why": "Pairs of digits: √100 = 10."
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Root estimator accuracy",
+      "goal": "```\nworst error 6.07%\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m110.root-est"
+      ],
+      "steps": [
+        {
+          "goal": "Estimate from the nearer square",
+          "why": "",
+          "hint": "",
+          "line": "import math\n\ndef estimate(n):\n    lo = math.isqrt(n)\n    hi = lo + 1\n    if n - lo * lo <= hi * hi - n:\n        return lo + (n - lo * lo) / (2 * lo)\n    return hi - (hi * hi - n) / (2 * hi)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Worst relative error for n from 2 to 999",
+          "why": "",
+          "hint": "",
+          "line": "worst = max(abs(estimate(n) - math.sqrt(n)) / math.sqrt(n) for n in range(2, 1000))\nprint(f\"worst error {worst * 100:.2f}%\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "worst error 6.07%"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Newton step",
+      "prompt": "Starting from g = 9, apply one Newton step `g = (g + 83 / g) / 2` and print g rounded to 4 decimals.",
+      "requirements": [
+        "Prints 9.1111"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "g = 9\ng = (g + 83 / g) / 2\nprint(round(g, 4))\n",
+      "uses": [
+        "m110.root-est"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints 9.1111",
+          "expect": "9.1111"
+        }
+      ],
+      "hints": [
+        "One step only."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Estimate √83?",
+      "back": "9 + 2/18 ≈ 9.11."
+    }
+  ]
+}

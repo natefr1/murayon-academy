@@ -3,6 +3,7 @@ import type { Ctx } from '../App';
 import { isComplete } from '../api';
 import { Bar, Pill, Ring } from '../components/ui';
 import { courseStats } from './Home';
+import { INSTRUCTION_LABEL, LEVEL_LABEL, moduleStatus } from '../mastery';
 
 export function CourseScreen({ ctx, id }: { ctx: Ctx; id: string }) {
     const c = ctx.cat.courses.find(x => x.id === id);
@@ -21,7 +22,13 @@ export function CourseScreen({ ctx, id }: { ctx: Ctx; id: string }) {
                     <p className='lead'>{c.summary}</p>
                     {c.note && <div className='note'>{c.note}</div>}
                     <div className='continue-progress'><Bar pct={s.pct} /><span className='num'>{s.done} of {s.ls.length} lessons</span></div>
-                    {s.next && <button className='btn primary' onClick={() => ctx.go({ to: 'lesson', id: s.next!.id })}>{s.done ? 'Continue' : 'Start course'}</button>}
+                    <div className='course-actions'>
+                        {s.next && <button className='btn primary' onClick={() => ctx.go({ to: 'lesson', id: s.next!.id })}>{s.done ? 'Continue' : 'Start course'}</button>}
+                        {s.ls.length > 0 && <button className='btn secondary' onClick={() => ctx.go({ to: 'diagnostic', course: c.id })}>{ctx.diag.some(d => d.course === c.id) ? 'Retake the diagnostic' : 'Take the diagnostic'}</button>}
+                    </div>
+                    {s.ls.length > 0 && !s.done && !ctx.diag.some(d => d.course === c.id) && (
+                        <div className='note'>Start with the diagnostic: about three questions per module. Modules you already understand get condensed explanations, so you don't repeat what you know.</div>
+                    )}
                 </div>
             </div>
 
@@ -32,6 +39,7 @@ export function CourseScreen({ ctx, id }: { ctx: Ctx; id: string }) {
                     const done = ls.filter(l => isComplete(l!.steps, ctx.prog[l!.id])).length;
                     const pct = ls.length ? Math.round((done * 100) / ls.length) : 0;
                     const isOpen = open === m.id;
+                    const st = ls.length ? moduleStatus(ctx, c, m.id) : undefined;
                     return (
                         <div key={m.id} className={`module ${isOpen ? 'open' : ''}`}>
                             <button className='module-head' onClick={() => setOpen(isOpen ? undefined : m.id)}>
@@ -41,10 +49,14 @@ export function CourseScreen({ ctx, id }: { ctx: Ctx; id: string }) {
                                     <div className='muted'>{m.summary}</div>
                                 </div>
                                 {!ls.length && <Pill>Coming in an update</Pill>}
+                                {st && st.level !== 'not-assessed' && <span title={st.basis}><Pill kind={['advanced', 'mastered', 'competent'].includes(st.level) ? 'ok' : st.level === 'review' ? 'warn' : 'accent'}>{LEVEL_LABEL[st.level]}</Pill></span>}
                                 <span className='chev'>{isOpen ? '▴' : '▾'}</span>
                             </button>
                             {isOpen && (
                                 <div className='module-body'>
+                                    {st && st.level !== 'not-assessed' && (
+                                        <div className='module-status muted small'><b>{LEVEL_LABEL[st.level]}</b> · {INSTRUCTION_LABEL[st.instruction]}. {st.basis}</div>
+                                    )}
                                     {ls.length > 0 && done < ls.length && (
                                         <div className='challenge-offer'>
                                             <span className='muted small'>Already know this? Solve the module's {ls.length} assignments on your own to test out.</span>

@@ -32,6 +32,8 @@ and module files in `authoring/<short>/mNN.py`, included in name order. Verify: 
 - Computer Science (`v2_cs.py`, `csc/`): [x] COMPLETE: M01-M21 (63 lessons). Python labs; expected outputs computed by running the reference code (pread/pwalks/passign).
 - Swift (`v2_swift.py`, `swift/`): [x] WRITTEN: M01-M18 (54 lessons). Modules 10-18 teach SwiftUI/Apple code in MAC-marked teach steps and run labs on the model layer (plain Swift + Foundation). Verified by CI: the GitHub ubuntu runner has swiftc and runs every Swift check (the authoring box does not). Linux needs `-lm` for rounded()/squareRoot(); the runner adds it.
 - MATH100 (`v2_math100.py`, `m100c/`): [x] COMPLETE: M01-M08 (24 lessons, 24 drills). Shared helpers in `pymath.py` (P/drill compute answers in Python).
+- MATH110 (`m110c/`, 18 lessons), MATH120 (`m120c/`, 15), MATH130 (`m130c/`, 21): [x] COMPLETE. Equation drills use `eq=` so a wrong answer fails generation.
+- Certifications and pathway: `scripts/make_mastery.py` writes certifications.json and pathway.json.
 - SVL: BLOCKED. Needs the SVL 0.8.7 language guide + CLI (the Drive workbooks are design decisions, not the shipped 0.8.7 syntax). Don't invent syntax.
 - Priority order (Nathan's MK1 list first): JavaScript, TypeScript, C++, Java, Rust, C, Bash, Lua, Swift, SVL, SQL, HTML, CSS, then CS, Debugging, Interviews, Foundations
 

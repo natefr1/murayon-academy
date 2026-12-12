@@ -67,7 +67,16 @@ impl Store {
              CREATE TABLE IF NOT EXISTS attempt (id INTEGER PRIMARY KEY, skill TEXT NOT NULL, level INTEGER NOT NULL,
                  ok INTEGER NOT NULL, ms INTEGER NOT NULL, at INTEGER NOT NULL);
              CREATE INDEX IF NOT EXISTS attempt_skill ON attempt (skill, at);
-             CREATE TABLE IF NOT EXISTS tested_out (lesson TEXT PRIMARY KEY, module TEXT NOT NULL, at INTEGER NOT NULL);",
+             CREATE TABLE IF NOT EXISTS tested_out (lesson TEXT PRIMARY KEY, module TEXT NOT NULL, at INTEGER NOT NULL);
+             CREATE TABLE IF NOT EXISTS diagnostic (course TEXT NOT NULL, module TEXT NOT NULL, correct INTEGER NOT NULL,
+                 total INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (course, module));
+             CREATE TABLE IF NOT EXISTS review (item TEXT PRIMARY KEY, lesson TEXT NOT NULL, kind TEXT NOT NULL, due INTEGER NOT NULL,
+                 interval REAL NOT NULL DEFAULT 0, ease REAL NOT NULL DEFAULT 2.5, reps INTEGER NOT NULL DEFAULT 0,
+                 lapses INTEGER NOT NULL DEFAULT 0, last INTEGER NOT NULL DEFAULT 0);
+             CREATE TABLE IF NOT EXISTS review_log (id INTEGER PRIMARY KEY, item TEXT NOT NULL, at INTEGER NOT NULL,
+                 grade INTEGER NOT NULL, interval_before REAL NOT NULL);
+             CREATE TABLE IF NOT EXISTS cert_attempt (id INTEGER PRIMARY KEY, cert TEXT NOT NULL, at INTEGER NOT NULL,
+                 score REAL NOT NULL, passed INTEGER NOT NULL, details TEXT NOT NULL);",
         )?;
         Ok(Store { db })
     }
@@ -136,6 +145,77 @@ impl Store {
         Ok(())
     }
 
+    // ---- diagnostics: raw counts per module; the level is derived from them where shown ----
+
+    pub fn save_diagnostic(&self, course: &str, results: &[(String, i64, i64)]) -> rusqlite::Result<()> {
+        let t = now();
+        for (module, correct, total) in results {
+            self.db.execute(
+                "INSERT INTO diagnostic (course, module, correct, total, at) VALUES (?1, ?2, ?3, ?4, ?5)
+                 ON CONFLICT(course, module) DO UPDATE SET correct = excluded.correct, total = excluded.total, at = excluded.at",
+                params![course, module, correct, total, t],
+            )?;
+        }
+        Ok(())
+    }
+
+    pub fn diagnostics(&self) -> rusqlite::Result<Vec<DiagResult>> {
+        let mut q = self.db.prepare("SELECT course, module, correct, total, at FROM diagnostic")?;
+        let rows = q.query_map([], |r| Ok(DiagResult { course: r.get(0)?, module: r.get(1)?, correct: r.get(2)?, total: r.get(3)?, at: r.get(4)? }))?;
+        rows.collect()
+    }
+
+    // ---- spaced review ----
+
+    /// Adds review items that don't exist yet. Existing schedules are never reset.
+    pub fn review_seed(&self, items: &[(String, String, String, i64)]) -> rusqlite::Result<()> {
+        for (item, lesson, kind, due) in items {
+            self.db.execute("INSERT INTO review (item, lesson, kind, due) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(item) DO NOTHING", params![item, lesson, kind, due])?;
+        }
+        Ok(())
+    }
+
+    pub fn review_items(&self) -> rusqlite::Result<Vec<ReviewState>> {
+        let mut q = self.db.prepare("SELECT item, lesson, kind, due, interval, ease, reps, lapses, last FROM review")?;
+        let rows = q.query_map([], |r| {
+            Ok(ReviewState { item: r.get(0)?, lesson: r.get(1)?, kind: r.get(2)?, due: r.get(3)?, interval: r.get(4)?, ease: r.get(5)?, reps: r.get(6)?, lapses: r.get(7)?, last: r.get(8)? })
+        })?;
+        rows.collect()
+    }
+
+    /// Applies a review grade (0 again, 1 hard, 2 good, 3 easy) and logs it.
+    pub fn review_grade(&self, item: &str, grade: i64) -> rusqlite::Result<ReviewState> {
+        let mut st = self.review_items()?.into_iter().find(|r| r.item == item).ok_or(rusqlite::Error::QueryReturnedNoRows)?;
+        let t = now();
+        self.db.execute("INSERT INTO review_log (item, at, grade, interval_before) VALUES (?1, ?2, ?3, ?4)", params![item, t, grade, st.interval])?;
+        schedule(&mut st, grade, t);
+        self.db.execute(
+            "UPDATE review SET due = ?2, interval = ?3, ease = ?4, reps = ?5, lapses = ?6, last = ?7 WHERE item = ?1",
+            params![item, st.due, st.interval, st.ease, st.reps, st.lapses, st.last],
+        )?;
+        Ok(st)
+    }
+
+    /// (grade, interval_before) of every review, oldest first.
+    pub fn review_log(&self) -> rusqlite::Result<Vec<(i64, f64, i64)>> {
+        let mut q = self.db.prepare("SELECT grade, interval_before, at FROM review_log ORDER BY at, id")?;
+        let rows = q.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
+        rows.collect()
+    }
+
+    // ---- certification attempts ----
+
+    pub fn cert_record(&self, cert: &str, score: f64, passed: bool, details: &str) -> rusqlite::Result<()> {
+        self.db.execute("INSERT INTO cert_attempt (cert, at, score, passed, details) VALUES (?1, ?2, ?3, ?4, ?5)", params![cert, now(), score, passed as i64, details])?;
+        Ok(())
+    }
+
+    pub fn cert_attempts(&self) -> rusqlite::Result<Vec<CertAttempt>> {
+        let mut q = self.db.prepare("SELECT cert, at, score, passed, details FROM cert_attempt ORDER BY at, id")?;
+        let rows = q.query_map([], |r| Ok(CertAttempt { cert: r.get(0)?, at: r.get(1)?, score: r.get(2)?, passed: r.get::<_, i64>(3)? != 0, details: r.get(4)? }))?;
+        rows.collect()
+    }
+
     pub fn log_attempt(&self, skill: &str, level: i64, ok: bool, ms: i64) -> rusqlite::Result<()> {
         self.db.execute("INSERT INTO attempt (skill, level, ok, ms, at) VALUES (?1, ?2, ?3, ?4, ?5)", params![skill, level, ok as i64, ms, now()])?;
         Ok(())
@@ -153,6 +233,77 @@ impl Store {
         }
         Ok(by.into_iter().map(|(skill, a)| stats_for(skill, &a)).collect())
     }
+}
+
+pub const DAY_MS: i64 = 24 * 3600 * 1000;
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DiagResult {
+    pub course: String,
+    pub module: String,
+    pub correct: i64,
+    pub total: i64,
+    pub at: i64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReviewState {
+    pub item: String,
+    pub lesson: String,
+    pub kind: String,
+    pub due: i64,
+    /// Days until the next review after the last one.
+    pub interval: f64,
+    pub ease: f64,
+    pub reps: i64,
+    pub lapses: i64,
+    pub last: i64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CertAttempt {
+    pub cert: String,
+    pub at: i64,
+    pub score: f64,
+    pub passed: bool,
+    pub details: String,
+}
+
+/// SM-2 style scheduling. Again: back in 10 minutes and ease drops; good: 1 day, 3 days, then
+/// interval × ease; easy: a further ×1.3 and ease rises. Ease never drops below 1.3.
+pub fn schedule(st: &mut ReviewState, grade: i64, t: i64) {
+    match grade {
+        0 => {
+            st.reps = 0;
+            st.lapses += 1;
+            st.interval = 0.0;
+            st.ease = (st.ease - 0.2).max(1.3);
+            st.due = t + 10 * 60 * 1000;
+        }
+        _ => {
+            let base = match st.reps {
+                0 => 1.0,
+                1 => 3.0,
+                _ => (st.interval.max(1.0)) * st.ease,
+            };
+            st.interval = match grade {
+                1 => (st.interval.max(1.0) * 1.2).max(1.0),
+                3 => base * 1.3,
+                _ => base,
+            };
+            st.ease = match grade {
+                1 => (st.ease - 0.15).max(1.3),
+                3 => st.ease + 0.15,
+                _ => st.ease,
+            };
+            st.reps += 1;
+            st.due = t + (st.interval * DAY_MS as f64) as i64;
+        }
+    }
+    st.last = t;
 }
 
 const WEEK_MS: i64 = 7 * 24 * 3600 * 1000;
@@ -210,6 +361,36 @@ mod skill_tests {
         assert_eq!(s.recent_total, 14);
         assert_eq!(s.recent_correct, 9);
         assert_eq!(s.median_ms, 2000);
+    }
+
+    #[test]
+    fn review_intervals_grow_and_reset() {
+        let mut st = ReviewState { item: "x".into(), lesson: "l".into(), kind: "card".into(), due: 0, interval: 0.0, ease: 2.5, reps: 0, lapses: 0, last: 0 };
+        schedule(&mut st, 2, 0);
+        assert_eq!(st.interval, 1.0);
+        schedule(&mut st, 2, 0);
+        assert_eq!(st.interval, 3.0);
+        schedule(&mut st, 2, 0);
+        assert_eq!(st.interval, 7.5);
+        schedule(&mut st, 0, 0);
+        assert_eq!((st.reps, st.lapses, st.interval), (0, 1, 0.0));
+        assert!((st.ease - 2.3).abs() < 1e-9);
+    }
+
+    #[test]
+    fn mastery_tables_round_trip() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = Store::open(&dir.path().join("m.db")).unwrap();
+        s.save_diagnostic("math100", &[("m100-m01".into(), 2, 3)]).unwrap();
+        s.save_diagnostic("math100", &[("m100-m01".into(), 3, 3)]).unwrap();
+        assert_eq!(s.diagnostics().unwrap()[0].correct, 3);
+        s.review_seed(&[("l#card#0".into(), "l".into(), "card".into(), 0)]).unwrap();
+        s.review_seed(&[("l#card#0".into(), "l".into(), "card".into(), 99)]).unwrap();
+        assert_eq!(s.review_items().unwrap()[0].due, 0, "seeding never resets a schedule");
+        s.review_grade("l#card#0", 2).unwrap();
+        assert_eq!(s.review_log().unwrap().len(), 1);
+        s.cert_record("c", 96.0, true, "{}").unwrap();
+        assert!(s.cert_attempts().unwrap()[0].passed);
     }
 
     #[test]
