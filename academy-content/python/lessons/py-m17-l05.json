@@ -1,0 +1,329 @@
+{
+  "id": "py-m17-l05",
+  "course": "python",
+  "module": "py-m17",
+  "title": "Memory",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.memory"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Lists hold everything at once",
+      "body": "A list of a million numbers keeps all of them in memory. A **generator** produces them one at a time:\n\n```python\nimport sys\nsys.getsizeof([x for x in range(1_000_000)])   # ~8 MB\nsys.getsizeof(x for x in range(1_000_000))     # ~200 bytes\n```\n\nFor streaming data (big files, logs), generators keep memory flat."
+    },
+    {
+      "type": "read",
+      "title": "Size comparison",
+      "lines": [
+        {
+          "code": "import sys",
+          "explain": ""
+        },
+        {
+          "code": "big_list = [x for x in range(100_000)]",
+          "explain": ""
+        },
+        {
+          "code": "gen = (x for x in range(100_000))",
+          "explain": ""
+        },
+        {
+          "code": "print(sys.getsizeof(gen) * 1000 < sys.getsizeof(big_list))",
+          "explain": "Over 1000× smaller.",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`True`",
+              "`False`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "print(sum(gen) == sum(big_list))",
+          "explain": "Same values."
+        }
+      ],
+      "output": "True\nTrue"
+    },
+    {
+      "type": "teach",
+      "title": "__slots__ for many small objects",
+      "body": "Normal objects store attributes in a dictionary, which costs memory per object. `__slots__` fixes the attribute names and drops the dictionary:\n\n```python\nclass Point:\n    __slots__ = (\"x\", \"y\")\n    def __init__(self, x, y):\n        self.x = x\n        self.y = y\n```\n\nWith millions of objects, that's a big saving. (You can't add new attributes to slotted objects.)"
+    },
+    {
+      "type": "read",
+      "title": "No __dict__",
+      "lines": [
+        {
+          "code": "class Slim:",
+          "explain": ""
+        },
+        {
+          "code": "    __slots__ = (\"x\",)",
+          "explain": ""
+        },
+        {
+          "code": "    def __init__(self, x):",
+          "explain": ""
+        },
+        {
+          "code": "        self.x = x",
+          "explain": ""
+        },
+        {
+          "code": "s = Slim(1)",
+          "explain": ""
+        },
+        {
+          "code": "print(hasattr(s, \"__dict__\"))",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`True`",
+              "`False`"
+            ],
+            "answer": 1,
+            "why": "No per-object dictionary."
+          }
+        }
+      ],
+      "output": "False"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why use a generator for huge data?",
+          "options": [
+            "Faster maths",
+            "It keeps only one item in memory at a time"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "What does `__slots__` remove?",
+          "options": [
+            "Methods",
+            "The per-object attribute dictionary"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Streaming log stats",
+      "goal": "We'll compute stats over a \"large\" log with a generator pipeline, never building a full list:\n\n```\n7500\nTrue\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.memory",
+        "py.yield",
+        "py.genexpr",
+        "py.import",
+        "py.def",
+        "py.for-range",
+        "py.print"
+      ],
+      "steps": [
+        {
+          "goal": "Define generator `lines(n)` yielding `f\"lap,{58 + i % 5}\"` for `i` in `range(n)`",
+          "why": "",
+          "hint": "",
+          "line": "def lines(n):\n    for i in range(n):\n        yield f\"lap,{58 + i % 5}\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "lines",
+              "probe": "print(\"@@\" + repr(list(lines(2))))",
+              "expect": "['lap,58', 'lap,59']",
+              "say": "Define the generator."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Count lines where the time is `>= 60` using a generator expression over `lines(12_500)`",
+          "why": "`i % 5` cycles 0–4, so 3 of every 5 laps are 60+.",
+          "hint": "",
+          "line": "print(sum(1 for l in lines(12_500) if int(l.split(\",\")[1]) >= 60))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "count",
+              "expect": "7500"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Import `sys`; show whether the generator object `lines(12_500)` is under 500 bytes",
+          "why": "",
+          "hint": "",
+          "line": "import sys\nprint(sys.getsizeof(lines(12_500)) < 500)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "small",
+              "expect": "7500\nTrue"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Streaming temperatures",
+      "prompt": "Define a generator `temps(n)` yielding `90 + i % 4` for `i` in `range(n)`. Using a generator expression over `temps(8000)`, count readings `>= 92` and show the count. Then import `sys` and show whether `sys.getsizeof(temps(8000))` is under 500.",
+      "requirements": [
+        "Shows `4000` then `True`",
+        "Uses a generator"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "def temps(n):\n    for i in range(n):\n        yield 90 + i % 4\nprint(sum(1 for t in temps(8000) if t >= 92))\nimport sys\nprint(sys.getsizeof(temps(8000)) < 500)\n",
+      "uses": [
+        "py.memory",
+        "py.yield",
+        "py.genexpr",
+        "py.import",
+        "py.def",
+        "py.for-range",
+        "py.print"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `4000` then `True`",
+          "expect": "4000\nTrue"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses a generator",
+          "regex": "\\byield\\b",
+          "say": "Use `yield` in `temps`."
+        }
+      ],
+      "hints": [
+        "`i % 4` cycles 0–3, so half the readings are 92+."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Generator vs list memory?",
+      "back": "A generator holds one item at a time; a list holds everything."
+    }
+  ]
+}

@@ -1,0 +1,357 @@
+{
+  "id": "py-m17-l02",
+  "course": "python",
+  "module": "py-m17",
+  "title": "Big-O",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.bigo"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "How work grows",
+      "body": "**Big-O** describes how work grows as input grows:\n\n- **O(1)**: constant, same time for any size (dict/set lookup).\n- **O(n)**: grows with size (scanning a list).\n- **O(n²)**: nested loops, which explode fast.\n- **O(log n)**: halving each step (binary search).\n\nAt 1,000,000 items, O(n) vs O(1) is a million times the work."
+    },
+    {
+      "type": "read",
+      "title": "Counting steps",
+      "lines": [
+        {
+          "code": "def steps_linear(n):",
+          "explain": ""
+        },
+        {
+          "code": "    return n",
+          "explain": "Scan everything once."
+        },
+        {
+          "code": "def steps_nested(n):",
+          "explain": ""
+        },
+        {
+          "code": "    return n * n",
+          "explain": "Compare every pair."
+        },
+        {
+          "code": "print(steps_linear(1000), steps_nested(1000))",
+          "explain": "",
+          "predict": {
+            "question": "How much worse is O(n²) at 1000?",
+            "options": [
+              "1000×",
+              "2×"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "1000 1000000"
+    },
+    {
+      "type": "teach",
+      "title": "list `in` vs set `in`",
+      "body": "`x in my_list` checks items one by one: **O(n)**. `x in my_set` jumps straight to it using a hash: **O(1)**.\n\nIf you check membership many times, convert to a set once. It's one of the biggest easy wins in Python."
+    },
+    {
+      "type": "read",
+      "title": "Membership speed",
+      "lines": [
+        {
+          "code": "import time",
+          "explain": ""
+        },
+        {
+          "code": "items = list(range(100_000))",
+          "explain": ""
+        },
+        {
+          "code": "as_set = set(items)",
+          "explain": ""
+        },
+        {
+          "code": "start = time.perf_counter()",
+          "explain": ""
+        },
+        {
+          "code": "for x in range(99_000, 99_200):",
+          "explain": "200 lookups near the end of the list."
+        },
+        {
+          "code": "    x in items",
+          "explain": ""
+        },
+        {
+          "code": "t_list = time.perf_counter() - start",
+          "explain": ""
+        },
+        {
+          "code": "start = time.perf_counter()",
+          "explain": ""
+        },
+        {
+          "code": "for x in range(99_000, 99_200):",
+          "explain": ""
+        },
+        {
+          "code": "    x in as_set",
+          "explain": ""
+        },
+        {
+          "code": "t_set = time.perf_counter() - start",
+          "explain": ""
+        },
+        {
+          "code": "print(t_set * 10 < t_list)",
+          "explain": "At least 10× faster.",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`True`",
+              "`False`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "True"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is the Big-O of looking up a key in a dict?",
+          "options": [
+            "O(n)",
+            "O(1)"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Two nested loops over n items is...",
+          "options": [
+            "O(n)",
+            "O(n²)"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Find duplicates fast",
+      "goal": "We'll find duplicate IDs two ways (pairs vs a set) and check they agree:\n\n```\n[3, 7]\nTrue\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.bigo",
+        "py.set",
+        "py.append",
+        "py.in",
+        "py.for-list",
+        "py.for-range",
+        "py.def",
+        "py.return",
+        "py.if",
+        "py.print"
+      ],
+      "steps": [
+        {
+          "goal": "Define `dups_slow(ids)`: for each `i`, compare with every later `j`; collect values seen twice (no repeats), sorted",
+          "why": "O(n²): every pair.",
+          "hint": "",
+          "line": "def dups_slow(ids):\n    found = []\n    for i in range(len(ids)):\n        for j in range(i + 1, len(ids)):\n            if ids[i] == ids[j] and ids[i] not in found:\n                found.append(ids[i])\n    return sorted(found)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "slow",
+              "probe": "print(\"@@\" + repr(dups_slow([1, 2, 1])))",
+              "expect": "[1]",
+              "say": "Define `dups_slow`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Define `dups_fast(ids)` using a `seen` set and a `dups` set in one pass; return sorted",
+          "why": "O(n): one pass, O(1) lookups.",
+          "hint": "",
+          "line": "def dups_fast(ids):\n    seen = set()\n    dups = set()\n    for x in ids:\n        if x in seen:\n            dups.add(x)\n        seen.add(x)\n    return sorted(dups)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "fast",
+              "probe": "print(\"@@\" + repr(dups_fast([1, 2, 1])))",
+              "expect": "[1]",
+              "say": "Define `dups_fast`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "For `ids = [3, 5, 7, 3, 9, 7, 3]`, show `dups_fast(ids)` and whether both functions agree",
+          "why": "",
+          "hint": "",
+          "line": "ids = [3, 5, 7, 3, 9, 7, 3]\nprint(dups_fast(ids))\nprint(dups_fast(ids) == dups_slow(ids))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "dups",
+              "expect": "[3, 7]\nTrue"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Common items",
+      "prompt": "Define `common(a, b)` that returns the sorted items in both lists, using a set built from `b` for O(1) checks. Show `common([1, 4, 6, 9], [9, 2, 4])`.",
+      "requirements": [
+        "Shows `[4, 9]`",
+        "Uses a set"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "def common(a, b):\n    bs = set(b)\n    return sorted(x for x in a if x in bs)\nprint(common([1, 4, 6, 9], [9, 2, 4]))\n",
+      "uses": [
+        "py.bigo",
+        "py.set",
+        "py.in",
+        "py.def",
+        "py.return",
+        "py.print"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `[4, 9]`",
+          "expect": "[4, 9]"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses a set",
+          "regex": "set\\(\\s*b\\s*\\)",
+          "say": "Build `set(b)` once."
+        }
+      ],
+      "hints": [
+        "Build the set once, outside the loop."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why is `in` on a set fast?",
+      "back": "Hashing gives O(1) lookup; lists scan O(n)."
+    }
+  ]
+}

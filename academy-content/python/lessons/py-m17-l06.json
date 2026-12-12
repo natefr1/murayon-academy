@@ -1,0 +1,315 @@
+{
+  "id": "py-m17-l06",
+  "course": "python",
+  "module": "py-m17",
+  "title": "Choosing algorithms",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.algorithms"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Sorted data is searchable data",
+      "body": "Searching an unsorted list is O(n). If the list is **sorted**, **binary search** halves the range each step: O(log n). A million items take about 20 steps.\n\nPython's `bisect` module does binary search:\n\n```python\nimport bisect\ni = bisect.bisect_left(sorted_list, value)\n```\n\nIt returns the position where `value` is (or would be inserted)."
+    },
+    {
+      "type": "read",
+      "title": "bisect",
+      "lines": [
+        {
+          "code": "import bisect",
+          "explain": ""
+        },
+        {
+          "code": "times = [55, 57, 58, 60, 63]",
+          "explain": "Must be sorted."
+        },
+        {
+          "code": "print(bisect.bisect_left(times, 58))",
+          "explain": "Where 58 is."
+        },
+        {
+          "code": "print(bisect.bisect_left(times, 59))",
+          "explain": "Where 59 would go.",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`3`",
+              "`2`"
+            ],
+            "answer": 0,
+            "why": "Between 58 (index 2) and 60 (index 3)."
+          }
+        }
+      ],
+      "output": "2\n3"
+    },
+    {
+      "type": "teach",
+      "title": "Sort once, search many",
+      "body": "Sorting costs O(n log n) once; then each search is O(log n). That beats O(n) per search when you search many times.\n\n`bisect.insort(lst, x)` inserts while keeping the list sorted. Handy for leaderboards.\n\nRule of thumb: pick the **data structure** first (set, dict, sorted list); the speed usually follows."
+    },
+    {
+      "type": "read",
+      "title": "A live leaderboard",
+      "lines": [
+        {
+          "code": "import bisect",
+          "explain": ""
+        },
+        {
+          "code": "board = [55, 58, 61]",
+          "explain": ""
+        },
+        {
+          "code": "bisect.insort(board, 57)",
+          "explain": "Inserted in order."
+        },
+        {
+          "code": "print(board, bisect.bisect_left(board, 57) + 1)",
+          "explain": "Position counting from 1.",
+          "predict": {
+            "question": "What place is 57?",
+            "options": [
+              "`2`",
+              "`4`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[55, 57, 58, 61] 2"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does binary search require?",
+          "options": [
+            "A set",
+            "Sorted data"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Roughly how many steps to binary-search a million items?",
+          "options": [
+            "20",
+            "1,000,000"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Rank a new lap",
+      "goal": "We'll keep a sorted leaderboard of lap times and find where new laps would place:\n\n```\n3\n[55, 57, 58, 59, 61]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.algorithms",
+        "py.import",
+        "py.list",
+        "py.def",
+        "py.return",
+        "py.print"
+      ],
+      "steps": [
+        {
+          "goal": "Import `bisect`; store sorted `board = [55, 57, 58, 61]`",
+          "why": "",
+          "hint": "",
+          "line": "import bisect\nboard = [55, 57, 58, 61]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "board",
+              "probe": "print(\"@@\" + repr(board))",
+              "expect": "[55, 57, 58, 61]",
+              "say": "Create the board."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Define `place(t)` returning the 1-based position a time `t` would take",
+          "why": "",
+          "hint": "",
+          "line": "def place(t):\n    return bisect.bisect_left(board, t) + 1",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "place",
+              "probe": "print(\"@@\" + repr(place(50)))",
+              "expect": "1",
+              "say": "Define `place`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Show `place(57.5)`, then insert `59` with `insort` and show the board",
+          "why": "",
+          "hint": "",
+          "line": "print(place(57.5))\nbisect.insort(board, 59)\nprint(board)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "ranked",
+              "expect": "3\n[55, 57, 58, 59, 61]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Price brackets",
+      "prompt": "Import `bisect`. With sorted `limits = [100, 500, 1000]`, show `bisect.bisect_left(limits, 450)` (which bracket 450 falls in), then insert `750` with `insort` and show `limits`.",
+      "requirements": [
+        "Shows `1` then `[100, 500, 750, 1000]`",
+        "Uses bisect"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import bisect\nlimits = [100, 500, 1000]\nprint(bisect.bisect_left(limits, 450))\nbisect.insort(limits, 750)\nprint(limits)\n",
+      "uses": [
+        "py.algorithms",
+        "py.import",
+        "py.list",
+        "py.print"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `1` then `[100, 500, 750, 1000]`",
+          "expect": "1\n[100, 500, 750, 1000]"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses bisect",
+          "regex": "bisect\\.insort\\(",
+          "say": "Insert with `bisect.insort`."
+        }
+      ],
+      "hints": [
+        "bisect_left, then insort."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why sort before searching many times?",
+      "back": "Each search becomes O(log n) with binary search."
+    }
+  ]
+}

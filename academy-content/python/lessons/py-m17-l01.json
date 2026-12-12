@@ -1,0 +1,335 @@
+{
+  "id": "py-m17-l01",
+  "course": "python",
+  "module": "py-m17",
+  "title": "Measuring time",
+  "minutes": 12,
+  "lang": "python",
+  "teaches": [
+    "py.timing"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Measure before you optimise",
+      "body": "Guessing where code is slow is usually wrong. **Measure**:\n\n```python\nimport time\nstart = time.perf_counter()\nwork()\nelapsed = time.perf_counter() - start\n```\n\n`perf_counter` is a high-precision clock meant for timing. Run things a few times; single measurements are noisy."
+    },
+    {
+      "type": "read",
+      "title": "Timing two approaches",
+      "lines": [
+        {
+          "code": "import time",
+          "explain": ""
+        },
+        {
+          "code": "start = time.perf_counter()",
+          "explain": ""
+        },
+        {
+          "code": "total = sum(range(1_000_000))",
+          "explain": "Built-in sum: runs in C."
+        },
+        {
+          "code": "t_builtin = time.perf_counter() - start",
+          "explain": ""
+        },
+        {
+          "code": "start = time.perf_counter()",
+          "explain": ""
+        },
+        {
+          "code": "total2 = 0",
+          "explain": ""
+        },
+        {
+          "code": "for i in range(1_000_000):",
+          "explain": "A Python loop: much more work per step."
+        },
+        {
+          "code": "    total2 = total2 + i",
+          "explain": ""
+        },
+        {
+          "code": "t_loop = time.perf_counter() - start",
+          "explain": ""
+        },
+        {
+          "code": "print(total == total2, t_builtin < t_loop)",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`True True`",
+              "`True False`"
+            ],
+            "answer": 0,
+            "why": "Same answer; the built-in is faster."
+          }
+        }
+      ],
+      "output": "True True"
+    },
+    {
+      "type": "teach",
+      "title": "timeit",
+      "body": "`timeit` runs a snippet many times and gives the total, removing a lot of noise:\n\n```python\nimport timeit\ntimeit.timeit(lambda: sorted(data), number=100)\n```\n\nFrom a terminal: `python -m timeit \"sum(range(1000))\"`."
+    },
+    {
+      "type": "read",
+      "title": "timeit with a lambda",
+      "lines": [
+        {
+          "code": "import timeit",
+          "explain": ""
+        },
+        {
+          "code": "t = timeit.timeit(lambda: sorted([5, 3, 1]), number=1000)",
+          "explain": "1000 runs."
+        },
+        {
+          "code": "print(t > 0)",
+          "explain": "The exact number varies by machine.",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`True`",
+              "`False`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "True"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which clock is meant for timing code?",
+          "options": [
+            "`time.time`",
+            "`time.perf_counter`"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Why repeat measurements?",
+          "options": [
+            "Single timings are noisy",
+            "It is required"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Join vs +=",
+      "goal": "We'll time building a long string two ways and confirm both give the same result:\n\n```\nTrue\nTrue\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.timing",
+        "py.import",
+        "py.split",
+        "py.counter",
+        "py.for-range",
+        "py.comprehension",
+        "py.print"
+      ],
+      "steps": [
+        {
+          "goal": "Import `time`; time building `\"\".join(str(i) for i in range(200_000))` into `a`",
+          "why": "",
+          "hint": "",
+          "line": "import time\nstart = time.perf_counter()\na = \"\".join(str(i) for i in range(200_000))\nt_join = time.perf_counter() - start",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "a",
+              "probe": "print(\"@@\" + repr(len(a) > 0))",
+              "expect": "True",
+              "say": "Build `a` with join and time it."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Time building the same string with `b = b + str(i)` in a loop",
+          "why": "",
+          "hint": "",
+          "line": "start = time.perf_counter()\nb = \"\"\nfor i in range(200_000):\n    b = b + str(i)\nt_plus = time.perf_counter() - start",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "b",
+              "probe": "print(\"@@\" + repr(a == b))",
+              "expect": "True",
+              "say": "Build `b` in a loop and time it."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Show whether `a == b`, then whether both timings are positive",
+          "why": "Which wins can vary by Python version, so we only check the results here; print the two times yourself to compare.",
+          "hint": "",
+          "line": "print(a == b)\nprint(t_join > 0 and t_plus > 0)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "same",
+              "expect": "True\nTrue"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Time a sort",
+      "prompt": "Import `time`. Time `sorted(range(100_000, 0, -1))` with `perf_counter`, store the result in `s`, then show whether `s[0] == 1` and whether the elapsed time is positive.",
+      "requirements": [
+        "Shows `True` then `True`",
+        "Uses perf_counter"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import time\nstart = time.perf_counter()\ns = sorted(range(100_000, 0, -1))\nelapsed = time.perf_counter() - start\nprint(s[0] == 1)\nprint(elapsed > 0)\n",
+      "uses": [
+        "py.timing",
+        "py.import",
+        "py.print"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `True` then `True`",
+          "expect": "True\nTrue"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses perf_counter",
+          "regex": "time\\.perf_counter\\(\\s*\\)",
+          "say": "Use `time.perf_counter()`."
+        }
+      ],
+      "hints": [
+        "`range(100_000, 0, -1)` counts down."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "First rule of optimisation?",
+      "back": "Measure first."
+    }
+  ]
+}

@@ -1,0 +1,377 @@
+{
+  "id": "py-m17-l03",
+  "course": "python",
+  "module": "py-m17",
+  "title": "Profiling",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.profile"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Where does the time go?",
+      "body": "A **profiler** measures how long each function takes inside a real run, so you optimise the right place.\n\n```bash\npython -m cProfile -s cumulative main.py\n```\n\nOr from code with `cProfile.Profile()`. Look for functions with high **cumulative** time (themselves plus everything they call) or huge call counts."
+    },
+    {
+      "type": "read",
+      "title": "Profiling from code",
+      "lines": [
+        {
+          "code": "import cProfile, pstats, io",
+          "explain": ""
+        },
+        {
+          "code": "def slow():",
+          "explain": ""
+        },
+        {
+          "code": "    return sum(i * i for i in range(200_000))",
+          "explain": ""
+        },
+        {
+          "code": "def fast():",
+          "explain": ""
+        },
+        {
+          "code": "    return 42",
+          "explain": ""
+        },
+        {
+          "code": "p = cProfile.Profile()",
+          "explain": ""
+        },
+        {
+          "code": "p.enable()",
+          "explain": "Start recording."
+        },
+        {
+          "code": "slow(); fast()",
+          "explain": "Two calls on one line."
+        },
+        {
+          "code": "p.disable()",
+          "explain": "Stop."
+        },
+        {
+          "code": "stats = pstats.Stats(p)",
+          "explain": ""
+        },
+        {
+          "code": "names = {fn[2] for fn in stats.stats}",
+          "explain": "Each entry key is (file, line, function name)."
+        },
+        {
+          "code": "print(\"slow\" in names and \"fast\" in names)",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`True`",
+              "`False`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "True"
+    },
+    {
+      "type": "teach",
+      "title": "Reading the numbers",
+      "body": "`pstats` can sort and print the top entries:\n\n```python\npstats.Stats(p).sort_stats(\"cumulative\").print_stats(5)\n```\n\nColumns: **ncalls** (how many calls), **tottime** (time inside the function itself), **cumtime** (including callees). Fix the top entry, re-measure, repeat."
+    },
+    {
+      "type": "read",
+      "title": "Call counts",
+      "lines": [
+        {
+          "code": "import cProfile, pstats",
+          "explain": ""
+        },
+        {
+          "code": "def tick():",
+          "explain": ""
+        },
+        {
+          "code": "    return 1",
+          "explain": ""
+        },
+        {
+          "code": "p = cProfile.Profile()",
+          "explain": ""
+        },
+        {
+          "code": "p.enable()",
+          "explain": ""
+        },
+        {
+          "code": "for _ in range(50):",
+          "explain": ""
+        },
+        {
+          "code": "    tick()",
+          "explain": ""
+        },
+        {
+          "code": "p.disable()",
+          "explain": ""
+        },
+        {
+          "code": "calls = [v[1] for k, v in pstats.Stats(p).stats.items() if k[2] == \"tick\"][0]",
+          "explain": "`v[1]` is the number of calls."
+        },
+        {
+          "code": "print(calls)",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`50`",
+              "`1`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "50"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does cumulative time include?",
+          "options": [
+            "Only the function's own code",
+            "The function plus everything it calls"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "What should you do after fixing the top entry?",
+          "options": [
+            "Ship",
+            "Re-measure"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Find the hot spot",
+      "goal": "We'll profile a small report and confirm which function was called most:\n\n```\nparse 1000\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.profile",
+        "py.import",
+        "py.comprehension",
+        "py.split",
+        "py.int-convert",
+        "py.lambda",
+        "py.def",
+        "py.return",
+        "py.fstring",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Import `cProfile, pstats`; define `parse(line)` returning `int(line.split(\",\")[1])` and `report(lines)` returning `sum(parse(l) for l in lines)`",
+          "why": "",
+          "hint": "",
+          "line": "import cProfile, pstats\ndef parse(line):\n    return int(line.split(\",\")[1])\ndef report(lines):\n    return sum(parse(l) for l in lines)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "report",
+              "probe": "print(\"@@\" + repr(report([\"a,1\", \"b,2\"])))",
+              "expect": "3",
+              "say": "Define both functions."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Profile `report` on `[\"lap,58\"] * 1000`",
+          "why": "`[x] * 1000` repeats a list.",
+          "hint": "",
+          "line": "p = cProfile.Profile()\np.enable()\nreport([\"lap,58\"] * 1000)\np.disable()",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "profiled",
+              "regex": "p\\.enable\\(\\s*\\)[\\s\\S]*report\\([\\s\\S]*p\\.disable\\(\\s*\\)",
+              "say": "Enable, run, disable."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Find the stats entry with the most calls among `parse` and `report`; show its name and call count",
+          "why": "",
+          "hint": "",
+          "line": "counts = {k[2]: v[1] for k, v in pstats.Stats(p).stats.items() if k[2] in (\"parse\", \"report\")}\nbusiest = max(counts, key=lambda n: counts[n])\nprint(f\"{busiest} {counts[busiest]}\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "hot",
+              "expect": "parse 1000"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Count calls",
+      "prompt": "Import `cProfile, pstats`. Define `square(n)` returning `n * n`. Profile calling it for every `n` in `range(250)`, then show how many times `square` was called (from the stats).",
+      "requirements": [
+        "Shows `250`",
+        "Uses cProfile"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import cProfile, pstats\ndef square(n):\n    return n * n\np = cProfile.Profile()\np.enable()\nfor n in range(250):\n    square(n)\np.disable()\nprint([v[1] for k, v in pstats.Stats(p).stats.items() if k[2] == \"square\"][0])\n",
+      "uses": [
+        "py.profile",
+        "py.import",
+        "py.comprehension",
+        "py.def",
+        "py.return",
+        "py.print"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `250`",
+          "expect": "250"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses cProfile",
+          "regex": "cProfile\\.Profile\\(\\s*\\)",
+          "say": "Create a `cProfile.Profile()`."
+        }
+      ],
+      "hints": [
+        "`v[1]` is the call count."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does a profiler tell you?",
+      "back": "Which functions take the time and how often they are called."
+    }
+  ]
+}

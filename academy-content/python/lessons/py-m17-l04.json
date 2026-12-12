@@ -1,0 +1,344 @@
+{
+  "id": "py-m17-l04",
+  "course": "python",
+  "module": "py-m17",
+  "title": "Caching",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.cache"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Don't compute the same thing twice",
+      "body": "If a function always gives the same output for the same input, remember the answers. `functools.lru_cache` does it with one decorator:\n\n```python\nfrom functools import lru_cache\n\n@lru_cache(maxsize=None)\ndef fib(n):\n    return n if n < 2 else fib(n - 1) + fib(n - 2)\n```\n\nWithout the cache, `fib(35)` makes ~30 million calls; with it, 36."
+    },
+    {
+      "type": "read",
+      "title": "Counting calls with and without",
+      "lines": [
+        {
+          "code": "from functools import lru_cache",
+          "explain": ""
+        },
+        {
+          "code": "calls = 0",
+          "explain": ""
+        },
+        {
+          "code": "@lru_cache(maxsize=None)",
+          "explain": ""
+        },
+        {
+          "code": "def fib(n):",
+          "explain": ""
+        },
+        {
+          "code": "    global calls",
+          "explain": ""
+        },
+        {
+          "code": "    calls = calls + 1",
+          "explain": "Counts real computations."
+        },
+        {
+          "code": "    return n if n < 2 else fib(n - 1) + fib(n - 2)",
+          "explain": ""
+        },
+        {
+          "code": "print(fib(30), calls)",
+          "explain": "",
+          "predict": {
+            "question": "How many real calls?",
+            "options": [
+              "`31`",
+              "About 2.7 million"
+            ],
+            "answer": 0,
+            "why": "Each n is computed once."
+          }
+        }
+      ],
+      "output": "832040 31"
+    },
+    {
+      "type": "teach",
+      "title": "When not to cache",
+      "body": "Only cache **pure** functions: same input → same output, no side effects. Don't cache things that read the clock, files or a database that changes.\n\n`maxsize` limits memory: `maxsize=128` keeps the 128 most recently used results. `fib.cache_info()` shows hits and misses."
+    },
+    {
+      "type": "read",
+      "title": "cache_info",
+      "lines": [
+        {
+          "code": "from functools import lru_cache",
+          "explain": ""
+        },
+        {
+          "code": "@lru_cache(maxsize=128)",
+          "explain": ""
+        },
+        {
+          "code": "def tax(price):",
+          "explain": ""
+        },
+        {
+          "code": "    return round(price * 0.08, 2)",
+          "explain": ""
+        },
+        {
+          "code": "tax(100); tax(100); tax(50)",
+          "explain": ""
+        },
+        {
+          "code": "info = tax.cache_info()",
+          "explain": ""
+        },
+        {
+          "code": "print(info.hits, info.misses)",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`1 2`",
+              "`0 3`"
+            ],
+            "answer": 0,
+            "why": "The second tax(100) was a hit."
+          }
+        }
+      ],
+      "output": "1 2"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which functions are safe to cache?",
+          "options": [
+            "Any",
+            "Pure ones: same input, same output, no side effects"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "What does a cache \"hit\" mean?",
+          "options": [
+            "An error",
+            "The answer came from the cache"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Cached gear ratios",
+      "goal": "We'll cache an \"expensive\" calculation and confirm repeated calls are hits:\n\n```\n3.0\n3 1\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.cache",
+        "py.decorator",
+        "py.from-import",
+        "py.timing",
+        "py.def",
+        "py.return",
+        "py.print"
+      ],
+      "steps": [
+        {
+          "goal": "Import `lru_cache` and `time`; define cached `ratio(rpm, kmh)` that sleeps `0.05` then returns `round(rpm / kmh / 10, 1)`",
+          "why": "The sleep stands in for slow work.",
+          "hint": "",
+          "line": "from functools import lru_cache\nimport time\n@lru_cache(maxsize=None)\ndef ratio(rpm, kmh):\n    time.sleep(0.05)\n    return round(rpm / kmh / 10, 1)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "ratio",
+              "probe": "print(\"@@\" + repr(ratio(6000, 200)))",
+              "expect": "3.0",
+              "say": "Define the cached function."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Call `ratio(6000, 200)` four times and show the last result",
+          "why": "",
+          "hint": "",
+          "line": "for _ in range(3):\n    ratio(6000, 200)\nprint(ratio(6000, 200))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "result",
+              "expect": "3.0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Show `cache_info().hits` and `.misses`",
+          "why": "",
+          "hint": "",
+          "line": "info = ratio.cache_info()\nprint(info.hits, info.misses)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "info",
+              "expect": "3.0\n3 1"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Cached squares",
+      "prompt": "Using `@lru_cache(maxsize=None)`, define `sq(n)` returning `n * n`. Call `sq(9)` three times and `sq(4)` once, then show `cache_info().hits` and `.misses`.",
+      "requirements": [
+        "Shows `2 2`",
+        "Uses lru_cache"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "from functools import lru_cache\n@lru_cache(maxsize=None)\ndef sq(n):\n    return n * n\nsq(9)\nsq(9)\nsq(9)\nsq(4)\ninfo = sq.cache_info()\nprint(info.hits, info.misses)\n",
+      "uses": [
+        "py.cache",
+        "py.decorator",
+        "py.from-import",
+        "py.def",
+        "py.return",
+        "py.print"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `2 2`",
+          "expect": "2 2"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses lru_cache",
+          "regex": "@lru_cache\\(",
+          "say": "Decorate with `@lru_cache`."
+        }
+      ],
+      "hints": [
+        "First call of each input is a miss."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does lru_cache do?",
+      "back": "Remembers results of a pure function so repeat calls are instant."
+    }
+  ]
+}
