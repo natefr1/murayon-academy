@@ -1,0 +1,215 @@
+{
+  "id": "ts-m13-l01",
+  "course": "typescript",
+  "module": "ts-m13",
+  "title": "Typed state machines",
+  "minutes": 15,
+  "lang": "typescript",
+  "teaches": [
+    "ts.state-machine"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Only legal moves",
+      "body": "Many features are state machines: an order, a race session, a checkout. Encode the **allowed transitions** in types:\n\n```ts\ntype State = \"idle\" | \"racing\" | \"pitting\" | \"finished\";\nconst transitions = {\n  idle: [\"racing\"],\n  racing: [\"pitting\", \"finished\"],\n  pitting: [\"racing\"],\n  finished: [],\n} as const satisfies Record<State, readonly State[]>;\n```\n\n`satisfies` checks the object matches a type **without** widening it, so the literal arrays stay precise."
+    },
+    {
+      "type": "read",
+      "title": "satisfies",
+      "lines": [
+        {
+          "code": "type Tyre = \"soft\" | \"hard\";",
+          "explain": ""
+        },
+        {
+          "code": "const grip = { soft: 3, hard: 1 } satisfies Record<Tyre, number>;",
+          "explain": "A missing tyre would not compile."
+        },
+        {
+          "code": "console.log(grip.soft - grip.hard);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`2`",
+              "`4`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "2"
+    },
+    {
+      "type": "teach",
+      "title": "Events drive transitions",
+      "body": "Combine a discriminated **state** (with data per state) and an **event** union. The transition function returns the next state or rejects the event. XState is a full library for this pattern."
+    },
+    {
+      "type": "read",
+      "title": "Checking a move",
+      "lines": [
+        {
+          "code": "type S = \"idle\" | \"racing\" | \"done\";",
+          "explain": ""
+        },
+        {
+          "code": "const allowed: Record<S, S[]> = { idle: [\"racing\"], racing: [\"done\"], done: [] };",
+          "explain": ""
+        },
+        {
+          "code": "const can = (from: S, to: S) => allowed[from].includes(to);",
+          "explain": ""
+        },
+        {
+          "code": "console.log(can(\"idle\", \"racing\"), can(\"idle\", \"done\"));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`true false`",
+              "`true true`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "true false"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `satisfies` do?",
+          "options": [
+            "Checks a value matches a type without widening it",
+            "Casts it"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why model features as state machines?",
+          "options": [
+            "Illegal transitions become impossible or rejected",
+            "Less code always"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Race session machine",
+      "goal": "```\nidle -> racing\nracing -> pitting\npitting -> finished rejected\npitting -> racing\nracing -> finished\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.state-machine",
+        "ts.enum-const",
+        "ts.union"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `type State = \"idle\" | \"racing\" | \"pitting\" | \"finished\";` and the `transitions` table with `satisfies Record<State, readonly State[]>`",
+          "why": "",
+          "hint": "",
+          "line": "type State = \"idle\" | \"racing\" | \"pitting\" | \"finished\";\nconst transitions = {\n  idle: [\"racing\"],\n  racing: [\"pitting\", \"finished\"],\n  pitting: [\"racing\"],\n  finished: [],\n} as const satisfies Record<State, readonly State[]>;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "satisfies",
+              "regex": "satisfies\\s+Record\\s*<\\s*State",
+              "say": "Use `satisfies`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `move(from: State, to: State): State` that logs and returns `to` if allowed, else logs `rejected` and stays; run a sequence",
+          "why": "",
+          "hint": "",
+          "line": "function move(from: State, to: State): State {\n  if ((transitions[from] as readonly State[]).includes(to)) {\n    console.log(`${from} -> ${to}`);\n    return to;\n  }\n  console.log(`${from} -> ${to} rejected`);\n  return from;\n}\nlet s: State = \"idle\";\nconst plan: State[] = [\"racing\", \"pitting\", \"finished\", \"racing\", \"finished\"];\nfor (const next of plan) s = move(s, next);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "machine",
+              "expect": "idle -> racing\nracing -> pitting\npitting -> finished rejected\npitting -> racing\nracing -> finished"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Door machine",
+      "prompt": "Declare `type Door = \"open\" | \"closed\" | \"locked\";` with transitions open→closed, closed→open/locked, locked→closed (use `satisfies`). Starting closed, try `locked`, `open`, `closed` in that order and log the final state.",
+      "requirements": [
+        "Shows `closed`",
+        "Uses satisfies"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "type Door = \"open\" | \"closed\" | \"locked\";\nconst transitions = {\n  open: [\"closed\"],\n  closed: [\"open\", \"locked\"],\n  locked: [\"closed\"],\n} as const satisfies Record<Door, readonly Door[]>;\nlet d: Door = \"closed\";\nconst tries: Door[] = [\"locked\", \"open\", \"closed\"];\nfor (const t of tries) if ((transitions[d] as readonly Door[]).includes(t)) d = t;\nconsole.log(d);\n",
+      "uses": [
+        "ts.state-machine",
+        "ts.enum-const"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `closed`",
+          "expect": "closed"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses satisfies",
+          "regex": "satisfies\\s+Record",
+          "say": "Use `satisfies`."
+        }
+      ],
+      "hints": [
+        "locked → open is rejected; then locked → closed."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does a typed state machine prevent?",
+      "back": "Moving between states that aren't allowed."
+    }
+  ]
+}

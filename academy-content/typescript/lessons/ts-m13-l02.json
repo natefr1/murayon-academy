@@ -1,0 +1,220 @@
+{
+  "id": "ts-m13-l02",
+  "course": "typescript",
+  "module": "ts-m13",
+  "title": "Result pipelines",
+  "minutes": 12,
+  "lang": "typescript",
+  "teaches": [
+    "ts.result-pipeline"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Errors as values",
+      "body": "Exceptions are invisible in types: nothing says `parse()` may throw. A `Result` makes failure part of the signature:\n\n```ts\ntype Result<T, E = string> = { ok: true; value: T } | { ok: false; error: E };\n```\n\nThen chain steps with a helper that stops at the first error."
+    },
+    {
+      "type": "read",
+      "title": "andThen",
+      "lines": [
+        {
+          "code": "type Result<T> = { ok: true; value: T } | { ok: false; error: string };",
+          "explain": ""
+        },
+        {
+          "code": "const andThen = <A, B>(r: Result<A>, f: (a: A) => Result<B>): Result<B> => (r.ok ? f(r.value) : r);",
+          "explain": ""
+        },
+        {
+          "code": "const half = (n: number): Result<number> => (n % 2 === 0 ? { ok: true, value: n / 2 } : { ok: false, error: `${n} is odd` });",
+          "explain": ""
+        },
+        {
+          "code": "const r = andThen(andThen({ ok: true, value: 12 }, half), half);",
+          "explain": ""
+        },
+        {
+          "code": "console.log(r.ok ? r.value : r.error);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`3`",
+              "`6 is odd`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "3"
+    },
+    {
+      "type": "teach",
+      "title": "When to use which",
+      "body": "- **Result**: expected failures callers should handle (validation, not found).\n- **Exceptions**: real bugs and truly exceptional situations.\n\nLibraries like `neverthrow` provide a polished `Result` type."
+    },
+    {
+      "type": "read",
+      "title": "Stopping early",
+      "lines": [
+        {
+          "code": "type Result<T> = { ok: true; value: T } | { ok: false; error: string };",
+          "explain": ""
+        },
+        {
+          "code": "const andThen = <A, B>(r: Result<A>, f: (a: A) => Result<B>): Result<B> => (r.ok ? f(r.value) : r);",
+          "explain": ""
+        },
+        {
+          "code": "const half = (n: number): Result<number> => (n % 2 === 0 ? { ok: true, value: n / 2 } : { ok: false, error: `${n} is odd` });",
+          "explain": ""
+        },
+        {
+          "code": "const r = andThen(andThen({ ok: true, value: 6 }, half), half);",
+          "explain": "6 → 3 → fails"
+        },
+        {
+          "code": "console.log(r.ok ? r.value : r.error);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`3 is odd`",
+              "`1.5`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "3 is odd"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Advantage of Result over throw?",
+          "options": [
+            "Failure is visible in the type",
+            "Faster"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "`andThen` on a failed result...",
+          "options": [
+            "passes the failure through",
+            "runs the function anyway"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Order pipeline",
+      "goal": "```\ncharged $974 for turbo\nerror: out of stock: wing\nerror: unknown part: cape\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.result-pipeline",
+        "ts.generic-fn",
+        "ts.discriminated"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `Result<T>`, `ok`, `err` and `andThen`",
+          "why": "",
+          "hint": "",
+          "line": "type Result<T> = { ok: true; value: T } | { ok: false; error: string };\nconst ok = <T>(value: T): Result<T> => ({ ok: true, value });\nconst err = <T>(error: string): Result<T> => ({ ok: false, error });\nconst andThen = <A, B>(r: Result<A>, f: (a: A) => Result<B>): Result<B> => (r.ok ? f(r.value) : r);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "andThen",
+              "regex": "const\\s+andThen\\s*=",
+              "say": "Write andThen."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write steps `find`, `inStock`, `charge` (8.25% tax, rounded) and run three orders",
+          "why": "",
+          "hint": "",
+          "line": "const catalog: Record<string, { price: number; stock: number }> = { turbo: { price: 900, stock: 2 }, wing: { price: 400, stock: 0 } };\nconst find = (name: string): Result<{ name: string; price: number; stock: number }> =>\n  catalog[name] ? ok({ name, ...catalog[name] }) : err(`unknown part: ${name}`);\nconst inStock = (p: { name: string; price: number; stock: number }) => (p.stock > 0 ? ok(p) : err<typeof p>(`out of stock: ${p.name}`));\nconst charge = (p: { name: string; price: number }): Result<string> => ok(`charged $${Math.round(p.price * 1.0825)} for ${p.name}`);\nfor (const name of [\"turbo\", \"wing\", \"cape\"]) {\n  const r = andThen(andThen(find(name), inStock), charge);\n  console.log(r.ok ? r.value : `error: ${r.error}`);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "pipeline",
+              "expect": "charged $974 for turbo\nerror: out of stock: wing\nerror: unknown part: cape"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Parse pipeline",
+      "prompt": "With the same `Result`, `ok`, `err` and `andThen`, write `toNumber(s: string): Result<number>` (error `not a number`) and `positive(n: number): Result<number>` (error `not positive`). Run `\"42\"`, `\"x\"` and `\"-3\"` through both and log the value or `error: …`.",
+      "requirements": [
+        "Shows `42`, `error: not a number`, `error: not positive`"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "type Result<T> = { ok: true; value: T } | { ok: false; error: string };\nconst ok = <T>(value: T): Result<T> => ({ ok: true, value });\nconst err = <T>(error: string): Result<T> => ({ ok: false, error });\nconst andThen = <A, B>(r: Result<A>, f: (a: A) => Result<B>): Result<B> => (r.ok ? f(r.value) : r);\nconst toNumber = (s: string): Result<number> => (Number.isNaN(Number(s)) ? err(\"not a number\") : ok(Number(s)));\nconst positive = (n: number): Result<number> => (n > 0 ? ok(n) : err(\"not positive\"));\nfor (const s of [\"42\", \"x\", \"-3\"]) {\n  const r = andThen(toNumber(s), positive);\n  console.log(r.ok ? r.value : `error: ${r.error}`);\n}\n",
+      "uses": [
+        "ts.result-pipeline",
+        "ts.generic-fn"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `42`, `error: not a number`, `error: not positive`",
+          "expect": "42\nerror: not a number\nerror: not positive"
+        }
+      ],
+      "hints": [
+        "`Number.isNaN(Number(s))`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "When should you return a Result instead of throwing?",
+      "back": "For expected failures callers must handle."
+    }
+  ]
+}

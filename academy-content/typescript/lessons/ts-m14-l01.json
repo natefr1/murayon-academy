@@ -1,0 +1,212 @@
+{
+  "id": "ts-m14-l01",
+  "course": "typescript",
+  "module": "ts-m14",
+  "title": "Validated configuration",
+  "minutes": 12,
+  "lang": "typescript",
+  "teaches": [
+    "ts.config"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Fail at startup, not at 3 a.m.",
+      "body": "Environment variables are strings (or missing). Parse them **once at startup** into a typed config object and crash immediately if anything is wrong:\n\n```ts\nconst config = loadConfig(process.env);   // throws listing every problem\nconfig.port;   // number, guaranteed\n```\n\nNever read `process.env.X` scattered through the code."
+    },
+    {
+      "type": "read",
+      "title": "Parsing env strings",
+      "lines": [
+        {
+          "code": "const env: Record<string, string | undefined> = { PORT: \"8080\" };",
+          "explain": "A stand-in for process.env."
+        },
+        {
+          "code": "const port = Number(env.PORT ?? \"3000\");",
+          "explain": ""
+        },
+        {
+          "code": "console.log(Number.isInteger(port) ? port : \"bad port\");",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`8080`",
+              "`3000`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "8080"
+    },
+    {
+      "type": "teach",
+      "title": "Freeze it",
+      "body": "Return `Readonly<Config>` (or `Object.freeze`) so nothing changes config at run time. Secrets (API keys) come from env or a secret manager, never source code."
+    },
+    {
+      "type": "read",
+      "title": "Collect all problems",
+      "lines": [
+        {
+          "code": "const problems: string[] = [];",
+          "explain": ""
+        },
+        {
+          "code": "const env: Record<string, string | undefined> = { PORT: \"abc\" };",
+          "explain": ""
+        },
+        {
+          "code": "if (!env.DATABASE_URL) problems.push(\"DATABASE_URL missing\");",
+          "explain": ""
+        },
+        {
+          "code": "if (Number.isNaN(Number(env.PORT))) problems.push(\"PORT must be a number\");",
+          "explain": ""
+        },
+        {
+          "code": "console.log(problems.length);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`2`",
+              "`1`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "2"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "When should config be validated?",
+          "options": [
+            "Once, at startup",
+            "Whenever a value is used"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Type of raw env values?",
+          "options": [
+            "`string | undefined`",
+            "`number`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "loadConfig",
+      "goal": "```\nok: port 8080, prod true\nconfig errors: DATABASE_URL missing; PORT must be a number\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.config",
+        "ts.utility",
+        "ts.validator"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `interface Config { port: number; databaseUrl: string; production: boolean; }` and `loadConfig(env: Record<string, string | undefined>): Readonly<Config>` throwing all problems",
+          "why": "",
+          "hint": "",
+          "line": "interface Config {\n  port: number;\n  databaseUrl: string;\n  production: boolean;\n}\nfunction loadConfig(env: Record<string, string | undefined>): Readonly<Config> {\n  const problems: string[] = [];\n  const port = Number(env.PORT ?? \"3000\");\n  if (!env.DATABASE_URL) problems.push(\"DATABASE_URL missing\");\n  if (!Number.isInteger(port)) problems.push(\"PORT must be a number\");\n  if (problems.length) throw new Error(`config errors: ${problems.join(\"; \")}`);\n  return Object.freeze({ port, databaseUrl: env.DATABASE_URL as string, production: env.NODE_ENV === \"production\" });\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "config",
+              "regex": "Readonly\\s*<\\s*Config\\s*>",
+              "say": "Return Readonly<Config>."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Load a good env and a bad one; log the result or the error message",
+          "why": "",
+          "hint": "",
+          "line": "const envs: Record<string, string | undefined>[] = [\n  { PORT: \"8080\", DATABASE_URL: \"postgres://db\", NODE_ENV: \"production\" },\n  { PORT: \"abc\" },\n];\nfor (const env of envs) {\n  try {\n    const c = loadConfig(env);\n    console.log(`ok: port ${c.port}, prod ${c.production}`);\n  } catch (e) {\n    console.log(e instanceof Error ? e.message : e);\n  }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "config",
+              "expect": "ok: port 8080, prod true\nconfig errors: DATABASE_URL missing; PORT must be a number"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "API key config",
+      "prompt": "Write `loadKeys(env: Record<string, string | undefined>): Readonly<{ apiKey: string; timeoutMs: number }>` requiring `API_KEY` (error `API_KEY missing`) and defaulting `TIMEOUT_MS` to 5000. Log `timeoutMs` for `{ API_KEY: \"k\" }`, then try `{}` and log the error message.",
+      "requirements": [
+        "Shows `5000` then `API_KEY missing`"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "function loadKeys(env: Record<string, string | undefined>): Readonly<{ apiKey: string; timeoutMs: number }> {\n  if (!env.API_KEY) throw new Error(\"API_KEY missing\");\n  return Object.freeze({ apiKey: env.API_KEY, timeoutMs: Number(env.TIMEOUT_MS ?? \"5000\") });\n}\nconsole.log(loadKeys({ API_KEY: \"k\" }).timeoutMs);\ntry {\n  loadKeys({});\n} catch (e) {\n  console.log(e instanceof Error ? e.message : e);\n}\n",
+      "uses": [
+        "ts.config",
+        "ts.utility"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `5000` then `API_KEY missing`",
+          "expect": "5000\nAPI_KEY missing"
+        }
+      ],
+      "hints": [
+        "`??` for the default."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why validate config at startup?",
+      "back": "So the app fails immediately with clear errors instead of later."
+    }
+  ]
+}

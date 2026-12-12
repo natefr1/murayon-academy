@@ -1,0 +1,227 @@
+{
+  "id": "ts-m12-l02",
+  "course": "typescript",
+  "module": "ts-m12",
+  "title": "Assertion functions",
+  "minutes": 12,
+  "lang": "typescript",
+  "teaches": [
+    "ts.asserts"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "asserts x is T",
+      "body": "A function that **throws** unless a condition holds can tell the compiler what it proved:\n\n```ts\nfunction assertDefined<T>(x: T | undefined, msg: string): asserts x is T {\n  if (x === undefined) throw new Error(msg);\n}\nconst lap = laps.find(...);\nassertDefined(lap, \"no lap\");\nlap.secs;   // lap is narrowed after the call\n```\n\nGreat in tests and at the start of functions."
+    },
+    {
+      "type": "read",
+      "title": "Narrowing by assertion",
+      "lines": [
+        {
+          "code": "function assertNumber(x: unknown): asserts x is number {",
+          "explain": ""
+        },
+        {
+          "code": "  if (typeof x !== \"number\") throw new Error(\"not a number\");",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "const v: unknown = 58;",
+          "explain": ""
+        },
+        {
+          "code": "assertNumber(v);",
+          "explain": ""
+        },
+        {
+          "code": "console.log(v.toFixed(1));",
+          "explain": "v is number from here on.",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`58.0`",
+              "A type error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "58.0"
+    },
+    {
+      "type": "teach",
+      "title": "asserts condition",
+      "body": "`function assert(cond: unknown, msg: string): asserts cond` narrows whatever expression you pass: `assert(user !== null, \"no user\")`.\n\nNote: assertion functions must be declared with an explicit type annotation (`function` declarations are fine)."
+    },
+    {
+      "type": "read",
+      "title": "Plain assert",
+      "lines": [
+        {
+          "code": "function assert(cond: unknown, msg: string): asserts cond { if (!cond) throw new Error(msg); }",
+          "explain": ""
+        },
+        {
+          "code": "const name: string | null = Math.random() < 2 ? \"Ava\" : null;",
+          "explain": ""
+        },
+        {
+          "code": "assert(name !== null, \"missing\");",
+          "explain": ""
+        },
+        {
+          "code": "console.log(name.length);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`3`",
+              "A type error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "3"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `asserts x is T` tell the compiler?",
+          "options": [
+            "After the call, x is T",
+            "x might be T"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How does an assertion function fail?",
+          "options": [
+            "It throws",
+            "It returns false"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Assert in tests",
+      "goal": "```\nSam 57\ncaught: no lap for Lee\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.asserts",
+        "ts.null",
+        "ts.generic-fn"
+      ],
+      "steps": [
+        {
+          "goal": "Write `assertDefined<T>(x: T | undefined, msg: string): asserts x is T`",
+          "why": "",
+          "hint": "",
+          "line": "function assertDefined<T>(x: T | undefined, msg: string): asserts x is T {\n  if (x === undefined) throw new Error(msg);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "asserts",
+              "regex": "asserts\\s+x\\s+is\\s+T",
+              "say": "Use `asserts x is T`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `lapOf(name: string): string` using find + assertDefined; log Sam and catch Lee",
+          "why": "",
+          "hint": "",
+          "line": "const laps = [{ driver: \"Ava\", secs: 58 }, { driver: \"Sam\", secs: 57 }];\nfunction lapOf(name: string): string {\n  const lap = laps.find((l) => l.driver === name);\n  assertDefined(lap, `no lap for ${name}`);\n  return `${lap.driver} ${lap.secs}`;\n}\nconsole.log(lapOf(\"Sam\"));\ntry {\n  lapOf(\"Lee\");\n} catch (e) {\n  console.log(`caught: ${e instanceof Error ? e.message : e}`);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "asserts",
+              "expect": "Sam 57\ncaught: no lap for Lee"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Assert positive",
+      "prompt": "Write `assertPositive(n: number, label: string): void` that throws `` `${label} must be positive` `` when n ≤ 0, and an `assertNumber(x: unknown): asserts x is number`. Parse `\"900\"` with `JSON.parse` into `unknown`, assert it's a number, assert it's positive with label `price`, then log it ×2.",
+      "requirements": [
+        "Shows `1800`",
+        "Uses an assertion signature"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "function assertNumber(x: unknown): asserts x is number {\n  if (typeof x !== \"number\") throw new Error(\"not a number\");\n}\nfunction assertPositive(n: number, label: string): void {\n  if (n <= 0) throw new Error(`${label} must be positive`);\n}\nconst raw: unknown = JSON.parse(\"900\");\nassertNumber(raw);\nassertPositive(raw, \"price\");\nconsole.log(raw * 2);\n",
+      "uses": [
+        "ts.asserts",
+        "ts.unknown"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `1800`",
+          "expect": "1800"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses an assertion signature",
+          "regex": "asserts\\s+x\\s+is\\s+number",
+          "say": "Write `asserts x is number`."
+        }
+      ],
+      "hints": [
+        "assertNumber first."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is an assertion function?",
+      "back": "A function that throws unless a condition holds, narrowing types after it returns."
+    }
+  ]
+}

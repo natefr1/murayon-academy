@@ -1,0 +1,208 @@
+{
+  "id": "ts-m14-l02",
+  "course": "typescript",
+  "module": "ts-m14",
+  "title": "Structured logging",
+  "minutes": 12,
+  "lang": "typescript",
+  "teaches": [
+    "ts.logging"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Logs machines can read",
+      "body": "`console.log(\"user 7 bought turbo\")` is hard to search. Production apps log **JSON** with fields:\n\n```json\n{\"level\":\"info\",\"msg\":\"order placed\",\"userId\":7,\"part\":\"turbo\",\"ms\":42}\n```\n\nTools (Datadog, Grafana Loki) filter by field: every error for user 7, slow requests over 500 ms. Libraries: `pino`, `winston`."
+    },
+    {
+      "type": "read",
+      "title": "A JSON line",
+      "lines": [
+        {
+          "code": "type Level = \"debug\" | \"info\" | \"warn\" | \"error\";",
+          "explain": ""
+        },
+        {
+          "code": "const log = (level: Level, msg: string, fields: Record<string, unknown> = {}) => console.log(JSON.stringify({ level, msg, ...fields }));",
+          "explain": ""
+        },
+        {
+          "code": "log(\"info\", \"lap recorded\", { driver: \"Ava\", secs: 58 });",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`{\"level\":\"info\",\"msg\":\"lap recorded\",\"driver\":\"Ava\",\"secs\":58}`",
+              "`lap recorded`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "{\"level\":\"info\",\"msg\":\"lap recorded\",\"driver\":\"Ava\",\"secs\":58}"
+    },
+    {
+      "type": "teach",
+      "title": "Levels and child loggers",
+      "body": "Set a minimum level (debug in dev, info in production). A **child logger** carries context (request id, user id) into every line it writes, so one request's logs can be followed end to end. Never log secrets or passwords."
+    },
+    {
+      "type": "read",
+      "title": "Level filtering",
+      "lines": [
+        {
+          "code": "const order = { debug: 0, info: 1, warn: 2, error: 3 } as const;",
+          "explain": ""
+        },
+        {
+          "code": "const min: keyof typeof order = \"warn\";",
+          "explain": ""
+        },
+        {
+          "code": "const shown = ([\"debug\", \"info\", \"warn\", \"error\"] as const).filter((l) => order[l] >= order[min]);",
+          "explain": ""
+        },
+        {
+          "code": "console.log(shown);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`[ 'warn', 'error' ]`",
+              "`[ 'error' ]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[ 'warn', 'error' ]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why JSON logs?",
+          "options": [
+            "Tools can search and filter by field",
+            "They look nicer"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does a child logger add?",
+          "options": [
+            "Shared context fields on every line",
+            "Colours"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Logger with children",
+      "goal": "```\n{\"level\":\"info\",\"msg\":\"request\",\"reqId\":\"r1\",\"path\":\"/laps\"}\n{\"level\":\"error\",\"msg\":\"db timeout\",\"reqId\":\"r1\",\"ms\":5000}\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.logging",
+        "ts.enum-const",
+        "ts.keyof"
+      ],
+      "steps": [
+        {
+          "goal": "Write `class Logger` with constructor `(min: Level, context: Record<string, unknown> = {})`, a `log` method that filters by level, and `child(extra)`",
+          "why": "",
+          "hint": "",
+          "line": "const LEVELS = { debug: 0, info: 1, warn: 2, error: 3 } as const;\ntype Level = keyof typeof LEVELS;\nclass Logger {\n  constructor(\n    private min: Level,\n    private context: Record<string, unknown> = {},\n  ) {}\n  log(level: Level, msg: string, fields: Record<string, unknown> = {}): void {\n    if (LEVELS[level] < LEVELS[this.min]) return;\n    console.log(JSON.stringify({ level, msg, ...this.context, ...fields }));\n  }\n  child(extra: Record<string, unknown>): Logger {\n    return new Logger(this.min, { ...this.context, ...extra });\n  }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "logger",
+              "regex": "child\\s*\\(\\s*extra",
+              "say": "Write child()."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Make a root logger at `info`, a child with `reqId: \"r1\"`, and log a debug (hidden), an info and an error",
+          "why": "",
+          "hint": "",
+          "line": "const root = new Logger(\"info\");\nconst req = root.child({ reqId: \"r1\" });\nreq.log(\"debug\", \"parsing body\");\nreq.log(\"info\", \"request\", { path: \"/laps\" });\nreq.log(\"error\", \"db timeout\", { ms: 5000 });",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "logs",
+              "expect": "{\"level\":\"info\",\"msg\":\"request\",\"reqId\":\"r1\",\"path\":\"/laps\"}\n{\"level\":\"error\",\"msg\":\"db timeout\",\"reqId\":\"r1\",\"ms\":5000}"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Warn logger",
+      "prompt": "Write `logAt(min: \"info\" | \"warn\", level: \"info\" | \"warn\", msg: string): void` printing `JSON.stringify({ level, msg })` only when the level is at least `min`. Call it with min `warn` for an info `\"ok\"` and a warn `\"slow\"`.",
+      "requirements": [
+        "Shows only `{\"level\":\"warn\",\"msg\":\"slow\"}`"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "const rank = { info: 1, warn: 2 } as const;\nfunction logAt(min: \"info\" | \"warn\", level: \"info\" | \"warn\", msg: string): void {\n  if (rank[level] >= rank[min]) console.log(JSON.stringify({ level, msg }));\n}\nlogAt(\"warn\", \"info\", \"ok\");\nlogAt(\"warn\", \"warn\", \"slow\");\n",
+      "uses": [
+        "ts.logging",
+        "ts.enum-const"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows only `{\"level\":\"warn\",\"msg\":\"slow\"}`",
+          "expect": "{\"level\":\"warn\",\"msg\":\"slow\"}"
+        }
+      ],
+      "hints": [
+        "Compare ranks."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is structured logging?",
+      "back": "Logging JSON objects with fields instead of free text."
+    }
+  ]
+}

@@ -1,0 +1,215 @@
+{
+  "id": "ts-m12-l01",
+  "course": "typescript",
+  "module": "ts-m12",
+  "title": "Unit tests",
+  "minutes": 15,
+  "lang": "typescript",
+  "teaches": [
+    "ts.unit-tests"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Proving code works",
+      "body": "Real projects use **Vitest** (`npm i -D vitest`):\n\n```ts\nimport { test, expect } from \"vitest\";\ntest(\"best lap\", () => {\n  expect(best([58, 57])).toBe(57);\n});\n```\n\n`npx vitest` runs every `*.test.ts`. Here you'll build a tiny runner so you see exactly what a framework does."
+    },
+    {
+      "type": "read",
+      "title": "A mini runner",
+      "lines": [
+        {
+          "code": "const results: string[] = [];",
+          "explain": ""
+        },
+        {
+          "code": "function test(name: string, fn: () => void): void {",
+          "explain": ""
+        },
+        {
+          "code": "  try { fn(); results.push(`✓ ${name}`); } catch (e) { results.push(`✗ ${name}: ${(e as Error).message}`); }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "test(\"adds\", () => { if (1 + 1 !== 2) throw new Error(\"bad maths\"); });",
+          "explain": ""
+        },
+        {
+          "code": "console.log(results.join(\"\\n\"));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`✓ adds`",
+              "`✗ adds`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "✓ adds"
+    },
+    {
+      "type": "teach",
+      "title": "Arrange, act, assert",
+      "body": "1. **Arrange**: set up inputs.\n2. **Act**: call the code.\n3. **Assert**: check the result.\n\nOne behaviour per test, named so a failure tells you what broke."
+    },
+    {
+      "type": "read",
+      "title": "Table-driven tests",
+      "lines": [
+        {
+          "code": "const cases: [number, string][] = [[3, \"Fizz\"], [5, \"Buzz\"], [15, \"FizzBuzz\"], [7, \"7\"]];",
+          "explain": ""
+        },
+        {
+          "code": "const fizz = (n: number) => (n % 15 === 0 ? \"FizzBuzz\" : n % 3 === 0 ? \"Fizz\" : n % 5 === 0 ? \"Buzz\" : String(n));",
+          "explain": ""
+        },
+        {
+          "code": "console.log(cases.every(([n, want]) => fizz(n) === want));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`true`",
+              "`false`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "true"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does a test runner do?",
+          "options": [
+            "Runs each test and reports pass/fail",
+            "Compiles TypeScript"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "AAA stands for...",
+          "options": [
+            "Arrange, act, assert",
+            "Assert all always"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Testing best()",
+      "goal": "```\n✓ finds the fastest lap\n✓ empty list gives undefined\n✗ ignores negatives: expected 57, got -1\n2/3 passed\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.unit-tests",
+        "ts.generic-fn"
+      ],
+      "steps": [
+        {
+          "goal": "Write `expectEqual<T>(got: T, want: T): void` throwing `` `expected ${want}, got ${got}` `` and a `test` runner that collects results",
+          "why": "",
+          "hint": "",
+          "line": "function expectEqual<T>(got: T, want: T): void {\n  if (got !== want) throw new Error(`expected ${want}, got ${got}`);\n}\nconst results: boolean[] = [];\nfunction test(name: string, fn: () => void): void {\n  try {\n    fn();\n    console.log(`✓ ${name}`);\n    results.push(true);\n  } catch (e) {\n    console.log(`✗ ${name}: ${e instanceof Error ? e.message : e}`);\n    results.push(false);\n  }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "runner",
+              "regex": "function\\s+test\\s*\\(\\s*name\\s*:\\s*string\\s*,\\s*fn\\s*:\\s*\\(\\s*\\)\\s*=>\\s*void\\s*\\)",
+              "say": "Write the runner."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `best(xs: number[]): number | undefined` (it has a bug: doesn't skip negatives) and three tests; log the summary",
+          "why": "",
+          "hint": "",
+          "line": "const best = (xs: number[]): number | undefined => (xs.length ? Math.min(...xs) : undefined);\ntest(\"finds the fastest lap\", () => expectEqual(best([58, 57, 61]), 57));\ntest(\"empty list gives undefined\", () => expectEqual(best([]), undefined));\ntest(\"ignores negatives\", () => expectEqual(best([58, -1, 57]), 57));\nconsole.log(`${results.filter(Boolean).length}/${results.length} passed`);",
+          "explain": "A failing test is useful: it found a real bug.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "tests",
+              "expect": "✓ finds the fastest lap\n✓ empty list gives undefined\n✗ ignores negatives: expected 57, got -1\n2/3 passed"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Fix and retest",
+      "prompt": "Copy `expectEqual` and `test`. Write a fixed `best` that filters out negative numbers first, run the same three tests, and log the summary.",
+      "requirements": [
+        "All three pass and it shows `3/3 passed`"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "function expectEqual<T>(got: T, want: T): void {\n  if (got !== want) throw new Error(`expected ${want}, got ${got}`);\n}\nconst results: boolean[] = [];\nfunction test(name: string, fn: () => void): void {\n  try {\n    fn();\n    console.log(`✓ ${name}`);\n    results.push(true);\n  } catch (e) {\n    console.log(`✗ ${name}: ${e instanceof Error ? e.message : e}`);\n    results.push(false);\n  }\n}\nconst best = (xs: number[]): number | undefined => {\n  const ok = xs.filter((x) => x >= 0);\n  return ok.length ? Math.min(...ok) : undefined;\n};\ntest(\"finds the fastest lap\", () => expectEqual(best([58, 57, 61]), 57));\ntest(\"empty list gives undefined\", () => expectEqual(best([]), undefined));\ntest(\"ignores negatives\", () => expectEqual(best([58, -1, 57]), 57));\nconsole.log(`${results.filter(Boolean).length}/${results.length} passed`);\n",
+      "uses": [
+        "ts.unit-tests",
+        "ts.generic-fn"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "All three pass and it shows `3/3 passed`",
+          "expect": "✓ finds the fastest lap\n✓ empty list gives undefined\n✓ ignores negatives\n3/3 passed"
+        }
+      ],
+      "hints": [
+        "Filter `x >= 0` first."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a unit test?",
+      "back": "A small check that one piece of code behaves as expected."
+    }
+  ]
+}

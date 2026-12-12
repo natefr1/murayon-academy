@@ -1,0 +1,229 @@
+{
+  "id": "ts-m12-l03",
+  "course": "typescript",
+  "module": "ts-m12",
+  "title": "Fakes and mocks",
+  "minutes": 12,
+  "lang": "typescript",
+  "teaches": [
+    "ts.fakes"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Test without the real world",
+      "body": "Because services depend on **interfaces** (Module 9), tests pass in fakes:\n\n```ts\nconst fakeRepo: LapRepo = { add: async () => {}, byDriver: async () => [lap] };\nconst service = new LapService(fakeRepo);\n```\n\n- A **fake** is a working lightweight implementation (in-memory repo).\n- A **mock/spy** records calls so you can assert on them."
+    },
+    {
+      "type": "read",
+      "title": "A spy",
+      "lines": [
+        {
+          "code": "function spy<A extends unknown[], R>(impl: (...a: A) => R) {",
+          "explain": ""
+        },
+        {
+          "code": "  const calls: A[] = [];",
+          "explain": ""
+        },
+        {
+          "code": "  const fn = (...a: A): R => { calls.push(a); return impl(...a); };",
+          "explain": ""
+        },
+        {
+          "code": "  return Object.assign(fn, { calls });",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "const send = spy((to: string, msg: string) => true);",
+          "explain": ""
+        },
+        {
+          "code": "send(\"ava@x.com\", \"hi\");",
+          "explain": ""
+        },
+        {
+          "code": "console.log(send.calls);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`[ [ 'ava@x.com', 'hi' ] ]`",
+              "`[]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[ [ 'ava@x.com', 'hi' ] ]"
+    },
+    {
+      "type": "teach",
+      "title": "Type-safe fakes",
+      "body": "Annotate a fake with the interface (`const fake: Mailer = ...`). If the interface changes, the fake stops compiling, so tests can't silently drift from reality."
+    },
+    {
+      "type": "read",
+      "title": "Fixed clock fake",
+      "lines": [
+        {
+          "code": "interface Clock { now(): number }",
+          "explain": ""
+        },
+        {
+          "code": "const fixed: Clock = { now: () => 1_000 };",
+          "explain": ""
+        },
+        {
+          "code": "const age = (c: Clock, created: number) => c.now() - created;",
+          "explain": ""
+        },
+        {
+          "code": "console.log(age(fixed, 400));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`600`",
+              "`1400`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "600"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Fake vs spy?",
+          "options": [
+            "A fake works lightly; a spy records calls",
+            "Same thing"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why annotate fakes with the interface?",
+          "options": [
+            "They break when the interface changes",
+            "Speed"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Testing a signup service",
+      "goal": "```\n✓ welcome email sent to nathan@x.com\n✓ no email for invalid address\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.fakes",
+        "ts.di",
+        "ts.unit-tests",
+        "ts.interface"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `interface Mailer { send(to: string, subject: string): void; }` and `class Signup` with an injected mailer: `register(email)` sends `\"Welcome\"` if the email contains `@`",
+          "why": "",
+          "hint": "",
+          "line": "interface Mailer {\n  send(to: string, subject: string): void;\n}\nclass Signup {\n  constructor(private mailer: Mailer) {}\n  register(email: string): boolean {\n    if (!email.includes(\"@\")) return false;\n    this.mailer.send(email, \"Welcome\");\n    return true;\n  }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "mailer",
+              "regex": "interface\\s+Mailer",
+              "say": "Declare the interface."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write a spy mailer recording `[to, subject]` pairs, and two checks that log ✓ or ✗",
+          "why": "",
+          "hint": "",
+          "line": "function spyMailer(): Mailer & { sent: [string, string][] } {\n  const sent: [string, string][] = [];\n  return { sent, send: (to, subject) => void sent.push([to, subject]) };\n}\nconst m1 = spyMailer();\nnew Signup(m1).register(\"nathan@x.com\");\nconsole.log(`${m1.sent.length === 1 && m1.sent[0][0] === \"nathan@x.com\" ? \"✓\" : \"✗\"} welcome email sent to nathan@x.com`);\nconst m2 = spyMailer();\nnew Signup(m2).register(\"nope\");\nconsole.log(`${m2.sent.length === 0 ? \"✓\" : \"✗\"} no email for invalid address`);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "spy",
+              "expect": "✓ welcome email sent to nathan@x.com\n✓ no email for invalid address"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Fake clock test",
+      "prompt": "Declare `interface Clock { now(): number }` and `isExpired(c: Clock, expiresAt: number): boolean`. Using fake clocks at 100 and 300, log `isExpired` for expiresAt 200 with each.",
+      "requirements": [
+        "Shows `false` then `true`"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "interface Clock {\n  now(): number;\n}\nconst isExpired = (c: Clock, expiresAt: number): boolean => c.now() > expiresAt;\nconst early: Clock = { now: () => 100 };\nconst late: Clock = { now: () => 300 };\nconsole.log(isExpired(early, 200));\nconsole.log(isExpired(late, 200));\n",
+      "uses": [
+        "ts.fakes",
+        "ts.interface"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `false` then `true`",
+          "expect": "false\ntrue"
+        }
+      ],
+      "hints": [
+        "Two object literals typed as Clock."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do interfaces help testing?",
+      "back": "Tests can pass fakes that satisfy the same interface."
+    }
+  ]
+}

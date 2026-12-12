@@ -1,0 +1,200 @@
+{
+  "id": "ts-m14-l03",
+  "course": "typescript",
+  "module": "ts-m14",
+  "title": "Retries and timeouts",
+  "minutes": 15,
+  "lang": "typescript",
+  "teaches": [
+    "ts.retry"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Networks fail",
+      "body": "Calls to other services fail transiently. Production code:\n\n- **Times out** slow calls instead of waiting forever.\n- **Retries** with **exponential backoff** (100 ms, 200 ms, 400 ms…) plus jitter, so a recovering service isn't stampeded.\n- Gives up after N attempts and reports the last error.\n\nOnly retry **safe** operations (reads, or writes with idempotency keys)."
+    },
+    {
+      "type": "read",
+      "title": "Backoff delays",
+      "lines": [
+        {
+          "code": "const delays = [0, 1, 2, 3].map((attempt) => 100 * 2 ** attempt);",
+          "explain": ""
+        },
+        {
+          "code": "console.log(delays);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`[ 100, 200, 400, 800 ]`",
+              "`[ 100, 100, 100, 100 ]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[ 100, 200, 400, 800 ]"
+    },
+    {
+      "type": "teach",
+      "title": "A generic retry",
+      "body": "```ts\nasync function retry<T>(fn: () => Promise<T>, attempts: number, baseMs: number): Promise<T>\n```\n\nGeneric over `T`, so `retry(() => fetchLaps())` returns `Promise<Lap[]>`."
+    },
+    {
+      "type": "read",
+      "title": "Timeout with Promise.race",
+      "lines": [
+        {
+          "code": "const timeout = <T>(p: Promise<T>, ms: number): Promise<T> => Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error(\"timeout\")), ms))]);",
+          "explain": ""
+        },
+        {
+          "code": "const slow = new Promise<string>((r) => setTimeout(() => r(\"done\"), 50));",
+          "explain": ""
+        },
+        {
+          "code": "try { console.log(await timeout(slow, 10)); } catch (e) { console.log((e as Error).message); }",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`timeout`",
+              "`done`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "timeout"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Exponential backoff after 100 ms goes...",
+          "options": [
+            "200, 400, 800",
+            "100, 100, 100"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Which operations are safe to retry?",
+          "options": [
+            "Reads and idempotent writes",
+            "Any payment"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Flaky service",
+      "goal": "```\nattempt 1 failed: 503\nattempt 2 failed: 503\nok on attempt 3: 255 hp\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.retry",
+        "ts.async-types",
+        "ts.generic-fn"
+      ],
+      "steps": [
+        {
+          "goal": "Write `retry<T>(fn: (attempt: number) => Promise<T>, attempts: number, baseMs: number): Promise<T>` with exponential backoff and a log per failure",
+          "why": "",
+          "hint": "",
+          "line": "const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));\nasync function retry<T>(fn: (attempt: number) => Promise<T>, attempts: number, baseMs: number): Promise<T> {\n  let last: unknown;\n  for (let i = 1; i <= attempts; i++) {\n    try {\n      return await fn(i);\n    } catch (e) {\n      last = e;\n      console.log(`attempt ${i} failed: ${e instanceof Error ? e.message : e}`);\n      await sleep(baseMs * 2 ** (i - 1));\n    }\n  }\n  throw last;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "retry",
+              "regex": "async\\s+function\\s+retry\\s*<\\s*T\\s*>",
+              "say": "Make retry generic."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Call a fake service that fails with `503` twice then returns 255; log the success",
+          "why": "",
+          "hint": "",
+          "line": "const hp = await retry(async (attempt) => {\n  if (attempt < 3) throw new Error(\"503\");\n  return 255;\n}, 5, 1);\nconsole.log(`ok on attempt 3: ${hp} hp`);",
+          "explain": "A 1 ms base keeps the lesson fast.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "retry",
+              "expect": "attempt 1 failed: 503\nattempt 2 failed: 503\nok on attempt 3: 255 hp"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Give up",
+      "prompt": "Copy `sleep` and `retry`. Call `retry` with 2 attempts and base 1 on a function that always throws `new Error(\"down\")`, catch the final error, and log `` `gave up: ${message}` ``.",
+      "requirements": [
+        "Shows two failure lines then `gave up: down`"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));\nasync function retry<T>(fn: (attempt: number) => Promise<T>, attempts: number, baseMs: number): Promise<T> {\n  let last: unknown;\n  for (let i = 1; i <= attempts; i++) {\n    try {\n      return await fn(i);\n    } catch (e) {\n      last = e;\n      console.log(`attempt ${i} failed: ${e instanceof Error ? e.message : e}`);\n      await sleep(baseMs * 2 ** (i - 1));\n    }\n  }\n  throw last;\n}\ntry {\n  await retry(async () => {\n    throw new Error(\"down\");\n  }, 2, 1);\n} catch (e) {\n  console.log(`gave up: ${e instanceof Error ? e.message : e}`);\n}\n",
+      "uses": [
+        "ts.retry",
+        "ts.async-types"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows two failure lines then `gave up: down`",
+          "expect": "attempt 1 failed: down\nattempt 2 failed: down\ngave up: down"
+        }
+      ],
+      "hints": [
+        "Wrap the call in try/catch."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is exponential backoff?",
+      "back": "Waiting longer (doubling) between each retry."
+    }
+  ]
+}

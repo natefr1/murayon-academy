@@ -1,0 +1,241 @@
+{
+  "id": "ts-m13-l03",
+  "course": "typescript",
+  "module": "ts-m13",
+  "title": "Event sourcing",
+  "minutes": 15,
+  "lang": "typescript",
+  "teaches": [
+    "ts.event-sourcing"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Store what happened, not just the result",
+      "body": "Instead of overwriting a balance, store every **event** and compute state by replaying them:\n\n```ts\ntype Event = { type: \"deposited\"; amount: number } | { type: \"withdrew\"; amount: number };\nconst balance = events.reduce(apply, 0);\n```\n\nYou get a full audit log for free, can rebuild any past state, and can add new views later. Trading systems and banks love this."
+    },
+    {
+      "type": "read",
+      "title": "Replay",
+      "lines": [
+        {
+          "code": "type Ev = { type: \"add\"; n: number } | { type: \"sub\"; n: number };",
+          "explain": ""
+        },
+        {
+          "code": "const apply = (s: number, e: Ev) => (e.type === \"add\" ? s + e.n : s - e.n);",
+          "explain": ""
+        },
+        {
+          "code": "const log: Ev[] = [{ type: \"add\", n: 100 }, { type: \"sub\", n: 30 }, { type: \"add\", n: 5 }];",
+          "explain": ""
+        },
+        {
+          "code": "console.log(log.reduce(apply, 0), log.slice(0, 2).reduce(apply, 0));",
+          "explain": "Full state, and state after two events.",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`75 70`",
+              "`75 75`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "75 70"
+    },
+    {
+      "type": "teach",
+      "title": "Commands vs events",
+      "body": "A **command** is a request (\"withdraw 50\") that may be rejected. An **event** is a fact (\"withdrew 50\") that already happened and is never changed. Validate commands against current state; only then append events."
+    },
+    {
+      "type": "read",
+      "title": "Projections",
+      "lines": [
+        {
+          "code": "type Ev = { type: \"lap\"; driver: string; secs: number };",
+          "explain": ""
+        },
+        {
+          "code": "const log: Ev[] = [{ type: \"lap\", driver: \"Ava\", secs: 58 }, { type: \"lap\", driver: \"Ava\", secs: 57 }];",
+          "explain": ""
+        },
+        {
+          "code": "const best = log.reduce<Record<string, number>>((m, e) => ({ ...m, [e.driver]: Math.min(m[e.driver] ?? Infinity, e.secs) }), {});",
+          "explain": "A projection: a view built from events."
+        },
+        {
+          "code": "console.log(best);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`{ Ava: 57 }`",
+              "`{ Ava: 58 }`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "{ Ava: 57 }"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is stored in event sourcing?",
+          "options": [
+            "Every event that happened",
+            "Only the latest state"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Command vs event?",
+          "options": [
+            "A command may be rejected; an event is a fact",
+            "Same"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Trading account",
+      "goal": "```\nrejected: insufficient funds\nbalance 1450\nevents 3\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.event-sourcing",
+        "ts.discriminated",
+        "ts.reducer"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `type Event = { type: \"deposited\"; amount: number } | { type: \"withdrew\"; amount: number };` and `apply(balance: number, e: Event): number`",
+          "why": "",
+          "hint": "",
+          "line": "type Event = { type: \"deposited\"; amount: number } | { type: \"withdrew\"; amount: number };\nfunction apply(balance: number, e: Event): number {\n  return e.type === \"deposited\" ? balance + e.amount : balance - e.amount;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "event",
+              "regex": "type\\s+Event\\s*=",
+              "say": "Declare the events."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `class Account` with private `events: Event[]`, `balance` getter (replay), `deposit`, and `withdraw` that rejects overdrafts",
+          "why": "",
+          "hint": "",
+          "line": "class Account {\n  private events: Event[] = [];\n  get balance(): number {\n    return this.events.reduce(apply, 0);\n  }\n  get count(): number {\n    return this.events.length;\n  }\n  deposit(amount: number): void {\n    this.events.push({ type: \"deposited\", amount });\n  }\n  withdraw(amount: number): string | null {\n    if (amount > this.balance) return \"insufficient funds\";\n    this.events.push({ type: \"withdrew\", amount });\n    return null;\n  }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "account",
+              "regex": "class\\s+Account",
+              "say": "Write the class."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Deposit 1000, deposit 500, withdraw 2000 (log rejection), withdraw 50; log balance and event count",
+          "why": "",
+          "hint": "",
+          "line": "const acct = new Account();\nacct.deposit(1000);\nacct.deposit(500);\nconst e1 = acct.withdraw(2000);\nif (e1) console.log(`rejected: ${e1}`);\nacct.withdraw(50);\nconsole.log(`balance ${acct.balance}`);\nconsole.log(`events ${acct.count}`);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "account",
+              "expect": "rejected: insufficient funds\nbalance 1450\nevents 3"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Inventory events",
+      "prompt": "Declare `type Ev = { type: \"received\"; qty: number } | { type: \"sold\"; qty: number };`. Replay `[received 10, sold 3, received 5, sold 4]` with `reduce` to log the stock, and the stock after only the first two events.",
+      "requirements": [
+        "Shows `8` then `7`"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "type Ev = { type: \"received\"; qty: number } | { type: \"sold\"; qty: number };\nconst apply = (s: number, e: Ev): number => (e.type === \"received\" ? s + e.qty : s - e.qty);\nconst log: Ev[] = [\n  { type: \"received\", qty: 10 },\n  { type: \"sold\", qty: 3 },\n  { type: \"received\", qty: 5 },\n  { type: \"sold\", qty: 4 },\n];\nconsole.log(log.reduce(apply, 0));\nconsole.log(log.slice(0, 2).reduce(apply, 0));\n",
+      "uses": [
+        "ts.event-sourcing",
+        "ts.discriminated"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `8` then `7`",
+          "expect": "8\n7"
+        }
+      ],
+      "hints": [
+        "`slice(0, 2)` for the past state."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is event sourcing?",
+      "back": "Storing every event and computing state by replaying them."
+    }
+  ]
+}

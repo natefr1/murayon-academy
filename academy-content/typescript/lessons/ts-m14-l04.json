@@ -1,0 +1,207 @@
+{
+  "id": "ts-m14-l04",
+  "course": "typescript",
+  "module": "ts-m14",
+  "title": "Performance",
+  "minutes": 12,
+  "lang": "typescript",
+  "teaches": [
+    "ts.perf"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Measure, then optimise",
+      "body": "Never guess where time goes. Measure with `performance.now()` (or a profiler), fix the hot spot, measure again.\n\nA common fix: **memoisation**, caching results of a pure function by its input:\n\n```ts\nfunction memo<A extends string | number, R>(fn: (a: A) => R): (a: A) => R\n```"
+    },
+    {
+      "type": "read",
+      "title": "Counting work",
+      "lines": [
+        {
+          "code": "let calls = 0;",
+          "explain": ""
+        },
+        {
+          "code": "const fib = (n: number): number => { calls++; return n < 2 ? n : fib(n - 1) + fib(n - 2); };",
+          "explain": ""
+        },
+        {
+          "code": "fib(20);",
+          "explain": ""
+        },
+        {
+          "code": "console.log(calls);",
+          "explain": "Exponential: the same values recomputed again and again.",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`21891`",
+              "`20`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "21891"
+    },
+    {
+      "type": "teach",
+      "title": "Choose the right structure",
+      "body": "- `array.includes` in a loop is O(n²); a `Set` makes lookups O(1).\n- Building strings in a loop: push to an array, then `join`.\n- Don't optimise code that runs once; optimise the loop that runs a million times."
+    },
+    {
+      "type": "read",
+      "title": "Set lookups",
+      "lines": [
+        {
+          "code": "const banned = new Set([\"spam\", \"scam\"]);",
+          "explain": ""
+        },
+        {
+          "code": "const words = [\"race\", \"spam\", \"lap\"];",
+          "explain": ""
+        },
+        {
+          "code": "console.log(words.filter((w) => !banned.has(w)));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`[ 'race', 'lap' ]`",
+              "`[ 'spam' ]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[ 'race', 'lap' ]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "First step in optimising?",
+          "options": [
+            "Measure",
+            "Rewrite in Rust"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "When is memoisation safe?",
+          "options": [
+            "For pure functions",
+            "For functions with side effects"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Memoised fib",
+      "goal": "```\n6765\ncalls 21\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.perf",
+        "ts.generic-fn"
+      ],
+      "steps": [
+        {
+          "goal": "Write generic `memo<A extends string | number, R>(fn: (a: A) => R): (a: A) => R` using a Map",
+          "why": "",
+          "hint": "",
+          "line": "function memo<A extends string | number, R>(fn: (a: A) => R): (a: A) => R {\n  const cache = new Map<A, R>();\n  return (a: A): R => {\n    const hit = cache.get(a);\n    if (hit !== undefined) return hit;\n    const r = fn(a);\n    cache.set(a, r);\n    return r;\n  };\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "memo",
+              "regex": "function\\s+memo\\s*<",
+              "say": "Write the generic memo."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Define a memoised `fib` counting calls; log `fib(20)` and the call count",
+          "why": "",
+          "hint": "",
+          "line": "let calls = 0;\nconst fib: (n: number) => number = memo((n: number): number => {\n  calls++;\n  return n < 2 ? n : fib(n - 1) + fib(n - 2);\n});\nconsole.log(fib(20));\nconsole.log(`calls ${calls}`);",
+          "explain": "From 21,891 calls down to 21.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "memo",
+              "expect": "6765\ncalls 21"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Memoised square",
+      "prompt": "Copy `memo`. Wrap `(n: number) => { calls++; return n * n; }`, call it with 4, 4, 5, and log `` `${a + b + c} calls ${calls}` ``.",
+      "requirements": [
+        "Shows `57 calls 2`"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "function memo<A extends string | number, R>(fn: (a: A) => R): (a: A) => R {\n  const cache = new Map<A, R>();\n  return (a: A): R => {\n    const hit = cache.get(a);\n    if (hit !== undefined) return hit;\n    const r = fn(a);\n    cache.set(a, r);\n    return r;\n  };\n}\nlet calls = 0;\nconst square = memo((n: number): number => {\n  calls++;\n  return n * n;\n});\nconst a = square(4);\nconst b = square(4);\nconst c = square(5);\nconsole.log(`${a + b + c} calls ${calls}`);\n",
+      "uses": [
+        "ts.perf",
+        "ts.generic-fn"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `57 calls 2`",
+          "expect": "57 calls 2"
+        }
+      ],
+      "hints": [
+        "The second 4 is cached."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is memoisation?",
+      "back": "Caching a pure function's results by input."
+    }
+  ]
+}

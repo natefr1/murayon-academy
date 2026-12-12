@@ -16,7 +16,8 @@ Generic helpers: `authoring/v2lib.py`. Each course has `authoring/v2_<course>.py
 and module files in `authoring/<short>/mNN.py`, included in name order. Verify: `npm run content:check -- academy-content --course <id>`.
 
 - JavaScript (`v2_javascript.py`, `js/`): [x] M01 essentials (8)  [x] COMPLETE: M01-M18 (100 lessons)
-- Not started: Foundations, Bash, SQL, HTML, CSS, TypeScript, C++, C, Rust, Java, Swift, Lua, SVL, Computer Science, Debugging, Interview Prep
+- TypeScript (`v2_typescript.py`, `ts/`): [x] COMPLETE: M01-M14 (64 lessons)
+- Not started: Foundations, Bash, SQL, HTML, CSS, C++, C, Rust, Java, Swift, Lua, SVL, Computer Science, Debugging, Interview Prep
 - Priority order (Nathan's MK1 list first): JavaScript, TypeScript, C++, Java, Rust, C, Bash, Lua, Swift, SVL, SQL, HTML, CSS, then CS, Debugging, Interviews, Foundations
 
 ## Majors (after coding MK1)

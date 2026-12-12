@@ -1,0 +1,232 @@
+{
+  "id": "ts-m13-l04",
+  "course": "typescript",
+  "module": "ts-m13",
+  "title": "Ports and adapters",
+  "minutes": 12,
+  "lang": "typescript",
+  "teaches": [
+    "ts.ports"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "The core knows nothing outside",
+      "body": "**Hexagonal architecture**: business logic sits in the middle and talks to the world only through **ports** (interfaces). **Adapters** implement them:\n\n```text\n  HTTP adapter ─┐                     ┌─ Postgres adapter\n  CLI adapter  ─┼─▶ [ core + ports ] ◀┼─ Stripe adapter\n  Test adapter ─┘                     └─ Memory adapter\n```\n\nSwap Stripe for PayPal by writing a new adapter; the core never changes."
+    },
+    {
+      "type": "read",
+      "title": "A port and two adapters",
+      "lines": [
+        {
+          "code": "interface PaymentPort { charge(cents: number): string; }",
+          "explain": ""
+        },
+        {
+          "code": "const stripe: PaymentPort = { charge: (c) => `stripe:${c}` };",
+          "explain": ""
+        },
+        {
+          "code": "const fake: PaymentPort = { charge: (c) => `fake:${c}` };",
+          "explain": ""
+        },
+        {
+          "code": "const checkout = (p: PaymentPort, cents: number) => p.charge(cents);",
+          "explain": "The core only sees the port."
+        },
+        {
+          "code": "console.log(checkout(stripe, 900), checkout(fake, 900));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`stripe:900 fake:900`",
+              "`900 900`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "stripe:900 fake:900"
+    },
+    {
+      "type": "teach",
+      "title": "Dependencies point inward",
+      "body": "Adapters import the core's port types; the core never imports an adapter. That rule keeps business logic testable and framework-free for years."
+    },
+    {
+      "type": "read",
+      "title": "Folder layout (reference)",
+      "lines": [
+        {
+          "code": "src/core/       // entities, use cases, ports (no imports from outside)",
+          "explain": ""
+        },
+        {
+          "code": "src/adapters/   // http/, db/, payments/ implementing core ports",
+          "explain": ""
+        },
+        {
+          "code": "src/main.ts     // composition root wiring adapters into the core",
+          "explain": ""
+        }
+      ],
+      "intro": "Read along."
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is a port?",
+          "options": [
+            "An interface the core needs",
+            "A network socket"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Which way do imports point?",
+          "options": [
+            "Adapters → core",
+            "Core → adapters"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Checkout with ports",
+      "goal": "```\norder 1: charged 974 via fake-pay, emailed ava@x.com\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.ports",
+        "ts.di",
+        "ts.interface"
+      ],
+      "steps": [
+        {
+          "goal": "Declare ports `interface Payments { charge(cents: number): string; }` and `interface Notifier { notify(to: string, msg: string): string; }`",
+          "why": "",
+          "hint": "",
+          "line": "interface Payments {\n  charge(cents: number): string;\n}\ninterface Notifier {\n  notify(to: string, msg: string): string;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "ports",
+              "regex": "interface\\s+Payments[\\s\\S]*interface\\s+Notifier",
+              "say": "Declare both ports."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write the core `class Checkout` (constructor takes both ports) with `place(id: number, email: string, price: number): string`",
+          "why": "",
+          "hint": "",
+          "line": "class Checkout {\n  constructor(\n    private pay: Payments,\n    private notifier: Notifier,\n  ) {}\n  place(id: number, email: string, price: number): string {\n    const total = Math.round(price * 1.0825);\n    const receipt = this.pay.charge(total);\n    const sent = this.notifier.notify(email, `order ${id}`);\n    return `order ${id}: ${receipt}, ${sent}`;\n  }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "core",
+              "regex": "class\\s+Checkout",
+              "say": "Write the core."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write fake adapters and place order 1 for ava@x.com at 900",
+          "why": "",
+          "hint": "",
+          "line": "const fakePay: Payments = { charge: (c) => `charged ${c} via fake-pay` };\nconst fakeMail: Notifier = { notify: (to) => `emailed ${to}` };\nconsole.log(new Checkout(fakePay, fakeMail).place(1, \"ava@x.com\", 900));",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "checkout",
+              "expect": "order 1: charged 974 via fake-pay, emailed ava@x.com"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Storage port",
+      "prompt": "Declare `interface Storage { save(key: string, value: string): void; load(key: string): string | undefined; }`. Write a `memoryStorage` adapter (using a Map) and a core function `rememberDriver(s: Storage, name: string): string` that saves under `\"driver\"` and returns `` `saved ${s.load(\"driver\")}` ``. Log it for `\"Ava\"`.",
+      "requirements": [
+        "Shows `saved Ava`"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "interface Storage {\n  save(key: string, value: string): void;\n  load(key: string): string | undefined;\n}\nconst memoryStorage: Storage = (() => {\n  const m = new Map<string, string>();\n  return { save: (k, v) => void m.set(k, v), load: (k) => m.get(k) };\n})();\nfunction rememberDriver(s: Storage, name: string): string {\n  s.save(\"driver\", name);\n  return `saved ${s.load(\"driver\")}`;\n}\nconsole.log(rememberDriver(memoryStorage, \"Ava\"));\n",
+      "uses": [
+        "ts.ports",
+        "ts.interface"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `saved Ava`",
+          "expect": "saved Ava"
+        }
+      ],
+      "hints": [
+        "An IIFE around a Map."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is hexagonal architecture?",
+      "back": "A core that talks to the world only through ports implemented by adapters."
+    }
+  ]
+}

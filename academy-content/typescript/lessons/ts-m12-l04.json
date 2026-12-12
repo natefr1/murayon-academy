@@ -1,0 +1,225 @@
+{
+  "id": "ts-m12-l04",
+  "course": "typescript",
+  "module": "ts-m12",
+  "title": "Testing types",
+  "minutes": 12,
+  "lang": "typescript",
+  "teaches": [
+    "ts.type-tests"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Types are code too",
+      "body": "Library types (routers, builders) can regress. Test them at **compile time**:\n\n```ts\ntype Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;\ntype Expect<T extends true> = T;\ntype _t1 = Expect<Equal<Params<\"/cars/:id\">, { id: string }>>;\n```\n\nIf the type changes, the file stops compiling. Vitest has `expectTypeOf` for the same job."
+    },
+    {
+      "type": "read",
+      "title": "A passing type test",
+      "lines": [
+        {
+          "code": "type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;",
+          "explain": ""
+        },
+        {
+          "code": "type Expect<T extends true> = T;",
+          "explain": ""
+        },
+        {
+          "code": "type _check = Expect<Equal<ReturnType<() => number>, number>>;",
+          "explain": "Compiles, so the test passes."
+        },
+        {
+          "code": "console.log(\"types ok\");",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`types ok`",
+              "A compile error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "types ok"
+    },
+    {
+      "type": "teach",
+      "title": "@ts-expect-error",
+      "body": "To test that something **doesn't** compile:\n\n```ts\n// @ts-expect-error: price must be a number\ncreatePart({ name: \"x\", price: \"free\" });\n```\n\nIf the line ever starts compiling, the directive itself becomes an error."
+    },
+    {
+      "type": "read",
+      "title": "Expecting an error",
+      "lines": [
+        {
+          "code": "const hp = (n: number): number => n;",
+          "explain": ""
+        },
+        {
+          "code": "// @ts-expect-error: strings are rejected",
+          "explain": ""
+        },
+        {
+          "code": "const bad = hp(\"255\");",
+          "explain": "The directive makes this line's error expected."
+        },
+        {
+          "code": "console.log(typeof bad);",
+          "explain": "It still runs as JavaScript.",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`string`",
+              "`number`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "string"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `@ts-expect-error` do?",
+          "options": [
+            "Requires the next line to have a type error",
+            "Hides all errors"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How do type tests fail?",
+          "options": [
+            "The file stops compiling",
+            "At run time"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Type-test a utility",
+      "goal": "```\ntype tests passed\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.type-tests",
+        "ts.conditional",
+        "ts.utility"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `Equal`, `Expect`, and `type ElementOf<T> = T extends (infer E)[] ? E : never;`",
+          "why": "",
+          "hint": "",
+          "line": "type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;\ntype Expect<T extends true> = T;\ntype ElementOf<T> = T extends (infer E)[] ? E : never;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "equal",
+              "regex": "type\\s+Equal\\s*<\\s*A\\s*,\\s*B\\s*>",
+              "say": "Declare Equal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write three type tests and an `@ts-expect-error` line, then log a message",
+          "why": "",
+          "hint": "",
+          "line": "type _t1 = Expect<Equal<ElementOf<number[]>, number>>;\ntype _t2 = Expect<Equal<ElementOf<string[]>, string>>;\ntype _t3 = Expect<Equal<ElementOf<boolean>, never>>;\n// @ts-expect-error: number is not string\nconst _bad: ElementOf<number[]> = \"x\";\nconsole.log(\"type tests passed\");",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "types",
+              "expect": "type tests passed"
+            },
+            {
+              "kind": "pattern",
+              "name": "expect-error",
+              "regex": "@ts-expect-error",
+              "say": "Add an expected error."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Test Partial",
+      "prompt": "Declare `Equal` and `Expect`. Write `type _p = Expect<Equal<Partial<{ a: number }>, { a?: number }>>;` and log `\"partial ok\"`.",
+      "requirements": [
+        "Shows `partial ok`",
+        "Uses Expect<Equal<…>>"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;\ntype Expect<T extends true> = T;\ntype _p = Expect<Equal<Partial<{ a: number }>, { a?: number }>>;\nconsole.log(\"partial ok\");\n",
+      "uses": [
+        "ts.type-tests",
+        "ts.utility"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `partial ok`",
+          "expect": "partial ok"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses Expect<Equal<…>>",
+          "regex": "Expect\\s*<\\s*Equal\\s*<",
+          "say": "Write a type test."
+        }
+      ],
+      "hints": [
+        "Copy Equal exactly."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you test that code does NOT compile?",
+      "back": "With `// @ts-expect-error` on the line."
+    }
+  ]
+}
