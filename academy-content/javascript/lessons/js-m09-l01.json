@@ -1,0 +1,230 @@
+{
+  "id": "js-m09-l01",
+  "course": "javascript",
+  "module": "js-m09",
+  "title": "export and import",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.esm"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Splitting code into files",
+      "body": "A **module** is a file that **exports** what other files may use:\n\n```js\n// units.js\nexport function toKm(miles) { return miles * 1.6; }\n```\n\n```js\n// main.js\nimport { toKm } from \"./units.js\";\n```\n\nNote `./` and the `.js` extension. Here we create module files from code so the checker can run them."
+    },
+    {
+      "type": "read",
+      "title": "Writing and importing a module",
+      "lines": [
+        {
+          "code": "import { writeFileSync } from \"node:fs\";",
+          "explain": "This file itself is a module (it uses `import`)."
+        },
+        {
+          "code": "writeFileSync(\"units.mjs\", \"export const toKm = (m) => m * 1.6;\");",
+          "explain": "`.mjs` always means \"ES module\"."
+        },
+        {
+          "code": "const { toKm } = await import(\"./units.mjs\");",
+          "explain": "Load it (dynamic import, because we just created it)."
+        },
+        {
+          "code": "console.log(toKm(10));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`16`",
+              "An error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "16"
+    },
+    {
+      "type": "teach",
+      "title": "Named exports",
+      "body": "A module can export many names; import just the ones you need, and rename with `as`:\n\n```js\nimport { toKm, toMiles as m } from \"./units.js\";\n```\n\nAnything **not** exported stays private to its file."
+    },
+    {
+      "type": "read",
+      "title": "Private helpers",
+      "lines": [
+        {
+          "code": "import { writeFileSync } from \"node:fs\";",
+          "explain": ""
+        },
+        {
+          "code": "writeFileSync(\"tax.mjs\", \"const RATE = 0.08;\\nexport const withTax = (p) => p * (1 + RATE);\");",
+          "explain": "RATE is not exported."
+        },
+        {
+          "code": "const mod = await import(\"./tax.mjs\");",
+          "explain": ""
+        },
+        {
+          "code": "console.log(mod.withTax(100), mod.RATE);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`108 undefined`",
+              "`108 0.08`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "108 undefined"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What makes a function available to other files?",
+          "options": [
+            "`public`",
+            "`export`"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Can another file use a value that is not exported?",
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Geometry module",
+      "goal": "```\n12\n14\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.esm",
+        "js.const",
+        "js.arrow",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Import `writeFileSync`; write `geometry.mjs` exporting `area = (w, h) => w * h` and `perimeter = (w, h) => 2 * (w + h)`",
+          "why": "",
+          "hint": "",
+          "line": "import { writeFileSync } from \"node:fs\";\nwriteFileSync(\"geometry.mjs\", \"export const area = (w, h) => w * h;\\nexport const perimeter = (w, h) => 2 * (w + h);\\n\");",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "module written",
+              "regex": "writeFileSync\\(\\s*\"geometry\\.mjs\"",
+              "say": "Write geometry.mjs."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Import both with `await import(\"./geometry.mjs\")` and log `area(3, 4)` and `perimeter(3, 4)`",
+          "why": "",
+          "hint": "",
+          "line": "const { area, perimeter } = await import(\"./geometry.mjs\");\nconsole.log(area(3, 4));\nconsole.log(perimeter(3, 4));",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "both",
+              "expect": "12\n14"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Greeting module",
+      "prompt": "Write `greet.mjs` exporting `hello = (name) => \"Hello, \" + name`. Import it and log `hello(\"Ava\")`.",
+      "requirements": [
+        "Shows `Hello, Ava`",
+        "Uses export"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "import { writeFileSync } from \"node:fs\";\nwriteFileSync(\"greet.mjs\", \"export const hello = (name) => \\\"Hello, \\\" + name;\\n\");\nconst { hello } = await import(\"./greet.mjs\");\nconsole.log(hello(\"Ava\"));\n",
+      "uses": [
+        "js.esm",
+        "js.const",
+        "js.arrow",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `Hello, Ava`",
+          "expect": "Hello, Ava"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses export",
+          "regex": "export\\s+const",
+          "say": "Export with `export const`."
+        }
+      ],
+      "hints": [
+        "Escape quotes inside the module text: `\\\"`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you share code between files?",
+      "back": "export it from one module and import it in another."
+    }
+  ]
+}

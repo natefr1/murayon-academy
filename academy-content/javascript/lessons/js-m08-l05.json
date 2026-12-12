@@ -1,0 +1,223 @@
+{
+  "id": "js-m08-l05",
+  "course": "javascript",
+  "module": "js-m08",
+  "title": "Streaming and WebSockets",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.stream"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Data that arrives in pieces",
+      "body": "Large or live responses arrive in **chunks**. A response body is a stream you can read as it comes:\n\n```js\nfor await (const chunk of res.body) { ... }\n```\n\n`for await` loops over things that produce values asynchronously. AI chat apps stream tokens this way."
+    },
+    {
+      "type": "read",
+      "title": "An async generator",
+      "lines": [
+        {
+          "code": "const sleep = (ms) => new Promise((r) => setTimeout(r, ms));",
+          "explain": ""
+        },
+        {
+          "code": "async function* ticks() {",
+          "explain": "`async function*` yields values over time."
+        },
+        {
+          "code": "  for (let i = 1; i <= 3; i++) { await sleep(5); yield i; }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "(async () => { for await (const t of ticks()) console.log(\"tick \" + t); })();",
+          "explain": "An async arrow called immediately.",
+          "predict": {
+            "question": "How many lines?",
+            "options": [
+              "3",
+              "1"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "tick 1\ntick 2\ntick 3"
+    },
+    {
+      "type": "teach",
+      "title": "WebSockets",
+      "body": "A **WebSocket** keeps a two-way connection open for live data: chat, telemetry, multiplayer:\n\n```js\nconst ws = new WebSocket(\"wss://example.com/live\");\nws.onmessage = (e) => console.log(e.data);\nws.send(\"hello\");\n```\n\nBrowsers and Node 22+ have `WebSocket` built in. The server side uses a library like `ws`."
+    },
+    {
+      "type": "read",
+      "title": "Client shape",
+      "lines": [
+        {
+          "code": "const ws = new WebSocket(\"wss://telemetry.example/live\");",
+          "explain": "Opens the connection."
+        },
+        {
+          "code": "ws.onopen = () => ws.send(JSON.stringify({ subscribe: \"rpm\" }));",
+          "explain": ""
+        },
+        {
+          "code": "ws.onmessage = (e) => console.log(JSON.parse(e.data).rpm);",
+          "explain": "Runs for every message."
+        }
+      ],
+      "intro": "Read along: this needs a live server."
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `for await` loop over?",
+          "options": [
+            "Arrays only",
+            "Values that arrive asynchronously"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "WebSockets are for...",
+          "options": [
+            "One-off downloads",
+            "Live two-way messages"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Stream a response",
+      "goal": "We'll read the `/laps/ava` response body as a stream, counting chunks and joining the text:\n\n```\n[58,60]\ntrue\n```",
+      "file": "main.js",
+      "start": "// --- provided: a tiny API server on your own machine ---\nconst http = require(\"node:http\");\nconst LAPS = { ava: [58, 60], sam: [57, 59] };\nconst server = http.createServer((req, res) => {\n  if (req.method === \"POST\") {\n    let body = \"\";\n    req.on(\"data\", (c) => (body += c));\n    req.on(\"end\", () => { res.writeHead(201, { \"Content-Type\": \"application/json\" }); res.end(JSON.stringify({ saved: JSON.parse(body) })); });\n    return;\n  }\n  const name = req.url.split(\"/\").pop();\n  if (req.url === \"/ping\") { res.end(\"pong\"); return; }\n  if (!(name in LAPS)) { res.writeHead(404); res.end(\"not found\"); return; }\n  res.writeHead(200, { \"Content-Type\": \"application/json\" });\n  res.end(JSON.stringify(LAPS[name]));\n});\nserver.listen(0);\nconst base = () => `http://127.0.0.1:${server.address().port}`;\n// --- your code below (call server.close() when done) ---\n",
+      "uses": [
+        "js.stream",
+        "js.fetch",
+        "js.async",
+        "js.let",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "In `main`, fetch `/laps/ava`; loop `for await` over `res.body` adding `new TextDecoder().decode(chunk)` to `text` and counting chunks",
+          "why": "`TextDecoder` turns bytes into text.",
+          "hint": "",
+          "line": "async function main() {\n  const res = await fetch(`${base()}/laps/ava`);\n  let text = \"\";\n  let chunks = 0;\n  for await (const chunk of res.body) {\n    text += new TextDecoder().decode(chunk);\n    chunks++;\n  }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "stream",
+              "regex": "for\\s+await\\s*\\(\\s*const\\s+chunk\\s+of\\s+res\\.body\\s*\\)",
+              "say": "Loop `for await (const chunk of res.body)`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Log `text` and whether `chunks >= 1`; close; end main; call it",
+          "why": "",
+          "hint": "",
+          "line": "  console.log(text);\n  console.log(chunks >= 1);\n  server.close();\n}\nmain();",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "streamed",
+              "expect": "[58,60]\ntrue"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Stream sam",
+      "prompt": "Same as the walkthrough, for `/laps/sam`: stream the body into `text` and log it; close the server.",
+      "requirements": [
+        "Shows `[57,59]`",
+        "Uses for await"
+      ],
+      "file": "main.js",
+      "start": "// --- provided: a tiny API server on your own machine ---\nconst http = require(\"node:http\");\nconst LAPS = { ava: [58, 60], sam: [57, 59] };\nconst server = http.createServer((req, res) => {\n  if (req.method === \"POST\") {\n    let body = \"\";\n    req.on(\"data\", (c) => (body += c));\n    req.on(\"end\", () => { res.writeHead(201, { \"Content-Type\": \"application/json\" }); res.end(JSON.stringify({ saved: JSON.parse(body) })); });\n    return;\n  }\n  const name = req.url.split(\"/\").pop();\n  if (req.url === \"/ping\") { res.end(\"pong\"); return; }\n  if (!(name in LAPS)) { res.writeHead(404); res.end(\"not found\"); return; }\n  res.writeHead(200, { \"Content-Type\": \"application/json\" });\n  res.end(JSON.stringify(LAPS[name]));\n});\nserver.listen(0);\nconst base = () => `http://127.0.0.1:${server.address().port}`;\n// --- your code below (call server.close() when done) ---\n",
+      "solution": "// --- provided: a tiny API server on your own machine ---\nconst http = require(\"node:http\");\nconst LAPS = { ava: [58, 60], sam: [57, 59] };\nconst server = http.createServer((req, res) => {\n  if (req.method === \"POST\") {\n    let body = \"\";\n    req.on(\"data\", (c) => (body += c));\n    req.on(\"end\", () => { res.writeHead(201, { \"Content-Type\": \"application/json\" }); res.end(JSON.stringify({ saved: JSON.parse(body) })); });\n    return;\n  }\n  const name = req.url.split(\"/\").pop();\n  if (req.url === \"/ping\") { res.end(\"pong\"); return; }\n  if (!(name in LAPS)) { res.writeHead(404); res.end(\"not found\"); return; }\n  res.writeHead(200, { \"Content-Type\": \"application/json\" });\n  res.end(JSON.stringify(LAPS[name]));\n});\nserver.listen(0);\nconst base = () => `http://127.0.0.1:${server.address().port}`;\n// --- your code below (call server.close() when done) ---\nasync function main() {\n  const res = await fetch(`${base()}/laps/sam`);\n  let text = \"\";\n  for await (const chunk of res.body) {\n    text += new TextDecoder().decode(chunk);\n  }\n  console.log(text);\n  server.close();\n}\nmain();\n",
+      "uses": [
+        "js.stream",
+        "js.fetch",
+        "js.async",
+        "js.let",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `[57,59]`",
+          "expect": "[57,59]"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses for await",
+          "regex": "for\\s+await",
+          "say": "Use `for await`."
+        }
+      ],
+      "hints": [
+        "Decode each chunk."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you read a response as it arrives?",
+      "back": "`for await (const chunk of res.body)`"
+    }
+  ]
+}

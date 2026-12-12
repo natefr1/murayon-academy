@@ -1,0 +1,182 @@
+{
+  "id": "js-m08-l03",
+  "course": "javascript",
+  "module": "js-m08",
+  "title": "Sending data",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.fetch-post"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "POST with a JSON body",
+      "body": "```js\nconst res = await fetch(url, {\n  method: \"POST\",\n  headers: { \"Content-Type\": \"application/json\" },\n  body: JSON.stringify({ driver: \"Ava\", secs: 58 }),\n});\n```\n\nThe second argument sets the method, **headers** and **body**. 201 means \"created\"."
+    },
+    {
+      "type": "read",
+      "title": "Request options",
+      "lines": [
+        {
+          "code": "const options = { method: \"POST\", headers: { \"Content-Type\": \"application/json\" }, body: JSON.stringify({ secs: 58 }) };",
+          "explain": ""
+        },
+        {
+          "code": "console.log(options.method, options.body);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`POST {\"secs\":58}`",
+              "`GET`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "POST {\"secs\":58}"
+    },
+    {
+      "type": "teach",
+      "title": "Auth headers",
+      "body": "APIs often need a token in a header:\n\n```js\nheaders: { Authorization: `Bearer ${token}` }\n```\n\nNever put tokens in URLs (they end up in logs) or in front-end code you ship publicly."
+    },
+    {
+      "type": "read",
+      "title": "Building headers",
+      "lines": [
+        {
+          "code": "const token = \"t-123\";",
+          "explain": ""
+        },
+        {
+          "code": "const headers = { Authorization: `Bearer ${token}` };",
+          "explain": ""
+        },
+        {
+          "code": "console.log(headers.Authorization);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`Bearer t-123`",
+              "`t-123`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "Bearer t-123"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Where does the JSON go in a fetch POST?",
+          "options": [
+            "`body: JSON.stringify(...)`",
+            "In the URL"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Status 201 means...",
+          "options": [
+            "Created",
+            "Not found"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Post a lap",
+      "goal": "```\n201\n{ saved: { driver: 'Ava', secs: 58 } }\n```",
+      "file": "main.js",
+      "start": "// --- provided: a tiny API server on your own machine ---\nconst http = require(\"node:http\");\nconst LAPS = { ava: [58, 60], sam: [57, 59] };\nconst server = http.createServer((req, res) => {\n  if (req.method === \"POST\") {\n    let body = \"\";\n    req.on(\"data\", (c) => (body += c));\n    req.on(\"end\", () => { res.writeHead(201, { \"Content-Type\": \"application/json\" }); res.end(JSON.stringify({ saved: JSON.parse(body) })); });\n    return;\n  }\n  const name = req.url.split(\"/\").pop();\n  if (req.url === \"/ping\") { res.end(\"pong\"); return; }\n  if (!(name in LAPS)) { res.writeHead(404); res.end(\"not found\"); return; }\n  res.writeHead(200, { \"Content-Type\": \"application/json\" });\n  res.end(JSON.stringify(LAPS[name]));\n});\nserver.listen(0);\nconst base = () => `http://127.0.0.1:${server.address().port}`;\n// --- your code below (call server.close() when done) ---\n",
+      "uses": [
+        "js.fetch-post",
+        "js.fetch-json",
+        "js.fetch",
+        "js.async",
+        "js.json",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "In `main`, POST `{ driver: \"Ava\", secs: 58 }` to `/laps` as JSON; log status and parsed body; close the server; call main",
+          "why": "",
+          "hint": "",
+          "line": "async function main() {\n  const res = await fetch(`${base()}/laps`, {\n    method: \"POST\",\n    headers: { \"Content-Type\": \"application/json\" },\n    body: JSON.stringify({ driver: \"Ava\", secs: 58 }),\n  });\n  console.log(res.status);\n  console.log(await res.json());\n  server.close();\n}\nmain();",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "posted",
+              "expect": "201\n{ saved: { driver: 'Ava', secs: 58 } }"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Post a part",
+      "prompt": "POST `{ part: \"turbo\", price: 900 }` to `/parts` as JSON; log the parsed body's `saved.part`; close the server.",
+      "requirements": [
+        "Shows `turbo`"
+      ],
+      "file": "main.js",
+      "start": "// --- provided: a tiny API server on your own machine ---\nconst http = require(\"node:http\");\nconst LAPS = { ava: [58, 60], sam: [57, 59] };\nconst server = http.createServer((req, res) => {\n  if (req.method === \"POST\") {\n    let body = \"\";\n    req.on(\"data\", (c) => (body += c));\n    req.on(\"end\", () => { res.writeHead(201, { \"Content-Type\": \"application/json\" }); res.end(JSON.stringify({ saved: JSON.parse(body) })); });\n    return;\n  }\n  const name = req.url.split(\"/\").pop();\n  if (req.url === \"/ping\") { res.end(\"pong\"); return; }\n  if (!(name in LAPS)) { res.writeHead(404); res.end(\"not found\"); return; }\n  res.writeHead(200, { \"Content-Type\": \"application/json\" });\n  res.end(JSON.stringify(LAPS[name]));\n});\nserver.listen(0);\nconst base = () => `http://127.0.0.1:${server.address().port}`;\n// --- your code below (call server.close() when done) ---\n",
+      "solution": "// --- provided: a tiny API server on your own machine ---\nconst http = require(\"node:http\");\nconst LAPS = { ava: [58, 60], sam: [57, 59] };\nconst server = http.createServer((req, res) => {\n  if (req.method === \"POST\") {\n    let body = \"\";\n    req.on(\"data\", (c) => (body += c));\n    req.on(\"end\", () => { res.writeHead(201, { \"Content-Type\": \"application/json\" }); res.end(JSON.stringify({ saved: JSON.parse(body) })); });\n    return;\n  }\n  const name = req.url.split(\"/\").pop();\n  if (req.url === \"/ping\") { res.end(\"pong\"); return; }\n  if (!(name in LAPS)) { res.writeHead(404); res.end(\"not found\"); return; }\n  res.writeHead(200, { \"Content-Type\": \"application/json\" });\n  res.end(JSON.stringify(LAPS[name]));\n});\nserver.listen(0);\nconst base = () => `http://127.0.0.1:${server.address().port}`;\n// --- your code below (call server.close() when done) ---\nasync function main() {\n  const res = await fetch(`${base()}/parts`, {\n    method: \"POST\",\n    headers: { \"Content-Type\": \"application/json\" },\n    body: JSON.stringify({ part: \"turbo\", price: 900 }),\n  });\n  const data = await res.json();\n  console.log(data.saved.part);\n  server.close();\n}\nmain();\n",
+      "uses": [
+        "js.fetch-post",
+        "js.fetch-json",
+        "js.fetch",
+        "js.async",
+        "js.json",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `turbo`",
+          "expect": "turbo"
+        }
+      ],
+      "hints": [
+        "Same options as the walkthrough."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Three fetch options for POST?",
+      "back": "method, headers, body."
+    }
+  ]
+}

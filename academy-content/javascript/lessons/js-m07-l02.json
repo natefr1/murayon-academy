@@ -1,0 +1,251 @@
+{
+  "id": "js-m07-l02",
+  "course": "javascript",
+  "module": "js-m07",
+  "title": "Promises",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.promise"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "A value that arrives later",
+      "body": "A **Promise** represents a result that isn't ready yet. It's **pending**, then **fulfilled** (with a value) or **rejected** (with an error).\n\n```js\nfetchLaps().then((laps) => console.log(laps));\n```\n\n`.then(f)` runs `f` with the value when it arrives."
+    },
+    {
+      "type": "read",
+      "title": "Making and using a promise",
+      "lines": [
+        {
+          "code": "const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));",
+          "explain": "A promise that fulfils after `ms` milliseconds."
+        },
+        {
+          "code": "sleep(10).then(() => console.log(\"done\"));",
+          "explain": ""
+        },
+        {
+          "code": "console.log(\"waiting\");",
+          "explain": "",
+          "predict": {
+            "question": "Order?",
+            "options": [
+              "waiting done",
+              "done waiting"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "waiting\ndone"
+    },
+    {
+      "type": "teach",
+      "title": "Chains and catch",
+      "body": "`.then` returns a new promise, so you can chain steps. `.catch(f)` handles a rejection anywhere above it:\n\n```js\nload()\n  .then((data) => parse(data))\n  .then((laps) => console.log(laps))\n  .catch((err) => console.log(\"failed:\", err.message));\n```"
+    },
+    {
+      "type": "read",
+      "title": "Rejection",
+      "lines": [
+        {
+          "code": "Promise.reject(new Error(\"timeout\"))",
+          "explain": "An already-failed promise."
+        },
+        {
+          "code": "  .then(() => console.log(\"ok\"))",
+          "explain": "Skipped."
+        },
+        {
+          "code": "  .catch((e) => console.log(\"failed: \" + e.message));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`failed: timeout`",
+              "`ok`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "failed: timeout"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Three promise states?",
+          "options": [
+            "pending, fulfilled, rejected",
+            "start, middle, end"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does `.catch` handle?",
+          "options": [
+            "Fulfilled values",
+            "Rejections (errors)"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Fake download",
+      "goal": "```\ndownloading...\ngot 3 laps\nbest 57\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.promise",
+        "js.event-loop",
+        "js.arrow",
+        "js.reduce",
+        "js.const",
+        "js.template",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Define `download()` returning a promise that resolves to `[61, 57, 60]` after 20 ms",
+          "why": "`new Promise((resolve) => ...)`.",
+          "hint": "",
+          "line": "function download() {\n  return new Promise((resolve) => setTimeout(() => resolve([61, 57, 60]), 20));\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "download",
+              "regex": "new\\s+Promise\\(\\s*\\(\\s*resolve\\s*\\)\\s*=>",
+              "say": "Return a `new Promise`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Call `download()`, then log `` `got ${laps.length} laps` `` and return `laps`; then log `` `best ${Math.min(...laps)}` ``",
+          "why": "",
+          "hint": "",
+          "line": "download()\n  .then((laps) => {\n    console.log(`got ${laps.length} laps`);\n    return laps;\n  })\n  .then((laps) => console.log(`best ${Math.min(...laps)}`));",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "chain",
+              "expect": "got 3 laps\nbest 57"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "After the chain, log `downloading...`",
+          "why": "Runs before the data arrives.",
+          "hint": "",
+          "line": "console.log(\"downloading...\");",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "all",
+              "expect": "downloading...\ngot 3 laps\nbest 57"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Failed download",
+      "prompt": "Define `download()` returning a promise that **rejects** with `new Error(\"offline\")` after 10 ms (`new Promise((resolve, reject) => ...)`). Call it with `.then` logging `ok` and `.catch` logging `` `error: ${e.message}` ``.",
+      "requirements": [
+        "Shows `error: offline`"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "function download() {\n  return new Promise((resolve, reject) => setTimeout(() => reject(new Error(\"offline\")), 10));\n}\ndownload()\n  .then(() => console.log(\"ok\"))\n  .catch((e) => console.log(`error: ${e.message}`));\n",
+      "uses": [
+        "js.promise",
+        "js.event-loop",
+        "js.arrow",
+        "js.template",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `error: offline`",
+          "expect": "error: offline"
+        }
+      ],
+      "hints": [
+        "Call `reject(...)` instead of `resolve`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a promise?",
+      "back": "A placeholder for a value that arrives later (or an error)."
+    }
+  ]
+}

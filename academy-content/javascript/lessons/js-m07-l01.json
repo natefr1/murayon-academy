@@ -1,0 +1,213 @@
+{
+  "id": "js-m07-l01",
+  "course": "javascript",
+  "module": "js-m07",
+  "title": "The event loop",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.event-loop"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "One thread, many waits",
+      "body": "JavaScript runs on **one thread**. Instead of blocking while waiting (for a timer, a network reply, a file), it schedules a **callback** and carries on. The **event loop** runs waiting callbacks once the current code finishes.\n\n```js\nsetTimeout(() => console.log(\"later\"), 0);\nconsole.log(\"now\");\n```\n\nEven with 0 ms, \"later\" prints second."
+    },
+    {
+      "type": "read",
+      "title": "Order of execution",
+      "lines": [
+        {
+          "code": "console.log(\"1\");",
+          "explain": ""
+        },
+        {
+          "code": "setTimeout(() => console.log(\"3\"), 0);",
+          "explain": "Queued for after the current code."
+        },
+        {
+          "code": "console.log(\"2\");",
+          "explain": "",
+          "predict": {
+            "question": "Order?",
+            "options": [
+              "1 2 3",
+              "1 3 2"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "1\n2\n3"
+    },
+    {
+      "type": "teach",
+      "title": "Never block the loop",
+      "body": "A long calculation freezes everything: no clicks, no timers, no network handling until it finishes. Keep work short, or move heavy work to a **worker** (later).\n\nTimers with bigger delays run later: `setTimeout(f, 100)` after `setTimeout(g, 10)`."
+    },
+    {
+      "type": "read",
+      "title": "Timer order",
+      "lines": [
+        {
+          "code": "setTimeout(() => console.log(\"slow\"), 30);",
+          "explain": ""
+        },
+        {
+          "code": "setTimeout(() => console.log(\"fast\"), 10);",
+          "explain": ""
+        },
+        {
+          "code": "console.log(\"start\");",
+          "explain": "",
+          "predict": {
+            "question": "Order?",
+            "options": [
+              "start fast slow",
+              "start slow fast"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "start\nfast\nslow"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "How many threads run your JavaScript?",
+          "options": [
+            "One",
+            "One per function"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "When does a setTimeout(…, 0) callback run?",
+          "options": [
+            "Immediately",
+            "After the current code finishes"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Countdown timers",
+      "goal": "```\nready\n3\n2\n1\ngo\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.event-loop",
+        "js.for",
+        "js.arrow",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Schedule logs of `3`, `2`, `1` at 10, 20, 30 ms and `go` at 40 ms using a loop and `setTimeout`",
+          "why": "",
+          "hint": "`for (let i = 1; i <= 3; i++)` with delay `i * 10` and value `4 - i`.",
+          "line": "for (let i = 1; i <= 3; i++) {\n  setTimeout(() => console.log(4 - i), i * 10);\n}\nsetTimeout(() => console.log(\"go\"), 40);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "countdown",
+              "expect": "3\n2\n1\ngo"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "After scheduling, log `ready` immediately",
+          "why": "It prints first because the timers wait.",
+          "hint": "",
+          "line": "console.log(\"ready\");",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "all",
+              "expect": "ready\n3\n2\n1\ngo"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Delayed messages",
+      "prompt": "Schedule `second` at 20 ms and `first` at 10 ms with `setTimeout`, then immediately log `scheduled`.",
+      "requirements": [
+        "Shows `scheduled`, `first`, `second`"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "setTimeout(() => console.log(\"second\"), 20);\nsetTimeout(() => console.log(\"first\"), 10);\nconsole.log(\"scheduled\");\n",
+      "uses": [
+        "js.event-loop",
+        "js.arrow",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `scheduled`, `first`, `second`",
+          "expect": "scheduled\nfirst\nsecond"
+        }
+      ],
+      "hints": [
+        "Shorter delays run first."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is the event loop?",
+      "back": "It runs queued callbacks after the current code finishes."
+    }
+  ]
+}

@@ -1,0 +1,253 @@
+{
+  "id": "js-m09-l05",
+  "course": "javascript",
+  "module": "js-m09",
+  "title": "Dynamic import",
+  "minutes": 12,
+  "lang": "javascript",
+  "teaches": [
+    "js.dynamic-import"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Load code only when needed",
+      "body": "`await import(\"./big.js\")` loads a module **at run time** instead of at startup. Web apps use it to load heavy features (charts, editors) only when the user opens them, making the first load faster.\n\nIt returns a promise of the module's exports."
+    },
+    {
+      "type": "read",
+      "title": "Conditional loading",
+      "lines": [
+        {
+          "code": "import { writeFileSync } from \"node:fs\";",
+          "explain": ""
+        },
+        {
+          "code": "writeFileSync(\"chart.mjs\", \"export const draw = () => 'chart drawn';\");",
+          "explain": ""
+        },
+        {
+          "code": "const wantsChart = true;",
+          "explain": ""
+        },
+        {
+          "code": "if (wantsChart) {",
+          "explain": ""
+        },
+        {
+          "code": "  const { draw } = await import(\"./chart.mjs\");",
+          "explain": "Loaded only in this branch."
+        },
+        {
+          "code": "  console.log(draw());",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`chart drawn`",
+              "Nothing"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "chart drawn"
+    },
+    {
+      "type": "teach",
+      "title": "Picking a module by name",
+      "body": "Because the path is just a string, you can choose it at run time: plugins, language packs, themes.\n\n```js\nconst lang = await import(`./lang/${code}.js`);\n```\n\nValidate the name first: never import paths built from untrusted input."
+    },
+    {
+      "type": "read",
+      "title": "Choosing",
+      "lines": [
+        {
+          "code": "import { writeFileSync } from \"node:fs\";",
+          "explain": ""
+        },
+        {
+          "code": "writeFileSync(\"en.mjs\", \"export default 'Hello';\");",
+          "explain": ""
+        },
+        {
+          "code": "writeFileSync(\"ja.mjs\", \"export default 'こんにちは';\");",
+          "explain": ""
+        },
+        {
+          "code": "const code = \"ja\";",
+          "explain": ""
+        },
+        {
+          "code": "const { default: hi } = await import(`./${code}.mjs`);",
+          "explain": ""
+        },
+        {
+          "code": "console.log(hi);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`こんにちは`",
+              "`Hello`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "こんにちは"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `import()` return?",
+          "options": [
+            "The module directly",
+            "A promise of the module"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Why dynamic import in web apps?",
+          "options": [
+            "To load heavy code only when needed",
+            "It is required"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Language pack",
+      "goal": "```\nHola, Ava\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.dynamic-import",
+        "js.esm",
+        "js.default-export",
+        "js.if",
+        "js.const",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Write `en.mjs` (default `(n) => \"Hello, \" + n`) and `es.mjs` (default `(n) => \"Hola, \" + n`)",
+          "why": "",
+          "hint": "",
+          "line": "import { writeFileSync } from \"node:fs\";\nwriteFileSync(\"en.mjs\", \"export default (n) => \\\"Hello, \\\" + n;\\n\");\nwriteFileSync(\"es.mjs\", \"export default (n) => \\\"Hola, \\\" + n;\\n\");",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "packs",
+              "regex": "writeFileSync\\(\\s*\"es\\.mjs\"",
+              "say": "Write both files."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Set `code = \"es\"`; only allow `\"en\"` or `\"es\"` (else use `\"en\"`); import `./${code}.mjs` and log its default applied to `\"Ava\"`",
+          "why": "",
+          "hint": "",
+          "line": "let code = \"es\";\nif (code !== \"en\" && code !== \"es\") {\n  code = \"en\";\n}\nconst { default: greet } = await import(`./${code}.mjs`);\nconsole.log(greet(\"Ava\"));",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "hola",
+              "expect": "Hola, Ava"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Lazy feature",
+      "prompt": "Write `report.mjs` exporting `make = () => \"report ready\"`. With `const wanted = true;`, import it dynamically only inside `if (wanted)` and log `make()`.",
+      "requirements": [
+        "Shows `report ready`",
+        "Uses dynamic import"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "import { writeFileSync } from \"node:fs\";\nwriteFileSync(\"report.mjs\", \"export const make = () => \\\"report ready\\\";\\n\");\nconst wanted = true;\nif (wanted) {\n  const { make } = await import(\"./report.mjs\");\n  console.log(make());\n}\n",
+      "uses": [
+        "js.dynamic-import",
+        "js.esm",
+        "js.if",
+        "js.const",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `report ready`",
+          "expect": "report ready"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses dynamic import",
+          "regex": "await\\s+import\\(",
+          "say": "Use `await import(...)`."
+        }
+      ],
+      "hints": [
+        "Import inside the if."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Static vs dynamic import?",
+      "back": "Static loads at startup; dynamic loads when the code runs."
+    }
+  ]
+}

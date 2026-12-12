@@ -1,0 +1,237 @@
+{
+  "id": "js-m08-l04",
+  "course": "javascript",
+  "module": "js-m08",
+  "title": "Timeouts and retries",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.http-status"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Networks fail",
+      "body": "Real networks are slow or down. Two defences:\n\n- **Timeouts**: `fetch(url, { signal: AbortSignal.timeout(2000) })` gives up after 2 s.\n- **Retries**: try again a few times, waiting longer each time (**backoff**).\n\nOnly retry things safe to repeat (GETs); retrying a payment could charge twice."
+    },
+    {
+      "type": "read",
+      "title": "A retry helper (logic only)",
+      "lines": [
+        {
+          "code": "async function withRetry(fn, tries = 3) {",
+          "explain": ""
+        },
+        {
+          "code": "  for (let i = 1; i <= tries; i++) {",
+          "explain": ""
+        },
+        {
+          "code": "    try { return await fn(); }",
+          "explain": "Success returns immediately."
+        },
+        {
+          "code": "    catch (e) { if (i === tries) throw e; }",
+          "explain": "Re-throw after the last try."
+        },
+        {
+          "code": "  }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "let n = 0;",
+          "explain": ""
+        },
+        {
+          "code": "withRetry(async () => { n++; if (n < 3) throw new Error(\"flaky\"); return \"ok on try \" + n; }).then(console.log);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`ok on try 3`",
+              "`flaky`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "ok on try 3"
+    },
+    {
+      "type": "teach",
+      "title": "Status code meaning",
+      "body": "- **4xx**: the request was wrong (400 bad input, 401 not logged in, 404 missing). Don't retry; fix the request.\n- **5xx**: the server failed. Often worth a retry.\n- **429**: too many requests. Wait, then retry."
+    },
+    {
+      "type": "read",
+      "title": "Should we retry?",
+      "lines": [
+        {
+          "code": "const shouldRetry = (s) => s >= 500 || s === 429;",
+          "explain": ""
+        },
+        {
+          "code": "console.log([404, 503, 429].map(shouldRetry));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`[ false, true, true ]`",
+              "`[ true, true, true ]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[ false, true, true ]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Retry a 404?",
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "What does AbortSignal.timeout do?",
+          "options": [
+            "Delays the request",
+            "Cancels it after a time limit"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Resilient fetch",
+      "goal": "```\nattempt 1 failed\nattempt 2 failed\npong\n```",
+      "file": "main.js",
+      "start": "// --- provided: a tiny API server on your own machine ---\nconst http = require(\"node:http\");\nconst LAPS = { ava: [58, 60], sam: [57, 59] };\nconst server = http.createServer((req, res) => {\n  if (req.method === \"POST\") {\n    let body = \"\";\n    req.on(\"data\", (c) => (body += c));\n    req.on(\"end\", () => { res.writeHead(201, { \"Content-Type\": \"application/json\" }); res.end(JSON.stringify({ saved: JSON.parse(body) })); });\n    return;\n  }\n  const name = req.url.split(\"/\").pop();\n  if (req.url === \"/ping\") { res.end(\"pong\"); return; }\n  if (!(name in LAPS)) { res.writeHead(404); res.end(\"not found\"); return; }\n  res.writeHead(200, { \"Content-Type\": \"application/json\" });\n  res.end(JSON.stringify(LAPS[name]));\n});\nserver.listen(0);\nconst base = () => `http://127.0.0.1:${server.address().port}`;\n// --- your code below (call server.close() when done) ---\n",
+      "uses": [
+        "js.http-status",
+        "js.fetch",
+        "js.async-errors",
+        "js.async",
+        "js.for",
+        "js.template",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Define `withRetry(fn, tries = 3)` that logs `` `attempt ${i} failed` `` on each failure before retrying",
+          "why": "",
+          "hint": "",
+          "line": "async function withRetry(fn, tries = 3) {\n  for (let i = 1; i <= tries; i++) {\n    try {\n      return await fn(i);\n    } catch (e) {\n      console.log(`attempt ${i} failed`);\n      if (i === tries) throw e;\n    }\n  }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "retry",
+              "regex": "async\\s+function\\s+withRetry[\\s\\S]*attempt \\$\\{i\\} failed",
+              "say": "Define withRetry."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "In `main`, call `withRetry` with a function that throws on attempts 1–2 and otherwise fetches `/ping` text (with a 2 s timeout); log it; close; call main",
+          "why": "",
+          "hint": "",
+          "line": "async function main() {\n  const text = await withRetry(async (i) => {\n    if (i < 3) throw new Error(\"flaky\");\n    const res = await fetch(`${base()}/ping`, { signal: AbortSignal.timeout(2000) });\n    return res.text();\n  });\n  console.log(text);\n  server.close();\n}\nmain();",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "retried",
+              "expect": "attempt 1 failed\nattempt 2 failed\npong"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "One retry",
+      "prompt": "Define `withRetry` exactly as in the walkthrough. In `main`, call it with a function that throws on attempt 1 and otherwise returns the `/ping` text; log the result; close the server.",
+      "requirements": [
+        "Shows `attempt 1 failed` then `pong`"
+      ],
+      "file": "main.js",
+      "start": "// --- provided: a tiny API server on your own machine ---\nconst http = require(\"node:http\");\nconst LAPS = { ava: [58, 60], sam: [57, 59] };\nconst server = http.createServer((req, res) => {\n  if (req.method === \"POST\") {\n    let body = \"\";\n    req.on(\"data\", (c) => (body += c));\n    req.on(\"end\", () => { res.writeHead(201, { \"Content-Type\": \"application/json\" }); res.end(JSON.stringify({ saved: JSON.parse(body) })); });\n    return;\n  }\n  const name = req.url.split(\"/\").pop();\n  if (req.url === \"/ping\") { res.end(\"pong\"); return; }\n  if (!(name in LAPS)) { res.writeHead(404); res.end(\"not found\"); return; }\n  res.writeHead(200, { \"Content-Type\": \"application/json\" });\n  res.end(JSON.stringify(LAPS[name]));\n});\nserver.listen(0);\nconst base = () => `http://127.0.0.1:${server.address().port}`;\n// --- your code below (call server.close() when done) ---\n",
+      "solution": "// --- provided: a tiny API server on your own machine ---\nconst http = require(\"node:http\");\nconst LAPS = { ava: [58, 60], sam: [57, 59] };\nconst server = http.createServer((req, res) => {\n  if (req.method === \"POST\") {\n    let body = \"\";\n    req.on(\"data\", (c) => (body += c));\n    req.on(\"end\", () => { res.writeHead(201, { \"Content-Type\": \"application/json\" }); res.end(JSON.stringify({ saved: JSON.parse(body) })); });\n    return;\n  }\n  const name = req.url.split(\"/\").pop();\n  if (req.url === \"/ping\") { res.end(\"pong\"); return; }\n  if (!(name in LAPS)) { res.writeHead(404); res.end(\"not found\"); return; }\n  res.writeHead(200, { \"Content-Type\": \"application/json\" });\n  res.end(JSON.stringify(LAPS[name]));\n});\nserver.listen(0);\nconst base = () => `http://127.0.0.1:${server.address().port}`;\n// --- your code below (call server.close() when done) ---\nasync function withRetry(fn, tries = 3) {\n  for (let i = 1; i <= tries; i++) {\n    try {\n      return await fn(i);\n    } catch (e) {\n      console.log(`attempt ${i} failed`);\n      if (i === tries) throw e;\n    }\n  }\n}\nasync function main() {\n  const text = await withRetry(async (i) => {\n    if (i < 2) throw new Error(\"flaky\");\n    const res = await fetch(`${base()}/ping`);\n    return res.text();\n  });\n  console.log(text);\n  server.close();\n}\nmain();\n",
+      "uses": [
+        "js.http-status",
+        "js.fetch",
+        "js.async-errors",
+        "js.async",
+        "js.for",
+        "js.template",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `attempt 1 failed` then `pong`",
+          "expect": "attempt 1 failed\npong"
+        }
+      ],
+      "hints": [
+        "Throw only when `i < 2`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Which errors are worth retrying?",
+      "back": "5xx and 429, not 4xx."
+    }
+  ]
+}

@@ -1,0 +1,260 @@
+{
+  "id": "js-m07-l04",
+  "course": "javascript",
+  "module": "js-m07",
+  "title": "Async errors",
+  "minutes": 12,
+  "lang": "javascript",
+  "teaches": [
+    "js.async-errors"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "try/catch with await",
+      "body": "With `await`, a rejected promise **throws** at that line. Catch it with ordinary `try`/`catch`:\n\n```js\ntry {\n  const data = await download();\n} catch (err) {\n  console.log(\"failed:\", err.message);\n}\n```\n\n`finally { }` runs either way: hide a spinner, close a connection."
+    },
+    {
+      "type": "read",
+      "title": "Catching a rejection",
+      "lines": [
+        {
+          "code": "async function fail() { throw new Error(\"offline\"); }",
+          "explain": "`throw` inside async = rejected promise."
+        },
+        {
+          "code": "async function main() {",
+          "explain": ""
+        },
+        {
+          "code": "  try {",
+          "explain": ""
+        },
+        {
+          "code": "    await fail();",
+          "explain": ""
+        },
+        {
+          "code": "  } catch (e) {",
+          "explain": ""
+        },
+        {
+          "code": "    console.log(\"caught \" + e.message);",
+          "explain": ""
+        },
+        {
+          "code": "  } finally {",
+          "explain": ""
+        },
+        {
+          "code": "    console.log(\"done\");",
+          "explain": ""
+        },
+        {
+          "code": "  }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "main();",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`caught offline` then `done`",
+              "A crash"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "caught offline\ndone"
+    },
+    {
+      "type": "teach",
+      "title": "Unhandled rejections",
+      "body": "A rejected promise nobody catches is an **unhandled rejection**: Node prints an error and may exit. Always `await` inside a `try`, or add `.catch`, wherever failure is possible (network, files, parsing)."
+    },
+    {
+      "type": "read",
+      "title": "throw your own",
+      "lines": [
+        {
+          "code": "async function checkRpm(rpm) {",
+          "explain": ""
+        },
+        {
+          "code": "  if (rpm < 0) throw new Error(\"rpm must be 0 or more\");",
+          "explain": "A one-line if without braces."
+        },
+        {
+          "code": "  return rpm;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "checkRpm(-5).catch((e) => console.log(e.message));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`rpm must be 0 or more`",
+              "`-5`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "rpm must be 0 or more"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "How do you catch errors from `await`?",
+          "options": [
+            "`.then`",
+            "`try`/`catch`"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "When does `finally` run?",
+          "options": [
+            "Only on errors",
+            "Always"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Safe loader",
+      "goal": "```\nloaded 3 laps\nerror: file missing\nspinner off\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.async-errors",
+        "js.async",
+        "js.promise",
+        "js.function",
+        "js.if",
+        "js.template",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Define `async function load(name)` that throws `new Error(\"file missing\")` unless `name === \"laps\"`, else returns `[58, 61, 57]`",
+          "why": "",
+          "hint": "",
+          "line": "async function load(name) {\n  if (name !== \"laps\") {\n    throw new Error(\"file missing\");\n  }\n  return [58, 61, 57];\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "load",
+              "regex": "throw\\s+new\\s+Error\\(\\s*\"file missing\"\\s*\\)",
+              "say": "Throw the error for other names."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "In `async function main()`: try loading `\"laps\"` (log count) then `\"setup\"`; catch logs `` `error: ${e.message}` ``; finally logs `spinner off`. Call it.",
+          "why": "",
+          "hint": "",
+          "line": "async function main() {\n  try {\n    const laps = await load(\"laps\");\n    console.log(`loaded ${laps.length} laps`);\n    await load(\"setup\");\n  } catch (e) {\n    console.log(`error: ${e.message}`);\n  } finally {\n    console.log(\"spinner off\");\n  }\n}\nmain();",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "flow",
+              "expect": "loaded 3 laps\nerror: file missing\nspinner off"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Validate speed",
+      "prompt": "Define `async function speed(v)` that throws `new Error(\"negative speed\")` if `v < 0`, else returns `v`. In `main`, try `await speed(-1)`; catch logs the message; finally logs `checked`. Call `main()`.",
+      "requirements": [
+        "Shows `negative speed` then `checked`"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "async function speed(v) {\n  if (v < 0) {\n    throw new Error(\"negative speed\");\n  }\n  return v;\n}\nasync function main() {\n  try {\n    await speed(-1);\n  } catch (e) {\n    console.log(e.message);\n  } finally {\n    console.log(\"checked\");\n  }\n}\nmain();\n",
+      "uses": [
+        "js.async-errors",
+        "js.async",
+        "js.promise",
+        "js.function",
+        "js.if",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `negative speed` then `checked`",
+          "expect": "negative speed\nchecked"
+        }
+      ],
+      "hints": [
+        "try / catch / finally inside main."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What happens when an awaited promise rejects?",
+      "back": "It throws at the await line."
+    }
+  ]
+}

@@ -1,0 +1,208 @@
+{
+  "id": "js-m08-l01",
+  "course": "javascript",
+  "module": "js-m08",
+  "title": "fetch",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.fetch"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Asking a server",
+      "body": "`fetch(url)` sends an HTTP request and returns a promise of a **Response**. Read the body with `await res.text()` (or `.json()`):\n\n```js\nconst res = await fetch(\"https://api.example.com/ping\");\nconsole.log(res.status, await res.text());\n```\n\n`fetch` works in browsers and in Node 18+. In these lessons a small server runs on your own machine."
+    },
+    {
+      "type": "read",
+      "title": "A GET request (shape)",
+      "lines": [
+        {
+          "code": "const res = await fetch(`${base()}/ping`);",
+          "explain": "`base()` is the local server address from the provided code."
+        },
+        {
+          "code": "console.log(res.status);",
+          "explain": "200 means OK."
+        },
+        {
+          "code": "console.log(await res.text());",
+          "explain": "The body as text."
+        }
+      ],
+      "intro": "Read along: the walkthrough runs this against the provided server."
+    },
+    {
+      "type": "teach",
+      "title": "Status and ok",
+      "body": "`res.status` is the code (200, 404...). `res.ok` is true for 200–299.\n\n**fetch does not reject on 404 or 500**: it only rejects when the network fails. Always check `res.ok` yourself."
+    },
+    {
+      "type": "read",
+      "title": "ok",
+      "lines": [
+        {
+          "code": "const fake = { status: 404, ok: false };",
+          "explain": "What a not-found response looks like."
+        },
+        {
+          "code": "console.log(fake.ok ? \"fine\" : `HTTP ${fake.status}`);",
+          "explain": "`cond ? a : b` picks a or b.",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`HTTP 404`",
+              "`fine`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "HTTP 404"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Does fetch reject on a 404?",
+          "options": [
+            "Yes",
+            "No: check res.ok"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "How do you read the body as text?",
+          "options": [
+            "`res.body`",
+            "`await res.text()`"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Ping the server",
+      "goal": "```\n200 pong\n404 false\n```",
+      "file": "main.js",
+      "start": "// --- provided: a tiny API server on your own machine ---\nconst http = require(\"node:http\");\nconst LAPS = { ava: [58, 60], sam: [57, 59] };\nconst server = http.createServer((req, res) => {\n  if (req.method === \"POST\") {\n    let body = \"\";\n    req.on(\"data\", (c) => (body += c));\n    req.on(\"end\", () => { res.writeHead(201, { \"Content-Type\": \"application/json\" }); res.end(JSON.stringify({ saved: JSON.parse(body) })); });\n    return;\n  }\n  const name = req.url.split(\"/\").pop();\n  if (req.url === \"/ping\") { res.end(\"pong\"); return; }\n  if (!(name in LAPS)) { res.writeHead(404); res.end(\"not found\"); return; }\n  res.writeHead(200, { \"Content-Type\": \"application/json\" });\n  res.end(JSON.stringify(LAPS[name]));\n});\nserver.listen(0);\nconst base = () => `http://127.0.0.1:${server.address().port}`;\n// --- your code below (call server.close() when done) ---\n",
+      "uses": [
+        "js.fetch",
+        "js.async",
+        "js.template",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "In `async function main()`, fetch `/ping` and log status and text",
+          "why": "",
+          "hint": "",
+          "line": "async function main() {\n  const res = await fetch(`${base()}/ping`);\n  console.log(res.status, await res.text());",
+          "explain": "The function stays open for the next step.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "fetch ping",
+              "regex": "await\\s+fetch\\(\\s*`\\$\\{base\\(\\)\\}/ping`\\s*\\)",
+              "say": "Fetch `${base()}/ping`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Fetch `/laps/zed`, log its status and `ok`; close the server; end `main` and call it",
+          "why": "",
+          "hint": "",
+          "line": "  const missing = await fetch(`${base()}/laps/zed`);\n  console.log(missing.status, missing.ok);\n  server.close();\n}\nmain();",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "both",
+              "expect": "200 pong\n404 false"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Fetch a path",
+      "prompt": "In `async function main()`, fetch `/ping`, log the text, close the server. Call `main()`.",
+      "requirements": [
+        "Shows `pong`",
+        "Uses fetch"
+      ],
+      "file": "main.js",
+      "start": "// --- provided: a tiny API server on your own machine ---\nconst http = require(\"node:http\");\nconst LAPS = { ava: [58, 60], sam: [57, 59] };\nconst server = http.createServer((req, res) => {\n  if (req.method === \"POST\") {\n    let body = \"\";\n    req.on(\"data\", (c) => (body += c));\n    req.on(\"end\", () => { res.writeHead(201, { \"Content-Type\": \"application/json\" }); res.end(JSON.stringify({ saved: JSON.parse(body) })); });\n    return;\n  }\n  const name = req.url.split(\"/\").pop();\n  if (req.url === \"/ping\") { res.end(\"pong\"); return; }\n  if (!(name in LAPS)) { res.writeHead(404); res.end(\"not found\"); return; }\n  res.writeHead(200, { \"Content-Type\": \"application/json\" });\n  res.end(JSON.stringify(LAPS[name]));\n});\nserver.listen(0);\nconst base = () => `http://127.0.0.1:${server.address().port}`;\n// --- your code below (call server.close() when done) ---\n",
+      "solution": "// --- provided: a tiny API server on your own machine ---\nconst http = require(\"node:http\");\nconst LAPS = { ava: [58, 60], sam: [57, 59] };\nconst server = http.createServer((req, res) => {\n  if (req.method === \"POST\") {\n    let body = \"\";\n    req.on(\"data\", (c) => (body += c));\n    req.on(\"end\", () => { res.writeHead(201, { \"Content-Type\": \"application/json\" }); res.end(JSON.stringify({ saved: JSON.parse(body) })); });\n    return;\n  }\n  const name = req.url.split(\"/\").pop();\n  if (req.url === \"/ping\") { res.end(\"pong\"); return; }\n  if (!(name in LAPS)) { res.writeHead(404); res.end(\"not found\"); return; }\n  res.writeHead(200, { \"Content-Type\": \"application/json\" });\n  res.end(JSON.stringify(LAPS[name]));\n});\nserver.listen(0);\nconst base = () => `http://127.0.0.1:${server.address().port}`;\n// --- your code below (call server.close() when done) ---\nasync function main() {\n  const res = await fetch(`${base()}/ping`);\n  console.log(await res.text());\n  server.close();\n}\nmain();\n",
+      "uses": [
+        "js.fetch",
+        "js.async",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `pong`",
+          "expect": "pong"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses fetch",
+          "regex": "fetch\\(",
+          "say": "Use `fetch`."
+        }
+      ],
+      "hints": [
+        "Remember `server.close()`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Does fetch throw on HTTP errors?",
+      "back": "No; check res.ok."
+    }
+  ]
+}

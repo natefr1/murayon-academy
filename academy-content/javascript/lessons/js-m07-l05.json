@@ -1,0 +1,255 @@
+{
+  "id": "js-m07-l05",
+  "course": "javascript",
+  "module": "js-m07",
+  "title": "Promise.all",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.promise-all"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Waiting for many at once",
+      "body": "`await a(); await b();` runs one **after** the other. To run them **together**, start them all and wait with `Promise.all`:\n\n```js\nconst [laps, weather] = await Promise.all([getLaps(), getWeather()]);\n```\n\nResults come back in the same order. If any rejects, `Promise.all` rejects."
+    },
+    {
+      "type": "read",
+      "title": "Parallel waits",
+      "lines": [
+        {
+          "code": "const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));",
+          "explain": ""
+        },
+        {
+          "code": "async function job(n) { await sleep(100); return n * 10; }",
+          "explain": ""
+        },
+        {
+          "code": "async function main() {",
+          "explain": ""
+        },
+        {
+          "code": "  const t = Date.now();",
+          "explain": "`Date.now()` is the time in ms."
+        },
+        {
+          "code": "  const out = await Promise.all([job(1), job(2), job(3)]);",
+          "explain": ""
+        },
+        {
+          "code": "  console.log(out, Date.now() - t < 250);",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "main();",
+          "explain": "",
+          "predict": {
+            "question": "Did three 100 ms jobs take under 250 ms?",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "answer": 0,
+            "why": "They ran together."
+          }
+        }
+      ],
+      "output": "[ 10, 20, 30 ] true"
+    },
+    {
+      "type": "teach",
+      "title": "allSettled",
+      "body": "`Promise.allSettled` waits for all and tells you each outcome, without failing as a whole:\n\n```js\nconst results = await Promise.allSettled([...]);\n// [{ status: \"fulfilled\", value }, { status: \"rejected\", reason }]\n```\n\nUse it when some failures are acceptable (e.g. pinging several servers)."
+    },
+    {
+      "type": "read",
+      "title": "Some fail",
+      "lines": [
+        {
+          "code": "async function main() {",
+          "explain": ""
+        },
+        {
+          "code": "  const r = await Promise.allSettled([Promise.resolve(1), Promise.reject(new Error(\"x\"))]);",
+          "explain": ""
+        },
+        {
+          "code": "  console.log(r.map((x) => x.status));",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "main();",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`[ 'fulfilled', 'rejected' ]`",
+              "A crash"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[ 'fulfilled', 'rejected' ]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What order are Promise.all results in?",
+          "options": [
+            "Finish order",
+            "Input order"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "If one promise rejects, Promise.all...",
+          "options": [
+            "ignores it",
+            "rejects"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Ping every region",
+      "goal": "```\n[ 'us 20ms', 'eu 90ms', 'jp 150ms' ]\ntrue\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.promise-all",
+        "js.async",
+        "js.map-filter",
+        "js.object",
+        "js.arrow",
+        "js.const",
+        "js.template",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Define `sleep` and `async function ping(r)` that waits 100 ms and returns `` `${r} ${ms}ms` `` with ms from `{ us: 20, eu: 90, jp: 150 }`",
+          "why": "",
+          "hint": "",
+          "line": "const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));\nasync function ping(r) {\n  await sleep(100);\n  const ms = { us: 20, eu: 90, jp: 150 }[r];\n  return `${r} ${ms}ms`;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "ping",
+              "regex": "async\\s+function\\s+ping\\s*\\(\\s*r\\s*\\)",
+              "say": "Define `ping`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "In `main`, time `Promise.all` over `[\"us\", \"eu\", \"jp\"].map(ping)`; log results and whether it took under 250 ms; call it",
+          "why": "",
+          "hint": "",
+          "line": "async function main() {\n  const t = Date.now();\n  const out = await Promise.all([\"us\", \"eu\", \"jp\"].map(ping));\n  console.log(out);\n  console.log(Date.now() - t < 250);\n}\nmain();",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "pings",
+              "expect": "[ 'us 20ms', 'eu 90ms', 'jp 150ms' ]\ntrue"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Parallel doubles",
+      "prompt": "Define `sleep` and `async function double(n)` (wait 20 ms, return `n * 2`). In `main`, log `await Promise.all([1, 2, 3].map(double))`. Call it.",
+      "requirements": [
+        "Shows `[ 2, 4, 6 ]`",
+        "Uses Promise.all"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));\nasync function double(n) {\n  await sleep(20);\n  return n * 2;\n}\nasync function main() {\n  console.log(await Promise.all([1, 2, 3].map(double)));\n}\nmain();\n",
+      "uses": [
+        "js.promise-all",
+        "js.async",
+        "js.map-filter",
+        "js.const",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `[ 2, 4, 6 ]`",
+          "expect": "[ 2, 4, 6 ]"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses Promise.all",
+          "regex": "Promise\\.all\\(",
+          "say": "Use `Promise.all`."
+        }
+      ],
+      "hints": [
+        "`.map(double)` makes the promises."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Sequential vs parallel awaits?",
+      "back": "await one by one = sequential; Promise.all = parallel."
+    }
+  ]
+}

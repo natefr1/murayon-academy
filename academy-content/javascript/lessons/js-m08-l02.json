@@ -1,0 +1,218 @@
+{
+  "id": "js-m08-l02",
+  "course": "javascript",
+  "module": "js-m08",
+  "title": "JSON APIs",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.fetch-json"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Parsing JSON responses",
+      "body": "Most APIs reply with JSON. `await res.json()` parses it:\n\n```js\nconst res = await fetch(url);\nif (!res.ok) throw new Error(`HTTP ${res.status}`);\nconst laps = await res.json();\n```\n\nWrap it in a helper so every call checks `ok` the same way."
+    },
+    {
+      "type": "read",
+      "title": "A helper",
+      "lines": [
+        {
+          "code": "async function getJSON(url) {",
+          "explain": ""
+        },
+        {
+          "code": "  const res = await fetch(url);",
+          "explain": ""
+        },
+        {
+          "code": "  if (!res.ok) throw new Error(`HTTP ${res.status}`);",
+          "explain": "Turn HTTP failures into real errors."
+        },
+        {
+          "code": "  return res.json();",
+          "explain": "Returning a promise from async is fine."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "intro": "Read along: the walkthrough uses this helper."
+    },
+    {
+      "type": "teach",
+      "title": "One request per item, in parallel",
+      "body": "Combine with `Promise.all` to fetch several resources at once:\n\n```js\nconst all = await Promise.all(names.map((n) => getJSON(`${base}/laps/${n}`)));\n```"
+    },
+    {
+      "type": "read",
+      "title": "Parallel shape",
+      "lines": [
+        {
+          "code": "const names = [\"ava\", \"sam\"];",
+          "explain": ""
+        },
+        {
+          "code": "const urls = names.map((n) => `/laps/${n}`);",
+          "explain": ""
+        },
+        {
+          "code": "console.log(urls);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`[ '/laps/ava', '/laps/sam' ]`",
+              "`/laps/ava`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[ '/laps/ava', '/laps/sam' ]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `res.json()` return?",
+          "options": [
+            "An object directly",
+            "A promise of the parsed data"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Why throw when `!res.ok`?",
+          "options": [
+            "Style",
+            "So HTTP failures are handled like errors"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Best laps",
+      "goal": "```\nava 58\nsam 57\nerror: HTTP 404\n```",
+      "file": "main.js",
+      "start": "// --- provided: a tiny API server on your own machine ---\nconst http = require(\"node:http\");\nconst LAPS = { ava: [58, 60], sam: [57, 59] };\nconst server = http.createServer((req, res) => {\n  if (req.method === \"POST\") {\n    let body = \"\";\n    req.on(\"data\", (c) => (body += c));\n    req.on(\"end\", () => { res.writeHead(201, { \"Content-Type\": \"application/json\" }); res.end(JSON.stringify({ saved: JSON.parse(body) })); });\n    return;\n  }\n  const name = req.url.split(\"/\").pop();\n  if (req.url === \"/ping\") { res.end(\"pong\"); return; }\n  if (!(name in LAPS)) { res.writeHead(404); res.end(\"not found\"); return; }\n  res.writeHead(200, { \"Content-Type\": \"application/json\" });\n  res.end(JSON.stringify(LAPS[name]));\n});\nserver.listen(0);\nconst base = () => `http://127.0.0.1:${server.address().port}`;\n// --- your code below (call server.close() when done) ---\n",
+      "uses": [
+        "js.fetch-json",
+        "js.fetch",
+        "js.async-errors",
+        "js.promise-all",
+        "js.async",
+        "js.template",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Define `getJSON(url)` exactly as in the read-along",
+          "why": "",
+          "hint": "",
+          "line": "async function getJSON(url) {\n  const res = await fetch(url);\n  if (!res.ok) throw new Error(`HTTP ${res.status}`);\n  return res.json();\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "getJSON",
+              "regex": "if\\s*\\(\\s*!res\\.ok\\s*\\)\\s*throw",
+              "say": "Check `res.ok`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "In `main`: fetch ava and sam in parallel; log each name and min lap; then try `/laps/zed` and log the error; close the server; call main",
+          "why": "",
+          "hint": "",
+          "line": "async function main() {\n  const names = [\"ava\", \"sam\"];\n  const all = await Promise.all(names.map((n) => getJSON(`${base()}/laps/${n}`)));\n  names.forEach((n, i) => console.log(`${n} ${Math.min(...all[i])}`));\n  try {\n    await getJSON(`${base()}/laps/zed`);\n  } catch (e) {\n    console.log(`error: ${e.message}`);\n  }\n  server.close();\n}\nmain();",
+          "explain": "`forEach` runs a callback for each item, with its index.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "all",
+              "expect": "ava 58\nsam 57\nerror: HTTP 404"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Best of sam",
+      "prompt": "Define `getJSON` as in the walkthrough. In `main`, fetch `/laps/sam`, log `sam` and its fastest lap (`Math.min(...laps)`), close the server, and call `main()`.",
+      "requirements": [
+        "Shows `sam 57`"
+      ],
+      "file": "main.js",
+      "start": "// --- provided: a tiny API server on your own machine ---\nconst http = require(\"node:http\");\nconst LAPS = { ava: [58, 60], sam: [57, 59] };\nconst server = http.createServer((req, res) => {\n  if (req.method === \"POST\") {\n    let body = \"\";\n    req.on(\"data\", (c) => (body += c));\n    req.on(\"end\", () => { res.writeHead(201, { \"Content-Type\": \"application/json\" }); res.end(JSON.stringify({ saved: JSON.parse(body) })); });\n    return;\n  }\n  const name = req.url.split(\"/\").pop();\n  if (req.url === \"/ping\") { res.end(\"pong\"); return; }\n  if (!(name in LAPS)) { res.writeHead(404); res.end(\"not found\"); return; }\n  res.writeHead(200, { \"Content-Type\": \"application/json\" });\n  res.end(JSON.stringify(LAPS[name]));\n});\nserver.listen(0);\nconst base = () => `http://127.0.0.1:${server.address().port}`;\n// --- your code below (call server.close() when done) ---\n",
+      "solution": "// --- provided: a tiny API server on your own machine ---\nconst http = require(\"node:http\");\nconst LAPS = { ava: [58, 60], sam: [57, 59] };\nconst server = http.createServer((req, res) => {\n  if (req.method === \"POST\") {\n    let body = \"\";\n    req.on(\"data\", (c) => (body += c));\n    req.on(\"end\", () => { res.writeHead(201, { \"Content-Type\": \"application/json\" }); res.end(JSON.stringify({ saved: JSON.parse(body) })); });\n    return;\n  }\n  const name = req.url.split(\"/\").pop();\n  if (req.url === \"/ping\") { res.end(\"pong\"); return; }\n  if (!(name in LAPS)) { res.writeHead(404); res.end(\"not found\"); return; }\n  res.writeHead(200, { \"Content-Type\": \"application/json\" });\n  res.end(JSON.stringify(LAPS[name]));\n});\nserver.listen(0);\nconst base = () => `http://127.0.0.1:${server.address().port}`;\n// --- your code below (call server.close() when done) ---\nasync function getJSON(url) {\n  const res = await fetch(url);\n  if (!res.ok) throw new Error(`HTTP ${res.status}`);\n  return res.json();\n}\nasync function main() {\n  const laps = await getJSON(`${base()}/laps/sam`);\n  console.log(`sam ${Math.min(...laps)}`);\n  server.close();\n}\nmain();\n",
+      "uses": [
+        "js.fetch-json",
+        "js.fetch",
+        "js.async",
+        "js.template",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `sam 57`",
+          "expect": "sam 57"
+        }
+      ],
+      "hints": [
+        "Same helper as the walkthrough."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Standard fetch pattern?",
+      "back": "fetch → check res.ok → await res.json()."
+    }
+  ]
+}

@@ -1,0 +1,231 @@
+{
+  "id": "js-m09-l02",
+  "course": "javascript",
+  "module": "js-m09",
+  "title": "Default exports",
+  "minutes": 12,
+  "lang": "javascript",
+  "teaches": [
+    "js.default-export"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "One main thing per file",
+      "body": "A module can have one **default** export, imported without braces under any name:\n\n```js\n// Car.js\nexport default class Car { ... }\n\n// main.js\nimport Car from \"./Car.js\";\n```\n\nMany codebases prefer named exports for clarity; React components often use default."
+    },
+    {
+      "type": "read",
+      "title": "Default import",
+      "lines": [
+        {
+          "code": "import { writeFileSync } from \"node:fs\";",
+          "explain": ""
+        },
+        {
+          "code": "writeFileSync(\"car.mjs\", \"export default class Car { constructor(m) { this.model = m; } }\");",
+          "explain": ""
+        },
+        {
+          "code": "const { default: Car } = await import(\"./car.mjs\");",
+          "explain": "With dynamic import, the default export is the `default` property."
+        },
+        {
+          "code": "console.log(new Car(\"RX-7\").model);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`RX-7`",
+              "An error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "RX-7"
+    },
+    {
+      "type": "teach",
+      "title": "Namespace imports",
+      "body": "`import * as units from \"./units.js\"` loads every export into one object: `units.toKm(...)`. Handy for modules with many helpers."
+    },
+    {
+      "type": "read",
+      "title": "Namespace",
+      "lines": [
+        {
+          "code": "import { writeFileSync } from \"node:fs\";",
+          "explain": ""
+        },
+        {
+          "code": "writeFileSync(\"u.mjs\", \"export const a = 1; export const b = 2;\");",
+          "explain": ""
+        },
+        {
+          "code": "const u = await import(\"./u.mjs\");",
+          "explain": "Same as `import * as u`."
+        },
+        {
+          "code": "console.log(Object.keys(u).length);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`2`",
+              "`1`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "2"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "How many default exports can a module have?",
+          "options": [
+            "One",
+            "Many"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "`import X from \"./m.js\"` imports...",
+          "options": [
+            "the default export",
+            "everything"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Driver class module",
+      "goal": "```\nAva #7\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.default-export",
+        "js.esm",
+        "js.class",
+        "js.const",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Write `driver.mjs` with a default-exported class `Driver` (constructor stores `name`, `number`; `label()` returns `` `${this.name} #${this.number}` ``)",
+          "why": "",
+          "hint": "",
+          "line": "import { writeFileSync } from \"node:fs\";\nwriteFileSync(\"driver.mjs\", \"export default class Driver {\\n  constructor(name, number) { this.name = name; this.number = number; }\\n  label() { return `${this.name} #${this.number}`; }\\n}\\n\");",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "written",
+              "regex": "export default class Driver",
+              "say": "Default-export the class."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Import the default as `Driver` and log `new Driver(\"Ava\", 7).label()`",
+          "why": "",
+          "hint": "",
+          "line": "const { default: Driver } = await import(\"./driver.mjs\");\nconsole.log(new Driver(\"Ava\", 7).label());",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "label",
+              "expect": "Ava #7"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Default function",
+      "prompt": "Write `double.mjs` with `export default (n) => n * 2;`. Import its default and log it applied to `21`.",
+      "requirements": [
+        "Shows `42`",
+        "Uses export default"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "import { writeFileSync } from \"node:fs\";\nwriteFileSync(\"double.mjs\", \"export default (n) => n * 2;\\n\");\nconst { default: double } = await import(\"./double.mjs\");\nconsole.log(double(21));\n",
+      "uses": [
+        "js.default-export",
+        "js.esm",
+        "js.const",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `42`",
+          "expect": "42"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses export default",
+          "regex": "export default",
+          "say": "Use `export default`."
+        }
+      ],
+      "hints": [
+        "`{ default: double }`"
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Default vs named export?",
+      "back": "Default: one per file, no braces. Named: many, with braces."
+    }
+  ]
+}

@@ -1,0 +1,206 @@
+{
+  "id": "js-m09-l04",
+  "course": "javascript",
+  "module": "js-m09",
+  "title": "npm and package.json",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.npm"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Other people's code",
+      "body": "**npm** installs packages from the npm registry. Each project has a **package.json** listing its name, scripts and dependencies:\n\n```bash\nnpm init -y\nnpm install date-fns\nnpm install --save-dev vitest\nnpm run test\n```\n\nPackages land in `node_modules/` (never commit it). `package-lock.json` pins exact versions (do commit it)."
+    },
+    {
+      "type": "read",
+      "title": "Commands",
+      "lines": [
+        {
+          "code": "npm install",
+          "explain": "Installs everything listed in package.json."
+        },
+        {
+          "code": "npm install react",
+          "explain": "Adds a dependency."
+        },
+        {
+          "code": "npm run dev",
+          "explain": "Runs the \"dev\" script."
+        }
+      ],
+      "intro": "Terminal commands: read along."
+    },
+    {
+      "type": "teach",
+      "title": "Semver ranges",
+      "body": "In package.json, `\"react\": \"^19.1.0\"` means \"19.1.0 or any later **19.x**\". The `^` allows minor and patch updates but not a new major (which may break things).\n\n`~1.2.3` allows only patch updates."
+    },
+    {
+      "type": "read",
+      "title": "Reading package.json",
+      "lines": [
+        {
+          "code": "const pkg = JSON.parse('{\"name\":\"garage\",\"scripts\":{\"dev\":\"vite\"},\"dependencies\":{\"react\":\"^19.1.0\"}}');",
+          "explain": "package.json is plain JSON."
+        },
+        {
+          "code": "console.log(pkg.scripts.dev, Object.keys(pkg.dependencies));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`vite [ 'react' ]`",
+              "`dev react`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "vite [ 'react' ]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Commit node_modules?",
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "`^19.1.0` allows...",
+          "options": [
+            "Any version",
+            "19.x versions from 19.1.0 up"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Inspect a package.json",
+      "goal": "We'll write a package.json, read it back, and list its scripts and dependencies:\n\n```\ngarage 1.0.0\ndev: vite\ntest: vitest\nreact ^19.1.0\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.npm",
+        "js.json",
+        "js.object-update",
+        "js.for-of",
+        "js.const",
+        "js.template",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Import `writeFileSync`/`readFileSync`; write `package.json` with name `garage`, version `1.0.0`, scripts `dev: \"vite\"`, `test: \"vitest\"`, dependencies `react: \"^19.1.0\"`",
+          "why": "",
+          "hint": "",
+          "line": "import { writeFileSync, readFileSync } from \"node:fs\";\nwriteFileSync(\"package.json\", JSON.stringify({ name: \"garage\", version: \"1.0.0\", scripts: { dev: \"vite\", test: \"vitest\" }, dependencies: { react: \"^19.1.0\" } }, null, 2));",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "written",
+              "regex": "writeFileSync\\(\\s*\"package\\.json\"",
+              "say": "Write package.json."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Read and parse it into `pkg`; log `name version`, each script as `name: cmd`, and each dependency as `name range`",
+          "why": "",
+          "hint": "",
+          "line": "const pkg = JSON.parse(readFileSync(\"package.json\", \"utf8\"));\nconsole.log(`${pkg.name} ${pkg.version}`);\nfor (const [n, cmd] of Object.entries(pkg.scripts)) {\n  console.log(`${n}: ${cmd}`);\n}\nfor (const [n, range] of Object.entries(pkg.dependencies)) {\n  console.log(`${n} ${range}`);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "listing",
+              "expect": "garage 1.0.0\ndev: vite\ntest: vitest\nreact ^19.1.0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Count dependencies",
+      "prompt": "Write `package.json` with name `api` and dependencies `{ express: \"^5.1.0\", zod: \"^3.25.0\" }`. Read it back and log the name, then the number of dependencies.",
+      "requirements": [
+        "Shows `api` then `2`"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "import { writeFileSync, readFileSync } from \"node:fs\";\nwriteFileSync(\"package.json\", JSON.stringify({ name: \"api\", dependencies: { express: \"^5.1.0\", zod: \"^3.25.0\" } }));\nconst pkg = JSON.parse(readFileSync(\"package.json\", \"utf8\"));\nconsole.log(pkg.name);\nconsole.log(Object.keys(pkg.dependencies).length);\n",
+      "uses": [
+        "js.npm",
+        "js.json",
+        "js.object-update",
+        "js.const",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `api` then `2`",
+          "expect": "api\n2"
+        }
+      ],
+      "hints": [
+        "Object.keys(...).length"
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is package.json?",
+      "back": "The project manifest: name, scripts, dependencies."
+    }
+  ]
+}

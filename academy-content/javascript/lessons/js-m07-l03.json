@@ -1,0 +1,251 @@
+{
+  "id": "js-m07-l03",
+  "course": "javascript",
+  "module": "js-m07",
+  "title": "async and await",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.async"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Promises that read like normal code",
+      "body": "Inside an `async` function, `await` pauses **that function** until a promise settles, then gives its value:\n\n```js\nasync function main() {\n  const laps = await download();\n  console.log(laps);\n}\nmain();\n```\n\nSame promises, much easier to read than `.then` chains. The rest of the program keeps running while it waits."
+    },
+    {
+      "type": "read",
+      "title": "await",
+      "lines": [
+        {
+          "code": "const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));",
+          "explain": ""
+        },
+        {
+          "code": "async function main() {",
+          "explain": ""
+        },
+        {
+          "code": "  console.log(\"start\");",
+          "explain": ""
+        },
+        {
+          "code": "  await sleep(10);",
+          "explain": "Pauses main only."
+        },
+        {
+          "code": "  console.log(\"after 10ms\");",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "main();",
+          "explain": ""
+        },
+        {
+          "code": "console.log(\"main is waiting\");",
+          "explain": "",
+          "predict": {
+            "question": "Order?",
+            "options": [
+              "start, main is waiting, after 10ms",
+              "start, after 10ms, main is waiting"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "start\nmain is waiting\nafter 10ms"
+    },
+    {
+      "type": "teach",
+      "title": "async functions return promises",
+      "body": "An `async` function always returns a promise. `return 5` inside it means the promise fulfils with 5.\n\nIn modern Node files using `import`, you can even `await` at the top level. Here we wrap code in `async function main()`."
+    },
+    {
+      "type": "read",
+      "title": "Returning from async",
+      "lines": [
+        {
+          "code": "async function double(n) {",
+          "explain": ""
+        },
+        {
+          "code": "  return n * 2;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "double(4).then((v) => console.log(v));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`8`",
+              "`Promise`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "8"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Where can you use `await`?",
+          "options": [
+            "Anywhere",
+            "Inside async functions (or top-level modules)"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "What does an async function return?",
+          "options": [
+            "Its value directly",
+            "A promise"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Sensor readings",
+      "goal": "```\ncoolant 90\noil 105\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.async",
+        "js.promise",
+        "js.object",
+        "js.function",
+        "js.const",
+        "js.template",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Define `sleep`, and `async function read(name)` that awaits `sleep(10)` and returns `{ coolant: 90, oil: 105 }[name]`",
+          "why": "",
+          "hint": "",
+          "line": "const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));\nasync function read(name) {\n  await sleep(10);\n  return { coolant: 90, oil: 105 }[name];\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "read",
+              "regex": "async\\s+function\\s+read\\s*\\(\\s*name\\s*\\)[\\s\\S]*await\\s+sleep",
+              "say": "Define the async function."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Define `async function main()` that awaits both reads and logs them; call `main()`",
+          "why": "",
+          "hint": "",
+          "line": "async function main() {\n  const c = await read(\"coolant\");\n  const o = await read(\"oil\");\n  console.log(`coolant ${c}`);\n  console.log(`oil ${o}`);\n}\nmain();",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "readings",
+              "expect": "coolant 90\noil 105"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Async greeting",
+      "prompt": "Define `sleep`. Define `async function greet(name)` that awaits `sleep(10)` and returns `` `hi ${name}` ``. In `async function main()`, log `await greet(\"Ava\")`. Call `main()`.",
+      "requirements": [
+        "Shows `hi Ava`",
+        "Uses await"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));\nasync function greet(name) {\n  await sleep(10);\n  return `hi ${name}`;\n}\nasync function main() {\n  console.log(await greet(\"Ava\"));\n}\nmain();\n",
+      "uses": [
+        "js.async",
+        "js.promise",
+        "js.function",
+        "js.const",
+        "js.template",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `hi Ava`",
+          "expect": "hi Ava"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses await",
+          "regex": "\\bawait\\b",
+          "say": "Use `await`."
+        }
+      ],
+      "hints": [
+        "Copy the sleep line from the lesson."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does await do?",
+      "back": "Pauses the async function until the promise settles, then gives its value."
+    }
+  ]
+}
