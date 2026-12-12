@@ -1,0 +1,234 @@
+{
+  "id": "cpp-m14-l01",
+  "course": "cpp",
+  "module": "cpp-m14",
+  "title": "Threads",
+  "minutes": 15,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.thread"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Doing work in parallel",
+      "body": "A **thread** runs a function at the same time as others. Your CPU has several cores; threads use them:\n\n```cpp\n#include <thread>\nstd::thread t([] { crunch(); });\nt.join();          // wait for it to finish\n```\n\nA `std::thread` must be joined before it's destroyed, or the program aborts. C++20 `std::jthread` joins automatically in its destructor (RAII). Prefer `jthread`."
+    },
+    {
+      "type": "read",
+      "title": "Join",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <thread>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    int result = 0;",
+          "explain": ""
+        },
+        {
+          "code": "    std::thread t([&result] { result = 6 * 7; });",
+          "explain": ""
+        },
+        {
+          "code": "    t.join();",
+          "explain": "After join, the thread's work is complete and visible."
+        },
+        {
+          "code": "    std::cout << result << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`42`",
+              "`0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "42"
+    },
+    {
+      "type": "teach",
+      "title": "Splitting work",
+      "body": "Give each thread its own slice and its own result slot, then combine after joining. No shared writes means no data races:\n\n```cpp\nstd::vector<long long> partial(4);\n// thread i sums slice i into partial[i]\n```"
+    },
+    {
+      "type": "read",
+      "title": "jthread",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <thread>",
+          "explain": ""
+        },
+        {
+          "code": "#include <vector>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    std::vector<int> out(3);",
+          "explain": ""
+        },
+        {
+          "code": "    {",
+          "explain": ""
+        },
+        {
+          "code": "        std::vector<std::jthread> workers;",
+          "explain": ""
+        },
+        {
+          "code": "        for (int i = 0; i < 3; ++i) workers.emplace_back([&out, i] { out[i] = i * i; });",
+          "explain": "Each writes only its own slot."
+        },
+        {
+          "code": "    }",
+          "explain": "jthreads join here."
+        },
+        {
+          "code": "    std::cout << out[0] + out[1] + out[2] << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`5`",
+              "`0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "5"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `join()` do?",
+          "options": [
+            "Waits for the thread to finish",
+            "Starts it"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Advantage of jthread?",
+          "options": [
+            "Joins automatically (RAII)",
+            "Faster"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Parallel sum",
+      "goal": "```\nsum 5000050000 with 4 threads\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n#include <thread>\n#include <vector>\n",
+      "uses": [
+        "cpp.thread",
+        "cpp.vector",
+        "cpp.lambda"
+      ],
+      "steps": [
+        {
+          "goal": "In main, split 1..100000 into 4 slices, sum each in its own `std::jthread` into `partial[i]`, join, and add up",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    const long long n = 100000;\n    const int k = 4;\n    std::vector<long long> partial(k);\n    {\n        std::vector<std::jthread> pool;\n        for (int i = 0; i < k; ++i) {\n            pool.emplace_back([&partial, i, n, k] {\n                long long lo = i * n / k + 1, hi = (i + 1) * n / k;\n                for (long long x = lo; x <= hi; ++x) partial[i] += x;\n            });\n        }\n    }\n    long long total = 0;\n    for (long long p : partial) total += p;\n    std::cout << \"sum \" << total << \" with \" << k << \" threads\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "sum",
+              "expect": "sum 5000050000 with 4 threads"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Two workers",
+      "prompt": "Start two `std::jthread`s: one sets `a = 255`, the other `b = 205` (captured by reference). After they finish (end of a scope), print `a + b`.",
+      "requirements": [
+        "Prints `460`",
+        "Uses jthread"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n#include <thread>\n\nint main() {\n    int a = 0, b = 0;\n    {\n        std::jthread t1([&a] { a = 255; });\n        std::jthread t2([&b] { b = 205; });\n    }\n    std::cout << a + b << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.thread",
+        "cpp.lambda"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `460`",
+          "expect": "460"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses jthread",
+          "regex": "std::jthread",
+          "say": "Use std::jthread."
+        }
+      ],
+      "hints": [
+        "Braces make them join."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What must happen before a std::thread is destroyed?",
+      "back": "It must be joined (or detached)."
+    }
+  ]
+}

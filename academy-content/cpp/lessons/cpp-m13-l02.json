@@ -1,0 +1,208 @@
+{
+  "id": "cpp-m13-l02",
+  "course": "cpp",
+  "module": "cpp-m13",
+  "title": "The preprocessor",
+  "minutes": 12,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.preprocessor"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Text before compilation",
+      "body": "Lines starting with `#` run before the compiler sees the code:\n\n- `#include` pastes a file.\n- `#define NAME value` defines a macro (prefer `constexpr` for constants).\n- `#ifdef` / `#if` include code conditionally: debug-only logging, platform differences.\n\n```cpp\n#ifdef _WIN32\n    // Windows-only code\n#else\n    // Linux / macOS\n#endif\n```\n\nBuild tools pass `-DNAME` (or `/DNAME` on MSVC) to define macros per build."
+    },
+    {
+      "type": "read",
+      "title": "Conditional code",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    #ifdef VERBOSE",
+          "explain": ""
+        },
+        {
+          "code": "        std::cout << \"debug info\\n\";",
+          "explain": "Not compiled: VERBOSE is not defined."
+        },
+        {
+          "code": "    #endif",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << \"ready\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`ready`",
+              "`debug info` and `ready`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "ready"
+    },
+    {
+      "type": "teach",
+      "title": "Debug vs release",
+      "body": "A **Debug** build has `-g -O0` (symbols, no optimisation, asserts on). **Release** has `-O2 -DNDEBUG` (fast, asserts off). Always benchmark Release; always debug Debug."
+    },
+    {
+      "type": "read",
+      "title": "constexpr over #define",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#define LAPS 10",
+          "explain": "A macro: plain text substitution."
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    constexpr int laps = LAPS * 2;",
+          "explain": "`constexpr` is computed at compile time and type-checked."
+        },
+        {
+          "code": "    std::cout << laps << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`20`",
+              "`10`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "20"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "When do `#` directives run?",
+          "options": [
+            "Before compilation",
+            "At run time"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Prefer for constants?",
+          "options": [
+            "`constexpr`",
+            "`#define`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Platform banner",
+      "goal": "```\nMURAYON tools\nbuild: release\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n",
+      "uses": [
+        "cpp.preprocessor",
+        "cpp.main"
+      ],
+      "steps": [
+        {
+          "goal": "Define `#define BUILD_RELEASE 1` and use `#if BUILD_RELEASE` / `#else` to choose the build label",
+          "why": "",
+          "hint": "",
+          "line": "#define BUILD_RELEASE 1\n\nint main() {\n    std::cout << \"MURAYON tools\\n\";\n    #if BUILD_RELEASE\n    std::cout << \"build: release\\n\";\n    #else\n    std::cout << \"build: debug\\n\";\n    #endif\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "banner",
+              "expect": "MURAYON tools\nbuild: release"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Feature flag",
+      "prompt": "Define `#define TURBO 0`. In main, print `boost on` inside `#if TURBO`, otherwise `boost off`.",
+      "requirements": [
+        "Prints `boost off`",
+        "Uses #if"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n\n#define TURBO 0\n\nint main() {\n    #if TURBO\n    std::cout << \"boost on\\n\";\n    #else\n    std::cout << \"boost off\\n\";\n    #endif\n}\n",
+      "uses": [
+        "cpp.preprocessor"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `boost off`",
+          "expect": "boost off"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses #if",
+          "regex": "#if\\s+TURBO",
+          "say": "Use `#if TURBO`."
+        }
+      ],
+      "hints": [
+        "`#if` / `#else` / `#endif`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Debug vs Release build?",
+      "back": "Debug: symbols, no optimisation, asserts. Release: optimised, NDEBUG."
+    }
+  ]
+}

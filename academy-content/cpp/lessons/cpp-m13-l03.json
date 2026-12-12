@@ -1,0 +1,227 @@
+{
+  "id": "cpp-m13-l03",
+  "course": "cpp",
+  "module": "cpp-m13",
+  "title": "CMake",
+  "minutes": 15,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.cmake"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Describing a project",
+      "body": "Real C++ projects use **CMake** to generate builds for any compiler and IDE (Visual Studio, Ninja, Make):\n\n```cmake\ncmake_minimum_required(VERSION 3.24)\nproject(Spintech CXX)\nset(CMAKE_CXX_STANDARD 20)\n\nadd_library(engine src/engine.cpp)\ntarget_include_directories(engine PUBLIC include)\n\nadd_executable(spintech src/main.cpp)\ntarget_link_libraries(spintech PRIVATE engine)\n```\n\nTargets (libraries, executables) carry their own include paths and flags."
+    },
+    {
+      "type": "read",
+      "title": "Building",
+      "lines": [
+        {
+          "code": "cmake -S . -B build -DCMAKE_BUILD_TYPE=Release",
+          "explain": "Configure into a separate build folder."
+        },
+        {
+          "code": "cmake --build build -j",
+          "explain": "Compile using all cores."
+        },
+        {
+          "code": "./build/spintech",
+          "explain": "Run (build\\Release\\spintech.exe with Visual Studio)."
+        }
+      ],
+      "intro": "Terminal commands: read along."
+    },
+    {
+      "type": "teach",
+      "title": "Dependencies",
+      "body": "`FetchContent` or **vcpkg** pull libraries (fmt, GoogleTest, SDL). `target_compile_options(app PRIVATE -Wall -Wextra)` turns on warnings per target. Keep `include/` for public headers and `src/` for code."
+    },
+    {
+      "type": "read",
+      "title": "Project layout",
+      "lines": [
+        {
+          "code": "spintech/",
+          "explain": ""
+        },
+        {
+          "code": "  CMakeLists.txt",
+          "explain": ""
+        },
+        {
+          "code": "  include/spintech/engine.h   // public headers",
+          "explain": ""
+        },
+        {
+          "code": "  src/engine.cpp",
+          "explain": ""
+        },
+        {
+          "code": "  src/main.cpp",
+          "explain": ""
+        },
+        {
+          "code": "  tests/engine_test.cpp",
+          "explain": ""
+        }
+      ],
+      "intro": "A typical layout: read along."
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does CMake produce?",
+          "options": [
+            "Build files for your compiler/IDE",
+            "An executable directly"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How do you link a library target?",
+          "options": [
+            "`target_link_libraries`",
+            "`#include`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Library + app in one file",
+      "goal": "```\ndisplacement 1.3 L, 2 rotors\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n",
+      "uses": [
+        "cpp.cmake",
+        "cpp.namespaces",
+        "cpp.headers"
+      ],
+      "steps": [
+        {
+          "goal": "Write the \"header\" part: declare `namespace spintech { double displacement(int rotors, double perRotor); }`",
+          "why": "In a real project this is include/spintech/engine.h.",
+          "hint": "",
+          "line": "namespace spintech {\ndouble displacement(int rotors, double perRotor);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "decl",
+              "regex": "double\\s+displacement\\s*\\(\\s*int\\s+rotors\\s*,\\s*double\\s+perRotor\\s*\\)\\s*;",
+              "say": "Declare it."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Write the \"library\" part: define it (rounded to 1 decimal)",
+          "why": "src/engine.cpp.",
+          "hint": "",
+          "line": "double spintech::displacement(int rotors, double perRotor) {\n    return static_cast<long long>(rotors * perRotor * 10 + 0.5) / 10.0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "def",
+              "regex": "double\\s+spintech::displacement",
+              "say": "Define it with `spintech::`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Write the \"app\" part: print the 13B displacement (2 rotors, 0.654 L)",
+          "why": "src/main.cpp.",
+          "hint": "",
+          "line": "int main() {\n    std::cout << \"displacement \" << spintech::displacement(2, 0.654) << \" L, 2 rotors\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "app",
+              "expect": "displacement 1.3 L, 2 rotors"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Split by role",
+      "prompt": "In one file: declare `namespace garage { int bays(); }`, define `int garage::bays() { return 4; }` after it, and in main print `bays: 4`.",
+      "requirements": [
+        "Prints `bays: 4`"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n\nnamespace garage {\nint bays();\n}\n\nint garage::bays() { return 4; }\n\nint main() {\n    std::cout << \"bays: \" << garage::bays() << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.namespaces",
+        "cpp.headers"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `bays: 4`",
+          "expect": "bays: 4"
+        }
+      ],
+      "hints": [
+        "Declaration, definition, use."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a CMake target?",
+      "back": "A library or executable with its own sources, includes and links."
+    }
+  ]
+}

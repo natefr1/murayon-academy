@@ -1,0 +1,250 @@
+{
+  "id": "cpp-m14-l03",
+  "course": "cpp",
+  "module": "cpp-m14",
+  "title": "Atomics",
+  "minutes": 12,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.atomic"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Lock-free counters",
+      "body": "For a single shared number, `std::atomic<T>` gives race-free operations without a mutex:\n\n```cpp\nstd::atomic<int> laps{0};\n++laps;               // atomic increment\nlaps.load();          // read\nlaps.store(0);\n```\n\nAtomics are perfect for counters and flags (`std::atomic<bool> running`). For anything bigger (a vector, two related fields), use a mutex."
+    },
+    {
+      "type": "read",
+      "title": "Atomic counter",
+      "lines": [
+        {
+          "code": "#include <atomic>",
+          "explain": ""
+        },
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <thread>",
+          "explain": ""
+        },
+        {
+          "code": "#include <vector>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    std::atomic<int> hits{0};",
+          "explain": ""
+        },
+        {
+          "code": "    {",
+          "explain": ""
+        },
+        {
+          "code": "        std::vector<std::jthread> ts;",
+          "explain": ""
+        },
+        {
+          "code": "        for (int i = 0; i < 4; ++i) ts.emplace_back([&hits] { for (int j = 0; j < 25000; ++j) ++hits; });",
+          "explain": ""
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << hits.load() << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`100000`",
+              "Something random"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "100000"
+    },
+    {
+      "type": "teach",
+      "title": "Stop flags",
+      "body": "```cpp\nstd::atomic<bool> stop{false};\nstd::jthread worker([&] { while (!stop) poll(); });\nstop = true;\n```\n\n`std::jthread` also has a built-in `stop_token` for exactly this."
+    },
+    {
+      "type": "read",
+      "title": "stop_token",
+      "lines": [
+        {
+          "code": "#include <atomic>",
+          "explain": ""
+        },
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stop_token>",
+          "explain": ""
+        },
+        {
+          "code": "#include <thread>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    std::atomic<int> ticks{0};",
+          "explain": ""
+        },
+        {
+          "code": "    {",
+          "explain": ""
+        },
+        {
+          "code": "        std::jthread w([&ticks](std::stop_token st) { while (!st.stop_requested() && ticks < 5) ++ticks; });",
+          "explain": "jthread passes its stop token if the lambda takes one."
+        },
+        {
+          "code": "    }",
+          "explain": "The destructor requests stop, then joins."
+        },
+        {
+          "code": "    std::cout << (ticks.load() <= 5) << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`1`",
+              "`0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "1"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Best fit for std::atomic?",
+          "options": [
+            "A single counter or flag",
+            "A whole vector"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How does jthread signal stop?",
+          "options": [
+            "Via its stop_token",
+            "By killing the thread"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Work counter",
+      "goal": "```\nprocessed 800 items\n```",
+      "file": "main.cpp",
+      "start": "#include <atomic>\n#include <iostream>\n#include <thread>\n#include <vector>\n",
+      "uses": [
+        "cpp.atomic",
+        "cpp.thread",
+        "cpp.lambda"
+      ],
+      "steps": [
+        {
+          "goal": "Have 8 jthreads each \"process\" 100 items, incrementing a shared `std::atomic<int>`; print the total",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    std::atomic<int> processed{0};\n    {\n        std::vector<std::jthread> pool;\n        for (int w = 0; w < 8; ++w) {\n            pool.emplace_back([&processed] {\n                for (int i = 0; i < 100; ++i) processed.fetch_add(1);\n            });\n        }\n    }\n    std::cout << \"processed \" << processed.load() << \" items\\n\";\n}",
+          "explain": "`fetch_add` is the explicit form of ++.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "atomic",
+              "expect": "processed 800 items"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Atomic max",
+      "prompt": "Use `std::atomic<long long> total{0};` and two jthreads adding 1..1000 (each adds the whole range). Print `total` (should be 1001000).",
+      "requirements": [
+        "Prints `1001000`",
+        "Uses std::atomic"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <atomic>\n#include <iostream>\n#include <thread>\n\nint main() {\n    std::atomic<long long> total{0};\n    {\n        std::jthread a([&total] { for (int i = 1; i <= 1000; ++i) total += i; });\n        std::jthread b([&total] { for (int i = 1; i <= 1000; ++i) total += i; });\n    }\n    std::cout << total.load() << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.atomic",
+        "cpp.thread"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `1001000`",
+          "expect": "1001000"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses std::atomic",
+          "regex": "std::atomic",
+          "say": "Use std::atomic."
+        }
+      ],
+      "hints": [
+        "2 × 500500."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Atomic vs mutex?",
+      "back": "Atomic for single values; mutex for anything larger."
+    }
+  ]
+}

@@ -1,0 +1,226 @@
+{
+  "id": "cpp-m13-l01",
+  "course": "cpp",
+  "module": "cpp-m13",
+  "title": "Namespaces and linkage",
+  "minutes": 12,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.namespaces"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Avoiding name clashes",
+      "body": "Big projects and libraries put their names in a **namespace**:\n\n```cpp\nnamespace murayon::telemetry {\n    double average(const std::vector<double>& v);\n}\nmurayon::telemetry::average(samples);\n```\n\nNever write `using namespace std;` in a header: it leaks every std name into every file that includes it.\n\n**Linkage**: a function in an unnamed namespace (or marked `static`) is private to its `.cpp` file, so two files can each have a helper called `clamp` without a link error."
+    },
+    {
+      "type": "read",
+      "title": "Namespaces",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "namespace metric { double toKm(double km) { return km; } }",
+          "explain": ""
+        },
+        {
+          "code": "namespace imperial { double toKm(double mi) { return mi * 1.609; } }",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << metric::toKm(100) << \" \" << imperial::toKm(100) << \"\\n\";",
+          "explain": "Same function name, different namespaces.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`100 160.9`",
+              "`160.9 160.9`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "100 160.9"
+    },
+    {
+      "type": "teach",
+      "title": "Aliases and inline",
+      "body": "`namespace tel = murayon::telemetry;` shortens long names. `inline` functions and variables may be defined in headers without breaking the \"one definition rule\" across files."
+    },
+    {
+      "type": "read",
+      "title": "Namespace alias",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "namespace murayon::engine { inline constexpr int redline = 9000; }",
+          "explain": "`inline constexpr`: a header-safe constant."
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    namespace eng = murayon::engine;",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << eng::redline << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`9000`",
+              "An error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "9000"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why avoid `using namespace std;` in headers?",
+          "options": [
+            "It leaks names into every includer",
+            "It is slow"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Unnamed namespace functions are visible...",
+          "options": [
+            "only in that .cpp file",
+            "everywhere"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Units library",
+      "goal": "```\n100 mph = 160.9 km/h\n255 hp = 190.2 kW\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n",
+      "uses": [
+        "cpp.namespaces",
+        "cpp.functions"
+      ],
+      "steps": [
+        {
+          "goal": "Write `namespace murayon::units` with `kmh(double mph)` and `kw(double hp)` (×0.7457), and a private helper in an unnamed namespace that rounds to 1 decimal",
+          "why": "",
+          "hint": "",
+          "line": "namespace {\ndouble round1(double x) {\n    return static_cast<long long>(x * 10 + 0.5) / 10.0;\n}\n}\n\nnamespace murayon::units {\ndouble kmh(double mph) { return round1(mph * 1.609); }\ndouble kw(double hp) { return round1(hp * 0.7457); }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "ns",
+              "regex": "namespace\\s+murayon::units",
+              "say": "Declare the namespace."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Use a namespace alias `u` in main to print both conversions",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    namespace u = murayon::units;\n    std::cout << \"100 mph = \" << u::kmh(100) << \" km/h\\n\";\n    std::cout << \"255 hp = \" << u::kw(255) << \" kW\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "units",
+              "expect": "100 mph = 160.9 km/h\n255 hp = 190.2 kW"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Two namespaces",
+      "prompt": "Write `namespace race { int points(int pos) { return pos == 1 ? 25 : 18; } }` and `namespace drift { int points(int pos) { return pos == 1 ? 100 : 80; } }`. Print `race::points(1) + drift::points(2)`.",
+      "requirements": [
+        "Prints `105`"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n\nnamespace race {\nint points(int pos) { return pos == 1 ? 25 : 18; }\n}\n\nnamespace drift {\nint points(int pos) { return pos == 1 ? 100 : 80; }\n}\n\nint main() {\n    std::cout << race::points(1) + drift::points(2) << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.namespaces"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `105`",
+          "expect": "105"
+        }
+      ],
+      "hints": [
+        "25 + 80."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a namespace for?",
+      "back": "Grouping names to avoid clashes between libraries."
+    }
+  ]
+}

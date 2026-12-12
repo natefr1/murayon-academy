@@ -1,0 +1,265 @@
+{
+  "id": "cpp-m14-l02",
+  "course": "cpp",
+  "module": "cpp-m14",
+  "title": "Mutexes",
+  "minutes": 15,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.mutex"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Data races",
+      "body": "Two threads writing the same variable without coordination is a **data race**: undefined behaviour, wrong totals, rare crashes that only show up in production.\n\nA `std::mutex` lets one thread at a time into a **critical section**. Lock it with RAII:\n\n```cpp\nstd::mutex m;\n{\n    std::lock_guard lock(m);   // locks\n    ++shared;\n}                              // unlocks\n```"
+    },
+    {
+      "type": "read",
+      "title": "Protected counter",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <mutex>",
+          "explain": ""
+        },
+        {
+          "code": "#include <thread>",
+          "explain": ""
+        },
+        {
+          "code": "#include <vector>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    int count = 0;",
+          "explain": ""
+        },
+        {
+          "code": "    std::mutex m;",
+          "explain": ""
+        },
+        {
+          "code": "    {",
+          "explain": ""
+        },
+        {
+          "code": "        std::vector<std::jthread> ts;",
+          "explain": ""
+        },
+        {
+          "code": "        for (int i = 0; i < 4; ++i) ts.emplace_back([&] { for (int j = 0; j < 10000; ++j) { std::lock_guard lock(m); ++count; } });",
+          "explain": ""
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << count << \"\\n\";",
+          "explain": "Always exactly 40000 with the mutex.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`40000`",
+              "Something random"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "40000"
+    },
+    {
+      "type": "teach",
+      "title": "Keep locks short; avoid deadlock",
+      "body": "Hold a lock only while touching shared data. **Deadlock** happens when two threads each hold one lock and wait for the other's. Fix: always lock in the same order, or lock both at once with `std::scoped_lock lock(m1, m2);`."
+    },
+    {
+      "type": "read",
+      "title": "scoped_lock",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <mutex>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    std::mutex a, b;",
+          "explain": ""
+        },
+        {
+          "code": "    int x = 0;",
+          "explain": ""
+        },
+        {
+          "code": "    { std::scoped_lock lock(a, b); x = 1; }",
+          "explain": "Locks both without deadlock risk."
+        },
+        {
+          "code": "    std::cout << x << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`1`",
+              "`0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "1"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is a data race?",
+          "options": [
+            "Unsynchronised concurrent access with at least one write",
+            "A slow thread"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Lock a mutex RAII-style with...",
+          "options": [
+            "`std::lock_guard`",
+            "`m.lock()` alone"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Thread-safe log",
+      "goal": "```\nentries: 300\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n#include <mutex>\n#include <string>\n#include <thread>\n#include <utility>\n#include <vector>\n",
+      "uses": [
+        "cpp.mutex",
+        "cpp.thread",
+        "cpp.vector",
+        "cpp.class"
+      ],
+      "steps": [
+        {
+          "goal": "Write `class SafeLog` with a private mutex and vector, `void add(std::string s)` and `std::size_t size()` both locking",
+          "why": "",
+          "hint": "",
+          "line": "class SafeLog {\n    std::mutex m;\n    std::vector<std::string> lines;\npublic:\n    void add(std::string s) {\n        std::lock_guard lock(m);\n        lines.push_back(std::move(s));\n    }\n    std::size_t size() {\n        std::lock_guard lock(m);\n        return lines.size();\n    }\n};",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "lock",
+              "regex": "std::lock_guard",
+              "say": "Lock with lock_guard."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Have 3 jthreads each add 100 entries, then print the size",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    SafeLog log;\n    {\n        std::vector<std::jthread> ts;\n        for (int t = 0; t < 3; ++t) {\n            ts.emplace_back([&log, t] {\n                for (int i = 0; i < 100; ++i) log.add(\"thread \" + std::to_string(t));\n            });\n        }\n    }\n    std::cout << \"entries: \" << log.size() << \"\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "log",
+              "expect": "entries: 300"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Bank account",
+      "prompt": "Write `class Account` with a mutex-protected `int balance` and `void deposit(int x)`, `int get()`. Have 4 jthreads each deposit 1, 1000 times; print the balance.",
+      "requirements": [
+        "Prints `4000`"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n#include <mutex>\n#include <thread>\n#include <vector>\n\nclass Account {\n    std::mutex m;\n    int balance = 0;\npublic:\n    void deposit(int x) {\n        std::lock_guard lock(m);\n        balance += x;\n    }\n    int get() {\n        std::lock_guard lock(m);\n        return balance;\n    }\n};\n\nint main() {\n    Account acct;\n    {\n        std::vector<std::jthread> ts;\n        for (int t = 0; t < 4; ++t) {\n            ts.emplace_back([&acct] {\n                for (int i = 0; i < 1000; ++i) acct.deposit(1);\n            });\n        }\n    }\n    std::cout << acct.get() << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.mutex",
+        "cpp.thread"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `4000`",
+          "expect": "4000"
+        }
+      ],
+      "hints": [
+        "Same as SafeLog."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you prevent deadlock with two mutexes?",
+      "back": "Lock them together with std::scoped_lock (or always in the same order)."
+    }
+  ]
+}
