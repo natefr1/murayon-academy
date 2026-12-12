@@ -1,0 +1,218 @@
+{
+  "id": "rs-m17-l02",
+  "course": "rust",
+  "module": "rs-m17",
+  "title": "C-compatible types",
+  "minutes": 12,
+  "lang": "rust",
+  "teaches": [
+    "rs.repr-c"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "#[repr(C)]",
+      "body": "Rust may reorder struct fields for efficiency. To share a struct with C (or a binary file format), fix the layout:\n\n```rust\n#[repr(C)]\nstruct Sample { rpm: u32, gear: u8, speed: f32 }\n```\n\nNow fields are in declared order with C's padding rules. Use C types from `std::ffi` (`c_int`, `c_char`, `c_double`) in signatures."
+    },
+    {
+      "type": "read",
+      "title": "Layout",
+      "lines": [
+        {
+          "code": "#[repr(C)]",
+          "explain": ""
+        },
+        {
+          "code": "#[allow(dead_code)] struct Sample { rpm: u32, gear: u8, speed: f32 }",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{} {}\", std::mem::size_of::<Sample>(), std::mem::align_of::<Sample>());",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`12 4`",
+              "`9 1`"
+            ],
+            "answer": 0,
+            "why": "u32 (4) + u8 (1) + 3 padding + f32 (4)."
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "12 4"
+    },
+    {
+      "type": "teach",
+      "title": "Callbacks",
+      "body": "C APIs often take function pointers: `extern \"C\" fn on_event(code: c_int)`. A Rust function declared `extern \"C\"` has the C calling convention and can be passed as `Option<extern \"C\" fn(c_int)>`."
+    },
+    {
+      "type": "read",
+      "title": "extern \"C\" fn pointer",
+      "lines": [
+        {
+          "code": "extern \"C\" fn double(x: i32) -> i32 { x * 2 }",
+          "explain": "C calling convention."
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    let cb: extern \"C\" fn(i32) -> i32 = double;",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{}\", cb(21));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`42`",
+              "`21`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "42"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does #[repr(C)] guarantee?",
+          "options": [
+            "C-compatible field order and padding",
+            "Faster code"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Function type with the C calling convention?",
+          "options": [
+            "`extern \"C\" fn(...)`",
+            "`fn(...)`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "qsort from C",
+      "goal": "```\nsorted: [57, 58, 59, 61]\n```",
+      "file": "main.rs",
+      "start": "use std::ffi::{c_int, c_void};\n",
+      "uses": [
+        "rs.repr-c",
+        "rs.ffi-call"
+      ],
+      "steps": [
+        {
+          "goal": "Declare libc `qsort` and write an `extern \"C\" fn cmp(a: *const c_void, b: *const c_void) -> c_int` comparing i32s",
+          "why": "",
+          "hint": "",
+          "line": "unsafe extern \"C\" {\n    fn qsort(base: *mut c_void, n: usize, size: usize, cmp: extern \"C\" fn(*const c_void, *const c_void) -> c_int);\n}\n\nextern \"C\" fn cmp(a: *const c_void, b: *const c_void) -> c_int {\n    // SAFETY: qsort only passes pointers to elements of our i32 array\n    let (a, b) = unsafe { (*(a as *const i32), *(b as *const i32)) };\n    a.cmp(&b) as c_int\n}",
+          "explain": "`Ordering as c_int` gives -1, 0 or 1.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "qsort",
+              "regex": "fn\\s+qsort",
+              "say": "Declare qsort."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Sort `[61, 57, 59, 58]` with qsort and print",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let mut laps = [61i32, 57, 59, 58];\n    // SAFETY: base, count and element size describe laps exactly\n    unsafe {\n        qsort(laps.as_mut_ptr() as *mut c_void, laps.len(), std::mem::size_of::<i32>(), cmp);\n    }\n    println!(\"sorted: {:?}\", laps);\n}",
+          "explain": "In Rust you'd just call laps.sort(); this shows real C interop.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "qsort",
+              "expect": "sorted: [57, 58, 59, 61]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Struct size",
+      "prompt": "Declare `#[repr(C)] struct Pair { a: u8, b: u32 }` (add `#[allow(dead_code)]`) and print `std::mem::size_of::<Pair>()`.",
+      "requirements": [
+        "Prints `8`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "#[repr(C)]\n#[allow(dead_code)]\nstruct Pair {\n    a: u8,\n    b: u32,\n}\n\nfn main() {\n    println!(\"{}\", std::mem::size_of::<Pair>());\n}\n",
+      "uses": [
+        "rs.repr-c"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `8`",
+          "expect": "8"
+        }
+      ],
+      "hints": [
+        "1 + 3 padding + 4."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why use #[repr(C)]?",
+      "back": "To give a struct a predictable C-compatible layout."
+    }
+  ]
+}

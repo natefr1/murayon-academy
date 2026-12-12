@@ -1,0 +1,203 @@
+{
+  "id": "rs-m16-l01",
+  "course": "rust",
+  "module": "rs-m16",
+  "title": "Raw pointers",
+  "minutes": 15,
+  "lang": "rust",
+  "teaches": [
+    "rs.raw-ptr"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Opting out of some checks",
+      "body": "`unsafe` unlocks five abilities, chiefly **dereferencing raw pointers** (`*const T`, `*mut T`) and calling unsafe functions. Everything else (borrow checking, types) still applies.\n\n```rust\nlet mut hp = 255;\nlet p = &mut hp as *mut i32;     // creating raw pointers is safe\nunsafe { *p += 50; }             // dereferencing is not\n```\n\n`unsafe` means \"I, the programmer, guarantee this is valid\". Used for FFI, hardware, and high-performance data structures."
+    },
+    {
+      "type": "read",
+      "title": "Dereferencing",
+      "lines": [
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let mut hp = 255;",
+          "explain": ""
+        },
+        {
+          "code": "    let p = &mut hp as *mut i32;",
+          "explain": ""
+        },
+        {
+          "code": "    unsafe { *p += 50; }",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{hp}\");",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`305`",
+              "`255`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "305"
+    },
+    {
+      "type": "teach",
+      "title": "What can go wrong",
+      "body": "Raw pointers can be null, dangling or misaligned, and can alias mutable data: all **undefined behaviour** if dereferenced wrongly. Tools: `cargo miri test` detects UB in unsafe code."
+    },
+    {
+      "type": "read",
+      "title": "Pointer arithmetic",
+      "lines": [
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let laps = [58, 61, 57];",
+          "explain": ""
+        },
+        {
+          "code": "    let p = laps.as_ptr();",
+          "explain": ""
+        },
+        {
+          "code": "    let third = unsafe { *p.add(2) };",
+          "explain": "`add` moves by whole elements; staying in bounds is your job."
+        },
+        {
+          "code": "    println!(\"{third}\");",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`57`",
+              "`61`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "57"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Is creating a raw pointer unsafe?",
+          "options": [
+            "No, dereferencing is",
+            "Yes"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Does unsafe turn off the borrow checker?",
+          "options": [
+            "No",
+            "Yes"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Swap through pointers",
+      "goal": "```\n57 58\n```",
+      "file": "main.rs",
+      "start": "",
+      "uses": [
+        "rs.raw-ptr"
+      ],
+      "steps": [
+        {
+          "goal": "In main, take two `*mut i32` to `a` and `b` and swap via `std::ptr::swap` inside unsafe",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let mut a = 58;\n    let mut b = 57;\n    let pa = &mut a as *mut i32;\n    let pb = &mut b as *mut i32;\n    unsafe {\n        std::ptr::swap(pa, pb);\n    }\n    println!(\"{a} {b}\");\n}",
+          "explain": "Safe code would just use std::mem::swap(&mut a, &mut b).",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "swap",
+              "expect": "57 58"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Read via pointer",
+      "prompt": "Get `as_ptr()` of `[6500, 9000, 7200]` and print the second element read with `unsafe { *p.add(1) }`.",
+      "requirements": [
+        "Prints `9000`",
+        "Uses unsafe"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "fn main() {\n    let rpm = [6500, 9000, 7200];\n    let p = rpm.as_ptr();\n    let second = unsafe { *p.add(1) };\n    println!(\"{second}\");\n}\n",
+      "uses": [
+        "rs.raw-ptr"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `9000`",
+          "expect": "9000"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses unsafe",
+          "regex": "unsafe\\s*\\{",
+          "say": "Wrap the dereference in unsafe."
+        }
+      ],
+      "hints": [
+        "`p.add(1)`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does unsafe let you do?",
+      "back": "Dereference raw pointers and call unsafe functions, among a few other things."
+    }
+  ]
+}

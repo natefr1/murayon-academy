@@ -1,0 +1,210 @@
+{
+  "id": "rs-m15-l02",
+  "course": "rust",
+  "module": "rs-m15",
+  "title": "Files",
+  "minutes": 15,
+  "lang": "rust",
+  "teaches": [
+    "rs.fs"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "std::fs",
+      "body": "```rust\nuse std::fs;\nfs::write(\"laps.txt\", \"58\\n61\\n57\\n\")?;\nlet text = fs::read_to_string(\"laps.txt\")?;\nfor line in text.lines() { ... }\n```\n\nFile operations return `io::Result`, so `main` can return `Result<(), Box<dyn std::error::Error>>` and use `?`. For big files, `BufReader::new(File::open(p)?).lines()` streams line by line."
+    },
+    {
+      "type": "read",
+      "title": "Write and read",
+      "lines": [
+        {
+          "code": "use std::fs;",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    fs::write(\"laps.txt\", \"58\\n61\\n57\\n\").unwrap();",
+          "explain": ""
+        },
+        {
+          "code": "    let total: u32 = fs::read_to_string(\"laps.txt\").unwrap().lines().map(|l| l.parse::<u32>().unwrap()).sum();",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{total}\");",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`176`",
+              "`586157`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "176"
+    },
+    {
+      "type": "teach",
+      "title": "main returning Result",
+      "body": "```rust\nfn main() -> Result<(), Box<dyn std::error::Error>> {\n    let text = fs::read_to_string(\"config.toml\")?;\n    Ok(())\n}\n```\n\nAny error type converts into `Box<dyn Error>`, so `?` works on IO and parse errors alike."
+    },
+    {
+      "type": "read",
+      "title": "BufReader (reference)",
+      "lines": [
+        {
+          "code": "let file = File::open(\"huge.csv\")?;",
+          "explain": ""
+        },
+        {
+          "code": "for line in BufReader::new(file).lines() {",
+          "explain": "Streams lines without loading the whole file."
+        },
+        {
+          "code": "    let line = line?;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "intro": "Read along."
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Read a whole file into a String?",
+          "options": [
+            "`fs::read_to_string(path)`",
+            "`fs::open(path)`"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why return Result from main?",
+          "options": [
+            "To use ? on IO errors",
+            "Speed"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Session file",
+      "goal": "```\nsaved 3 laps\nbest 57\n```",
+      "file": "main.rs",
+      "start": "use std::fs;\n",
+      "uses": [
+        "rs.fs",
+        "rs.result",
+        "rs.iterators"
+      ],
+      "steps": [
+        {
+          "goal": "Write `fn save(path: &str, laps: &[u32]) -> std::io::Result<()>` writing one lap per line",
+          "why": "",
+          "hint": "",
+          "line": "fn save(path: &str, laps: &[u32]) -> std::io::Result<()> {\n    let text: String = laps.iter().map(|t| format!(\"{t}\\n\")).collect();\n    fs::write(path, text)\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "save",
+              "regex": "->\\s*std::io::Result\\s*<\\s*\\(\\s*\\)\\s*>",
+              "say": "Return io::Result<()>."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "`main` returns `Result<(), Box<dyn std::error::Error>>`: save, read back with `?`, print count and best",
+          "why": "",
+          "hint": "",
+          "line": "fn main() -> Result<(), Box<dyn std::error::Error>> {\n    save(\"session.txt\", &[58, 61, 57])?;\n    let text = fs::read_to_string(\"session.txt\")?;\n    let laps: Vec<u32> = text.lines().map(|l| l.parse()).collect::<Result<_, _>>()?;\n    println!(\"saved {} laps\", laps.len());\n    println!(\"best {}\", laps.iter().min().unwrap());\n    Ok(())\n}",
+          "explain": "`collect::<Result<_, _>>()` stops at the first parse error.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "file",
+              "expect": "saved 3 laps\nbest 57"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Line counter",
+      "prompt": "In `main() -> std::io::Result<()>`, write `\"a\\nb\\nc\\n\"` to `notes.txt`, read it back, and print `3 lines`.",
+      "requirements": [
+        "Prints `3 lines`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "use std::fs;\n\nfn main() -> std::io::Result<()> {\n    fs::write(\"notes.txt\", \"a\\nb\\nc\\n\")?;\n    let n = fs::read_to_string(\"notes.txt\")?.lines().count();\n    println!(\"{n} lines\");\n    Ok(())\n}\n",
+      "uses": [
+        "rs.fs"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `3 lines`",
+          "expect": "3 lines"
+        }
+      ],
+      "hints": [
+        "`?` on both calls."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you use ? in main?",
+      "back": "Make main return a Result."
+    }
+  ]
+}

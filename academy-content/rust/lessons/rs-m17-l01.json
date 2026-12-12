@@ -1,0 +1,218 @@
+{
+  "id": "rs-m17-l01",
+  "course": "rust",
+  "module": "rs-m17",
+  "title": "Calling C",
+  "minutes": 15,
+  "lang": "rust",
+  "teaches": [
+    "rs.ffi-call"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "extern \"C\"",
+      "body": "Rust can call any C library (OpenSSL, SQLite, game SDKs, OS APIs):\n\n```rust\nunsafe extern \"C\" {\n    fn abs(x: i32) -> i32;\n    fn strlen(s: *const std::ffi::c_char) -> usize;\n}\nlet n = unsafe { abs(-5) };\n```\n\nCalls are `unsafe` because the compiler can't check the C side. Real projects generate bindings with **bindgen** and wrap them in a safe API."
+    },
+    {
+      "type": "read",
+      "title": "libc abs",
+      "lines": [
+        {
+          "code": "unsafe extern \"C\" { fn abs(x: i32) -> i32; }",
+          "explain": "Declared, provided by the C library."
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{}\", unsafe { abs(-42) });",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`42`",
+              "`-42`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "42"
+    },
+    {
+      "type": "teach",
+      "title": "Strings across the boundary",
+      "body": "C strings are NUL-terminated bytes. `CString::new(\"RX-7\")?` makes one; `.as_ptr()` passes it. `CStr::from_ptr(p)` reads one back. Rust `&str` is **not** NUL-terminated, so never pass it directly."
+    },
+    {
+      "type": "read",
+      "title": "CString and strlen",
+      "lines": [
+        {
+          "code": "use std::ffi::{c_char, CString};",
+          "explain": ""
+        },
+        {
+          "code": "unsafe extern \"C\" { fn strlen(s: *const c_char) -> usize; }",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    let s = CString::new(\"Mazda RX-7\").unwrap();",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{}\", unsafe { strlen(s.as_ptr()) });",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`10`",
+              "`11`"
+            ],
+            "answer": 0,
+            "why": "strlen does not count the NUL."
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "10"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why are FFI calls unsafe?",
+          "options": [
+            "The compiler can't verify the C side",
+            "They are slow"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How do you pass a Rust string to C?",
+          "options": [
+            "Via CString::as_ptr()",
+            "Pass &str directly"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Safe wrapper",
+      "goal": "```\nlen(\"turbo\") = 5\nabs(-9000) = 9000\n```",
+      "file": "main.rs",
+      "start": "use std::ffi::{c_char, CString};\n",
+      "uses": [
+        "rs.ffi-call",
+        "rs.safe-abstraction"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `abs` and `strlen` in an `unsafe extern \"C\"` block",
+          "why": "",
+          "hint": "",
+          "line": "unsafe extern \"C\" {\n    fn abs(x: i32) -> i32;\n    fn strlen(s: *const c_char) -> usize;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "extern",
+              "regex": "extern\\s+\"C\"",
+              "say": "Use extern \"C\"."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Write safe wrappers `fn c_len(s: &str) -> usize` and `fn c_abs(x: i32) -> i32`, then call them",
+          "why": "",
+          "hint": "",
+          "line": "fn c_len(s: &str) -> usize {\n    let c = CString::new(s).expect(\"no interior NUL\");\n    // SAFETY: c is a valid NUL-terminated string for the duration of the call\n    unsafe { strlen(c.as_ptr()) }\n}\n\nfn c_abs(x: i32) -> i32 {\n    // SAFETY: abs has no preconditions for values other than i32::MIN\n    unsafe { abs(x) }\n}\n\nfn main() {\n    println!(\"len(\\\"turbo\\\") = {}\", c_len(\"turbo\"));\n    println!(\"abs(-9000) = {}\", c_abs(-9000));\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "ffi",
+              "expect": "len(\"turbo\") = 5\nabs(-9000) = 9000"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Call labs",
+      "prompt": "Declare `fn labs(x: std::ffi::c_long) -> std::ffi::c_long;` in an extern block and print `unsafe { labs(-123) }`.",
+      "requirements": [
+        "Prints `123`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "unsafe extern \"C\" {\n    fn labs(x: std::ffi::c_long) -> std::ffi::c_long;\n}\n\nfn main() {\n    println!(\"{}\", unsafe { labs(-123) });\n}\n",
+      "uses": [
+        "rs.ffi-call"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `123`",
+          "expect": "123"
+        }
+      ],
+      "hints": [
+        "Same as abs."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What tool generates Rust bindings for C headers?",
+      "back": "bindgen."
+    }
+  ]
+}

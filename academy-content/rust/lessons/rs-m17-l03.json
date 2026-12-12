@@ -1,0 +1,205 @@
+{
+  "id": "rs-m17-l03",
+  "course": "rust",
+  "module": "rs-m17",
+  "title": "Exporting Rust",
+  "minutes": 12,
+  "lang": "rust",
+  "teaches": [
+    "rs.ffi-export"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Rust as a library for others",
+      "body": "Build a shared library other languages can load:\n\n```rust\n#[unsafe(no_mangle)]\npub extern \"C\" fn spintech_hp(rotors: u32, per_rotor: f64) -> f64 { ... }\n```\n\nIn Cargo.toml: `crate-type = [\"cdylib\"]`. Then C/C++ link it, Python loads it with `ctypes` (or use **PyO3** for native Python modules), C# with P/Invoke, Node with napi-rs. `#[no_mangle]` keeps the symbol name readable."
+    },
+    {
+      "type": "read",
+      "title": "An exported function",
+      "lines": [
+        {
+          "code": "#[unsafe(no_mangle)]",
+          "explain": ""
+        },
+        {
+          "code": "pub extern \"C\" fn spintech_hp(rotors: u32, per_rotor: f64) -> f64 { rotors as f64 * per_rotor }",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{}\", spintech_hp(2, 127.5));",
+          "explain": "Callable from Rust too.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`255`",
+              "`127.5`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "255"
+    },
+    {
+      "type": "teach",
+      "title": "Rules at the boundary",
+      "body": "- Only C types cross: numbers, pointers, `#[repr(C)]` structs.\n- Never let a panic unwind into C: catch with `std::panic::catch_unwind` or return error codes.\n- Document who frees memory (provide `free_*` functions)."
+    },
+    {
+      "type": "read",
+      "title": "Python via ctypes (reference)",
+      "lines": [
+        {
+          "code": "import ctypes",
+          "explain": ""
+        },
+        {
+          "code": "lib = ctypes.CDLL(\"./target/release/libspintech.so\")",
+          "explain": ""
+        },
+        {
+          "code": "lib.spintech_hp.restype = ctypes.c_double",
+          "explain": ""
+        },
+        {
+          "code": "print(lib.spintech_hp(2, ctypes.c_double(127.5)))   # 255.0",
+          "explain": ""
+        }
+      ],
+      "intro": "Read along."
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What crate-type builds a C-loadable library?",
+          "options": [
+            "cdylib",
+            "bin"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why must panics not cross into C?",
+          "options": [
+            "Unwinding into C is undefined behaviour",
+            "C has no strings"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Error codes at the boundary",
+      "goal": "```\nok: 255\nerror code -1\n```",
+      "file": "main.rs",
+      "start": "",
+      "uses": [
+        "rs.ffi-export",
+        "rs.repr-c"
+      ],
+      "steps": [
+        {
+          "goal": "Write `#[unsafe(no_mangle)] pub extern \"C\" fn hp(rotors: u32, per_rotor: f64, out: *mut f64) -> i32` returning -1 for invalid input (null `out` or 0 rotors), else writing the result and returning 0",
+          "why": "",
+          "hint": "",
+          "line": "#[unsafe(no_mangle)]\npub extern \"C\" fn hp(rotors: u32, per_rotor: f64, out: *mut f64) -> i32 {\n    if out.is_null() || rotors == 0 {\n        return -1;\n    }\n    // SAFETY: out was checked for null; the caller provides a valid f64 slot\n    unsafe {\n        *out = rotors as f64 * per_rotor;\n    }\n    0\n}",
+          "explain": "Results come back through an out-pointer, status through the return code.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "export",
+              "regex": "pub\\s+extern\\s+\"C\"\\s+fn\\s+hp",
+              "say": "Export hp."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Call it like C would: valid, then with 0 rotors",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let mut result = 0.0;\n    if hp(2, 127.5, &mut result) == 0 {\n        println!(\"ok: {result}\");\n    }\n    let code = hp(0, 127.5, &mut result);\n    println!(\"error code {code}\");\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "codes",
+              "expect": "ok: 255\nerror code -1"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Exported add",
+      "prompt": "Write `#[unsafe(no_mangle)] pub extern \"C\" fn add_laps(a: u32, b: u32) -> u32` and print `add_laps(58, 61)`.",
+      "requirements": [
+        "Prints `119`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "#[unsafe(no_mangle)]\npub extern \"C\" fn add_laps(a: u32, b: u32) -> u32 {\n    a + b\n}\n\nfn main() {\n    println!(\"{}\", add_laps(58, 61));\n}\n",
+      "uses": [
+        "rs.ffi-export"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `119`",
+          "expect": "119"
+        }
+      ],
+      "hints": [
+        "`#[unsafe(no_mangle)]` then `pub extern \"C\" fn`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do Python apps use Rust code?",
+      "back": "Via a cdylib loaded with ctypes, or a PyO3 native module."
+    }
+  ]
+}

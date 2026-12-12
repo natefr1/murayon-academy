@@ -1,0 +1,217 @@
+{
+  "id": "rs-m15-l01",
+  "course": "rust",
+  "module": "rs-m15",
+  "title": "Bits",
+  "minutes": 12,
+  "lang": "rust",
+  "teaches": [
+    "rs.bits"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Packing data into bits",
+      "body": "Operators: `&`, `|`, `^`, `!` (bitwise not), `<<`, `>>`. Fixed widths: `u8`, `u16`, `u32`, `u64`.\n\n```rust\nlet mut flags: u8 = 0;\nflags |= 1 << 3;                 // set bit 3\nlet on = flags & (1 << 3) != 0;\nflags &= !(1 << 3);              // clear\n```\n\nOverflow is checked in debug builds; use `wrapping_add`, `checked_add` or `saturating_add` to choose behaviour explicitly. `count_ones()`, `leading_zeros()`, `rotate_left()` are built in."
+    },
+    {
+      "type": "read",
+      "title": "Flags",
+      "lines": [
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let mut status: u8 = 0;",
+          "explain": ""
+        },
+        {
+          "code": "    status |= 1 << 0;",
+          "explain": ""
+        },
+        {
+          "code": "    status |= 1 << 3;",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{} {:08b} {}\", status, status, status.count_ones());",
+          "explain": "`{:08b}` prints 8 binary digits.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`9 00001001 2`",
+              "`8 00001000 1`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "9 00001001 2"
+    },
+    {
+      "type": "teach",
+      "title": "Explicit overflow",
+      "body": "`200u8.checked_add(100)` is `None`; `saturating_add` clamps to 255; `wrapping_add` wraps to 44. No silent surprises."
+    },
+    {
+      "type": "read",
+      "title": "Overflow choices",
+      "lines": [
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let x: u8 = 200;",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{:?} {} {}\", x.checked_add(100), x.saturating_add(100), x.wrapping_add(100));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`None 255 44`",
+              "`300 255 44`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "None 255 44"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Clear bit n?",
+          "options": [
+            "`x &= !(1 << n)`",
+            "`x &= ~(1 << n)`"
+          ],
+          "answer": 0,
+          "why": "Rust uses ! for bitwise not."
+        },
+        {
+          "q": "`255u8.saturating_add(1)`?",
+          "options": [
+            "255",
+            "0"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "CAN frame decoder",
+      "goal": "```\nrpm 6500, gear 3, brake true\n```",
+      "file": "main.rs",
+      "start": "",
+      "uses": [
+        "rs.bits"
+      ],
+      "steps": [
+        {
+          "goal": "Write `fn decode(f: u32) -> (u32, u32, bool)` (rpm bits 0-15, gear 16-19, brake bit 20)",
+          "why": "",
+          "hint": "",
+          "line": "fn decode(f: u32) -> (u32, u32, bool) {\n    (f & 0xFFFF, (f >> 16) & 0xF, (f >> 20) & 1 == 1)\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "dec",
+              "regex": "\\(\\s*f\\s*>>\\s*16\\s*\\)\\s*&\\s*0xF",
+              "say": "Shift and mask the gear."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Build a frame with `|` and `<<`, decode and print",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let frame: u32 = 6500 | (3 << 16) | (1 << 20);\n    let (rpm, gear, brake) = decode(frame);\n    println!(\"rpm {rpm}, gear {gear}, brake {brake}\");\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "can",
+              "expect": "rpm 6500, gear 3, brake true"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Count bits",
+      "prompt": "Print `0xF0F0u32.count_ones()` and `0x0Fu8.leading_zeros()` on one line separated by a space.",
+      "requirements": [
+        "Prints `8 4`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "fn main() {\n    println!(\"{} {}\", 0xF0F0u32.count_ones(), 0x0Fu8.leading_zeros());\n}\n",
+      "uses": [
+        "rs.bits"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `8 4`",
+          "expect": "8 4"
+        }
+      ],
+      "hints": [
+        "Built-in methods."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How does Rust make overflow explicit?",
+      "back": "checked_/saturating_/wrapping_ methods, and panics in debug builds."
+    }
+  ]
+}

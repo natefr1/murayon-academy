@@ -1,0 +1,219 @@
+{
+  "id": "rs-m15-l03",
+  "course": "rust",
+  "module": "rs-m15",
+  "title": "Binary data",
+  "minutes": 15,
+  "lang": "rust",
+  "teaches": [
+    "rs.bytes"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Bytes and byte order",
+      "body": "Numbers convert to and from bytes explicitly, choosing the byte order:\n\n```rust\nlet b = 6500u32.to_le_bytes();        // [100, 25, 0, 0]\nlet n = u32::from_le_bytes(b);\nlet net = 6500u32.to_be_bytes();      // network order\n```\n\nThis is how binary log formats, game saves and network protocols are written: field by field, with a fixed byte order, no padding surprises."
+    },
+    {
+      "type": "read",
+      "title": "Byte order",
+      "lines": [
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let x: u32 = 0x11223344;",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{:x?} {:x?}\", x.to_le_bytes(), x.to_be_bytes());",
+          "explain": "`{:x?}` debug-prints in hex.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`[44, 33, 22, 11] [11, 22, 33, 44]`",
+              "The reverse"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "[44, 33, 22, 11] [11, 22, 33, 44]"
+    },
+    {
+      "type": "teach",
+      "title": "Writing records",
+      "body": "Build a `Vec<u8>`, `extend_from_slice(&value.to_le_bytes())` for each field, then `fs::write`. Read back with `chunks_exact(record_size)` and `from_le_bytes(chunk[0..4].try_into().unwrap())`."
+    },
+    {
+      "type": "read",
+      "title": "Round trip",
+      "lines": [
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let mut buf = Vec::new();",
+          "explain": ""
+        },
+        {
+          "code": "    for rpm in [4000u32, 9000] { buf.extend_from_slice(&rpm.to_le_bytes()); }",
+          "explain": ""
+        },
+        {
+          "code": "    let back: Vec<u32> = buf.chunks_exact(4).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect();",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{} bytes {:?}\", buf.len(), back);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`8 bytes [4000, 9000]`",
+              "`2 bytes [4000, 9000]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "8 bytes [4000, 9000]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does to_le_bytes do?",
+          "options": [
+            "Converts to little-endian bytes",
+            "Lowercases"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Network byte order is...",
+          "options": [
+            "big-endian",
+            "little-endian"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Binary telemetry log",
+      "goal": "```\nwrote 3 samples (24 bytes)\nread back: 4000@80 6500@120 9000@180\n```",
+      "file": "main.rs",
+      "start": "use std::fs;\n",
+      "uses": [
+        "rs.bytes",
+        "rs.fs",
+        "rs.structs"
+      ],
+      "steps": [
+        {
+          "goal": "Write `struct Sample { rpm: u32, speed: u32 }` with `to_bytes(&self) -> [u8; 8]` and `from_bytes(b: &[u8]) -> Sample` (little-endian)",
+          "why": "",
+          "hint": "",
+          "line": "struct Sample {\n    rpm: u32,\n    speed: u32,\n}\n\nimpl Sample {\n    fn to_bytes(&self) -> [u8; 8] {\n        let mut b = [0u8; 8];\n        b[0..4].copy_from_slice(&self.rpm.to_le_bytes());\n        b[4..8].copy_from_slice(&self.speed.to_le_bytes());\n        b\n    }\n\n    fn from_bytes(b: &[u8]) -> Sample {\n        Sample {\n            rpm: u32::from_le_bytes(b[0..4].try_into().unwrap()),\n            speed: u32::from_le_bytes(b[4..8].try_into().unwrap()),\n        }\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "bytes",
+              "regex": "to_le_bytes[\\s\\S]*from_le_bytes",
+              "say": "Use to_le_bytes and from_le_bytes."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Write three samples to `log.bin`, read and decode them",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let samples = [Sample { rpm: 4000, speed: 80 }, Sample { rpm: 6500, speed: 120 }, Sample { rpm: 9000, speed: 180 }];\n    let mut buf = Vec::new();\n    for s in &samples {\n        buf.extend_from_slice(&s.to_bytes());\n    }\n    fs::write(\"log.bin\", &buf).unwrap();\n    println!(\"wrote {} samples ({} bytes)\", samples.len(), buf.len());\n    let data = fs::read(\"log.bin\").unwrap();\n    let back: Vec<String> = data.chunks_exact(8).map(Sample::from_bytes).map(|s| format!(\"{}@{}\", s.rpm, s.speed)).collect();\n    println!(\"read back: {}\", back.join(\" \"));\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "bin",
+              "expect": "wrote 3 samples (24 bytes)\nread back: 4000@80 6500@120 9000@180"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Big-endian",
+      "prompt": "Print `0x11223344u32.to_be_bytes()` with `{:x?}` and then `u32::from_be_bytes([0x00, 0x00, 0x19, 0x64])`.",
+      "requirements": [
+        "Prints `[11, 22, 33, 44]` then `6500`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "fn main() {\n    println!(\"{:x?}\", 0x11223344u32.to_be_bytes());\n    println!(\"{}\", u32::from_be_bytes([0x00, 0x00, 0x19, 0x64]));\n}\n",
+      "uses": [
+        "rs.bytes"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `[11, 22, 33, 44]` then `6500`",
+          "expect": "[11, 22, 33, 44]\n6500"
+        }
+      ],
+      "hints": [
+        "0x1964 = 6500."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why serialise fields explicitly?",
+      "back": "To control byte order and layout across machines."
+    }
+  ]
+}

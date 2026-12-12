@@ -1,0 +1,243 @@
+{
+  "id": "rs-m16-l03",
+  "course": "rust",
+  "module": "rs-m16",
+  "title": "Safe abstractions",
+  "minutes": 15,
+  "lang": "rust",
+  "teaches": [
+    "rs.safe-abstraction"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Wrap unsafe in a safe API",
+      "body": "The goal: a **safe** function or type whose public interface makes misuse impossible, with a small audited unsafe core. `Vec`, `String` and `Mutex` are built exactly this way.\n\n```rust\npub fn split_halves(v: &mut [u32]) -> (&mut [u32], &mut [u32]) {\n    let mid = v.len() / 2;\n    v.split_at_mut(mid)       // std's safe API over unsafe pointer code\n}\n```"
+    },
+    {
+      "type": "read",
+      "title": "split_at_mut",
+      "lines": [
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let mut laps = [58, 61, 57, 59];",
+          "explain": ""
+        },
+        {
+          "code": "    let (a, b) = laps.split_at_mut(2);",
+          "explain": "Two non-overlapping &mut slices: safe."
+        },
+        {
+          "code": "    a[0] += 5; b[0] += 5;",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{:?}\", laps);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`[63, 61, 62, 59]`",
+              "A compile error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "[63, 61, 62, 59]"
+    },
+    {
+      "type": "teach",
+      "title": "Invariants",
+      "body": "A safe wrapper keeps an **invariant** (e.g. \"len ≤ capacity\") in private fields. Because outsiders can't touch the fields, the unsafe code can rely on it."
+    },
+    {
+      "type": "read",
+      "title": "Fixed buffer with invariant",
+      "lines": [
+        {
+          "code": "struct Buf { data: [u32; 4], len: usize }",
+          "explain": "Invariant: len <= 4."
+        },
+        {
+          "code": "impl Buf {",
+          "explain": ""
+        },
+        {
+          "code": "    fn push(&mut self, x: u32) { if self.len < 4 { self.data[self.len] = x; self.len += 1; } }",
+          "explain": "Keeps the invariant."
+        },
+        {
+          "code": "    fn as_slice(&self) -> &[u32] { unsafe { self.data.get_unchecked(..self.len) } }",
+          "explain": "Sound because len <= 4 always."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    let mut b = Buf { data: [0; 4], len: 0 };",
+          "explain": ""
+        },
+        {
+          "code": "    b.push(58); b.push(61);",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{:?}\", b.as_slice());",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`[58, 61]`",
+              "`[58, 61, 0, 0]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "[58, 61]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Goal when using unsafe?",
+          "options": [
+            "Expose a safe API around a small audited core",
+            "Use it everywhere for speed"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why keep invariant fields private?",
+          "options": [
+            "So outside code can't break what unsafe code relies on",
+            "Style"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Stack buffer",
+      "goal": "```\n[6500, 7200, 9000]\nfull: true\n```",
+      "file": "main.rs",
+      "start": "",
+      "uses": [
+        "rs.safe-abstraction",
+        "rs.unsafe-contract",
+        "rs.structs"
+      ],
+      "steps": [
+        {
+          "goal": "Write `struct Stack3 { data: [u32; 3], len: usize }` with `new`, `push -> bool` and `as_slice` (unsafe `get_unchecked` justified by the invariant)",
+          "why": "",
+          "hint": "",
+          "line": "struct Stack3 {\n    data: [u32; 3],\n    len: usize,\n}\n\nimpl Stack3 {\n    fn new() -> Self {\n        Stack3 { data: [0; 3], len: 0 }\n    }\n\n    fn push(&mut self, x: u32) -> bool {\n        if self.len == 3 {\n            return false;\n        }\n        self.data[self.len] = x;\n        self.len += 1;\n        true\n    }\n\n    fn as_slice(&self) -> &[u32] {\n        // SAFETY: push never lets len exceed 3\n        unsafe { self.data.get_unchecked(..self.len) }\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "safe",
+              "regex": "SAFETY",
+              "say": "Justify the unsafe block."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Push four values (the last is refused) and print",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let mut s = Stack3::new();\n    for rpm in [6500, 7200, 9000] {\n        s.push(rpm);\n    }\n    let accepted = s.push(9500);\n    println!(\"{:?}\", s.as_slice());\n    println!(\"full: {}\", !accepted);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "stack",
+              "expect": "[6500, 7200, 9000]\nfull: true"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Split and tune",
+      "prompt": "Use `split_at_mut(1)` on `[255, 205]` to add 50 to the first half's element and 20 to the second's, then print `[305, 225]`.",
+      "requirements": [
+        "Prints `[305, 225]`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "fn main() {\n    let mut hp = [255, 205];\n    let (a, b) = hp.split_at_mut(1);\n    a[0] += 50;\n    b[0] += 20;\n    println!(\"{:?}\", hp);\n}\n",
+      "uses": [
+        "rs.safe-abstraction"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `[305, 225]`",
+          "expect": "[305, 225]"
+        }
+      ],
+      "hints": [
+        "Two disjoint &mut slices."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How is Vec safe despite using unsafe inside?",
+      "back": "Its public API maintains invariants that the unsafe core relies on."
+    }
+  ]
+}
