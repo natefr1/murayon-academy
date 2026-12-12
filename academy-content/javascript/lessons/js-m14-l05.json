@@ -1,0 +1,271 @@
+{
+  "id": "js-m14-l05",
+  "course": "javascript",
+  "module": "js-m14",
+  "title": "Authentication",
+  "minutes": 18,
+  "lang": "javascript",
+  "teaches": [
+    "js.auth"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Hash passwords, never store them",
+      "body": "Store a slow, salted **hash** of each password. Node has `scrypt` built in:\n\n```js\nimport { scryptSync, randomBytes, timingSafeEqual } from \"node:crypto\";\nconst salt = randomBytes(16);\nconst hash = scryptSync(\"rotary\", salt, 64);\n```\n\nTo log in, hash the attempt with the same salt and compare with `timingSafeEqual`."
+    },
+    {
+      "type": "read",
+      "title": "Hash and verify",
+      "lines": [
+        {
+          "code": "import { scryptSync, randomBytes, timingSafeEqual } from \"node:crypto\";",
+          "explain": ""
+        },
+        {
+          "code": "const salt = randomBytes(16);",
+          "explain": ""
+        },
+        {
+          "code": "const stored = scryptSync(\"rotary\", salt, 64);",
+          "explain": ""
+        },
+        {
+          "code": "const ok = (pw) => timingSafeEqual(scryptSync(pw, salt, 64), stored);",
+          "explain": ""
+        },
+        {
+          "code": "console.log(ok(\"rotary\"), ok(\"piston\"));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`true false`",
+              "`true true`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "true false"
+    },
+    {
+      "type": "teach",
+      "title": "Tokens",
+      "body": "After login, give the client a **random token** and remember which user it belongs to. The client sends it on every request: `Authorization: Bearer <token>`.\n\n```js\nconst token = randomBytes(24).toString(\"hex\");\nsessions.set(token, \"ava\");\n```\n\nMissing or unknown token → **401**."
+    },
+    {
+      "type": "read",
+      "title": "Checking a header",
+      "lines": [
+        {
+          "code": "const sessions = new Map([[\"t-1\", \"ava\"]]);",
+          "explain": ""
+        },
+        {
+          "code": "const userFrom = (header) => sessions.get((header ?? \"\").replace(\"Bearer \", \"\")) ?? null;",
+          "explain": ""
+        },
+        {
+          "code": "console.log(userFrom(\"Bearer t-1\"), userFrom(\"Bearer nope\"));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`ava null`",
+              "`ava ava`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "ava null"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Store passwords as...",
+          "options": [
+            "plain text",
+            "salted slow hashes"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Status for a missing token?",
+          "options": [
+            "401",
+            "404"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Login and a protected route",
+      "goal": "```\nlogin ok true\nlogin bad false\n200 secret setups\n401 unauthorized\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.auth",
+        "js.rest",
+        "js.http-server",
+        "js.fetch-post",
+        "js.body",
+        "js.map-set",
+        "js.function",
+        "js.if",
+        "js.const",
+        "js.template",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Import crypto helpers and `http`; store a salted scrypt hash for user `ava` with password `rotary`; a `sessions` Map; `send` and `readJSON` helpers",
+          "why": "",
+          "hint": "",
+          "line": "import http from \"node:http\";\nimport { scryptSync, randomBytes, timingSafeEqual } from \"node:crypto\";\nconst salt = randomBytes(16);\nconst users = { ava: scryptSync(\"rotary\", salt, 64) };\nconst sessions = new Map();\nfunction send(res, status, data) {\n  res.writeHead(status, { \"Content-Type\": \"application/json\" });\n  res.end(JSON.stringify(data));\n}\nasync function readJSON(req) {\n  let body = \"\";\n  for await (const chunk of req) body += chunk;\n  return JSON.parse(body);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "setup",
+              "regex": "scryptSync\\(\\s*\"rotary\"",
+              "say": "Hash the password."
+            },
+            {
+              "kind": "runs",
+              "name": "runs"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "`handle`: `POST /login` checks the hash and returns `{ token }` (401 on failure); `GET /setups` needs a valid Bearer token (401 `{ error: \"unauthorized\" }`)",
+          "why": "",
+          "hint": "",
+          "line": "async function handle(req, res) {\n  if (req.method === \"POST\" && req.url === \"/login\") {\n    const { user, password } = await readJSON(req);\n    const stored = users[user];\n    if (!stored || !timingSafeEqual(scryptSync(password, salt, 64), stored)) return send(res, 401, { error: \"bad login\" });\n    const token = randomBytes(24).toString(\"hex\");\n    sessions.set(token, user);\n    return send(res, 200, { token });\n  }\n  if (req.method === \"GET\" && req.url === \"/setups\") {\n    const token = (req.headers.authorization ?? \"\").replace(\"Bearer \", \"\");\n    if (!sessions.has(token)) return send(res, 401, { error: \"unauthorized\" });\n    return send(res, 200, \"secret setups\");\n  }\n  send(res, 404, { error: \"not found\" });\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "handle",
+              "regex": "timingSafeEqual\\([\\s\\S]*sessions\\.has\\(",
+              "say": "Check the password and the token."
+            },
+            {
+              "kind": "runs",
+              "name": "runs"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Start the server; log in correctly and wrongly (log `login ok/bad` + whether a token came back); GET `/setups` with and without the token; close",
+          "why": "",
+          "hint": "",
+          "line": "\nconst server = http.createServer(handle);\nserver.listen(0);\nawait new Promise((r) => server.once(\"listening\", r));\nconst base = `http://127.0.0.1:${server.address().port}`;\nconst login = (password) => fetch(base + \"/login\", { method: \"POST\", body: JSON.stringify({ user: \"ava\", password }) }).then((r) => r.json());\nconst good = await login(\"rotary\");\nconsole.log(`login ok ${\"token\" in good}`);\nconst bad = await login(\"piston\");\nconsole.log(`login bad ${\"token\" in bad}`);\nconst r1 = await fetch(base + \"/setups\", { headers: { Authorization: `Bearer ${good.token}` } });\nconsole.log(r1.status, await r1.json());\nconst r2 = await fetch(base + \"/setups\");\nconsole.log(r2.status, (await r2.json()).error);\nserver.close();",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "auth",
+              "expect": "login ok true\nlogin bad false\n200 secret setups\n401 unauthorized"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Password check",
+      "prompt": "Import scrypt helpers. Hash `\"jdm4life\"` with a random salt. Write `check(pw)` using `timingSafeEqual`. Log `check(\"jdm4life\")` and `check(\"guess\")`.",
+      "requirements": [
+        "Shows `true` then `false`"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "import { scryptSync, randomBytes, timingSafeEqual } from \"node:crypto\";\nconst salt = randomBytes(16);\nconst stored = scryptSync(\"jdm4life\", salt, 64);\nconst check = (pw) => timingSafeEqual(scryptSync(pw, salt, 64), stored);\nconsole.log(check(\"jdm4life\"));\nconsole.log(check(\"guess\"));\n",
+      "uses": [
+        "js.auth",
+        "js.arrow",
+        "js.const",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `true` then `false`",
+          "expect": "true\nfalse"
+        }
+      ],
+      "hints": [
+        "Same three steps as the read-along."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How should a server check a password?",
+      "back": "Hash the attempt with the stored salt; compare with timingSafeEqual."
+    }
+  ]
+}

@@ -1,0 +1,233 @@
+{
+  "id": "js-m15-l03",
+  "course": "javascript",
+  "module": "js-m15",
+  "title": "Testing async code",
+  "minutes": 12,
+  "lang": "javascript",
+  "teaches": [
+    "js.test-async"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "await in tests",
+      "body": "Async tests just `await` the code under test:\n\n```js\ntest(\"loads laps\", async () => {\n  const laps = await loadLaps();\n  assert.equal(laps.length, 3);\n});\n```\n\nForgetting `await` is a classic bug: the test finishes before the check runs and passes by accident."
+    },
+    {
+      "type": "read",
+      "title": "Rejections",
+      "lines": [
+        {
+          "code": "import assert from \"node:assert/strict\";",
+          "explain": ""
+        },
+        {
+          "code": "const fail = async () => { throw new Error(\"offline\"); };",
+          "explain": ""
+        },
+        {
+          "code": "await assert.rejects(fail(), /offline/);",
+          "explain": "`rejects` checks a promise rejects with a matching message."
+        },
+        {
+          "code": "console.log(\"rejection checked\");",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`rejection checked`",
+              "An error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "rejection checked"
+    },
+    {
+      "type": "teach",
+      "title": "Fake time, not real waits",
+      "body": "Tests that `sleep` for real are slow. Make delays configurable (pass `ms` in) and use `0` in tests, or use fake timers from your test framework."
+    },
+    {
+      "type": "read",
+      "title": "Configurable delay",
+      "lines": [
+        {
+          "code": "const sleep = (ms) => new Promise((r) => setTimeout(r, ms));",
+          "explain": ""
+        },
+        {
+          "code": "async function retry(fn, delay = 1000) { try { return await fn(); } catch { await sleep(delay); return fn(); } }",
+          "explain": ""
+        },
+        {
+          "code": "let n = 0;",
+          "explain": ""
+        },
+        {
+          "code": "console.log(await retry(async () => { n++; if (n === 1) throw new Error(); return \"ok\"; }, 0));",
+          "explain": "delay 0 in the test.",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`ok`",
+              "An error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "ok"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What happens if you forget await in an async test?",
+          "options": [
+            "It fails",
+            "It may pass without checking anything"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Which assert checks a promise rejects?",
+          "options": [
+            "`assert.throws`",
+            "`assert.rejects`"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Async loader tests",
+      "goal": "```\n2 passed, failed: none\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.test-async",
+        "js.test-runner",
+        "js.assert",
+        "js.async",
+        "js.async-errors",
+        "js.function",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Import assert; write `async function load(name)` throwing `new Error(\"missing\")` unless `name === \"laps\"`, else returning `[58, 61]`; paste `runTests`",
+          "why": "",
+          "hint": "",
+          "line": "import assert from \"node:assert/strict\";\nasync function load(name) {\n  if (name !== \"laps\") throw new Error(\"missing\");\n  return [58, 61];\n}\nasync function runTests(tests) {\n  let passed = 0;\n  const failed = [];\n  for (const [name, fn] of Object.entries(tests)) {\n    try {\n      await fn();\n      passed++;\n    } catch (e) {\n      failed.push(name);\n    }\n  }\n  console.log(`${passed} passed, failed: ${failed.join(\", \") || \"none\"}`);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "setup",
+              "regex": "async\\s+function\\s+load",
+              "say": "Write load."
+            },
+            {
+              "kind": "runs",
+              "name": "runs"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Run `\"loads laps\"` (awaits and checks length 2) and `\"missing file rejects\"` (`assert.rejects` with `/missing/`)",
+          "why": "",
+          "hint": "",
+          "line": "await runTests({\n  \"loads laps\": async () => assert.equal((await load(\"laps\")).length, 2),\n  \"missing file rejects\": () => assert.rejects(load(\"setup\"), /missing/),\n});",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "report",
+              "expect": "2 passed, failed: none"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Test an async validator",
+      "prompt": "Write `async function speed(v)` that throws `new Error(\"negative\")` when `v < 0`, else returns `v`. Run tests `\"positive\"` (speed(5) is 5) and `\"negative rejects\"` with `runTests`.",
+      "requirements": [
+        "Shows `2 passed, failed: none`"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "import assert from \"node:assert/strict\";\nasync function speed(v) {\n  if (v < 0) throw new Error(\"negative\");\n  return v;\n}\nasync function runTests(tests) {\n  let passed = 0;\n  const failed = [];\n  for (const [name, fn] of Object.entries(tests)) {\n    try {\n      await fn();\n      passed++;\n    } catch (e) {\n      failed.push(name);\n    }\n  }\n  console.log(`${passed} passed, failed: ${failed.join(\", \") || \"none\"}`);\n}\nawait runTests({\n  \"positive\": async () => assert.equal(await speed(5), 5),\n  \"negative rejects\": () => assert.rejects(speed(-1), /negative/),\n});\n",
+      "uses": [
+        "js.test-async",
+        "js.test-runner",
+        "js.assert",
+        "js.async",
+        "js.async-errors",
+        "js.function",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `2 passed, failed: none`",
+          "expect": "2 passed, failed: none"
+        }
+      ],
+      "hints": [
+        "Same shape as the loader tests."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you test async code?",
+      "back": "await it inside the test; use assert.rejects for failures."
+    }
+  ]
+}

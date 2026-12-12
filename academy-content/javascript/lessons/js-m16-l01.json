@@ -1,0 +1,236 @@
+{
+  "id": "js-m16-l01",
+  "course": "javascript",
+  "module": "js-m16",
+  "title": "Cross-site scripting (XSS)",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.xss"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "User text must never become code",
+      "body": "**XSS** happens when user input is inserted into a page as HTML. A comment like `<img src=x onerror=\"steal()\">` would then **run** in every visitor's browser.\n\nDefences:\n\n- Use `textContent`, never `innerHTML`, for user data.\n- When building HTML strings, **escape** `& < > \" '`."
+    },
+    {
+      "type": "read",
+      "title": "Escaping",
+      "lines": [
+        {
+          "code": "const escapeHtml = (s) => s.replace(/[&<>\"']/g, (c) => ({ \"&\": \"&amp;\", \"<\": \"&lt;\", \">\": \"&gt;\", '\"': \"&quot;\", \"'\": \"&#39;\" })[c]);",
+          "explain": "Each dangerous character becomes a harmless entity."
+        },
+        {
+          "code": "console.log(escapeHtml('<img src=x onerror=\"steal()\">'));",
+          "explain": "",
+          "predict": {
+            "question": "Is the output safe to show as HTML?",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "answer": 0,
+            "why": "No real tags remain."
+          }
+        }
+      ],
+      "output": "&lt;img src=x onerror=&quot;steal()&quot;&gt;"
+    },
+    {
+      "type": "teach",
+      "title": "textContent vs innerHTML",
+      "body": "`el.textContent = input` treats the input as text, always. `el.innerHTML = input` parses it as HTML, which is dangerous with user data.\n\nFrameworks like React escape by default; their escape hatch (`dangerouslySetInnerHTML`) is named to scare you."
+    },
+    {
+      "type": "read",
+      "title": "Seeing the difference",
+      "lines": [
+        {
+          "code": "const { JSDOM } = require(\"jsdom\");",
+          "explain": ""
+        },
+        {
+          "code": "const document = new JSDOM(\"<p id=a></p><p id=b></p>\").window.document;",
+          "explain": ""
+        },
+        {
+          "code": "const evil = \"<b>hi</b>\";",
+          "explain": ""
+        },
+        {
+          "code": "document.querySelector(\"#a\").textContent = evil;",
+          "explain": ""
+        },
+        {
+          "code": "document.querySelector(\"#b\").innerHTML = evil;",
+          "explain": ""
+        },
+        {
+          "code": "console.log(document.querySelectorAll(\"b\").length);",
+          "explain": "Only innerHTML created a real element.",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`1`",
+              "`2`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "1"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Safe way to show a user comment?",
+          "options": [
+            "innerHTML",
+            "textContent"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "What does escaping `<` give?",
+          "options": [
+            "`&lt;`",
+            "`<`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Safe comments",
+      "goal": "```\n<li>Nice lap!</li><li>&lt;script&gt;steal()&lt;/script&gt;</li>\n0\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.xss",
+        "js.dom-create",
+        "js.for-of",
+        "js.const",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Set up jsdom with `<ul id=\"c\"></ul>`; for each comment in `[\"Nice lap!\", \"<script>steal()</script>\"]` append an `li` using `textContent`",
+          "why": "",
+          "hint": "",
+          "line": "const { JSDOM } = require(\"jsdom\");\nconst document = new JSDOM(`<ul id=\"c\"></ul>`).window.document;\nconst list = document.querySelector(\"#c\");\nfor (const text of [\"Nice lap!\", \"<script>steal()</script>\"]) {\n  const li = document.createElement(\"li\");\n  li.textContent = text;\n  list.append(li);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "textContent",
+              "regex": "li\\.textContent\\s*=\\s*text",
+              "say": "Use textContent."
+            },
+            {
+              "kind": "runs",
+              "name": "runs"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "innerHTML",
+              "say": "innerHTML would run the script. Use textContent."
+            },
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Log `list.innerHTML` and the number of `script` elements in the document",
+          "why": "",
+          "hint": "",
+          "line": "console.log(list.innerHTML);\nconsole.log(document.querySelectorAll(\"script\").length);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "safe",
+              "expect": "<li>Nice lap!</li><li>&lt;script&gt;steal()&lt;/script&gt;</li>\n0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Escape helper",
+      "prompt": "Write `escapeHtml(s)` replacing `& < > \" '` with entities. Log `` `<p>${escapeHtml(name)}</p>` `` for `name = '<b onclick=\"x()\">Ava</b>'`.",
+      "requirements": [
+        "Shows the escaped paragraph"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "const escapeHtml = (s) => s.replace(/[&<>\"']/g, (c) => ({ \"&\": \"&amp;\", \"<\": \"&lt;\", \">\": \"&gt;\", '\"': \"&quot;\", \"'\": \"&#39;\" })[c]);\nconst name = '<b onclick=\"x()\">Ava</b>';\nconsole.log(`<p>${escapeHtml(name)}</p>`);\n",
+      "uses": [
+        "js.xss",
+        "js.arrow",
+        "js.template",
+        "js.const",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows the escaped paragraph",
+          "expect": "<p>&lt;b onclick=&quot;x()&quot;&gt;Ava&lt;/b&gt;</p>"
+        }
+      ],
+      "hints": [
+        "Copy the escape function from the read-along."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you prevent XSS?",
+      "back": "Treat user data as text: textContent or escaping."
+    }
+  ],
+  "packages": [
+    "jsdom"
+  ]
+}

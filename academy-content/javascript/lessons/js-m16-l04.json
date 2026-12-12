@@ -1,0 +1,243 @@
+{
+  "id": "js-m16-l04",
+  "course": "javascript",
+  "module": "js-m16",
+  "title": "Secure cookies",
+  "minutes": 12,
+  "lang": "javascript",
+  "teaches": [
+    "js.cookies"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Cookie flags",
+      "body": "A session cookie should carry protective flags:\n\n```\nSet-Cookie: session=abc; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=86400\n```\n\n- `HttpOnly`: JavaScript can't read it (limits XSS damage).\n- `Secure`: only sent over HTTPS.\n- `SameSite=Lax`: not sent on cross-site POSTs (CSRF defence).\n- `Max-Age`: expires after N seconds."
+    },
+    {
+      "type": "read",
+      "title": "Building a cookie header",
+      "lines": [
+        {
+          "code": "const cookie = (name, value, maxAge) => `${name}=${value}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${maxAge}`;",
+          "explain": ""
+        },
+        {
+          "code": "console.log(cookie(\"session\", \"abc\", 3600));",
+          "explain": "",
+          "predict": {
+            "question": "Can page JavaScript read this cookie?",
+            "options": [
+              "No (HttpOnly)",
+              "Yes"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "session=abc; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=3600"
+    },
+    {
+      "type": "teach",
+      "title": "Reading cookies on the server",
+      "body": "Browsers send cookies in one `Cookie` header: `session=abc; theme=dark`. Split on `; ` and `=` to read them. Session ids must be long and random, never guessable (`randomBytes(32)`)."
+    },
+    {
+      "type": "read",
+      "title": "Parsing the Cookie header",
+      "lines": [
+        {
+          "code": "const parse = (h) => Object.fromEntries(h.split(\"; \").map((p) => p.split(\"=\")));",
+          "explain": "`Object.fromEntries` builds an object from pairs."
+        },
+        {
+          "code": "console.log(parse(\"session=abc; theme=dark\").theme);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`dark`",
+              "`abc`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "dark"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which flag hides a cookie from JavaScript?",
+          "options": [
+            "Secure",
+            "HttpOnly"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Which flag limits cookies to HTTPS?",
+          "options": [
+            "Secure",
+            "SameSite"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Session cookie helpers",
+      "goal": "```\nsession=<64 hex chars>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=86400\ntrue\nava\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.cookies",
+        "js.auth",
+        "js.map-set",
+        "js.arrow",
+        "js.const",
+        "js.template",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Import `randomBytes`; make `id = randomBytes(32).toString(\"hex\")`; build `header` with all four flags and `Max-Age=86400`",
+          "why": "",
+          "hint": "",
+          "line": "import { randomBytes } from \"node:crypto\";\nconst id = randomBytes(32).toString(\"hex\");\nconst header = `session=${id}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=86400`;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "header",
+              "probe": "console.log(\"@@\" + JSON.stringify(header.includes(\"HttpOnly\") && header.includes(\"Secure\") && header.includes(\"SameSite=Lax\")));",
+              "expect": "true",
+              "say": "Include all the flags."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Log the header with the id replaced by `<64 hex chars>`, then whether the id is 64 characters",
+          "why": "",
+          "hint": "",
+          "line": "console.log(header.replace(id, \"<64 hex chars>\"));\nconsole.log(id.length === 64);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "header",
+              "expect": "session=<64 hex chars>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=86400\ntrue"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Store `sessions = new Map([[id, \"ava\"]])`; parse a Cookie header `` `theme=dark; session=${id}` `` and log the user",
+          "why": "",
+          "hint": "",
+          "line": "const sessions = new Map([[id, \"ava\"]]);\nconst cookies = Object.fromEntries(`theme=dark; session=${id}`.split(\"; \").map((p) => p.split(\"=\")));\nconsole.log(sessions.get(cookies.session));",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "all",
+              "expect": "session=<64 hex chars>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=86400\ntrue\nava"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Logout cookie",
+      "prompt": "Logging out sends the cookie again with `Max-Age=0`. Write `clearCookie(name)` returning `` `${name}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0` `` and log it for `session`.",
+      "requirements": [
+        "Shows the clearing cookie"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "const clearCookie = (name) => `${name}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`;\nconsole.log(clearCookie(\"session\"));\n",
+      "uses": [
+        "js.cookies",
+        "js.arrow",
+        "js.template",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows the clearing cookie",
+          "expect": "session=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0"
+        }
+      ],
+      "hints": [
+        "Max-Age=0 deletes it."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Three key cookie flags?",
+      "back": "HttpOnly, Secure, SameSite."
+    }
+  ]
+}

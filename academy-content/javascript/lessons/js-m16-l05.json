@@ -1,0 +1,212 @@
+{
+  "id": "js-m16-l05",
+  "course": "javascript",
+  "module": "js-m16",
+  "title": "Security headers",
+  "minutes": 12,
+  "lang": "javascript",
+  "teaches": [
+    "js.sec-headers"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Telling the browser to protect you",
+      "body": "Response headers switch on browser defences:\n\n- `Content-Security-Policy`: which scripts/styles/images may load (blocks most XSS).\n- `Strict-Transport-Security`: always use HTTPS.\n- `X-Content-Type-Options: nosniff`: don't guess file types.\n- `Permissions-Policy`: deny camera, microphone, geolocation unless needed."
+    },
+    {
+      "type": "read",
+      "title": "A CSP",
+      "lines": [
+        {
+          "code": "const csp = [\"default-src 'self'\", \"img-src 'self' data:\", \"object-src 'none'\"].join(\"; \");",
+          "explain": ""
+        },
+        {
+          "code": "console.log(csp);",
+          "explain": "Only load things from our own site; no plugins.",
+          "predict": {
+            "question": "Can a script from another domain load?",
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "default-src 'self'; img-src 'self' data:; object-src 'none'"
+    },
+    {
+      "type": "teach",
+      "title": "Set them everywhere",
+      "body": "Add headers in one place (a helper or middleware like **helmet**) so every response gets them. Test with your browser's dev tools or a scanner."
+    },
+    {
+      "type": "read",
+      "title": "A headers object",
+      "lines": [
+        {
+          "code": "const security = { \"X-Content-Type-Options\": \"nosniff\", \"Strict-Transport-Security\": \"max-age=31536000; includeSubDomains\" };",
+          "explain": ""
+        },
+        {
+          "code": "console.log(Object.keys(security).length);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`2`",
+              "`1`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "2"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which header limits where scripts can load from?",
+          "options": [
+            "Content-Security-Policy",
+            "nosniff"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does HSTS enforce?",
+          "options": [
+            "HTTPS",
+            "Cookies"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Hardened server",
+      "goal": "```\ndefault-src 'self'; object-src 'none'\nnosniff\ncamera=(), microphone=()\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.sec-headers",
+        "js.http-server",
+        "js.fetch",
+        "js.object",
+        "js.const",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Import `http`; define `SECURITY` with CSP `\"default-src 'self'; object-src 'none'\"`, `X-Content-Type-Options: nosniff`, `Permissions-Policy: \"camera=(), microphone=()\"`",
+          "why": "",
+          "hint": "",
+          "line": "import http from \"node:http\";\nconst SECURITY = {\n  \"Content-Security-Policy\": \"default-src 'self'; object-src 'none'\",\n  \"X-Content-Type-Options\": \"nosniff\",\n  \"Permissions-Policy\": \"camera=(), microphone=()\",\n};",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "headers",
+              "probe": "console.log(\"@@\" + JSON.stringify(Object.keys(SECURITY).length));",
+              "expect": "3",
+              "say": "Define the three headers."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Serve `ok` with those headers on port 0; fetch and log the three header values; close",
+          "why": "",
+          "hint": "",
+          "line": "const server = http.createServer((req, res) => {\n  res.writeHead(200, SECURITY);\n  res.end(\"ok\");\n});\nserver.listen(0);\nawait new Promise((r) => server.once(\"listening\", r));\nconst res = await fetch(`http://127.0.0.1:${server.address().port}/`);\nconsole.log(res.headers.get(\"content-security-policy\"));\nconsole.log(res.headers.get(\"x-content-type-options\"));\nconsole.log(res.headers.get(\"permissions-policy\"));\nserver.close();",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "headers",
+              "expect": "default-src 'self'; object-src 'none'\nnosniff\ncamera=(), microphone=()"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "CSP builder",
+      "prompt": "Write `buildCsp(rules)` that turns `{ \"default-src\": [\"'self'\"], \"img-src\": [\"'self'\", \"data:\"] }` into `default-src 'self'; img-src 'self' data:`. Log it.",
+      "requirements": [
+        "Shows `default-src 'self'; img-src 'self' data:`"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "const buildCsp = (rules) => Object.entries(rules).map(([k, v]) => `${k} ${v.join(\" \")}`).join(\"; \");\nconsole.log(buildCsp({ \"default-src\": [\"'self'\"], \"img-src\": [\"'self'\", \"data:\"] }));\n",
+      "uses": [
+        "js.sec-headers",
+        "js.object-update",
+        "js.map-filter",
+        "js.arrow",
+        "js.template",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `default-src 'self'; img-src 'self' data:`",
+          "expect": "default-src 'self'; img-src 'self' data:"
+        }
+      ],
+      "hints": [
+        "entries → map → join."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does a CSP do?",
+      "back": "Restricts where the page may load scripts, styles and other resources from."
+    }
+  ]
+}

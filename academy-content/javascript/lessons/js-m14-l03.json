@@ -1,0 +1,212 @@
+{
+  "id": "js-m14-l03",
+  "course": "javascript",
+  "module": "js-m14",
+  "title": "Validation",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.validation"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Never trust input",
+      "body": "Anything from a client can be missing, the wrong type, or malicious. Validate **every** field before using it, and reply **400** with a clear message.\n\n```js\nfunction validateLap(d) {\n  const errors = [];\n  if (typeof d.driver !== \"string\" || d.driver.length === 0) errors.push(\"driver required\");\n  if (!Number.isFinite(d.secs) || d.secs <= 0) errors.push(\"secs must be a positive number\");\n  return errors;\n}\n```"
+    },
+    {
+      "type": "read",
+      "title": "Collecting errors",
+      "lines": [
+        {
+          "code": "const check = (d) => [typeof d.driver === \"string\" ? null : \"driver required\", d.secs > 0 ? null : \"secs must be positive\"].filter(Boolean);",
+          "explain": "`filter(Boolean)` drops nulls."
+        },
+        {
+          "code": "console.log(check({ driver: \"Ava\", secs: 58 }), check({ secs: -1 }));",
+          "explain": "",
+          "predict": {
+            "question": "What does the second check return?",
+            "options": [
+              "Two errors",
+              "None"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[] [ 'driver required', 'secs must be positive' ]"
+    },
+    {
+      "type": "teach",
+      "title": "Schema libraries",
+      "body": "Real projects describe the expected shape once with a **schema** library like **zod**:\n\n```js\nconst Lap = z.object({ driver: z.string().min(1), secs: z.number().positive() });\nconst lap = Lap.parse(data);   // throws with details if invalid\n```\n\nSame idea as Pydantic in Python."
+    },
+    {
+      "type": "read",
+      "title": "Number.isFinite",
+      "lines": [
+        {
+          "code": "console.log(Number.isFinite(58), Number.isFinite(\"58\"), Number.isFinite(NaN));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`true false false`",
+              "`true true false`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "true false false"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Status for invalid input?",
+          "options": [
+            "400",
+            "500"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Is `Number.isFinite(\"58\")` true?",
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Validated lap",
+      "goal": "```\n[]\n[ 'driver required', 'secs must be a positive number' ]\n[ 'secs must be a positive number' ]\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.validation",
+        "js.function",
+        "js.array-change",
+        "js.if",
+        "js.logic",
+        "js.typeof",
+        "js.const",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Write `validateLap(d)` returning an array of error messages, as in the lesson",
+          "why": "",
+          "hint": "",
+          "line": "function validateLap(d) {\n  const errors = [];\n  if (typeof d.driver !== \"string\" || d.driver.length === 0) errors.push(\"driver required\");\n  if (!Number.isFinite(d.secs) || d.secs <= 0) errors.push(\"secs must be a positive number\");\n  return errors;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "valid",
+              "probe": "console.log(\"@@\" + JSON.stringify(validateLap({ driver: \"a\", secs: 1 })));",
+              "expect": "[]",
+              "say": "Write validateLap."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Log it for `{ driver: \"Ava\", secs: 58 }`, `{ secs: -1 }` and `{ driver: \"Sam\", secs: \"57\" }`",
+          "why": "",
+          "hint": "",
+          "line": "console.log(validateLap({ driver: \"Ava\", secs: 58 }));\nconsole.log(validateLap({ secs: -1 }));\nconsole.log(validateLap({ driver: \"Sam\", secs: \"57\" }));",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "checks",
+              "expect": "[]\n[ 'driver required', 'secs must be a positive number' ]\n[ 'secs must be a positive number' ]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Validate a part",
+      "prompt": "Write `validatePart(d)`: `\"name required\"` if name isn't a non-empty string; `\"price must be a positive number\"` if price isn't a finite positive number. Log it for `{ name: \"turbo\", price: 900 }` and `{ name: \"\", price: 0 }`.",
+      "requirements": [
+        "Shows `[]` then both errors"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "function validatePart(d) {\n  const errors = [];\n  if (typeof d.name !== \"string\" || d.name.length === 0) errors.push(\"name required\");\n  if (!Number.isFinite(d.price) || d.price <= 0) errors.push(\"price must be a positive number\");\n  return errors;\n}\nconsole.log(validatePart({ name: \"turbo\", price: 900 }));\nconsole.log(validatePart({ name: \"\", price: 0 }));\n",
+      "uses": [
+        "js.validation",
+        "js.function",
+        "js.array-change",
+        "js.if",
+        "js.logic",
+        "js.typeof",
+        "js.const",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `[]` then both errors",
+          "expect": "[]\n[ 'name required', 'price must be a positive number' ]"
+        }
+      ],
+      "hints": [
+        "Same shape as validateLap."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "First rule of backend input?",
+      "back": "Never trust it: validate every field."
+    }
+  ]
+}

@@ -1,0 +1,270 @@
+{
+  "id": "js-m14-l02",
+  "course": "javascript",
+  "module": "js-m14",
+  "title": "Request bodies",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.body"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Reading POSTed JSON",
+      "body": "A request body arrives as a stream of chunks. Collect them, then parse:\n\n```js\nasync function readJSON(req) {\n  let body = \"\";\n  for await (const chunk of req) body += chunk;\n  return JSON.parse(body);\n}\n```\n\nWrap the parse in `try`: clients send broken JSON more often than you'd think."
+    },
+    {
+      "type": "read",
+      "title": "Collecting chunks",
+      "lines": [
+        {
+          "code": "async function* fakeReq() { yield '{\"secs\":'; yield \"58}\"; }",
+          "explain": "A body that arrives in two pieces."
+        },
+        {
+          "code": "let body = \"\";",
+          "explain": ""
+        },
+        {
+          "code": "for await (const c of fakeReq()) body += c;",
+          "explain": ""
+        },
+        {
+          "code": "console.log(JSON.parse(body).secs);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`58`",
+              "An error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "58"
+    },
+    {
+      "type": "teach",
+      "title": "201 and Location",
+      "body": "After creating something, reply **201** with the new object (and often its new id). Assign ids on the server, never trust a client-sent id."
+    },
+    {
+      "type": "read",
+      "title": "Assigning ids",
+      "lines": [
+        {
+          "code": "const laps = [{ id: 1 }];",
+          "explain": ""
+        },
+        {
+          "code": "const nextId = () => Math.max(0, ...laps.map((l) => l.id)) + 1;",
+          "explain": ""
+        },
+        {
+          "code": "console.log(nextId());",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`2`",
+              "`1`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "2"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "How does a request body arrive?",
+          "options": [
+            "All at once",
+            "In chunks"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Who should choose the new id?",
+          "options": [
+            "The client",
+            "The server"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Create laps",
+      "goal": "```\n201 {\"id\":2,\"driver\":\"Sam\",\"secs\":57}\n400 {\"error\":\"invalid JSON\"}\n2\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.body",
+        "js.rest",
+        "js.http-server",
+        "js.fetch-post",
+        "js.async-errors",
+        "js.json",
+        "js.function",
+        "js.const",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Import `http`; `laps = [{ id: 1, driver: \"Ava\", secs: 58 }]`; `send` helper; `readJSON(req)` collecting chunks",
+          "why": "",
+          "hint": "",
+          "line": "import http from \"node:http\";\nconst laps = [{ id: 1, driver: \"Ava\", secs: 58 }];\nfunction send(res, status, data) {\n  res.writeHead(status, { \"Content-Type\": \"application/json\" });\n  res.end(JSON.stringify(data));\n}\nasync function readJSON(req) {\n  let body = \"\";\n  for await (const chunk of req) body += chunk;\n  return JSON.parse(body);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "readJSON",
+              "regex": "for\\s+await\\s*\\(\\s*const\\s+chunk\\s+of\\s+req\\s*\\)",
+              "say": "Collect the body."
+            },
+            {
+              "kind": "runs",
+              "name": "runs"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "`handle`: on `POST /laps`, parse (400 `{ error: \"invalid JSON\" }` on failure), push `{ id: next, driver, secs }`, reply 201",
+          "why": "",
+          "hint": "",
+          "line": "async function handle(req, res) {\n  if (req.method === \"POST\" && req.url === \"/laps\") {\n    let data;\n    try {\n      data = await readJSON(req);\n    } catch {\n      return send(res, 400, { error: \"invalid JSON\" });\n    }\n    const lap = { id: laps.length + 1, driver: data.driver, secs: data.secs };\n    laps.push(lap);\n    return send(res, 201, lap);\n  }\n  send(res, 404, { error: \"not found\" });\n}",
+          "explain": "`catch` without `(e)` is fine when you ignore the error.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "handle",
+              "regex": "async\\s+function\\s+handle",
+              "say": "Write handle."
+            },
+            {
+              "kind": "runs",
+              "name": "runs"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Start the server; POST a valid lap and a broken body (`\"{oops\"`), logging status and text; log `laps.length`; close",
+          "why": "",
+          "hint": "",
+          "line": "\nconst server = http.createServer(handle);\nserver.listen(0);\nawait new Promise((r) => server.once(\"listening\", r));\nconst base = `http://127.0.0.1:${server.address().port}`;\nconst post = (body) => fetch(base + \"/laps\", { method: \"POST\", headers: { \"Content-Type\": \"application/json\" }, body });\nfor (const b of [JSON.stringify({ driver: \"Sam\", secs: 57 }), \"{oops\"]) {\n  const r = await post(b);\n  console.log(r.status, await r.text());\n}\nconsole.log(laps.length);\nserver.close();",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "created",
+              "expect": "201 {\"id\":2,\"driver\":\"Sam\",\"secs\":57}\n400 {\"error\":\"invalid JSON\"}\n2"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Create notes",
+      "prompt": "Same structure for `notes = []` and `POST /notes` with body `{ text }`: 400 on invalid JSON, else push `{ id, text }` and reply 201. POST `{\"text\":\"buy oil\"}` and log status and text.",
+      "requirements": [
+        "Shows `201 {\"id\":1,\"text\":\"buy oil\"}`"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "import http from \"node:http\";\nconst notes = [];\nfunction send(res, status, data) {\n  res.writeHead(status, { \"Content-Type\": \"application/json\" });\n  res.end(JSON.stringify(data));\n}\nasync function readJSON(req) {\n  let body = \"\";\n  for await (const chunk of req) body += chunk;\n  return JSON.parse(body);\n}\nasync function handle(req, res) {\n  if (req.method === \"POST\" && req.url === \"/notes\") {\n    let data;\n    try {\n      data = await readJSON(req);\n    } catch {\n      return send(res, 400, { error: \"invalid JSON\" });\n    }\n    const note = { id: notes.length + 1, text: data.text };\n    notes.push(note);\n    return send(res, 201, note);\n  }\n  send(res, 404, { error: \"not found\" });\n}\n\nconst server = http.createServer(handle);\nserver.listen(0);\nawait new Promise((r) => server.once(\"listening\", r));\nconst base = `http://127.0.0.1:${server.address().port}`;\nconst r = await fetch(base + \"/notes\", { method: \"POST\", headers: { \"Content-Type\": \"application/json\" }, body: JSON.stringify({ text: \"buy oil\" }) });\nconsole.log(r.status, await r.text());\nserver.close();\n",
+      "uses": [
+        "js.body",
+        "js.rest",
+        "js.http-server",
+        "js.fetch-post",
+        "js.async-errors",
+        "js.json",
+        "js.function",
+        "js.const",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `201 {\"id\":1,\"text\":\"buy oil\"}`",
+          "expect": "201 {\"id\":1,\"text\":\"buy oil\"}"
+        }
+      ],
+      "hints": [
+        "Same as the laps version."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you read a JSON body in Node?",
+      "back": "Collect chunks with for await, then JSON.parse in a try."
+    }
+  ]
+}

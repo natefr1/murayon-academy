@@ -1,0 +1,225 @@
+{
+  "id": "js-m16-l02",
+  "course": "javascript",
+  "module": "js-m16",
+  "title": "CSRF",
+  "minutes": 12,
+  "lang": "javascript",
+  "teaches": [
+    "js.csrf"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Forged requests",
+      "body": "If your site trusts a login **cookie**, another site could secretly submit a form to yours, and the browser attaches the cookie. That's **Cross-Site Request Forgery**.\n\nDefences:\n\n- `SameSite=Lax` (or `Strict`) cookies: not sent on cross-site POSTs.\n- A secret **CSRF token** in each form that the attacker can't know."
+    },
+    {
+      "type": "read",
+      "title": "Token check",
+      "lines": [
+        {
+          "code": "import { randomBytes, timingSafeEqual } from \"node:crypto\";",
+          "explain": ""
+        },
+        {
+          "code": "const sessionToken = randomBytes(16).toString(\"hex\");",
+          "explain": "Stored with the session, put in the form."
+        },
+        {
+          "code": "const valid = (sent) => sent.length === sessionToken.length && timingSafeEqual(Buffer.from(sent), Buffer.from(sessionToken));",
+          "explain": ""
+        },
+        {
+          "code": "console.log(valid(sessionToken), valid(\"x\".repeat(32)));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`true false`",
+              "`true true`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "true false"
+    },
+    {
+      "type": "teach",
+      "title": "Safe methods",
+      "body": "Keep **GET requests read-only**. Anything that changes data uses POST/PUT/DELETE and checks the CSRF token (or relies on SameSite cookies plus checking the `Origin` header)."
+    },
+    {
+      "type": "read",
+      "title": "Origin check",
+      "lines": [
+        {
+          "code": "const allowed = new Set([\"https://garage.murayon.com\"]);",
+          "explain": ""
+        },
+        {
+          "code": "const okOrigin = (o) => allowed.has(o);",
+          "explain": ""
+        },
+        {
+          "code": "console.log(okOrigin(\"https://garage.murayon.com\"), okOrigin(\"https://evil.example\"));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`true false`",
+              "`false false`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "true false"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does CSRF abuse?",
+          "options": [
+            "Weak passwords",
+            "Cookies being sent automatically"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Should GET requests change data?",
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Protected form handler",
+      "goal": "```\nsaved\n403 bad token\n403 bad origin\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.csrf",
+        "js.function",
+        "js.if",
+        "js.map-set",
+        "js.const",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Import `randomBytes`, `timingSafeEqual`; create `token`; write `checkToken(sent)` and an `allowed` Set with `https://garage.murayon.com`",
+          "why": "",
+          "hint": "",
+          "line": "import { randomBytes, timingSafeEqual } from \"node:crypto\";\nconst token = randomBytes(16).toString(\"hex\");\nconst checkToken = (sent) => typeof sent === \"string\" && sent.length === token.length && timingSafeEqual(Buffer.from(sent), Buffer.from(token));\nconst allowed = new Set([\"https://garage.murayon.com\"]);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "token",
+              "regex": "timingSafeEqual\\(",
+              "say": "Compare tokens safely."
+            },
+            {
+              "kind": "runs",
+              "name": "runs"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `handlePost({ origin, csrf })`: 403 `bad origin` if not allowed, 403 `bad token` if the token fails, else `saved`; log three calls",
+          "why": "",
+          "hint": "",
+          "line": "function handlePost({ origin, csrf }) {\n  if (!allowed.has(origin)) return \"403 bad origin\";\n  if (!checkToken(csrf)) return \"403 bad token\";\n  return \"saved\";\n}\nconsole.log(handlePost({ origin: \"https://garage.murayon.com\", csrf: token }));\nconsole.log(handlePost({ origin: \"https://garage.murayon.com\", csrf: \"guess\" }));\nconsole.log(handlePost({ origin: \"https://evil.example\", csrf: token }));",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "checks",
+              "expect": "saved\n403 bad token\n403 bad origin"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Token validator",
+      "prompt": "Create a random hex `token`. Write `checkToken(sent)` (same length + `timingSafeEqual`). Log `checkToken(token)` and `checkToken(\"nope\")`.",
+      "requirements": [
+        "Shows `true` then `false`"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "import { randomBytes, timingSafeEqual } from \"node:crypto\";\nconst token = randomBytes(16).toString(\"hex\");\nconst checkToken = (sent) => typeof sent === \"string\" && sent.length === token.length && timingSafeEqual(Buffer.from(sent), Buffer.from(token));\nconsole.log(checkToken(token));\nconsole.log(checkToken(\"nope\"));\n",
+      "uses": [
+        "js.csrf",
+        "js.arrow",
+        "js.const",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `true` then `false`",
+          "expect": "true\nfalse"
+        }
+      ],
+      "hints": [
+        "Check the length first: timingSafeEqual needs equal lengths."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Two CSRF defences?",
+      "back": "SameSite cookies and per-session tokens (plus Origin checks)."
+    }
+  ]
+}

@@ -1,0 +1,232 @@
+{
+  "id": "js-m15-l04",
+  "course": "javascript",
+  "module": "js-m15",
+  "title": "Fakes and dependency injection",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.fake"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Pass dependencies in",
+      "body": "Code that calls the network or the clock directly is hard to test. Pass those things **in** as parameters, and tests hand in **fakes**:\n\n```js\nasync function bestLap(api) {\n  const laps = await api.getLaps();\n  return Math.min(...laps);\n}\n// test:\nawait bestLap({ getLaps: async () => [61, 57] });\n```\n\nThis is **dependency injection**."
+    },
+    {
+      "type": "read",
+      "title": "A fake API",
+      "lines": [
+        {
+          "code": "async function bestLap(api) { return Math.min(...(await api.getLaps())); }",
+          "explain": ""
+        },
+        {
+          "code": "const fake = { getLaps: async () => [61, 57, 60] };",
+          "explain": "No network needed."
+        },
+        {
+          "code": "console.log(await bestLap(fake));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`57`",
+              "`61`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "57"
+    },
+    {
+      "type": "teach",
+      "title": "Recording calls",
+      "body": "A fake can record how it was called, to check the code used it correctly:\n\n```js\nconst sent = [];\nconst mailer = { send: (msg) => sent.push(msg) };\nalert(mailer, 120);\nassert.deepEqual(sent, [\"overheat\"]);\n```"
+    },
+    {
+      "type": "read",
+      "title": "A spy",
+      "lines": [
+        {
+          "code": "const sent = [];",
+          "explain": ""
+        },
+        {
+          "code": "const mailer = { send: (m) => sent.push(m) };",
+          "explain": ""
+        },
+        {
+          "code": "const alert = (m, temp) => { if (temp > 110) m.send(\"overheat\"); };",
+          "explain": ""
+        },
+        {
+          "code": "alert(mailer, 120); alert(mailer, 90);",
+          "explain": ""
+        },
+        {
+          "code": "console.log(sent);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`[ 'overheat' ]`",
+              "`[ 'overheat', 'overheat' ]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[ 'overheat' ]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why inject dependencies?",
+          "options": [
+            "Speed",
+            "Tests can pass fakes instead of real services"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "What does a spy fake record?",
+          "options": [
+            "Nothing",
+            "How it was called"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Test a price total",
+      "goal": "```\n2 passed, failed: none\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.fake",
+        "js.test-runner",
+        "js.test-async",
+        "js.assert",
+        "js.async",
+        "js.for-of",
+        "js.function",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Import assert; write `async function total(prices, items)` summing `await prices.get(item)` for each item; paste `runTests`",
+          "why": "",
+          "hint": "",
+          "line": "import assert from \"node:assert/strict\";\nasync function total(prices, items) {\n  let sum = 0;\n  for (const item of items) sum += await prices.get(item);\n  return sum;\n}\nasync function runTests(tests) {\n  let passed = 0;\n  const failed = [];\n  for (const [name, fn] of Object.entries(tests)) {\n    try {\n      await fn();\n      passed++;\n    } catch (e) {\n      failed.push(name);\n    }\n  }\n  console.log(`${passed} passed, failed: ${failed.join(\", \") || \"none\"}`);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "total",
+              "regex": "async\\s+function\\s+total\\s*\\(\\s*prices\\s*,\\s*items\\s*\\)",
+              "say": "Write total."
+            },
+            {
+              "kind": "runs",
+              "name": "runs"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Test `\"sums items\"` with a fake whose `get` returns 24, and `\"asks once per item\"` with a fake that records calls",
+          "why": "",
+          "hint": "",
+          "line": "await runTests({\n  \"sums items\": async () => assert.equal(await total({ get: async () => 24 }, [\"oil\", \"oil\"]), 48),\n  \"asks once per item\": async () => {\n    const asked = [];\n    await total({ get: async (i) => { asked.push(i); return 1; } }, [\"oil\", \"filter\"]);\n    assert.deepEqual(asked, [\"oil\", \"filter\"]);\n  },\n});",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "report",
+              "expect": "2 passed, failed: none"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Fake sensor",
+      "prompt": "Write `status(sensor)` returning `\"hot\"` if `sensor.read() > 100` else `\"ok\"`. Using `runTests`, test `\"hot\"` (fake read 120) and `\"ok\"` (fake read 80).",
+      "requirements": [
+        "Shows `2 passed, failed: none`"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "import assert from \"node:assert/strict\";\nconst status = (sensor) => (sensor.read() > 100 ? \"hot\" : \"ok\");\nasync function runTests(tests) {\n  let passed = 0;\n  const failed = [];\n  for (const [name, fn] of Object.entries(tests)) {\n    try {\n      await fn();\n      passed++;\n    } catch (e) {\n      failed.push(name);\n    }\n  }\n  console.log(`${passed} passed, failed: ${failed.join(\", \") || \"none\"}`);\n}\nawait runTests({\n  \"hot\": () => assert.equal(status({ read: () => 120 }), \"hot\"),\n  \"ok\": () => assert.equal(status({ read: () => 80 }), \"ok\"),\n});\n",
+      "uses": [
+        "js.fake",
+        "js.test-runner",
+        "js.assert",
+        "js.function",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `2 passed, failed: none`",
+          "expect": "2 passed, failed: none"
+        }
+      ],
+      "hints": [
+        "Fakes are just objects with the same methods."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is dependency injection?",
+      "back": "Passing services in as parameters so tests can substitute fakes."
+    }
+  ]
+}

@@ -1,0 +1,221 @@
+{
+  "id": "js-m15-l02",
+  "course": "javascript",
+  "module": "js-m15",
+  "title": "Test functions and a runner",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.test-runner"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Named tests",
+      "body": "Put each check in its own named test so failures say exactly what broke. Node has a built-in runner:\n\n```js\nimport { test } from \"node:test\";\ntest(\"fuel for zero laps\", () => assert.equal(fuelFor(0), 0));\n```\n\nRun with `node --test`. Here we'll write a tiny runner to see what such tools do."
+    },
+    {
+      "type": "read",
+      "title": "What a runner does",
+      "lines": [
+        {
+          "code": "const tests = { ok: () => {}, bad: () => { throw new Error(\"x\"); } };",
+          "explain": ""
+        },
+        {
+          "code": "const failed = Object.entries(tests).filter(([, fn]) => { try { fn(); return false; } catch { return true; } }).map(([n]) => n);",
+          "explain": ""
+        },
+        {
+          "code": "console.log(failed);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`[ 'bad' ]`",
+              "`[]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[ 'bad' ]"
+    },
+    {
+      "type": "teach",
+      "title": "Arrange, act, assert",
+      "body": "Good tests follow three steps:\n\n1. **Arrange**: set up inputs.\n2. **Act**: call the code.\n3. **Assert**: check the result.\n\nTest **edge cases** (zero, empty, negative, huge) as well as the normal case."
+    },
+    {
+      "type": "read",
+      "title": "Edge cases",
+      "lines": [
+        {
+          "code": "const avg = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;",
+          "explain": ""
+        },
+        {
+          "code": "console.log(avg([58, 60]), avg([]));",
+          "explain": "The empty case reveals a bug.",
+          "predict": {
+            "question": "What does avg([]) give?",
+            "options": [
+              "`NaN`",
+              "`0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "59 NaN"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why name tests?",
+          "options": [
+            "Required",
+            "Failures tell you exactly what broke"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Three steps of a test?",
+          "options": [
+            "Arrange, act, assert",
+            "Write, run, ship"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Mini test runner",
+      "goal": "```\n2 passed, failed: hold below redline\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.test-runner",
+        "js.assert",
+        "js.async-errors",
+        "js.object-update",
+        "js.function",
+        "js.template",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Import assert; define `shift(rpm)` returning `\"Shift!\"` at 7000+ else `\"Hold\"`; paste the `runTests` helper from the lesson",
+          "why": "",
+          "hint": "The helper loops over named tests, counting passes.",
+          "line": "import assert from \"node:assert/strict\";\nconst shift = (rpm) => (rpm >= 7000 ? \"Shift!\" : \"Hold\");\nasync function runTests(tests) {\n  let passed = 0;\n  const failed = [];\n  for (const [name, fn] of Object.entries(tests)) {\n    try {\n      await fn();\n      passed++;\n    } catch (e) {\n      failed.push(name);\n    }\n  }\n  console.log(`${passed} passed, failed: ${failed.join(\", \") || \"none\"}`);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "runner",
+              "regex": "async\\s+function\\s+runTests",
+              "say": "Write runTests."
+            },
+            {
+              "kind": "runs",
+              "name": "runs"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Run three tests: `\"shift at redline\"` (7000 → Shift!), `\"hold low\"` (3000 → Hold), and `\"hold below redline\"` (wrong on purpose: 6999 → Shift!)",
+          "why": "",
+          "hint": "",
+          "line": "await runTests({\n  \"shift at redline\": () => assert.equal(shift(7000), \"Shift!\"),\n  \"hold low\": () => assert.equal(shift(3000), \"Hold\"),\n  \"hold below redline\": () => assert.equal(shift(6999), \"Shift!\"),\n});",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "report",
+              "expect": "2 passed, failed: hold below redline"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Test an average",
+      "prompt": "Define `avg(xs)` returning `0` for an empty array, else the mean. With the same `runTests`, run `\"two laps\"` (avg([58, 60]) is 59) and `\"empty\"` (avg([]) is 0).",
+      "requirements": [
+        "Shows `2 passed, failed: none`"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "import assert from \"node:assert/strict\";\nconst avg = (xs) => (xs.length === 0 ? 0 : xs.reduce((a, b) => a + b, 0) / xs.length);\nasync function runTests(tests) {\n  let passed = 0;\n  const failed = [];\n  for (const [name, fn] of Object.entries(tests)) {\n    try {\n      await fn();\n      passed++;\n    } catch (e) {\n      failed.push(name);\n    }\n  }\n  console.log(`${passed} passed, failed: ${failed.join(\", \") || \"none\"}`);\n}\nawait runTests({\n  \"two laps\": () => assert.equal(avg([58, 60]), 59),\n  \"empty\": () => assert.equal(avg([]), 0),\n});\n",
+      "uses": [
+        "js.test-runner",
+        "js.assert",
+        "js.async-errors",
+        "js.object-update",
+        "js.function",
+        "js.template",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `2 passed, failed: none`",
+          "expect": "2 passed, failed: none"
+        }
+      ],
+      "hints": [
+        "Handle the empty case first."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does a test runner do?",
+      "back": "Runs every named test, records passes and failures, reports."
+    }
+  ]
+}

@@ -1,0 +1,260 @@
+{
+  "id": "js-m14-l01",
+  "course": "javascript",
+  "module": "js-m14",
+  "title": "REST routes",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.rest"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Resources and verbs",
+      "body": "A **REST API** names resources with URLs and acts on them with HTTP methods:\n\n| Method + path | Meaning |\n|---|---|\n| `GET /laps` | list laps |\n| `GET /laps/7` | one lap |\n| `POST /laps` | create a lap |\n| `DELETE /laps/7` | delete it |\n\nRespond with JSON and the right status: 200, 201 created, 404 missing, 400 bad input."
+    },
+    {
+      "type": "read",
+      "title": "A route table",
+      "lines": [
+        {
+          "code": "const routes = { \"GET /laps\": () => [58, 61], \"GET /health\": () => ({ ok: true }) };",
+          "explain": "Key = \"METHOD path\"."
+        },
+        {
+          "code": "const handle = (method, path) => routes[`${method} ${path}`]?.() ?? \"404\";",
+          "explain": "`?.()` only calls if it exists."
+        },
+        {
+          "code": "console.log(handle(\"GET\", \"/laps\"), handle(\"POST\", \"/laps\"));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`[ 58, 61 ] 404`",
+              "`[ 58, 61 ] [ 58, 61 ]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[ 58, 61 ] 404"
+    },
+    {
+      "type": "teach",
+      "title": "A JSON helper",
+      "body": "Every response repeats the same lines, so write a helper:\n\n```js\nfunction send(res, status, data) {\n  res.writeHead(status, { \"Content-Type\": \"application/json\" });\n  res.end(JSON.stringify(data));\n}\n```\n\nThen routes stay one line each."
+    },
+    {
+      "type": "read",
+      "title": "Path parameters",
+      "lines": [
+        {
+          "code": "const m = \"/laps/7\".match(/^\\/laps\\/(\\d+)$/);",
+          "explain": "`\\d+` = one or more digits."
+        },
+        {
+          "code": "console.log(Number(m[1]));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`7`",
+              "`\"7\"`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "7"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which method creates a resource?",
+          "options": [
+            "GET",
+            "POST"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Status for \"created\"?",
+          "options": [
+            "200",
+            "201"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Laps API",
+      "goal": "```\n200 [{\"id\":1,\"secs\":58},{\"id\":2,\"secs\":61}]\n200 {\"id\":2,\"secs\":61}\n404 {\"error\":\"not found\"}\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.rest",
+        "js.http-server",
+        "js.fetch",
+        "js.json",
+        "js.if",
+        "js.function",
+        "js.const",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Import `http`; store `laps = [{ id: 1, secs: 58 }, { id: 2, secs: 61 }]`; write `send(res, status, data)`",
+          "why": "",
+          "hint": "",
+          "line": "import http from \"node:http\";\nconst laps = [{ id: 1, secs: 58 }, { id: 2, secs: 61 }];\nfunction send(res, status, data) {\n  res.writeHead(status, { \"Content-Type\": \"application/json\" });\n  res.end(JSON.stringify(data));\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "send",
+              "regex": "function\\s+send\\s*\\(\\s*res\\s*,\\s*status\\s*,\\s*data\\s*\\)",
+              "say": "Write send."
+            },
+            {
+              "kind": "runs",
+              "name": "runs"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `handle(req, res)`: `GET /laps` → all; `GET /laps/:id` → that lap or 404 `{ error: \"not found\" }`; else 404",
+          "why": "",
+          "hint": "",
+          "line": "function handle(req, res) {\n  const m = req.url.match(/^\\/laps\\/(\\d+)$/);\n  if (req.method === \"GET\" && req.url === \"/laps\") return send(res, 200, laps);\n  if (req.method === \"GET\" && m) {\n    const lap = laps.find((l) => l.id === Number(m[1]));\n    return lap ? send(res, 200, lap) : send(res, 404, { error: \"not found\" });\n  }\n  send(res, 404, { error: \"not found\" });\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "handle",
+              "regex": "function\\s+handle\\s*\\(\\s*req\\s*,\\s*res\\s*\\)",
+              "say": "Write handle."
+            },
+            {
+              "kind": "runs",
+              "name": "runs"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Start the server on port 0; fetch `/laps`, `/laps/2`, `/laps/9` logging status and text; close",
+          "why": "",
+          "hint": "",
+          "line": "\nconst server = http.createServer(handle);\nserver.listen(0);\nawait new Promise((r) => server.once(\"listening\", r));\nconst base = `http://127.0.0.1:${server.address().port}`;\nfor (const p of [\"/laps\", \"/laps/2\", \"/laps/9\"]) {\n  const r = await fetch(base + p);\n  console.log(r.status, await r.text());\n}\nserver.close();",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "api",
+              "expect": "200 [{\"id\":1,\"secs\":58},{\"id\":2,\"secs\":61}]\n200 {\"id\":2,\"secs\":61}\n404 {\"error\":\"not found\"}"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Parts API",
+      "prompt": "Build the same structure for `parts = [{ id: 1, name: \"turbo\" }]`: `GET /parts` and `GET /parts/:id` (404 `{ error: \"not found\" }`). Fetch `/parts/1` and `/parts/5`, logging status and text.",
+      "requirements": [
+        "Shows `200 {\"id\":1,\"name\":\"turbo\"}` then `404 {\"error\":\"not found\"}`"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "import http from \"node:http\";\nconst parts = [{ id: 1, name: \"turbo\" }];\nfunction send(res, status, data) {\n  res.writeHead(status, { \"Content-Type\": \"application/json\" });\n  res.end(JSON.stringify(data));\n}\nfunction handle(req, res) {\n  const m = req.url.match(/^\\/parts\\/(\\d+)$/);\n  if (req.method === \"GET\" && req.url === \"/parts\") return send(res, 200, parts);\n  if (req.method === \"GET\" && m) {\n    const part = parts.find((p) => p.id === Number(m[1]));\n    return part ? send(res, 200, part) : send(res, 404, { error: \"not found\" });\n  }\n  send(res, 404, { error: \"not found\" });\n}\n\nconst server = http.createServer(handle);\nserver.listen(0);\nawait new Promise((r) => server.once(\"listening\", r));\nconst base = `http://127.0.0.1:${server.address().port}`;\nfor (const p of [\"/parts/1\", \"/parts/5\"]) {\n  const r = await fetch(base + p);\n  console.log(r.status, await r.text());\n}\nserver.close();\n",
+      "uses": [
+        "js.rest",
+        "js.http-server",
+        "js.fetch",
+        "js.json",
+        "js.if",
+        "js.function",
+        "js.const",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `200 {\"id\":1,\"name\":\"turbo\"}` then `404 {\"error\":\"not found\"}`",
+          "expect": "200 {\"id\":1,\"name\":\"turbo\"}\n404 {\"error\":\"not found\"}"
+        }
+      ],
+      "hints": [
+        "Same shape as the laps API."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "REST in one line?",
+      "back": "Resources as URLs, actions as HTTP methods."
+    }
+  ]
+}

@@ -1,0 +1,239 @@
+{
+  "id": "js-m14-l04",
+  "course": "javascript",
+  "module": "js-m14",
+  "title": "A data layer",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.repo"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Keep storage behind functions",
+      "body": "Routes shouldn't know *how* data is stored. A **repository** exposes `list`, `get`, `create`, `remove`; routes call those.\n\nToday it's an array; tomorrow it's PostgreSQL. Only the repository changes.\n\n```js\nconst lapsRepo = {\n  list: () => [...rows],\n  get: (id) => rows.find((r) => r.id === id) ?? null,\n};\n```"
+    },
+    {
+      "type": "read",
+      "title": "Return copies",
+      "lines": [
+        {
+          "code": "const rows = [{ id: 1, secs: 58 }];",
+          "explain": ""
+        },
+        {
+          "code": "const repo = { list: () => rows.map((r) => ({ ...r })) };",
+          "explain": "Copies, so callers cannot change storage by accident."
+        },
+        {
+          "code": "repo.list()[0].secs = 0;",
+          "explain": ""
+        },
+        {
+          "code": "console.log(rows[0].secs);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`58`",
+              "`0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "58"
+    },
+    {
+      "type": "teach",
+      "title": "Databases next",
+      "body": "In production the repository runs SQL through a driver (`pg` for PostgreSQL, `better-sqlite3`, or Node 22's built-in `node:sqlite`). Always use **placeholders** for values: `db.prepare(\"SELECT * FROM laps WHERE id = ?\").get(id)`.\n\nThe SQL course covers queries in depth."
+    },
+    {
+      "type": "read",
+      "title": "A factory for testing",
+      "lines": [
+        {
+          "code": "function createRepo(initial = []) {",
+          "explain": "Each call gets its own storage: perfect for tests."
+        },
+        {
+          "code": "  const rows = [...initial];",
+          "explain": ""
+        },
+        {
+          "code": "  return { count: () => rows.length, add: (r) => rows.push(r) };",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "const a = createRepo(); a.add({}); const b = createRepo();",
+          "explain": ""
+        },
+        {
+          "code": "console.log(a.count(), b.count());",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`1 0`",
+              "`1 1`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "1 0"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why a repository layer?",
+          "options": [
+            "Speed",
+            "Routes don't depend on how data is stored"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Why return copies from list()?",
+          "options": [
+            "Callers can't mutate storage by accident",
+            "It is faster"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Laps repository",
+      "goal": "```\n[ { id: 1, driver: 'Ava', secs: 58 } ]\n{ id: 2, driver: 'Sam', secs: 57 }\ntrue\nnull\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.repo",
+        "js.closure",
+        "js.object",
+        "js.destructure",
+        "js.map-filter",
+        "js.function",
+        "js.const",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Write `createLapsRepo(initial = [])` with private `rows` and methods `list`, `get(id)`, `create({ driver, secs })` (assigns next id), `remove(id)` (returns whether it removed)",
+          "why": "",
+          "hint": "",
+          "line": "function createLapsRepo(initial = []) {\n  let rows = initial.map((r) => ({ ...r }));\n  return {\n    list: () => rows.map((r) => ({ ...r })),\n    get: (id) => rows.find((r) => r.id === id) ?? null,\n    create({ driver, secs }) {\n      const lap = { id: rows.length + 1, driver, secs };\n      rows.push(lap);\n      return { ...lap };\n    },\n    remove(id) {\n      const before = rows.length;\n      rows = rows.filter((r) => r.id !== id);\n      return rows.length < before;\n    },\n  };\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "repo",
+              "probe": "console.log(\"@@\" + JSON.stringify(createLapsRepo([{ id: 1 }]).list().length));",
+              "expect": "1",
+              "say": "Write the repository."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Make a repo with Ava 58; log `list()`, `create` Sam 57, `remove(1)`, then `get(1)`",
+          "why": "",
+          "hint": "",
+          "line": "const repo = createLapsRepo([{ id: 1, driver: \"Ava\", secs: 58 }]);\nconsole.log(repo.list());\nconsole.log(repo.create({ driver: \"Sam\", secs: 57 }));\nconsole.log(repo.remove(1));\nconsole.log(repo.get(1));",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "repo",
+              "expect": "[ { id: 1, driver: 'Ava', secs: 58 } ]\n{ id: 2, driver: 'Sam', secs: 57 }\ntrue\nnull"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Notes repository",
+      "prompt": "Write `createNotesRepo()` with private `rows`, `create(text)` returning `{ id, text }` and `list()` returning copies. Create `\"buy oil\"` and `\"check tires\"`, then log `list().map((n) => n.text)`.",
+      "requirements": [
+        "Shows `[ 'buy oil', 'check tires' ]`"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "function createNotesRepo() {\n  const rows = [];\n  return {\n    create(text) {\n      const note = { id: rows.length + 1, text };\n      rows.push(note);\n      return { ...note };\n    },\n    list: () => rows.map((r) => ({ ...r })),\n  };\n}\nconst repo = createNotesRepo();\nrepo.create(\"buy oil\");\nrepo.create(\"check tires\");\nconsole.log(repo.list().map((n) => n.text));\n",
+      "uses": [
+        "js.repo",
+        "js.closure",
+        "js.object",
+        "js.map-filter",
+        "js.function",
+        "js.const",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `[ 'buy oil', 'check tires' ]`",
+          "expect": "[ 'buy oil', 'check tires' ]"
+        }
+      ],
+      "hints": [
+        "Same pattern as the laps repo."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does a repository hide?",
+      "back": "How and where data is stored."
+    }
+  ]
+}

@@ -1,0 +1,232 @@
+{
+  "id": "js-m15-l05",
+  "course": "javascript",
+  "module": "js-m15",
+  "title": "Testing components",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.component-test"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Test what users see",
+      "body": "UI tests render a component into a (simulated) page, interact like a user, and check the visible result:\n\n```js\nrender(Counter());\nscreen.getByRole(\"button\").click();\nexpect(screen.getByText(\"Laps: 1\")).toBeTruthy();\n```\n\nTools: **Testing Library**, **Vitest** or **Jest**, with **jsdom**. Same idea here with jsdom and assert."
+    },
+    {
+      "type": "read",
+      "title": "Rendering and querying",
+      "lines": [
+        {
+          "code": "const { JSDOM } = require(\"jsdom\");",
+          "explain": ""
+        },
+        {
+          "code": "const document = new JSDOM(`<div id=\"app\"></div>`).window.document;",
+          "explain": ""
+        },
+        {
+          "code": "const Badge = (text) => { const s = document.createElement(\"span\"); s.textContent = text; return s; };",
+          "explain": ""
+        },
+        {
+          "code": "document.querySelector(\"#app\").append(Badge(\"PB\"));",
+          "explain": ""
+        },
+        {
+          "code": "console.log(document.querySelector(\"#app span\").textContent === \"PB\");",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`true`",
+              "`false`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "true"
+    },
+    {
+      "type": "teach",
+      "title": "End-to-end tests",
+      "body": "**End-to-end** (E2E) tests drive a real browser through the real app: **Playwright** opens the page, clicks, types, and checks. They're slower, so keep a few for the most important flows (sign-up, checkout) and many fast unit tests."
+    },
+    {
+      "type": "read",
+      "title": "Test pyramid",
+      "lines": [
+        {
+          "code": "const pyramid = { unit: \"many, fast\", component: \"some\", e2e: \"few, slow\" };",
+          "explain": ""
+        },
+        {
+          "code": "console.log(pyramid.e2e);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`few, slow`",
+              "`many, fast`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "few, slow"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What should UI tests check?",
+          "options": [
+            "Internal variables",
+            "What the user sees and does"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "E2E tests should be...",
+          "options": [
+            "the majority",
+            "a few for key flows"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Counter component test",
+      "goal": "```\n2 passed, failed: none\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.component-test",
+        "js.test-runner",
+        "js.assert",
+        "js.dom-create",
+        "js.events",
+        "js.function",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Set up jsdom and assert (with `require`); write `Counter()` returning a `div` with a `p` `Laps: 0` and a `button` that increments the number on click; paste `runTests`",
+          "why": "",
+          "hint": "",
+          "line": "const assert = require(\"node:assert/strict\");\nconst { JSDOM } = require(\"jsdom\");\nconst document = new JSDOM(`<div id=\"app\"></div>`).window.document;\nfunction Counter() {\n  let laps = 0;\n  const div = document.createElement(\"div\");\n  const p = document.createElement(\"p\");\n  p.textContent = \"Laps: 0\";\n  const b = document.createElement(\"button\");\n  b.addEventListener(\"click\", () => {\n    laps++;\n    p.textContent = `Laps: ${laps}`;\n  });\n  div.append(p, b);\n  return div;\n}\nasync function runTests(tests) {\n  let passed = 0;\n  const failed = [];\n  for (const [name, fn] of Object.entries(tests)) {\n    try {\n      await fn();\n      passed++;\n    } catch (e) {\n      failed.push(name);\n    }\n  }\n  console.log(`${passed} passed, failed: ${failed.join(\", \") || \"none\"}`);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "Counter",
+              "regex": "function\\s+Counter\\s*\\(\\s*\\)",
+              "say": "Write Counter."
+            },
+            {
+              "kind": "runs",
+              "name": "runs"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Test `\"starts at zero\"` and `\"click adds one\"` by rendering a fresh Counter each time",
+          "why": "",
+          "hint": "",
+          "line": "(async () => {\n  await runTests({\n    \"starts at zero\": () => {\n      const el = Counter();\n      assert.equal(el.querySelector(\"p\").textContent, \"Laps: 0\");\n    },\n    \"click adds one\": () => {\n      const el = Counter();\n      el.querySelector(\"button\").click();\n      assert.equal(el.querySelector(\"p\").textContent, \"Laps: 1\");\n    },\n  });\n})();",
+          "explain": "Wrapped in an async arrow because this file uses `require` (not top-level await).",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "report",
+              "expect": "2 passed, failed: none"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Toggle component test",
+      "prompt": "Write `Toggle()` returning a `button` with text `OFF` that switches between `OFF`/`ON` on click. With `runTests`, test `\"starts off\"` and `\"click turns on\"`.",
+      "requirements": [
+        "Shows `2 passed, failed: none`"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "const assert = require(\"node:assert/strict\");\nconst { JSDOM } = require(\"jsdom\");\nconst document = new JSDOM(\"\").window.document;\nfunction Toggle() {\n  const b = document.createElement(\"button\");\n  b.textContent = \"OFF\";\n  b.addEventListener(\"click\", () => {\n    b.textContent = b.textContent === \"OFF\" ? \"ON\" : \"OFF\";\n  });\n  return b;\n}\nasync function runTests(tests) {\n  let passed = 0;\n  const failed = [];\n  for (const [name, fn] of Object.entries(tests)) {\n    try {\n      await fn();\n      passed++;\n    } catch (e) {\n      failed.push(name);\n    }\n  }\n  console.log(`${passed} passed, failed: ${failed.join(\", \") || \"none\"}`);\n}\n(async () => {\n  await runTests({\n    \"starts off\": () => assert.equal(Toggle().textContent, \"OFF\"),\n    \"click turns on\": () => {\n      const b = Toggle();\n      b.click();\n      assert.equal(b.textContent, \"ON\");\n    },\n  });\n})();\n",
+      "uses": [
+        "js.component-test",
+        "js.test-runner",
+        "js.assert",
+        "js.dom-create",
+        "js.events",
+        "js.function",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `2 passed, failed: none`",
+          "expect": "2 passed, failed: none"
+        }
+      ],
+      "hints": [
+        "Same shape as the Counter test."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What do component tests check?",
+      "back": "Visible output after rendering and user actions."
+    }
+  ],
+  "packages": [
+    "jsdom"
+  ]
+}

@@ -1,0 +1,229 @@
+{
+  "id": "js-m16-l03",
+  "course": "javascript",
+  "module": "js-m16",
+  "title": "Injection and path traversal",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.injection"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Data must stay data",
+      "body": "**Injection** happens when input is glued into a command:\n\n- SQL: `\"SELECT * FROM users WHERE name = '\" + name + \"'\"` with `name = \"' OR 1=1 --\"` returns everyone.\n- Shell: `exec(\"convert \" + file)` with `file = \"a.png; rm -rf ~\"`.\n\nFix: **parameters**, never string building. `db.prepare(\"... WHERE name = ?\").get(name)`."
+    },
+    {
+      "type": "read",
+      "title": "Why gluing breaks",
+      "lines": [
+        {
+          "code": "const name = \"' OR 1=1 --\";",
+          "explain": ""
+        },
+        {
+          "code": "const sql = \"SELECT * FROM users WHERE name = '\" + name + \"'\";",
+          "explain": ""
+        },
+        {
+          "code": "console.log(sql);",
+          "explain": "The input changed the query's meaning.",
+          "predict": {
+            "question": "Does this query filter by name?",
+            "options": [
+              "No: OR 1=1 matches every row",
+              "Yes"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "SELECT * FROM users WHERE name = '' OR 1=1 --'"
+    },
+    {
+      "type": "teach",
+      "title": "Path traversal",
+      "body": "A download route like `/files?name=../../etc/passwd` can escape your folder. Resolve the path, then check it's still inside the allowed folder:\n\n```js\nconst full = path.resolve(base, name);\nif (!full.startsWith(base + path.sep)) throw new Error(\"forbidden\");\n```"
+    },
+    {
+      "type": "read",
+      "title": "Resolving",
+      "lines": [
+        {
+          "code": "import path from \"node:path\";",
+          "explain": ""
+        },
+        {
+          "code": "const base = path.resolve(\"uploads\");",
+          "explain": ""
+        },
+        {
+          "code": "const safe = (n) => path.resolve(base, n).startsWith(base + path.sep);",
+          "explain": ""
+        },
+        {
+          "code": "console.log(safe(\"lap.csv\"), safe(\"../secrets.txt\"));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`true false`",
+              "`true true`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "true false"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "How do you stop SQL injection?",
+          "options": [
+            "Escaping quotes by hand",
+            "Parameterised queries"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "What does `../` in a file name try to do?",
+          "options": [
+            "Go up out of the folder",
+            "Nothing"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Safe file server",
+      "goal": "```\nok uploads/laps.csv\nforbidden\nforbidden\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.injection",
+        "js.path",
+        "js.function",
+        "js.if",
+        "js.for-of",
+        "js.const",
+        "js.template",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Import `path`; set `base = path.resolve(\"uploads\")`; write `safePath(name)` that throws `new Error(\"forbidden\")` if the resolved path escapes `base`, else returns it",
+          "why": "",
+          "hint": "",
+          "line": "import path from \"node:path\";\nconst base = path.resolve(\"uploads\");\nfunction safePath(name) {\n  const full = path.resolve(base, name);\n  if (!full.startsWith(base + path.sep)) throw new Error(\"forbidden\");\n  return full;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "safePath",
+              "regex": "startsWith\\(\\s*base\\s*\\+\\s*path\\.sep\\s*\\)",
+              "say": "Check the resolved path stays inside base."
+            },
+            {
+              "kind": "runs",
+              "name": "runs"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "For `[\"laps.csv\", \"../secrets.txt\", \"/etc/passwd\"]`, log `` `ok uploads/${name}` `` or the error message",
+          "why": "",
+          "hint": "",
+          "line": "for (const name of [\"laps.csv\", \"../secrets.txt\", \"/etc/passwd\"]) {\n  try {\n    safePath(name);\n    console.log(`ok uploads/${name}`);\n  } catch (e) {\n    console.log(e.message);\n  }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "checks",
+              "expect": "ok uploads/laps.csv\nforbidden\nforbidden"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Allow-list sort",
+      "prompt": "Sorting by a user-chosen column is a classic injection spot. Write `orderBy(col)` returning `` `ORDER BY ${col}` `` only if `col` is in the Set `[\"secs\", \"driver\"]`, else throwing `new Error(\"bad column\")`. Log `orderBy(\"secs\")`, then the error for `\"secs; DROP TABLE laps\"`.",
+      "requirements": [
+        "Shows `ORDER BY secs` then `bad column`"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "const columns = new Set([\"secs\", \"driver\"]);\nfunction orderBy(col) {\n  if (!columns.has(col)) throw new Error(\"bad column\");\n  return `ORDER BY ${col}`;\n}\nconsole.log(orderBy(\"secs\"));\ntry {\n  orderBy(\"secs; DROP TABLE laps\");\n} catch (e) {\n  console.log(e.message);\n}\n",
+      "uses": [
+        "js.injection",
+        "js.map-set",
+        "js.function",
+        "js.if",
+        "js.template",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `ORDER BY secs` then `bad column`",
+          "expect": "ORDER BY secs\nbad column"
+        }
+      ],
+      "hints": [
+        "Column names can't be parameters, so allow-list them."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Rule against injection?",
+      "back": "Never build commands from input; use parameters or allow-lists."
+    }
+  ]
+}
