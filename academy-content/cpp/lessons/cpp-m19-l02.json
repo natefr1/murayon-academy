@@ -1,0 +1,227 @@
+{
+  "id": "cpp-m19-l02",
+  "course": "cpp",
+  "module": "cpp-m19",
+  "title": "Cache-friendly data",
+  "minutes": 15,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.cache"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Memory is the bottleneck",
+      "body": "A CPU can do hundreds of operations in the time one RAM read takes. Caches help when you access memory **sequentially**: each fetch brings in a 64-byte line.\n\n- `std::vector` (contiguous) beats `std::list` (scattered nodes) for almost everything.\n- Loop over 2D arrays row by row (the order they're stored).\n- **Structure of arrays** (SoA): if a system only needs positions, store positions together instead of whole objects."
+    },
+    {
+      "type": "read",
+      "title": "Row-major order",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    const int n = 3;",
+          "explain": ""
+        },
+        {
+          "code": "    int grid[n][n] = {{1, 2, 3}, {4, 5, 6}, {7, 8, 9}};",
+          "explain": "Stored as 1 2 3 4 5 6 7 8 9."
+        },
+        {
+          "code": "    int* flat = &grid[0][0];",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << flat[4] << \" \" << grid[1][1] << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`5 5`",
+              "`4 5`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "5 5"
+    },
+    {
+      "type": "teach",
+      "title": "AoS vs SoA",
+      "body": "```cpp\nstruct Particle { Vec3 pos, vel; Color c; float life; };   // AoS\nstd::vector<Particle> ps;\n\nstruct Particles { std::vector<float> x, y, z; ... };       // SoA\n```\n\nA physics update touching only x, y, z streams through tight arrays with SoA; the CPU can also vectorise (SIMD) it."
+    },
+    {
+      "type": "read",
+      "title": "Bytes touched",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "struct Particle { float x, y, z, vx, vy, vz, r, g, b, a, life, size; };",
+          "explain": "12 floats."
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << sizeof(Particle) << \" vs \" << sizeof(float) * 3 << \"\\n\";",
+          "explain": "AoS loads 48 bytes per particle when the system needs 12.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`48 vs 12`",
+              "`12 vs 48`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "48 vs 12"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why is std::vector usually faster than std::list?",
+          "options": [
+            "Contiguous memory is cache-friendly",
+            "Fewer features"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "SoA helps when...",
+          "options": [
+            "systems touch only a few fields of many objects",
+            "objects are always used whole"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "SoA particles",
+      "goal": "```\n1000 particles, mean x 1.5\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n#include <vector>\n",
+      "uses": [
+        "cpp.cache",
+        "cpp.vector",
+        "cpp.class"
+      ],
+      "steps": [
+        {
+          "goal": "Write `struct Particles` with separate `std::vector<float> x, vx` and `void add(float px, float pvx)` and `void step(float dt)`",
+          "why": "",
+          "hint": "",
+          "line": "struct Particles {\n    std::vector<float> x, vx;\n    void add(float px, float pvx) {\n        x.push_back(px);\n        vx.push_back(pvx);\n    }\n    void step(float dt) {\n        for (std::size_t i = 0; i < x.size(); ++i) x[i] += vx[i] * dt;\n    }\n};",
+          "explain": "step() streams through two tight arrays.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "soa",
+              "regex": "std::vector\\s*<\\s*float\\s*>\\s+x\\s*,\\s*vx",
+              "say": "Separate arrays per field."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Add 1000 particles at x=0 with vx=1, step 3 times by 0.5, print the mean x",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    Particles p;\n    for (int i = 0; i < 1000; ++i) p.add(0.0f, 1.0f);\n    for (int s = 0; s < 3; ++s) p.step(0.5f);\n    double sum = 0;\n    for (float v : p.x) sum += v;\n    std::cout << p.x.size() << \" particles, mean x \" << sum / p.x.size() << \"\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "soa",
+              "expect": "1000 particles, mean x 1.5"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Column sum",
+      "prompt": "For `int grid[3][4] = {{1, 2, 3, 4}, {5, 6, 7, 8}, {9, 10, 11, 12}};`, compute the total by looping rows in the outer loop (cache-friendly) and print `78`.",
+      "requirements": [
+        "Prints `78`"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n\nint main() {\n    int grid[3][4] = {{1, 2, 3, 4}, {5, 6, 7, 8}, {9, 10, 11, 12}};\n    int total = 0;\n    for (int r = 0; r < 3; ++r)\n        for (int c = 0; c < 4; ++c) total += grid[r][c];\n    std::cout << total << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.cache"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `78`",
+          "expect": "78"
+        }
+      ],
+      "hints": [
+        "Rows outside, columns inside."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is structure of arrays?",
+      "back": "Storing each field in its own contiguous array."
+    }
+  ]
+}

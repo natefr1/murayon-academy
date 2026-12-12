@@ -1,0 +1,235 @@
+{
+  "id": "cpp-m19-l01",
+  "course": "cpp",
+  "module": "cpp-m19",
+  "title": "Measure first",
+  "minutes": 15,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.measure"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Profile, don't guess",
+      "body": "Optimisation starts with numbers:\n\n1. Build **Release** (`-O2`).\n2. Time the hot code with `std::chrono` or a profiler (perf, VTune, Visual Studio Profiler, Tracy for games).\n3. Fix the biggest cost: usually the **algorithm** (O(n²) → O(n log n)) before micro-tweaks.\n4. Measure again.\n\n```cpp\nauto t0 = std::chrono::steady_clock::now();\nwork();\nauto ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();\n```"
+    },
+    {
+      "type": "read",
+      "title": "Counting operations",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    long long ops = 0;",
+          "explain": "Count work instead of timing, so the result is the same on every machine."
+        },
+        {
+          "code": "    const int n = 1000;",
+          "explain": ""
+        },
+        {
+          "code": "    for (int i = 0; i < n; ++i) for (int j = i + 1; j < n; ++j) ++ops;",
+          "explain": "All pairs: O(n²)."
+        },
+        {
+          "code": "    std::cout << ops << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`499500`",
+              "`1000`"
+            ],
+            "answer": 0,
+            "why": "n(n−1)/2."
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "499500"
+    },
+    {
+      "type": "teach",
+      "title": "Big-O in practice",
+      "body": "n = 1,000,000: O(n) ≈ a million steps (milliseconds); O(n log n) ≈ 20 million; O(n²) ≈ a trillion (hours). Picking the right structure (hash set, sort + binary search) beats any compiler flag."
+    },
+    {
+      "type": "read",
+      "title": "A timer helper",
+      "lines": [
+        {
+          "code": "#include <chrono>",
+          "explain": ""
+        },
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "struct Timer { std::chrono::steady_clock::time_point t0 = std::chrono::steady_clock::now(); double ms() const { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count(); } };",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    Timer t;",
+          "explain": ""
+        },
+        {
+          "code": "    volatile long long s = 0;",
+          "explain": "`volatile` stops the compiler deleting the loop."
+        },
+        {
+          "code": "    for (int i = 0; i < 1000; ++i) s = s + i;",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << (t.ms() >= 0 ? \"timed\" : \"?\") << \"\\n\";",
+          "explain": "Real timings vary; we just show the helper works."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "timed"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "First step in optimising?",
+          "options": [
+            "Measure a Release build",
+            "Add inline everywhere"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Biggest wins usually come from...",
+          "options": [
+            "better algorithms/data structures",
+            "micro-tweaks"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Duplicate check: O(n²) vs O(n)",
+      "goal": "```\nslow: dup=1 ops=19900\nfast: dup=1 ops=200\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n#include <unordered_set>\n#include <vector>\n",
+      "uses": [
+        "cpp.measure",
+        "cpp.set",
+        "cpp.vector"
+      ],
+      "steps": [
+        {
+          "goal": "Write `bool slowHasDup(const std::vector<int>& v, long long& ops)` comparing all pairs",
+          "why": "",
+          "hint": "",
+          "line": "bool slowHasDup(const std::vector<int>& v, long long& ops) {\n    bool found = false;\n    for (std::size_t i = 0; i < v.size(); ++i)\n        for (std::size_t j = i + 1; j < v.size(); ++j) {\n            ++ops;\n            if (v[i] == v[j]) found = true;\n        }\n    return found;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "slow",
+              "regex": "bool\\s+slowHasDup",
+              "say": "Write slowHasDup."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `bool fastHasDup(...)` with an `unordered_set`, then compare ops on 200 numbers with one duplicate",
+          "why": "",
+          "hint": "",
+          "line": "bool fastHasDup(const std::vector<int>& v, long long& ops) {\n    std::unordered_set<int> seen;\n    bool found = false;\n    for (int x : v) {\n        ++ops;\n        if (!seen.insert(x).second) found = true;\n    }\n    return found;\n}\n\nint main() {\n    std::vector<int> v(200);\n    for (int i = 0; i < 200; ++i) v[i] = i;\n    v[199] = 5;\n    long long a = 0, b = 0;\n    bool d1 = slowHasDup(v, a);\n    bool d2 = fastHasDup(v, b);\n    std::cout << \"slow: dup=\" << d1 << \" ops=\" << a << \"\\n\";\n    std::cout << \"fast: dup=\" << d2 << \" ops=\" << b << \"\\n\";\n}",
+          "explain": "`insert(...).second` is false if it was already there.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "ops",
+              "expect": "slow: dup=1 ops=19900\nfast: dup=1 ops=200"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Binary search count",
+      "prompt": "Write `int binarySteps(const std::vector<int>& sorted, int target)` counting loop iterations of a binary search. For the vector `0..1023` and target `1023`, print the steps (`11`).",
+      "requirements": [
+        "Prints `11`"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n#include <vector>\n\nint binarySteps(const std::vector<int>& sorted, int target) {\n    int lo = 0, hi = static_cast<int>(sorted.size()) - 1, steps = 0;\n    while (lo <= hi) {\n        ++steps;\n        int mid = lo + (hi - lo) / 2;\n        if (sorted[mid] == target) break;\n        if (sorted[mid] < target) lo = mid + 1;\n        else hi = mid - 1;\n    }\n    return steps;\n}\n\nint main() {\n    std::vector<int> v(1024);\n    for (int i = 0; i < 1024; ++i) v[i] = i;\n    std::cout << binarySteps(v, 1023) << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.measure",
+        "cpp.vector"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `11`",
+          "expect": "11"
+        }
+      ],
+      "hints": [
+        "`mid = lo + (hi - lo) / 2`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why fix the algorithm before micro-optimising?",
+      "back": "Complexity changes dwarf constant-factor tweaks."
+    }
+  ]
+}

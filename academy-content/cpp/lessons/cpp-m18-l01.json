@@ -1,0 +1,250 @@
+{
+  "id": "cpp-m18-l01",
+  "course": "cpp",
+  "module": "cpp-m18",
+  "title": "The game loop",
+  "minutes": 15,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.game-loop"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Input, update, render",
+      "body": "Every game runs the same loop:\n\n```cpp\nwhile (running) {\n    processInput();\n    update(dt);      // physics, AI\n    render();\n}\n```\n\nPhysics must not depend on frame rate. A **fixed timestep** accumulates real time and steps the simulation in equal slices (e.g. 1/60 s), so a 30 fps and a 144 fps machine simulate identically."
+    },
+    {
+      "type": "read",
+      "title": "Fixed steps",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    double accumulator = 0, dt = 0.25;",
+          "explain": ""
+        },
+        {
+          "code": "    int steps = 0;",
+          "explain": ""
+        },
+        {
+          "code": "    for (double frame : {0.3, 0.3, 0.3}) {",
+          "explain": "Three frames of real time."
+        },
+        {
+          "code": "        accumulator += frame;",
+          "explain": ""
+        },
+        {
+          "code": "        while (accumulator >= dt) { ++steps; accumulator -= dt; }",
+          "explain": ""
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << steps << \"\\n\";",
+          "explain": "0.9 s / 0.25 = 3 whole steps.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`3`",
+              "`4`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "3"
+    },
+    {
+      "type": "teach",
+      "title": "Delta time",
+      "body": "Movement uses `position += velocity * dt`. Measure frame time with `std::chrono::steady_clock`. Rendering can interpolate between the last two physics states for smoothness."
+    },
+    {
+      "type": "read",
+      "title": "chrono",
+      "lines": [
+        {
+          "code": "#include <chrono>",
+          "explain": ""
+        },
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    auto t0 = std::chrono::steady_clock::now();",
+          "explain": ""
+        },
+        {
+          "code": "    auto t1 = t0 + std::chrono::milliseconds(16);",
+          "explain": "Pretend one frame passed."
+        },
+        {
+          "code": "    double dt = std::chrono::duration<double>(t1 - t0).count();",
+          "explain": "Seconds as a double."
+        },
+        {
+          "code": "    std::cout << dt << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`0.016`",
+              "`16`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "0.016"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why a fixed timestep?",
+          "options": [
+            "Physics behaves the same at any frame rate",
+            "Higher fps"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Which clock for frame timing?",
+          "options": [
+            "`steady_clock`",
+            "`system_clock`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Car simulation",
+      "goal": "```\nt=1.0s speed 4.0 m/s pos 2.0 m\nt=2.0s speed 8.0 m/s pos 8.0 m\n```",
+      "file": "main.cpp",
+      "start": "#include <iomanip>\n#include <iostream>\n",
+      "uses": [
+        "cpp.game-loop",
+        "cpp.struct"
+      ],
+      "steps": [
+        {
+          "goal": "Write `struct Car { double pos = 0, speed = 0; void update(double dt, double accel); };` moving by the average of the old and new speed: `pos += (speed + next) / 2 * dt`",
+          "why": "",
+          "hint": "",
+          "line": "struct Car {\n    double pos = 0, speed = 0;\n    void update(double dt, double accel) {\n        double next = speed + accel * dt;\n        pos += (speed + next) / 2 * dt;\n        speed = next;\n    }\n};",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "update",
+              "regex": "void\\s+update\\s*\\(\\s*double\\s+dt",
+              "say": "Write update(dt, accel)."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Run a fixed-step loop (dt = 0.1) for 2 s with accel 4, printing each whole second",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    Car car;\n    const double dt = 0.1;\n    for (int step = 1; step <= 20; ++step) {\n        car.update(dt, 4.0);\n        if (step % 10 == 0) {\n            std::cout << std::fixed << std::setprecision(1) << \"t=\" << step * dt << \"s speed \" << car.speed << \" m/s pos \" << car.pos << \" m\\n\";\n        }\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "sim",
+              "expect": "t=1.0s speed 4.0 m/s pos 2.0 m\nt=2.0s speed 8.0 m/s pos 8.0 m"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Step counter",
+      "prompt": "With `dt = 1.0 / 60`, accumulate frames of `0.05` seconds, five times, stepping while `accumulator >= dt`. Print the number of steps.",
+      "requirements": [
+        "Prints `15`"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n\nint main() {\n    const double dt = 1.0 / 60;\n    double acc = 0;\n    int steps = 0;\n    for (int f = 0; f < 5; ++f) {\n        acc += 0.05;\n        while (acc >= dt) {\n            ++steps;\n            acc -= dt;\n        }\n    }\n    std::cout << steps << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.game-loop"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `15`",
+          "expect": "15"
+        }
+      ],
+      "hints": [
+        "0.25 s × 60 Hz."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a fixed timestep?",
+      "back": "Simulating in equal time slices regardless of frame rate."
+    }
+  ]
+}

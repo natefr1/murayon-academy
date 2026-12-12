@@ -1,0 +1,228 @@
+{
+  "id": "cpp-m18-l03",
+  "course": "cpp",
+  "module": "cpp-m18",
+  "title": "Collision detection",
+  "minutes": 15,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.collision"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Boxes and circles",
+      "body": "Most games test simple shapes first:\n\n- **AABB** (axis-aligned boxes) overlap when they overlap on both x and y:\n  `a.minX < b.maxX && a.maxX > b.minX && a.minY < b.maxY && a.maxY > b.minY`\n- **Circles** overlap when the distance between centres < sum of radii (compare squared distances to skip `sqrt`).\n\nWith many objects, a **broad phase** (grid or tree) avoids testing every pair (O(n²))."
+    },
+    {
+      "type": "read",
+      "title": "AABB",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "struct Box { double minX, minY, maxX, maxY; };",
+          "explain": ""
+        },
+        {
+          "code": "bool overlaps(Box a, Box b) { return a.minX < b.maxX && a.maxX > b.minX && a.minY < b.maxY && a.maxY > b.minY; }",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    Box car{0, 0, 4, 2}, wall{3, 1, 6, 5};",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << overlaps(car, wall) << overlaps(car, Box{5, 5, 6, 6}) << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`10`",
+              "`11`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "10"
+    },
+    {
+      "type": "teach",
+      "title": "Uniform grid",
+      "body": "Put each object in the grid cells it touches; only test objects sharing a cell. For racing games with hundreds of cars and barriers this turns millions of checks into thousands."
+    },
+    {
+      "type": "read",
+      "title": "Circles without sqrt",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    auto hit = [](double ax, double ay, double ar, double bx, double by, double br) { double dx = ax - bx, dy = ay - by, r = ar + br; return dx * dx + dy * dy < r * r; };",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << hit(0, 0, 1, 1.5, 0, 1) << hit(0, 0, 1, 3, 0, 1) << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`10`",
+              "`11`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "10"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why compare squared distances?",
+          "options": [
+            "To avoid a slow sqrt",
+            "Accuracy"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does a broad phase do?",
+          "options": [
+            "Cuts down which pairs to test",
+            "Draws shapes"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Track limits",
+      "goal": "```\ncar 0 hits barrier 1\ncar 2 hits barrier 0\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n#include <vector>\n",
+      "uses": [
+        "cpp.collision",
+        "cpp.struct",
+        "cpp.vector"
+      ],
+      "steps": [
+        {
+          "goal": "Write `struct Box` and `bool overlaps(const Box&, const Box&)`",
+          "why": "",
+          "hint": "",
+          "line": "struct Box {\n    double minX, minY, maxX, maxY;\n};\n\nbool overlaps(const Box& a, const Box& b) {\n    return a.minX < b.maxX && a.maxX > b.minX && a.minY < b.maxY && a.maxY > b.minY;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "aabb",
+              "regex": "bool\\s+overlaps",
+              "say": "Write overlaps."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Test three cars against two barriers and print each hit",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    std::vector<Box> cars{{0, 0, 2, 1}, {5, 5, 7, 6}, {9, 0, 11, 1}};\n    std::vector<Box> barriers{{10, -1, 12, 3}, {1, 0.5, 3, 2}};\n    for (std::size_t c = 0; c < cars.size(); ++c)\n        for (std::size_t b = 0; b < barriers.size(); ++b)\n            if (overlaps(cars[c], barriers[b])) std::cout << \"car \" << c << \" hits barrier \" << b << \"\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "hits",
+              "expect": "car 0 hits barrier 1\ncar 2 hits barrier 0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Point in box",
+      "prompt": "Write `bool contains(Box b, double x, double y)` (inclusive edges) for `struct Box { double minX, minY, maxX, maxY; };`. Print `contains({0, 0, 10, 5}, 3, 4)` and `contains({0, 0, 10, 5}, 11, 1)` on one line: `10`.",
+      "requirements": [
+        "Prints `10`"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n\nstruct Box {\n    double minX, minY, maxX, maxY;\n};\n\nbool contains(Box b, double x, double y) {\n    return x >= b.minX && x <= b.maxX && y >= b.minY && y <= b.maxY;\n}\n\nint main() {\n    std::cout << contains({0, 0, 10, 5}, 3, 4) << contains({0, 0, 10, 5}, 11, 1) << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.collision",
+        "cpp.struct"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `10`",
+          "expect": "10"
+        }
+      ],
+      "hints": [
+        "Four comparisons."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "When do two AABBs overlap?",
+      "back": "When their ranges overlap on both the x and y axes."
+    }
+  ]
+}

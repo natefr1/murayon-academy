@@ -1,0 +1,250 @@
+{
+  "id": "cpp-m18-l02",
+  "course": "cpp",
+  "module": "cpp-m18",
+  "title": "Entity-component systems",
+  "minutes": 15,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.ecs"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Data, not hierarchies",
+      "body": "Deep class hierarchies (`Enemy : Character : Entity`) get rigid. **ECS** splits a game into:\n\n- **Entities**: just IDs.\n- **Components**: plain data (`Position`, `Velocity`, `Health`) stored in arrays.\n- **Systems**: functions that run over every entity with certain components.\n\nComponents in contiguous arrays are cache-friendly (Module 19). Unity DOTS, Bevy and EnTT work this way."
+    },
+    {
+      "type": "read",
+      "title": "Component arrays",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <vector>",
+          "explain": ""
+        },
+        {
+          "code": "struct Position { double x, y; };",
+          "explain": ""
+        },
+        {
+          "code": "struct Velocity { double dx, dy; };",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    std::vector<Position> pos{{0, 0}, {10, 0}};",
+          "explain": "Index = entity id."
+        },
+        {
+          "code": "    std::vector<Velocity> vel{{1, 0}, {0, 2}};",
+          "explain": ""
+        },
+        {
+          "code": "    for (std::size_t e = 0; e < pos.size(); ++e) { pos[e].x += vel[e].dx; pos[e].y += vel[e].dy; }",
+          "explain": "The movement system."
+        },
+        {
+          "code": "    std::cout << pos[1].x << \",\" << pos[1].y << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`10,2`",
+              "`11,0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "10,2"
+    },
+    {
+      "type": "teach",
+      "title": "Optional components",
+      "body": "Not every entity has every component. A simple approach: `std::unordered_map<Entity, Health>` for sparse components, or a bitmask per entity saying which components it has. Real ECS libraries use sparse sets or archetypes."
+    },
+    {
+      "type": "read",
+      "title": "Sparse component",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <unordered_map>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    std::unordered_map<int, int> health{{0, 100}, {2, 40}};",
+          "explain": "Entity 1 has no health (scenery)."
+        },
+        {
+          "code": "    for (auto& [e, hp] : health) hp -= 10;",
+          "explain": "The damage system touches only entities with health."
+        },
+        {
+          "code": "    std::cout << health[2] << \" \" << health.size() << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`30 2`",
+              "`40 3`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "30 2"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "In ECS, an entity is...",
+          "options": [
+            "an ID",
+            "a class hierarchy"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Systems operate on...",
+          "options": [
+            "all entities with certain components",
+            "one object"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Tiny ECS world",
+      "goal": "```\nentity 0 at (2, 0)\nentity 1 at (10, 4)\nentity 2 at (5, 5)\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n#include <unordered_map>\n#include <vector>\n",
+      "uses": [
+        "cpp.ecs",
+        "cpp.struct",
+        "cpp.map",
+        "cpp.vector"
+      ],
+      "steps": [
+        {
+          "goal": "Write `struct World` with `std::vector<Position> pos` and `std::unordered_map<int, Velocity> vel`, plus `int spawn(Position p)`",
+          "why": "",
+          "hint": "",
+          "line": "struct Position {\n    double x, y;\n};\n\nstruct Velocity {\n    double dx, dy;\n};\n\nstruct World {\n    std::vector<Position> pos;\n    std::unordered_map<int, Velocity> vel;\n    int spawn(Position p) {\n        pos.push_back(p);\n        return static_cast<int>(pos.size()) - 1;\n    }\n};",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "world",
+              "regex": "struct\\s+World",
+              "say": "Write World."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `void movement(World& w, double dt)` iterating only entities with velocity; spawn three (one static), run 2 steps of dt=1, print positions",
+          "why": "",
+          "hint": "",
+          "line": "void movement(World& w, double dt) {\n    for (auto& [e, v] : w.vel) {\n        w.pos[e].x += v.dx * dt;\n        w.pos[e].y += v.dy * dt;\n    }\n}\n\nint main() {\n    World w;\n    int a = w.spawn({0, 0});\n    int b = w.spawn({10, 0});\n    w.spawn({5, 5});\n    w.vel[a] = {1, 0};\n    w.vel[b] = {0, 2};\n    for (int i = 0; i < 2; ++i) movement(w, 1.0);\n    for (std::size_t e = 0; e < w.pos.size(); ++e) std::cout << \"entity \" << e << \" at (\" << w.pos[e].x << \", \" << w.pos[e].y << \")\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "ecs",
+              "expect": "entity 0 at (2, 0)\nentity 1 at (10, 4)\nentity 2 at (5, 5)"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Damage system",
+      "prompt": "Store health in `std::vector<int> hp{100, 50, 20}` and armor in `std::unordered_map<int, int> armor{{0, 5}}`. Apply 30 damage to everyone, minus armor where present (`dmg - armor`). Print the three hp values: `75 20 -10`.",
+      "requirements": [
+        "Prints `75 20 -10`"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n#include <unordered_map>\n#include <vector>\n\nint main() {\n    std::vector<int> hp{100, 50, 20};\n    std::unordered_map<int, int> armor{{0, 5}};\n    for (std::size_t e = 0; e < hp.size(); ++e) {\n        int dmg = 30;\n        auto it = armor.find(static_cast<int>(e));\n        if (it != armor.end()) dmg -= it->second;\n        hp[e] -= dmg;\n    }\n    std::cout << hp[0] << \" \" << hp[1] << \" \" << hp[2] << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.ecs",
+        "cpp.map",
+        "cpp.vector"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `75 20 -10`",
+          "expect": "75 20 -10"
+        }
+      ],
+      "hints": [
+        "find() to avoid inserting."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What are the three parts of ECS?",
+      "back": "Entities (ids), components (data), systems (logic)."
+    }
+  ]
+}

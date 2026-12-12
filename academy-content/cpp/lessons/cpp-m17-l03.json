@@ -1,0 +1,246 @@
+{
+  "id": "cpp-m17-l03",
+  "course": "cpp",
+  "module": "cpp-m17",
+  "title": "Transforms",
+  "minutes": 15,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.transforms"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Rotating points",
+      "body": "Rotating (x, y) by angle θ around the origin:\n\n```text\nx' = x·cosθ − y·sinθ\ny' = x·sinθ + y·cosθ\n```\n\nGames combine **scale, rotate, translate** into one **matrix** and multiply every vertex by it. A 2D affine transform fits in a 3×3 matrix; 3D uses 4×4 (what GLM and DirectXMath give you)."
+    },
+    {
+      "type": "read",
+      "title": "Rotate 90°",
+      "lines": [
+        {
+          "code": "#include <cmath>",
+          "explain": ""
+        },
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    const double pi = std::acos(-1.0);",
+          "explain": ""
+        },
+        {
+          "code": "    double a = pi / 2, x = 1, y = 0;",
+          "explain": ""
+        },
+        {
+          "code": "    double rx = x * std::cos(a) - y * std::sin(a), ry = x * std::sin(a) + y * std::cos(a);",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << std::round(rx) << \" \" << std::round(ry) << \"\\n\";",
+          "explain": "Rounded to hide tiny float errors.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`0 1`",
+              "`1 0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "0 1"
+    },
+    {
+      "type": "teach",
+      "title": "Matrices",
+      "body": "```cpp\nstruct Mat2 { double a, b, c, d; };     // [a b; c d]\nVec2 operator*(Mat2 m, Vec2 v) { return {m.a*v.x + m.b*v.y, m.c*v.x + m.d*v.y}; }\n```\n\nMultiplying matrices combines transforms; order matters (rotate-then-move ≠ move-then-rotate)."
+    },
+    {
+      "type": "read",
+      "title": "Scale matrix",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "struct Vec2 { double x, y; };",
+          "explain": ""
+        },
+        {
+          "code": "struct Mat2 { double a, b, c, d; };",
+          "explain": ""
+        },
+        {
+          "code": "Vec2 operator*(Mat2 m, Vec2 v) { return {m.a * v.x + m.b * v.y, m.c * v.x + m.d * v.y}; }",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    Mat2 scale{2, 0, 0, 3};",
+          "explain": ""
+        },
+        {
+          "code": "    Vec2 p = scale * Vec2{1, 1};",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << p.x << \" \" << p.y << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`2 3`",
+              "`1 1`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "2 3"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Does transform order matter?",
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "3D transforms usually use...",
+          "options": [
+            "4×4 matrices",
+            "2×2 matrices"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Spinning square",
+      "goal": "```\n(1, 0) (0, 1) (-1, 0) (0, -1)\n```",
+      "file": "main.cpp",
+      "start": "#include <cmath>\n#include <iostream>\n",
+      "uses": [
+        "cpp.transforms",
+        "cpp.operators"
+      ],
+      "steps": [
+        {
+          "goal": "Write `struct Vec2`, `struct Mat2` and `Mat2 rotation(double radians)` plus `Vec2 operator*(Mat2, Vec2)`",
+          "why": "",
+          "hint": "",
+          "line": "struct Vec2 {\n    double x, y;\n};\n\nstruct Mat2 {\n    double a, b, c, d;\n};\n\nMat2 rotation(double r) {\n    return {std::cos(r), -std::sin(r), std::sin(r), std::cos(r)};\n}\n\nVec2 operator*(Mat2 m, Vec2 v) {\n    return {m.a * v.x + m.b * v.y, m.c * v.x + m.d * v.y};\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "rot",
+              "regex": "Mat2\\s+rotation\\s*\\(\\s*double",
+              "say": "Write rotation()."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Rotate (1, 0) by 0°, 90°, 180°, 270° and print rounded coordinates (use `+ 0.0` to avoid printing -0)",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    const double pi = std::acos(-1.0);\n    for (int k = 0; k < 4; ++k) {\n        Vec2 p = rotation(k * pi / 2) * Vec2{1, 0};\n        if (k) std::cout << \" \";\n        std::cout << \"(\" << std::round(p.x) + 0.0 << \", \" << std::round(p.y) + 0.0 << \")\";\n    }\n    std::cout << \"\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "spin",
+              "expect": "(1, 0) (0, 1) (-1, 0) (0, -1)"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Translate then scale",
+      "prompt": "Using `struct Vec2 { double x, y; };`, write `Vec2 translate(Vec2 p, Vec2 d)` and `Vec2 scale(Vec2 p, double s)`. Print `scale(translate({1, 2}, {3, 0}), 2)` as `8 4` and `translate(scale({1, 2}, 2), {3, 0})` as `5 4`.",
+      "requirements": [
+        "Prints `8 4` then `5 4`"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n\nstruct Vec2 {\n    double x, y;\n};\n\nVec2 translate(Vec2 p, Vec2 d) { return {p.x + d.x, p.y + d.y}; }\nVec2 scale(Vec2 p, double s) { return {p.x * s, p.y * s}; }\n\nint main() {\n    Vec2 a = scale(translate({1, 2}, {3, 0}), 2);\n    Vec2 b = translate(scale({1, 2}, 2), {3, 0});\n    std::cout << a.x << \" \" << a.y << \"\\n\" << b.x << \" \" << b.y << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.transforms"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `8 4` then `5 4`",
+          "expect": "8 4\n5 4"
+        }
+      ],
+      "hints": [
+        "Order changes the result."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Formula for rotating a point?",
+      "back": "x' = x cosθ − y sinθ, y' = x sinθ + y cosθ."
+    }
+  ]
+}

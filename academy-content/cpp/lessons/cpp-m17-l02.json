@@ -1,0 +1,210 @@
+{
+  "id": "cpp-m17-l02",
+  "course": "cpp",
+  "module": "cpp-m17",
+  "title": "Framebuffers",
+  "minutes": 15,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.framebuffer"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "An image is an array",
+      "body": "A screen is a **framebuffer**: width × height pixels in one contiguous block. Pixel (x, y) lives at index `y * width + x`.\n\n```cpp\nstd::vector<std::uint32_t> pixels(w * h);   // 0xRRGGBB each\npixels[y * w + x] = 0xFF0000;               // red\n```\n\nRasterising = deciding which pixels a shape covers. GPUs do this billions of times a second; you'll do it with characters."
+    },
+    {
+      "type": "read",
+      "title": "Index maths",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <vector>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    const int w = 4;",
+          "explain": ""
+        },
+        {
+          "code": "    std::vector<char> fb(w * 2, '.');",
+          "explain": ""
+        },
+        {
+          "code": "    fb[1 * w + 2] = '#';",
+          "explain": "Pixel (2, 1)."
+        },
+        {
+          "code": "    for (int y = 0; y < 2; ++y) { for (int x = 0; x < w; ++x) std::cout << fb[y * w + x]; std::cout << \"\\n\"; }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "....\n..#."
+    },
+    {
+      "type": "teach",
+      "title": "Drawing shapes",
+      "body": "A filled rectangle is two loops. A circle: a pixel is inside when `(x-cx)² + (y-cy)² <= r²`. Lines use Bresenham's algorithm (integer-only stepping)."
+    },
+    {
+      "type": "read",
+      "title": "Circle test",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    for (int y = -2; y <= 2; ++y) { for (int x = -2; x <= 2; ++x) std::cout << (x * x + y * y <= 4 ? 'o' : '.'); std::cout << \"\\n\"; }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "..o..\n.ooo.\nooooo\n.ooo.\n..o.."
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Index of pixel (x, y) in a w-wide buffer?",
+          "options": [
+            "`y * w + x`",
+            "`x * w + y`"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Inside a circle when...",
+          "options": [
+            "`dx² + dy² <= r²`",
+            "`dx + dy <= r`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Mini canvas",
+      "goal": "```\n..........\n.####.....\n.####..o..\n.####.ooo.\n.......o..\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n#include <vector>\n",
+      "uses": [
+        "cpp.framebuffer",
+        "cpp.class",
+        "cpp.vector"
+      ],
+      "steps": [
+        {
+          "goal": "Write `class Canvas` with width, height, a `std::vector<char>` and `set(x, y, c)` (bounds-checked), `rect`, `circle` and `print`",
+          "why": "",
+          "hint": "",
+          "line": "class Canvas {\n    int w, h;\n    std::vector<char> px;\npublic:\n    Canvas(int width, int height) : w(width), h(height), px(width * height, '.') {}\n    void set(int x, int y, char c) {\n        if (x >= 0 && x < w && y >= 0 && y < h) px[y * w + x] = c;\n    }\n    void rect(int x0, int y0, int rw, int rh, char c) {\n        for (int y = y0; y < y0 + rh; ++y)\n            for (int x = x0; x < x0 + rw; ++x) set(x, y, c);\n    }\n    void circle(int cx, int cy, int r, char c) {\n        for (int y = cy - r; y <= cy + r; ++y)\n            for (int x = cx - r; x <= cx + r; ++x)\n                if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r) set(x, y, c);\n    }\n    void print() const {\n        for (int y = 0; y < h; ++y) {\n            for (int x = 0; x < w; ++x) std::cout << px[y * w + x];\n            std::cout << \"\\n\";\n        }\n    }\n};",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "canvas",
+              "regex": "y\\s*\\*\\s*w\\s*\\+\\s*x",
+              "say": "Index with y * w + x."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Draw a 4×3 rect at (1, 1) and a radius-1 circle at (7, 3) on a 10×5 canvas",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    Canvas c(10, 5);\n    c.rect(1, 1, 4, 3, '#');\n    c.circle(7, 3, 1, 'o');\n    c.print();\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "canvas",
+              "expect": "..........\n.####.....\n.####..o..\n.####.ooo.\n.......o.."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Diagonal",
+      "prompt": "On a 5×5 buffer of `.`, set every pixel where x == y to `#` and print it (a diagonal from top-left).",
+      "requirements": [
+        "Prints a 5×5 diagonal of #"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n#include <vector>\n\nint main() {\n    const int n = 5;\n    std::vector<char> fb(n * n, '.');\n    for (int i = 0; i < n; ++i) fb[i * n + i] = '#';\n    for (int y = 0; y < n; ++y) {\n        for (int x = 0; x < n; ++x) std::cout << fb[y * n + x];\n        std::cout << \"\\n\";\n    }\n}\n",
+      "uses": [
+        "cpp.framebuffer",
+        "cpp.vector"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints a 5×5 diagonal of #",
+          "expect": "#....\n.#...\n..#..\n...#.\n....#"
+        }
+      ],
+      "hints": [
+        "Index i * n + i."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a framebuffer?",
+      "back": "A contiguous array of pixels indexed y * width + x."
+    }
+  ]
+}
