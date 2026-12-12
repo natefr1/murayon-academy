@@ -1,0 +1,219 @@
+{
+  "id": "java-m16-l03",
+  "course": "java",
+  "module": "java-m16",
+  "title": "Events and queues",
+  "minutes": 15,
+  "lang": "java",
+  "teaches": [
+    "java.messaging"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Decoupling with messages",
+      "body": "Instead of service A calling B, C and D directly, A **publishes an event** (`OrderPlaced`) to a broker (Kafka, RabbitMQ). Each subscriber handles it in its own time:\n\n```text\norders ──OrderPlaced──▶ [broker] ──▶ email service\n                                 ──▶ inventory service\n                                 ──▶ analytics\n```\n\nIf email is down, orders still work; email catches up later. Consumers must be idempotent: messages can be delivered more than once."
+    },
+    {
+      "type": "read",
+      "title": "A blocking queue",
+      "lines": [
+        {
+          "code": "import java.util.concurrent.BlockingQueue;",
+          "explain": ""
+        },
+        {
+          "code": "import java.util.concurrent.LinkedBlockingQueue;",
+          "explain": ""
+        },
+        {
+          "code": "public class Main {",
+          "explain": "Every Java program lives in a class; the file is Main.java."
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        BlockingQueue<String> q = new LinkedBlockingQueue<>();",
+          "explain": ""
+        },
+        {
+          "code": "        q.offer(\"OrderPlaced#1\"); q.offer(\"OrderPlaced#2\");",
+          "explain": ""
+        },
+        {
+          "code": "        System.out.println(q.poll() + \" then \" + q.poll() + \", left \" + q.size());",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`OrderPlaced#1 then OrderPlaced#2, left 0`",
+              "The reverse"
+            ],
+            "answer": 0,
+            "why": "FIFO."
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "OrderPlaced#1 then OrderPlaced#2, left 0"
+    },
+    {
+      "type": "teach",
+      "title": "Pub/sub in process",
+      "body": "Inside one app, an event bus (Spring `ApplicationEventPublisher`) gives the same decoupling: publishers don't know their listeners."
+    },
+    {
+      "type": "read",
+      "title": "Spring Kafka (reference)",
+      "lines": [
+        {
+          "code": "kafka.send(\"orders\", new OrderPlaced(orderId, total));",
+          "explain": "Publish."
+        },
+        {
+          "code": "@KafkaListener(topics = \"orders\")",
+          "explain": ""
+        },
+        {
+          "code": "void onOrder(OrderPlaced e) { emailService.sendReceipt(e.orderId()); }",
+          "explain": "Consume."
+        }
+      ],
+      "intro": "Read along."
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Main benefit of events?",
+          "options": [
+            "Services are decoupled and can fail independently",
+            "Lower latency always"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why must consumers be idempotent?",
+          "options": [
+            "Messages may arrive more than once",
+            "Style"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Event bus",
+      "goal": "```\nemail: receipt for order 1\ninventory: reserve for order 1\nemail: receipt for order 2\ninventory: reserve for order 2\n```",
+      "file": "Main.java",
+      "start": "import java.util.ArrayList;\nimport java.util.List;\nimport java.util.function.Consumer;\n\npublic class Main {",
+      "uses": [
+        "java.messaging",
+        "java.generic-class",
+        "java.lambda"
+      ],
+      "steps": [
+        {
+          "goal": "Write `static class EventBus<E>` with a list of `Consumer<E>` subscribers, `subscribe` and `publish`",
+          "why": "",
+          "hint": "",
+          "line": "    static class EventBus<E> {\n        private final List<Consumer<E>> subs = new ArrayList<>();\n\n        void subscribe(Consumer<E> s) {\n            subs.add(s);\n        }\n\n        void publish(E event) {\n            for (Consumer<E> s : subs) s.accept(event);\n        }\n    }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "bus",
+              "regex": "static\\s+class\\s+EventBus\\s*<\\s*E\\s*>",
+              "say": "Write EventBus<E>."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "Declare `record OrderPlaced(int id) {}`, subscribe email and inventory handlers, publish two orders",
+          "why": "",
+          "hint": "",
+          "line": "    record OrderPlaced(int id) {}\n\n    public static void main(String[] args) {\n        EventBus<OrderPlaced> bus = new EventBus<>();\n        bus.subscribe(e -> System.out.println(\"email: receipt for order \" + e.id()));\n        bus.subscribe(e -> System.out.println(\"inventory: reserve for order \" + e.id()));\n        bus.publish(new OrderPlaced(1));\n        bus.publish(new OrderPlaced(2));\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "bus",
+              "expect": "email: receipt for order 1\ninventory: reserve for order 1\nemail: receipt for order 2\ninventory: reserve for order 2"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Dedup consumer",
+      "prompt": "Process the message ids `{1, 2, 2, 3, 1}` with a `Set<Integer> seen`, printing `handled N` only the first time each id appears.",
+      "requirements": [
+        "Prints `handled 1`, `handled 2`, `handled 3`"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "import java.util.HashSet;\nimport java.util.Set;\n\npublic class Main {\n    public static void main(String[] args) {\n        Set<Integer> seen = new HashSet<>();\n        for (int id : new int[]{1, 2, 2, 3, 1}) {\n            if (seen.add(id)) System.out.println(\"handled \" + id);\n        }\n    }\n}\n",
+      "uses": [
+        "java.messaging",
+        "java.set"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `handled 1`, `handled 2`, `handled 3`",
+          "expect": "handled 1\nhandled 2\nhandled 3"
+        }
+      ],
+      "hints": [
+        "`seen.add` returns false for repeats."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is pub/sub?",
+      "back": "Publishers emit events without knowing which subscribers handle them."
+    }
+  ]
+}

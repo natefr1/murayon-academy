@@ -16,13 +16,13 @@ def _ind(code, n=4):
     return '\n'.join((' ' * n + x) if x else x for x in code.split('\n'))
 
 
-def jread(title, body, output=None, pre=(), imports=(), intro=None, stdin=None):
+def jread(title, body, output=None, pre=(), imports=(), intro=None, stdin=None, throws=None):
     """A read-along that is a whole program: imports, class Main, helpers (pre), then main's body."""
     lines = [line(f'import {i};', '') for i in imports]
     lines.append(line('public class Main {', 'Every Java program lives in a class; the file is Main.java.' if not pre else ''))
     for l in pre:
         l = dict(l); l['code'] = _ind(l['code']); lines.append(l)
-    lines.append(line('    public static void main(String[] args) {', ''))
+    lines.append(line('    public static void main(String[] args)' + (f' throws {throws}' if throws else '') + ' {', '`throws Exception`: these calls can throw checked exceptions.' if throws else ''))
     for l in body:
         l = dict(l); l['code'] = _ind(l['code'], 8); lines.append(l)
     lines.append(line('    }', ''))

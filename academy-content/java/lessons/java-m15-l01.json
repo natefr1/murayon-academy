@@ -1,0 +1,221 @@
+{
+  "id": "java-m15-l01",
+  "course": "java",
+  "module": "java-m15",
+  "title": "Storing passwords",
+  "minutes": 15,
+  "lang": "java",
+  "teaches": [
+    "java.passwords"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Never store passwords",
+      "body": "Store a **slow, salted hash** instead: PBKDF2, bcrypt or Argon2 (Spring Security's `PasswordEncoder`).\n\n- **Salt**: random bytes per user, so equal passwords hash differently and precomputed tables fail.\n- **Slow**: many iterations make guessing expensive.\n- Compare with a **constant-time** check (`MessageDigest.isEqual`).\n\nPlain SHA-256 is too fast for passwords."
+    },
+    {
+      "type": "read",
+      "title": "PBKDF2",
+      "lines": [
+        {
+          "code": "import javax.crypto.SecretKeyFactory;",
+          "explain": ""
+        },
+        {
+          "code": "import javax.crypto.spec.PBEKeySpec;",
+          "explain": ""
+        },
+        {
+          "code": "public class Main {",
+          "explain": "Every Java program lives in a class; the file is Main.java."
+        },
+        {
+          "code": "    public static void main(String[] args) throws Exception {",
+          "explain": "`throws Exception`: these calls can throw checked exceptions."
+        },
+        {
+          "code": "        byte[] salt = \"fixed-demo-salt!\".getBytes();",
+          "explain": "Real code: SecureRandom bytes per user."
+        },
+        {
+          "code": "        PBEKeySpec spec = new PBEKeySpec(\"letmein\".toCharArray(), salt, 10_000, 256);",
+          "explain": "10,000 iterations, 256-bit output."
+        },
+        {
+          "code": "        byte[] hash = SecretKeyFactory.getInstance(\"PBKDF2WithHmacSHA256\").generateSecret(spec).getEncoded();",
+          "explain": ""
+        },
+        {
+          "code": "        System.out.println(hash.length + \" bytes\");",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`32 bytes`",
+              "`256 bytes`"
+            ],
+            "answer": 0,
+            "why": "256 bits = 32 bytes."
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "32 bytes"
+    },
+    {
+      "type": "teach",
+      "title": "Checked exceptions here",
+      "body": "Crypto APIs throw checked exceptions (`NoSuchAlgorithmException`, `InvalidKeySpecException`), so `main` declares `throws Exception` in these lessons. Real code wraps them once in a helper."
+    },
+    {
+      "type": "read",
+      "title": "Spring Security (reference)",
+      "lines": [
+        {
+          "code": "PasswordEncoder enc = new BCryptPasswordEncoder();",
+          "explain": ""
+        },
+        {
+          "code": "String stored = enc.encode(rawPassword);",
+          "explain": "Salt is generated and stored inside the hash string."
+        },
+        {
+          "code": "boolean ok = enc.matches(attempt, stored);",
+          "explain": ""
+        }
+      ],
+      "intro": "Read along."
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why salt each password?",
+          "options": [
+            "Equal passwords hash differently; precomputed tables fail",
+            "Speed"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why is SHA-256 alone bad for passwords?",
+          "options": [
+            "It is too fast to guess against",
+            "It is broken"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Register and log in",
+      "goal": "```\nstored 32-byte hash\nletmein: ok\npassword1: rejected\n```",
+      "file": "Main.java",
+      "start": "import java.security.MessageDigest;\nimport java.security.SecureRandom;\nimport javax.crypto.SecretKeyFactory;\nimport javax.crypto.spec.PBEKeySpec;\n\npublic class Main {",
+      "uses": [
+        "java.passwords",
+        "java.exceptions"
+      ],
+      "steps": [
+        {
+          "goal": "Write `static byte[] hash(String password, byte[] salt) throws Exception` with PBKDF2 (10,000 iterations, 256 bits)",
+          "why": "",
+          "hint": "",
+          "line": "    static byte[] hash(String password, byte[] salt) throws Exception {\n        PBEKeySpec spec = new PBEKeySpec(password.toCharArray(), salt, 10_000, 256);\n        return SecretKeyFactory.getInstance(\"PBKDF2WithHmacSHA256\").generateSecret(spec).getEncoded();\n    }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "pbkdf2",
+              "regex": "PBKDF2WithHmacSHA256",
+              "say": "Use PBKDF2WithHmacSHA256."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "Generate a random salt with `SecureRandom`, store the hash, then verify two attempts with `MessageDigest.isEqual`",
+          "why": "",
+          "hint": "",
+          "line": "    public static void main(String[] args) throws Exception {\n        byte[] salt = new byte[16];\n        new SecureRandom().nextBytes(salt);\n        byte[] stored = hash(\"letmein\", salt);\n        System.out.println(\"stored \" + stored.length + \"-byte hash\");\n        for (String attempt : new String[]{\"letmein\", \"password1\"}) {\n            boolean ok = MessageDigest.isEqual(stored, hash(attempt, salt));\n            System.out.println(attempt + \": \" + (ok ? \"ok\" : \"rejected\"));\n        }\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "login",
+              "expect": "stored 32-byte hash\nletmein: ok\npassword1: rejected"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Different salts",
+      "prompt": "Hash `\"letmein\"` twice with PBKDF2 using two different salts (`\"salt-one-16bytes\".getBytes()` and `\"salt-two-16bytes\".getBytes()`), and print whether the hashes are equal (`false`).",
+      "requirements": [
+        "Prints `false`"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "import java.security.MessageDigest;\nimport javax.crypto.SecretKeyFactory;\nimport javax.crypto.spec.PBEKeySpec;\n\npublic class Main {\n    static byte[] hash(String password, byte[] salt) throws Exception {\n        PBEKeySpec spec = new PBEKeySpec(password.toCharArray(), salt, 10_000, 256);\n        return SecretKeyFactory.getInstance(\"PBKDF2WithHmacSHA256\").generateSecret(spec).getEncoded();\n    }\n\n    public static void main(String[] args) throws Exception {\n        byte[] a = hash(\"letmein\", \"salt-one-16bytes\".getBytes());\n        byte[] b = hash(\"letmein\", \"salt-two-16bytes\".getBytes());\n        System.out.println(MessageDigest.isEqual(a, b));\n    }\n}\n",
+      "uses": [
+        "java.passwords"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `false`",
+          "expect": "false"
+        }
+      ],
+      "hints": [
+        "Same password, different salt."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How should passwords be stored?",
+      "back": "As slow, salted hashes (PBKDF2, bcrypt, Argon2)."
+    }
+  ]
+}

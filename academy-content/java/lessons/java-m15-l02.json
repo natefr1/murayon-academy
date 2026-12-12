@@ -1,0 +1,246 @@
+{
+  "id": "java-m15-l02",
+  "course": "java",
+  "module": "java-m15",
+  "title": "Signed tokens",
+  "minutes": 15,
+  "lang": "java",
+  "teaches": [
+    "java.tokens"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Proving a message is genuine",
+      "body": "After login, servers hand out a **token**. To stop users editing it (`role=admin`), the server **signs** it with an **HMAC** using a secret key:\n\n```text\npayload = \"user=7;role=driver\"\nsignature = HMAC-SHA256(secret, payload)\ntoken = payload + \".\" + base64(signature)\n```\n\nChanging the payload breaks the signature. JWTs work this way. The secret lives in config, never in code or git."
+    },
+    {
+      "type": "read",
+      "title": "HMAC",
+      "lines": [
+        {
+          "code": "import javax.crypto.Mac;",
+          "explain": ""
+        },
+        {
+          "code": "import javax.crypto.spec.SecretKeySpec;",
+          "explain": ""
+        },
+        {
+          "code": "public class Main {",
+          "explain": "Every Java program lives in a class; the file is Main.java."
+        },
+        {
+          "code": "    public static void main(String[] args) throws Exception {",
+          "explain": "`throws Exception`: these calls can throw checked exceptions."
+        },
+        {
+          "code": "        Mac mac = Mac.getInstance(\"HmacSHA256\");",
+          "explain": ""
+        },
+        {
+          "code": "        mac.init(new SecretKeySpec(\"demo-secret\".getBytes(), \"HmacSHA256\"));",
+          "explain": ""
+        },
+        {
+          "code": "        byte[] sig = mac.doFinal(\"user=7\".getBytes());",
+          "explain": ""
+        },
+        {
+          "code": "        System.out.println(sig.length);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`32`",
+              "`7`"
+            ],
+            "answer": 0,
+            "why": "SHA-256 gives 32 bytes."
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "32"
+    },
+    {
+      "type": "teach",
+      "title": "Expiry",
+      "body": "Put an expiry time in the payload and reject old tokens. Keep tokens short-lived and send them only over HTTPS."
+    },
+    {
+      "type": "read",
+      "title": "Base64",
+      "lines": [
+        {
+          "code": "import java.util.Base64;",
+          "explain": ""
+        },
+        {
+          "code": "public class Main {",
+          "explain": "Every Java program lives in a class; the file is Main.java."
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        String b = Base64.getUrlEncoder().withoutPadding().encodeToString(\"hi!\".getBytes());",
+          "explain": "URL-safe text form of bytes."
+        },
+        {
+          "code": "        System.out.println(b + \" \" + new String(Base64.getUrlDecoder().decode(b)));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`aGkh hi!`",
+              "`hi! hi!`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "aGkh hi!"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does an HMAC signature prove?",
+          "options": [
+            "The payload was not altered by someone without the key",
+            "The user's password"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Where does the signing secret live?",
+          "options": [
+            "In configuration/secret storage",
+            "In the source code"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Token service",
+      "goal": "```\nvalid: user=7;role=driver\ntampered: rejected\n```",
+      "file": "Main.java",
+      "start": "import java.security.MessageDigest;\nimport java.util.Base64;\nimport javax.crypto.Mac;\nimport javax.crypto.spec.SecretKeySpec;\n\npublic class Main {",
+      "uses": [
+        "java.tokens",
+        "java.exceptions"
+      ],
+      "steps": [
+        {
+          "goal": "Write `static String sign(String payload) throws Exception` returning `payload + \".\" + base64url(hmac)` with a fixed demo secret",
+          "why": "",
+          "hint": "",
+          "line": "    static final byte[] SECRET = \"demo-secret-change-me\".getBytes();\n\n    static String mac(String payload) throws Exception {\n        Mac m = Mac.getInstance(\"HmacSHA256\");\n        m.init(new SecretKeySpec(SECRET, \"HmacSHA256\"));\n        return Base64.getUrlEncoder().withoutPadding().encodeToString(m.doFinal(payload.getBytes()));\n    }\n\n    static String sign(String payload) throws Exception {\n        return payload + \".\" + mac(payload);\n    }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "hmac",
+              "regex": "HmacSHA256",
+              "say": "Use HmacSHA256."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "Write `static String verify(String token)` returning the payload or null (constant-time compare); check a real and a tampered token",
+          "why": "",
+          "hint": "",
+          "line": "    static String verify(String token) throws Exception {\n        int dot = token.lastIndexOf('.');\n        String payload = token.substring(0, dot);\n        boolean ok = MessageDigest.isEqual(mac(payload).getBytes(), token.substring(dot + 1).getBytes());\n        return ok ? payload : null;\n    }\n\n    public static void main(String[] args) throws Exception {\n        String t = sign(\"user=7;role=driver\");\n        System.out.println(\"valid: \" + verify(t));\n        String forged = t.replace(\"role=driver\", \"role=admin\");\n        System.out.println(\"tampered: \" + (verify(forged) == null ? \"rejected\" : \"accepted\"));\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "tokens",
+              "expect": "valid: user=7;role=driver\ntampered: rejected"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Expiry check",
+      "prompt": "Write `static boolean expired(String payload, long now)` where the payload looks like `user=7;exp=1000`; return true when `now > exp`. Print it for now 900 and 1100.",
+      "requirements": [
+        "Prints `false` then `true`"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "public class Main {\n    static boolean expired(String payload, long now) {\n        for (String part : payload.split(\";\")) {\n            if (part.startsWith(\"exp=\")) return now > Long.parseLong(part.substring(4));\n        }\n        return true;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(expired(\"user=7;exp=1000\", 900));\n        System.out.println(expired(\"user=7;exp=1000\", 1100));\n    }\n}\n",
+      "uses": [
+        "java.tokens"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `false` then `true`",
+          "expect": "false\ntrue"
+        }
+      ],
+      "hints": [
+        "Missing exp counts as expired."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why sign tokens?",
+      "back": "So the server can detect any change to their contents."
+    }
+  ]
+}

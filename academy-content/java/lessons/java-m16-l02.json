@@ -1,0 +1,240 @@
+{
+  "id": "java-m16-l02",
+  "course": "java",
+  "module": "java-m16",
+  "title": "Resilience",
+  "minutes": 15,
+  "lang": "java",
+  "teaches": [
+    "java.resilience"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Networks fail",
+      "body": "In distributed systems something is always down. Patterns:\n\n- **Retry with exponential backoff** (100 ms, 200, 400…) for transient errors.\n- Retry only **idempotent** operations, or send an **idempotency key** so a repeated payment isn't charged twice.\n- **Circuit breaker**: after N failures stop calling for a while and fail fast (Resilience4j).\n- **Timeouts** on everything."
+    },
+    {
+      "type": "read",
+      "title": "Backoff delays",
+      "lines": [
+        {
+          "code": "public class Main {",
+          "explain": "Every Java program lives in a class; the file is Main.java."
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        for (int attempt = 0; attempt < 4; attempt++) System.out.print((100 << attempt) + \" \");",
+          "explain": "`100 << n` doubles each time."
+        },
+        {
+          "code": "        System.out.println();",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`100 200 400 800`",
+              "`100 100 100 100`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "100 200 400 800"
+    },
+    {
+      "type": "teach",
+      "title": "Idempotency keys",
+      "body": "The client generates a unique key per logical operation; the server remembers keys it has processed and returns the original result for repeats."
+    },
+    {
+      "type": "read",
+      "title": "Deduplicating",
+      "lines": [
+        {
+          "code": "import java.util.HashMap;",
+          "explain": ""
+        },
+        {
+          "code": "import java.util.Map;",
+          "explain": ""
+        },
+        {
+          "code": "public class Main {",
+          "explain": "Every Java program lives in a class; the file is Main.java."
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        Map<String, String> processed = new HashMap<>();",
+          "explain": ""
+        },
+        {
+          "code": "        for (String key : new String[]{\"pay-1\", \"pay-1\", \"pay-2\"}) processed.putIfAbsent(key, \"charged \" + key);",
+          "explain": "Repeats are ignored."
+        },
+        {
+          "code": "        System.out.println(processed.size());",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`2`",
+              "`3`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "2"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which operations are safe to retry blindly?",
+          "options": [
+            "Idempotent ones",
+            "Payments"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does a circuit breaker do when open?",
+          "options": [
+            "Fails fast without calling the service",
+            "Retries forever"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Retry and breaker",
+      "goal": "```\nattempt 1 failed\nattempt 2 failed\nok on attempt 3\nbreaker open: failing fast\n```",
+      "file": "Main.java",
+      "start": "import java.util.function.Supplier;\n\npublic class Main {",
+      "uses": [
+        "java.resilience",
+        "java.lambda",
+        "java.exceptions"
+      ],
+      "steps": [
+        {
+          "goal": "Write `static <T> T retry(Supplier<T> call, int attempts)` logging each failure",
+          "why": "Backoff sleeps omitted to keep the lesson fast.",
+          "hint": "",
+          "line": "    static <T> T retry(Supplier<T> call, int attempts) {\n        RuntimeException last = null;\n        for (int i = 1; i <= attempts; i++) {\n            try {\n                T r = call.get();\n                System.out.println(\"ok on attempt \" + i);\n                return r;\n            } catch (RuntimeException e) {\n                last = e;\n                System.out.println(\"attempt \" + i + \" failed\");\n            }\n        }\n        throw last;\n    }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "retry",
+              "regex": "static\\s*<\\s*T\\s*>\\s*T\\s+retry",
+              "say": "Write the generic retry."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "Write `static class Breaker` that opens after 3 failures; use retry on a flaky call, then show the breaker failing fast",
+          "why": "",
+          "hint": "",
+          "line": "    static class Breaker {\n        private int failures;\n\n        boolean open() {\n            return failures >= 3;\n        }\n\n        void fail() {\n            failures++;\n        }\n    }\n\n    public static void main(String[] args) {\n        int[] calls = {0};\n        retry(() -> {\n            if (++calls[0] < 3) throw new IllegalStateException(\"503\");\n            return \"ok\";\n        }, 5);\n        Breaker b = new Breaker();\n        for (int i = 0; i < 3; i++) b.fail();\n        if (b.open()) System.out.println(\"breaker open: failing fast\");\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "resilience",
+              "expect": "attempt 1 failed\nattempt 2 failed\nok on attempt 3\nbreaker open: failing fast"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Idempotent payments",
+      "prompt": "Write `static Map<String, Integer> charges = new HashMap<>();` and `static String pay(String key, int amount)` that charges only the first time a key is seen (returns `charged N` or `duplicate`). Call pay(\"k1\", 900) twice and pay(\"k2\", 300), printing each result, then the total charged (`1200`).",
+      "requirements": [
+        "Prints `charged 900`, `duplicate`, `charged 300`, `1200`"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "import java.util.HashMap;\nimport java.util.Map;\n\npublic class Main {\n    static Map<String, Integer> charges = new HashMap<>();\n\n    static String pay(String key, int amount) {\n        if (charges.containsKey(key)) return \"duplicate\";\n        charges.put(key, amount);\n        return \"charged \" + amount;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(pay(\"k1\", 900));\n        System.out.println(pay(\"k1\", 900));\n        System.out.println(pay(\"k2\", 300));\n        int total = 0;\n        for (int v : charges.values()) total += v;\n        System.out.println(total);\n    }\n}\n",
+      "uses": [
+        "java.resilience",
+        "java.map"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `charged 900`, `duplicate`, `charged 300`, `1200`",
+          "expect": "charged 900\nduplicate\ncharged 300\n1200"
+        }
+      ],
+      "hints": [
+        "containsKey before charging."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is an idempotency key?",
+      "back": "A unique id that lets the server ignore repeats of the same operation."
+    }
+  ]
+}

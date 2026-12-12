@@ -1,0 +1,217 @@
+{
+  "id": "java-m16-l01",
+  "course": "java",
+  "module": "java-m16",
+  "title": "Calling other services",
+  "minutes": 15,
+  "lang": "java",
+  "teaches": [
+    "java.http-client"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "java.net.http.HttpClient",
+      "body": "```java\nHttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();\nHttpRequest req = HttpRequest.newBuilder(URI.create(\"https://api.example.com/laps/7\"))\n    .header(\"Accept\", \"application/json\")\n    .timeout(Duration.ofSeconds(5))\n    .build();\nHttpResponse<String> res = client.send(req, HttpResponse.BodyHandlers.ofString());\n```\n\nAlways set timeouts, check `res.statusCode()`, and parse JSON with a library (Jackson) into records."
+    },
+    {
+      "type": "read",
+      "title": "Async request (reference)",
+      "lines": [
+        {
+          "code": "client.sendAsync(req, HttpResponse.BodyHandlers.ofString())",
+          "explain": ""
+        },
+        {
+          "code": "      .thenApply(HttpResponse::body)",
+          "explain": ""
+        },
+        {
+          "code": "      .thenApply(json -> mapper.readValue(json, Lap.class))",
+          "explain": "Jackson turns JSON into a record."
+        },
+        {
+          "code": "      .join();",
+          "explain": ""
+        }
+      ],
+      "intro": "Read along."
+    },
+    {
+      "type": "teach",
+      "title": "Building requests safely",
+      "body": "Encode query values with `URLEncoder.encode(value, UTF_8)`; never paste raw user input into a URL."
+    },
+    {
+      "type": "read",
+      "title": "URL encoding",
+      "lines": [
+        {
+          "code": "import java.net.URLEncoder;",
+          "explain": ""
+        },
+        {
+          "code": "import java.nio.charset.StandardCharsets;",
+          "explain": ""
+        },
+        {
+          "code": "public class Main {",
+          "explain": "Every Java program lives in a class; the file is Main.java."
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        String q = URLEncoder.encode(\"RX-7 & FD\", StandardCharsets.UTF_8);",
+          "explain": ""
+        },
+        {
+          "code": "        System.out.println(\"https://api.example.com/search?q=\" + q);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`https://api.example.com/search?q=RX-7+%26+FD`",
+              "The raw text"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "https://api.example.com/search?q=RX-7+%26+FD"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why always set timeouts?",
+          "options": [
+            "A hung service would hang yours",
+            "Style"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Encode query parameters with...",
+          "options": [
+            "URLEncoder.encode",
+            "string concatenation"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Building a request",
+      "goal": "```\nGET https://api.example.com/laps?driver=Ava+M&limit=5\ntimeout PT5S\n```",
+      "file": "Main.java",
+      "start": "import java.net.URI;\nimport java.net.URLEncoder;\nimport java.net.http.HttpRequest;\nimport java.nio.charset.StandardCharsets;\nimport java.time.Duration;\nimport java.util.ArrayList;\nimport java.util.LinkedHashMap;\nimport java.util.List;\nimport java.util.Map;\n\npublic class Main {",
+      "uses": [
+        "java.http-client",
+        "java.map"
+      ],
+      "steps": [
+        {
+          "goal": "Write `static String url(String base, Map<String, String> params)` encoding each value (keep the map order with LinkedHashMap)",
+          "why": "",
+          "hint": "",
+          "line": "    static String url(String base, Map<String, String> params) {\n        List<String> parts = new ArrayList<>();\n        for (var e : params.entrySet()) parts.add(e.getKey() + \"=\" + URLEncoder.encode(e.getValue(), StandardCharsets.UTF_8));\n        return base + \"?\" + String.join(\"&\", parts);\n    }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "enc",
+              "regex": "URLEncoder\\.encode",
+              "say": "Encode values."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "Build an `HttpRequest` (not sent) and print its method, URI and timeout",
+          "why": "",
+          "hint": "",
+          "line": "    public static void main(String[] args) {\n        Map<String, String> params = new LinkedHashMap<>();\n        params.put(\"driver\", \"Ava M\");\n        params.put(\"limit\", \"5\");\n        HttpRequest req = HttpRequest.newBuilder(URI.create(url(\"https://api.example.com/laps\", params)))\n            .timeout(Duration.ofSeconds(5))\n            .GET()\n            .build();\n        System.out.println(req.method() + \" \" + req.uri());\n        System.out.println(\"timeout \" + req.timeout().orElseThrow());\n    }\n}",
+          "explain": "Building a request needs no network.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "req",
+              "expect": "GET https://api.example.com/laps?driver=Ava+M&limit=5\ntimeout PT5S"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Encode a search",
+      "prompt": "Print `\"https://parts.example.com/search?q=\" + URLEncoder.encode(\"13B turbo/kit\", StandardCharsets.UTF_8)`.",
+      "requirements": [
+        "Prints `https://parts.example.com/search?q=13B+turbo%2Fkit`"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "import java.net.URLEncoder;\nimport java.nio.charset.StandardCharsets;\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(\"https://parts.example.com/search?q=\" + URLEncoder.encode(\"13B turbo/kit\", StandardCharsets.UTF_8));\n    }\n}\n",
+      "uses": [
+        "java.http-client"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `https://parts.example.com/search?q=13B+turbo%2Fkit`",
+          "expect": "https://parts.example.com/search?q=13B+turbo%2Fkit"
+        }
+      ],
+      "hints": [
+        "`/` becomes %2F."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Two things every outgoing HTTP call needs?",
+      "back": "Timeouts and status-code checks."
+    }
+  ]
+}

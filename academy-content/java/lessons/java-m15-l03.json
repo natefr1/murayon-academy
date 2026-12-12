@@ -1,0 +1,238 @@
+{
+  "id": "java-m15-l03",
+  "course": "java",
+  "module": "java-m15",
+  "title": "Authorisation and input safety",
+  "minutes": 15,
+  "lang": "java",
+  "teaches": [
+    "java.authz"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Who may do what",
+      "body": "**Authentication**: who are you? **Authorisation**: may you do this? Check permissions on the **server** for every request, not just by hiding buttons:\n\n```java\nif (!user.roles().contains(Role.ADMIN)) throw new ForbiddenException();\n```\n\nAlso check **ownership**: user 7 may read order 7's data, not order 8's (the classic IDOR bug)."
+    },
+    {
+      "type": "read",
+      "title": "Role check",
+      "lines": [
+        {
+          "code": "import java.util.Set;",
+          "explain": ""
+        },
+        {
+          "code": "public class Main {",
+          "explain": ""
+        },
+        {
+          "code": "    static boolean allowed(Set<String> roles, String needed) { return roles.contains(needed); }",
+          "explain": ""
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        Set<String> roles = Set.of(\"driver\");",
+          "explain": ""
+        },
+        {
+          "code": "        System.out.println(allowed(roles, \"admin\") + \" \" + allowed(roles, \"driver\"));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`false true`",
+              "`true true`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "false true"
+    },
+    {
+      "type": "teach",
+      "title": "Output encoding",
+      "body": "Untrusted text shown in HTML must be **escaped** (`<` → `&lt;`) or it becomes script (XSS). Templating engines (Thymeleaf) escape by default; never build HTML by concatenating user input. SQL: placeholders (Module 10)."
+    },
+    {
+      "type": "read",
+      "title": "Escaping",
+      "lines": [
+        {
+          "code": "public class Main {",
+          "explain": ""
+        },
+        {
+          "code": "    static String escape(String s) { return s.replace(\"&\", \"&amp;\").replace(\"<\", \"&lt;\").replace(\">\", \"&gt;\").replace(\"\\\"\", \"&quot;\"); }",
+          "explain": "Escape & first."
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        String name = \"<script>alert(1)</script>\";",
+          "explain": ""
+        },
+        {
+          "code": "        System.out.println(escape(name));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`&lt;script&gt;alert(1)&lt;/script&gt;`",
+              "The script tag"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "&lt;script&gt;alert(1)&lt;/script&gt;"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Where must permission checks run?",
+          "options": [
+            "On the server for every request",
+            "Only in the UI"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What is IDOR?",
+          "options": [
+            "Accessing another user's object by changing an id",
+            "A password attack"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Order access",
+      "goal": "```\nuser 7 -> order 7: allowed\nuser 7 -> order 8: forbidden\nadmin -> order 8: allowed\n```",
+      "file": "Main.java",
+      "start": "public class Main {",
+      "uses": [
+        "java.authz",
+        "java.record"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `record User(int id, boolean admin) {}` and `record Order(int id, int ownerId) {}`",
+          "why": "",
+          "hint": "",
+          "line": "    record User(int id, boolean admin) {}\n\n    record Order(int id, int ownerId) {}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "recs",
+              "regex": "record\\s+User[\\s\\S]*record\\s+Order",
+              "say": "Declare both records."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "Write `static boolean canView(User u, Order o)` (admin or owner) and check three requests",
+          "why": "",
+          "hint": "",
+          "line": "    static boolean canView(User u, Order o) {\n        return u.admin() || o.ownerId() == u.id();\n    }\n\n    public static void main(String[] args) {\n        User nathan = new User(7, false);\n        User admin = new User(1, true);\n        Order mine = new Order(7, 7);\n        Order other = new Order(8, 8);\n        System.out.println(\"user 7 -> order 7: \" + (canView(nathan, mine) ? \"allowed\" : \"forbidden\"));\n        System.out.println(\"user 7 -> order 8: \" + (canView(nathan, other) ? \"allowed\" : \"forbidden\"));\n        System.out.println(\"admin -> order 8: \" + (canView(admin, other) ? \"allowed\" : \"forbidden\"));\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "authz",
+              "expect": "user 7 -> order 7: allowed\nuser 7 -> order 8: forbidden\nadmin -> order 8: allowed"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Escape a comment",
+      "prompt": "Write `static String escape(String s)` replacing `&`, `<`, `>` (in that order) and print it for `Tom & Jerry <b>`.",
+      "requirements": [
+        "Prints `Tom &amp; Jerry &lt;b&gt;`"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "public class Main {\n    static String escape(String s) {\n        return s.replace(\"&\", \"&amp;\").replace(\"<\", \"&lt;\").replace(\">\", \"&gt;\");\n    }\n\n    public static void main(String[] args) {\n        System.out.println(escape(\"Tom & Jerry <b>\"));\n    }\n}\n",
+      "uses": [
+        "java.authz"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `Tom &amp; Jerry &lt;b&gt;`",
+          "expect": "Tom &amp; Jerry &lt;b&gt;"
+        }
+      ],
+      "hints": [
+        "Escape & first."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Authentication vs authorisation?",
+      "back": "Authentication: who you are. Authorisation: what you may do."
+    }
+  ]
+}
