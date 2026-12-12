@@ -1,0 +1,238 @@
+{
+  "id": "java-m05-l03",
+  "course": "java",
+  "module": "java-m05",
+  "title": "Sealed types and patterns",
+  "minutes": 15,
+  "lang": "java",
+  "teaches": [
+    "java.sealed"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "A closed set of variants",
+      "body": "`sealed` lists exactly which types may implement an interface. Combined with records and **pattern matching** in `switch`, the compiler checks you handled every case:\n\n```java\nsealed interface Event permits Paid, Refunded {}\nrecord Paid(int amount) implements Event {}\nrecord Refunded(int amount) implements Event {}\n\nString describe(Event e) {\n    return switch (e) {\n        case Paid p -> \"paid \" + p.amount();\n        case Refunded r -> \"refunded \" + r.amount();\n    };    // no default needed: the compiler knows all cases\n}\n```"
+    },
+    {
+      "type": "read",
+      "title": "Pattern switch",
+      "lines": [
+        {
+          "code": "public class Main {",
+          "explain": ""
+        },
+        {
+          "code": "    sealed interface Shape permits Circle, Square {}",
+          "explain": ""
+        },
+        {
+          "code": "    record Circle(double r) implements Shape {}",
+          "explain": ""
+        },
+        {
+          "code": "    record Square(double side) implements Shape {}",
+          "explain": ""
+        },
+        {
+          "code": "    static String name(Shape s) { return switch (s) { case Circle c -> \"circle r=\" + c.r(); case Square q -> \"square side=\" + q.side(); }; }",
+          "explain": ""
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        Shape[] shapes = { new Circle(1), new Square(2) };",
+          "explain": ""
+        },
+        {
+          "code": "        for (Shape s : shapes) System.out.println(name(s));",
+          "explain": ""
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "circle r=1.0\nsquare side=2.0"
+    },
+    {
+      "type": "teach",
+      "title": "instanceof patterns",
+      "body": "`if (obj instanceof Paid p) { p.amount(); }` checks and casts in one step. Record patterns can even unpack: `case Paid(int amount) -> ...`."
+    },
+    {
+      "type": "read",
+      "title": "Record deconstruction",
+      "lines": [
+        {
+          "code": "public class Main {",
+          "explain": ""
+        },
+        {
+          "code": "    record Point(int x, int y) {}",
+          "explain": ""
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        Object o = new Point(3, 4);",
+          "explain": ""
+        },
+        {
+          "code": "        if (o instanceof Point(int x, int y)) System.out.println(x + y);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`7`",
+              "Nothing"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "7"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `sealed ... permits` do?",
+          "options": [
+            "Lists every allowed subtype",
+            "Makes it final"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why no `default` in a switch over a sealed type?",
+          "options": [
+            "The compiler knows every case",
+            "It is a bug"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Payment events",
+      "goal": "```\npaid $24\nrefunded $9\nfailed: card declined\n```",
+      "file": "Main.java",
+      "start": "public class Main {",
+      "uses": [
+        "java.sealed",
+        "java.record"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `sealed interface Event permits Paid, Refunded, Failed {}` and three records",
+          "why": "",
+          "hint": "",
+          "line": "    sealed interface Event permits Paid, Refunded, Failed {}\n\n    record Paid(int amount) implements Event {}\n\n    record Refunded(int amount) implements Event {}\n\n    record Failed(String reason) implements Event {}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "sealed",
+              "regex": "sealed\\s+interface\\s+Event\\s+permits",
+              "say": "Declare the sealed interface."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "Write `static String describe(Event e)` with a pattern switch and print three events",
+          "why": "",
+          "hint": "",
+          "line": "    static String describe(Event e) {\n        return switch (e) {\n            case Paid p -> \"paid $\" + p.amount();\n            case Refunded r -> \"refunded $\" + r.amount();\n            case Failed f -> \"failed: \" + f.reason();\n        };\n    }\n\n    public static void main(String[] args) {\n        Event[] events = { new Paid(24), new Refunded(9), new Failed(\"card declined\") };\n        for (Event e : events) System.out.println(describe(e));\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "events",
+              "expect": "paid $24\nrefunded $9\nfailed: card declined"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Sensor readings",
+      "prompt": "Declare `sealed interface Reading permits Temp, Boost {}`, `record Temp(int c)` and `record Boost(double bar)`. Write `static String show(Reading r)` with a pattern switch returning `90C` / `1.2 bar`. Print both.",
+      "requirements": [
+        "Prints `90C` then `1.2 bar`"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "public class Main {\n    sealed interface Reading permits Temp, Boost {}\n\n    record Temp(int c) implements Reading {}\n\n    record Boost(double bar) implements Reading {}\n\n    static String show(Reading r) {\n        return switch (r) {\n            case Temp t -> t.c() + \"C\";\n            case Boost b -> b.bar() + \" bar\";\n        };\n    }\n\n    public static void main(String[] args) {\n        System.out.println(show(new Temp(90)));\n        System.out.println(show(new Boost(1.2)));\n    }\n}\n",
+      "uses": [
+        "java.sealed",
+        "java.record"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `90C` then `1.2 bar`",
+          "expect": "90C\n1.2 bar"
+        }
+      ],
+      "hints": [
+        "Same shape as Event."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What do sealed types + pattern switch give you?",
+      "back": "Exhaustive, compiler-checked handling of every variant."
+    }
+  ]
+}
