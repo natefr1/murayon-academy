@@ -1,0 +1,194 @@
+{
+  "id": "sh-m06-l03",
+  "course": "bash",
+  "module": "sh-m06",
+  "title": "Archives and disk usage",
+  "minutes": 12,
+  "lang": "bash",
+  "teaches": [
+    "sh.archive"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "tar",
+      "body": "`tar` bundles files into one archive:\n\n| command | does |\n|---|---|\n| `tar -czf out.tar.gz dir` | create, gzip-compressed |\n| `tar -tzf out.tar.gz` | list contents |\n| `tar -xzf out.tar.gz -C dest` | extract into dest |\n\n`du -sh dir` shows a folder's size; `df -h` shows free space per disk."
+    },
+    {
+      "type": "read",
+      "title": "Create and list",
+      "lines": [
+        {
+          "code": "mkdir -p site && echo \"<h1>hi</h1>\" > site/index.html && echo \"body{}\" > site/app.css",
+          "explain": ""
+        },
+        {
+          "code": "tar -czf site.tar.gz site/index.html site/app.css",
+          "explain": "Listing files explicitly fixes their order."
+        },
+        {
+          "code": "tar -tzf site.tar.gz",
+          "explain": "",
+          "predict": {
+            "question": "How many entries?",
+            "options": [
+              "2",
+              "1"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "site/index.html\nsite/app.css"
+    },
+    {
+      "type": "teach",
+      "title": "Restoring",
+      "body": "Extract into a fresh folder and compare with `diff -r` to prove the backup is good: a backup you haven't restored is only a hope."
+    },
+    {
+      "type": "read",
+      "title": "Restore and verify",
+      "lines": [
+        {
+          "code": "mkdir -p s && echo \"v1\" > s/a.txt && tar -czf s.tgz s",
+          "explain": ""
+        },
+        {
+          "code": "mkdir -p restore && tar -xzf s.tgz -C restore",
+          "explain": ""
+        },
+        {
+          "code": "diff -r s restore/s && echo \"backup verified\"",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`backup verified`",
+              "A list of differences"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "backup verified"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `-z` add to tar?",
+          "options": [
+            "gzip compression",
+            "Zip format"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How do you prove a backup works?",
+          "options": [
+            "Restore it and compare",
+            "Check its size"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Config backup",
+      "goal": "```\narchived 2 files\nrestore ok\n```",
+      "file": "main.sh",
+      "start": "",
+      "uses": [
+        "sh.archive",
+        "sh.pipes"
+      ],
+      "steps": [
+        {
+          "goal": "Create two config files and archive the folder",
+          "why": "",
+          "hint": "",
+          "line": "mkdir -p etc && echo \"a=1\" > etc/app.conf && echo \"b=2\" > etc/db.conf\ntar -czf etc.tgz etc",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "tar",
+              "regex": "tar\\s+-czf\\s+etc\\.tgz",
+              "say": "Create the archive."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        },
+        {
+          "goal": "Count archived files, then restore and verify",
+          "why": "",
+          "hint": "",
+          "line": "echo \"archived $(tar -tzf etc.tgz | grep -c \"\\.conf$\") files\"\nmkdir -p back && tar -xzf etc.tgz -C back\ndiff -r etc back/etc && echo \"restore ok\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "backup",
+              "expect": "archived 2 files\nrestore ok"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "List an archive",
+      "prompt": "Put `notes.txt` (containing `hi`) into `n.tgz` and list the archive.",
+      "requirements": [
+        "Prints `notes.txt`"
+      ],
+      "file": "main.sh",
+      "start": "",
+      "solution": "echo \"hi\" > notes.txt\ntar -czf n.tgz notes.txt\ntar -tzf n.tgz\n",
+      "uses": [
+        "sh.archive"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `notes.txt`",
+          "expect": "notes.txt"
+        }
+      ],
+      "hints": [
+        "-czf then -tzf."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "tar -xzf does what?",
+      "back": "Extracts a gzip-compressed archive."
+    }
+  ]
+}

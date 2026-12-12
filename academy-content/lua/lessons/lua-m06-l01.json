@@ -1,0 +1,214 @@
+{
+  "id": "lua-m06-l01",
+  "course": "lua",
+  "module": "lua-m06",
+  "title": "Coroutines",
+  "minutes": 15,
+  "lang": "lua",
+  "teaches": [
+    "lua.coroutines"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Functions that pause",
+      "body": "A **coroutine** is a function that can stop in the middle (`yield`) and continue later (`resume`):\n\n```lua\nlocal co = coroutine.create(function()\n  print(\"step 1\")\n  coroutine.yield()\n  print(\"step 2\")\nend)\ncoroutine.resume(co)   -- step 1\ncoroutine.resume(co)   -- step 2\n```\n\nOnly one runs at a time: it's cooperative, not parallel. `coroutine.status(co)` is `suspended`, `running` or `dead`."
+    },
+    {
+      "type": "read",
+      "title": "Pausing",
+      "lines": [
+        {
+          "code": "local co = coroutine.create(function() print(\"warm up\") coroutine.yield() print(\"race\") end)",
+          "explain": ""
+        },
+        {
+          "code": "coroutine.resume(co)",
+          "explain": ""
+        },
+        {
+          "code": "print(coroutine.status(co))",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`suspended`",
+              "`dead`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "coroutine.resume(co) print(coroutine.status(co))",
+          "explain": ""
+        }
+      ],
+      "output": "warm up\nsuspended\nrace\ndead"
+    },
+    {
+      "type": "teach",
+      "title": "Passing values",
+      "body": "Values flow both ways: `yield(x)` hands x to the `resume` caller; arguments to the next `resume` become yield's return values."
+    },
+    {
+      "type": "read",
+      "title": "Two-way values",
+      "lines": [
+        {
+          "code": "local co = coroutine.create(function(a) local b = coroutine.yield(a * 2) return a + b end)",
+          "explain": ""
+        },
+        {
+          "code": "print(coroutine.resume(co, 5))",
+          "explain": ""
+        },
+        {
+          "code": "print(coroutine.resume(co, 10))",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`true\t15`",
+              "`true\t10`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "true\t10\ntrue\t15"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Do coroutines run in parallel?",
+          "options": [
+            "No, cooperatively, one at a time",
+            "Yes"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Status after the function finishes?",
+          "options": [
+            "`dead`",
+            "`suspended`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Traffic light",
+      "goal": "```\ngreen\nyellow\nred\n```",
+      "file": "main.lua",
+      "start": "",
+      "uses": [
+        "lua.coroutines",
+        "lua.control"
+      ],
+      "steps": [
+        {
+          "goal": "Create a coroutine that yields each colour",
+          "why": "",
+          "hint": "",
+          "line": "local light = coroutine.create(function()\n  for _, c in ipairs({\"green\", \"yellow\", \"red\"}) do\n    coroutine.yield(c)\n  end\nend)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "co",
+              "regex": "coroutine\\.create",
+              "say": "Create the coroutine."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        },
+        {
+          "goal": "Resume it three times, printing each colour",
+          "why": "",
+          "hint": "",
+          "line": "for _ = 1, 3 do\n  local _, colour = coroutine.resume(light)\n  print(colour)\nend",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "light",
+              "expect": "green\nyellow\nred"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Ticker",
+      "prompt": "Make a coroutine that yields 1, 2, 3 and print each resumed value, then print the final status `dead` after one more resume.",
+      "requirements": [
+        "Prints 1, 2, 3, then `dead`"
+      ],
+      "file": "main.lua",
+      "start": "",
+      "solution": "local co = coroutine.create(function()\n  for i = 1, 3 do coroutine.yield(i) end\nend)\nfor _ = 1, 3 do\n  local _, v = coroutine.resume(co)\n  print(v)\nend\ncoroutine.resume(co)\nprint(coroutine.status(co))\n",
+      "uses": [
+        "lua.coroutines"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints 1, 2, 3, then `dead`",
+          "expect": "1\n2\n3\ndead"
+        }
+      ],
+      "hints": [
+        "The fourth resume lets the function finish."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does coroutine.yield do?",
+      "back": "Pauses the coroutine and returns values to resume."
+    }
+  ]
+}

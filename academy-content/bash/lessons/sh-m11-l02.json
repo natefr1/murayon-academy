@@ -1,0 +1,190 @@
+{
+  "id": "sh-m11-l02",
+  "course": "bash",
+  "module": "sh-m11",
+  "title": "Retries and backoff",
+  "minutes": 15,
+  "lang": "bash",
+  "teaches": [
+    "sh.retry"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Networks fail sometimes",
+      "body": "Retry transient failures, waiting longer each time (**exponential backoff**: 1s, 2s, 4s…), and give up after a limit:\n\n```bash\nretry() {\n  local n=0 max=$1; shift\n  until \"$@\"; do\n    n=$((n + 1))\n    (( n >= max )) && return 1\n    sleep $(( 2 ** n ))\n  done\n}\nretry 5 curl -sf https://api/health\n```\n\n`\"$@\"` runs the command exactly as given."
+    },
+    {
+      "type": "read",
+      "title": "until loop",
+      "lines": [
+        {
+          "code": "n=0",
+          "explain": ""
+        },
+        {
+          "code": "until [[ $n -ge 3 ]]; do n=$((n + 1)); echo \"try $n\"; done",
+          "explain": "`until` loops while the test fails.",
+          "predict": {
+            "question": "How many tries?",
+            "options": [
+              "3",
+              "0"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "try 1\ntry 2\ntry 3"
+    },
+    {
+      "type": "teach",
+      "title": "Flaky on purpose",
+      "body": "To test retry logic, use a command that fails a set number of times: a counter in a file works across calls."
+    },
+    {
+      "type": "read",
+      "title": "A flaky command",
+      "lines": [
+        {
+          "code": "echo 0 > calls",
+          "explain": ""
+        },
+        {
+          "code": "flaky() { local c=$(( $(cat calls) + 1 )); echo \"$c\" > calls; [[ $c -ge 3 ]]; }",
+          "explain": "Succeeds on the third call."
+        },
+        {
+          "code": "flaky || flaky || flaky && echo \"succeeded on call $(cat calls)\"",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`succeeded on call 3`",
+              "Nothing"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "succeeded on call 3"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why back off between retries?",
+          "options": [
+            "Give the failing service time to recover",
+            "To use less CPU"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why cap the number of retries?",
+          "options": [
+            "Permanent failures must still fail",
+            "Bash requires it"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Retry helper",
+      "goal": "```\nattempt 1 failed\nattempt 2 failed\nok after 3 attempts\n```",
+      "file": "main.sh",
+      "start": "",
+      "uses": [
+        "sh.retry",
+        "sh.functions"
+      ],
+      "steps": [
+        {
+          "goal": "Write a flaky command that succeeds on the third call",
+          "why": "",
+          "hint": "",
+          "line": "echo 0 > calls\nflaky() {\n  local c=$(( $(cat calls) + 1 ))\n  echo \"$c\" > calls\n  [[ $c -ge 3 ]]\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "flaky",
+              "regex": "flaky\\s*\\(\\)",
+              "say": "Define flaky()."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `retry MAX cmd...` (no sleep, to keep the lesson fast) and use it",
+          "why": "",
+          "hint": "",
+          "line": "retry() {\n  local max=$1 n=1\n  shift\n  until \"$@\"; do\n    echo \"attempt $n failed\"\n    (( n >= max )) && return 1\n    n=$(( n + 1 ))\n  done\n  echo \"ok after $n attempts\"\n}\nretry 5 flaky",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "retry",
+              "expect": "attempt 1 failed\nattempt 2 failed\nok after 3 attempts"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Backoff schedule",
+      "prompt": "Print the waits for 4 retries with exponential backoff starting at 1 second, on one line: `1 2 4 8`.",
+      "requirements": [
+        "Prints `1 2 4 8`"
+      ],
+      "file": "main.sh",
+      "start": "",
+      "solution": "out=\"\"\nfor n in 0 1 2 3; do\n  out+=\"$(( 2 ** n )) \"\ndone\necho \"${out% }\"\n",
+      "uses": [
+        "sh.retry"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `1 2 4 8`",
+          "expect": "1 2 4 8"
+        }
+      ],
+      "hints": [
+        "2 ** n."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is exponential backoff?",
+      "back": "Doubling the wait between retries."
+    }
+  ]
+}

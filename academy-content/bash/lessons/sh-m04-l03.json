@@ -1,0 +1,195 @@
+{
+  "id": "sh-m04-l03",
+  "course": "bash",
+  "module": "sh-m04",
+  "title": "Here-docs and exit codes",
+  "minutes": 12,
+  "lang": "bash",
+  "teaches": [
+    "sh.heredoc"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Multi-line input",
+      "body": "A **here-document** feeds lines into a command:\n\n```bash\ncat > config.ini <<EOF\nport=8080\nhost=$HOSTNAME\nEOF\n```\n\n`<<'EOF'` (quoted) disables expansion inside. Great for config files and templates."
+    },
+    {
+      "type": "read",
+      "title": "Writing a config",
+      "lines": [
+        {
+          "code": "cat > app.conf <<'EOF'\nmode=race\nlimit=7500\nEOF",
+          "explain": "Three lines go into app.conf."
+        },
+        {
+          "code": "grep limit app.conf",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`limit=7500`",
+              "`mode=race`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "limit=7500"
+    },
+    {
+      "type": "teach",
+      "title": "Exit codes",
+      "body": "`$?` holds the last command's exit status. Scripts end with `exit N`; 0 is success. `cmd1 && cmd2` runs cmd2 on success, `cmd1 || cmd2` on failure."
+    },
+    {
+      "type": "read",
+      "title": "$?",
+      "lines": [
+        {
+          "code": "echo \"mode=race\" > app.conf",
+          "explain": ""
+        },
+        {
+          "code": "grep -q turbo app.conf",
+          "explain": "`-q` is quiet; we only want the status."
+        },
+        {
+          "code": "echo \"status $?\"",
+          "explain": "",
+          "predict": {
+            "question": "What prints (no turbo in the file)?",
+            "options": [
+              "`status 1`",
+              "`status 0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "true && echo \"true succeeded\"",
+          "explain": ""
+        }
+      ],
+      "output": "status 1\ntrue succeeded"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `<<'EOF'` do?",
+          "options": [
+            "A here-doc with no expansion",
+            "Reads a file named EOF"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Which variable holds the last exit status?",
+          "options": [
+            "`$?`",
+            "`$!`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Inventory check",
+      "goal": "```\nin stock: brakes\nmissing: clutch\n```",
+      "file": "main.sh",
+      "start": "",
+      "uses": [
+        "sh.heredoc",
+        "sh.if",
+        "sh.redirect"
+      ],
+      "steps": [
+        {
+          "goal": "Write an inventory file with a here-doc",
+          "why": "",
+          "hint": "",
+          "line": "cat > stock.txt <<'EOF'\nbrakes\ntires\nEOF",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "heredoc",
+              "regex": "<<'?EOF'?",
+              "say": "Use a here-doc."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        },
+        {
+          "goal": "Check two items with grep -q",
+          "why": "",
+          "hint": "",
+          "line": "for item in brakes clutch; do\n  if grep -q \"$item\" stock.txt; then\n    echo \"in stock: $item\"\n  else\n    echo \"missing: $item\"\n  fi\ndone",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "stock",
+              "expect": "in stock: brakes\nmissing: clutch"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Status report",
+      "prompt": "Run `ls nope 2>/dev/null`, save `$?` in `rc`, and print `rc=2` (ls uses 2 for a missing file).",
+      "requirements": [
+        "Prints `rc=2`"
+      ],
+      "file": "main.sh",
+      "start": "",
+      "solution": "ls nope 2>/dev/null\nrc=$?\necho \"rc=$rc\"\n",
+      "uses": [
+        "sh.heredoc"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `rc=2`",
+          "expect": "rc=2"
+        }
+      ],
+      "hints": [
+        "Save $? immediately."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does && do?",
+      "back": "Runs the next command only if the previous one succeeded."
+    }
+  ]
+}

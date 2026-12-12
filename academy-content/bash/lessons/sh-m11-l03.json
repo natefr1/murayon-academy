@@ -1,0 +1,195 @@
+{
+  "id": "sh-m11-l03",
+  "course": "bash",
+  "module": "sh-m11",
+  "title": "Idempotency and locks",
+  "minutes": 15,
+  "lang": "bash",
+  "teaches": [
+    "sh.idempotent"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Safe to run twice",
+      "body": "Automation runs again after failures and on schedules, so scripts should be **idempotent**: running twice gives the same result as once.\n\n- `mkdir -p` instead of `mkdir`.\n- Check before appending: `grep -qxF \"$line\" f || echo \"$line\" >> f`.\n- Compare before changing; report \"already done\".\n\nTo stop two copies running at once, take a **lock**: `mkdir` is atomic, so `mkdir /tmp/job.lock` succeeds for exactly one process."
+    },
+    {
+      "type": "read",
+      "title": "Append only once",
+      "lines": [
+        {
+          "code": "add_line() { grep -qxF \"$1\" hosts.txt 2>/dev/null || echo \"$1\" >> hosts.txt; }",
+          "explain": "`-x` whole line, `-F` fixed string."
+        },
+        {
+          "code": "add_line \"10.0.0.5 db\"; add_line \"10.0.0.5 db\"",
+          "explain": "Called twice."
+        },
+        {
+          "code": "wc -l < hosts.txt",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`1`",
+              "`2`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "1"
+    },
+    {
+      "type": "teach",
+      "title": "mkdir locks",
+      "body": "```bash\nmkdir job.lock 2>/dev/null || { echo \"already running\"; exit 0; }\ntrap 'rmdir job.lock' EXIT\n```"
+    },
+    {
+      "type": "read",
+      "title": "Second copy refuses",
+      "lines": [
+        {
+          "code": "mkdir job.lock && echo \"first copy: got lock\"",
+          "explain": ""
+        },
+        {
+          "code": "mkdir job.lock 2>/dev/null || echo \"second copy: already running\"",
+          "explain": "",
+          "predict": {
+            "question": "What prints second?",
+            "options": [
+              "`second copy: already running`",
+              "Nothing"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "rmdir job.lock",
+          "explain": ""
+        }
+      ],
+      "output": "first copy: got lock\nsecond copy: already running"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does idempotent mean?",
+          "options": [
+            "Running twice equals running once",
+            "Runs very fast"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why use mkdir for a lock?",
+          "options": [
+            "It is atomic",
+            "It is short"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Ensure config line",
+      "goal": "```\nadded: max_conn=100\npresent: max_conn=100\nlines: 1\n```",
+      "file": "main.sh",
+      "start": "",
+      "uses": [
+        "sh.idempotent",
+        "sh.functions",
+        "sh.grep"
+      ],
+      "steps": [
+        {
+          "goal": "Write `ensure_line()` that reports added or present",
+          "why": "",
+          "hint": "",
+          "line": "ensure_line() {\n  if grep -qxF \"$1\" \"$2\" 2>/dev/null; then\n    echo \"present: $1\"\n  else\n    echo \"$1\" >> \"$2\"\n    echo \"added: $1\"\n  fi\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "ensure",
+              "regex": "ensure_line\\s*\\(\\)",
+              "say": "Define ensure_line()."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        },
+        {
+          "goal": "Run it twice and count lines",
+          "why": "",
+          "hint": "",
+          "line": "ensure_line \"max_conn=100\" db.conf\nensure_line \"max_conn=100\" db.conf\necho \"lines: $(wc -l < db.conf)\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "ensure",
+              "expect": "added: max_conn=100\npresent: max_conn=100\nlines: 1"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Create once",
+      "prompt": "Write `ensure_dir()` that prints `created DIR` the first time and `exists DIR` after, and call it twice with `data`.",
+      "requirements": [
+        "Prints `created data` then `exists data`"
+      ],
+      "file": "main.sh",
+      "start": "",
+      "solution": "ensure_dir() {\n  if [[ -d $1 ]]; then\n    echo \"exists $1\"\n  else\n    mkdir -p \"$1\"\n    echo \"created $1\"\n  fi\n}\nensure_dir data\nensure_dir data\n",
+      "uses": [
+        "sh.idempotent"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `created data` then `exists data`",
+          "expect": "created data\nexists data"
+        }
+      ],
+      "hints": [
+        "Check with -d first."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you stop two copies of a script running?",
+      "back": "Take an atomic lock, e.g. mkdir lockdir."
+    }
+  ]
+}

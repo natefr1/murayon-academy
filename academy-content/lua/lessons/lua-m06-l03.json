@@ -1,0 +1,211 @@
+{
+  "id": "lua-m06-l03",
+  "course": "lua",
+  "module": "lua-m06",
+  "title": "A cooperative scheduler",
+  "minutes": 15,
+  "lang": "lua",
+  "teaches": [
+    "lua.scheduler"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Many tasks, one thread",
+      "body": "Game engines run hundreds of scripts per frame with coroutines. A **scheduler** keeps a list of coroutines and resumes each in turn; a task yields to give others a go. A task that never yields blocks everything.\n\n```lua\nwhile #tasks > 0 do\n  for i = #tasks, 1, -1 do\n    local co = tasks[i]\n    coroutine.resume(co)\n    if coroutine.status(co) == \"dead\" then table.remove(tasks, i) end\n  end\nend\n```"
+    },
+    {
+      "type": "read",
+      "title": "Round robin",
+      "lines": [
+        {
+          "code": "local tasks = {}",
+          "explain": ""
+        },
+        {
+          "code": "local function spawn(name, n) tasks[#tasks + 1] = coroutine.create(function() for i = 1, n do print(name .. \" \" .. i) coroutine.yield() end end) end",
+          "explain": ""
+        },
+        {
+          "code": "spawn(\"A\", 2) spawn(\"B\", 2)",
+          "explain": ""
+        },
+        {
+          "code": "while #tasks > 0 do local live = {} for _, co in ipairs(tasks) do coroutine.resume(co) if coroutine.status(co) ~= \"dead\" then live[#live + 1] = co end end tasks = live end",
+          "explain": ""
+        }
+      ],
+      "output": "A 1\nB 1\nA 2\nB 2",
+      "intro": "Each task prints, then yields to let the next one run."
+    },
+    {
+      "type": "teach",
+      "title": "Waiting",
+      "body": "Tasks often wait for time: yield the number of ticks to sleep, and the scheduler skips the task until then. This is how `wait(1)` works in Roblox-style scripts."
+    },
+    {
+      "type": "read",
+      "title": "Sleeping tasks",
+      "lines": [
+        {
+          "code": "local tick, sleeping = 0, {}",
+          "explain": ""
+        },
+        {
+          "code": "local co = coroutine.create(function() print(\"t\" .. tick .. \": start\") coroutine.yield(2) print(\"t\" .. tick .. \": resumed\") end)",
+          "explain": ""
+        },
+        {
+          "code": "local _, wait = coroutine.resume(co) local wake = tick + wait",
+          "explain": ""
+        },
+        {
+          "code": "while coroutine.status(co) ~= \"dead\" do tick = tick + 1 if tick >= wake then coroutine.resume(co) end end",
+          "explain": "",
+          "predict": {
+            "question": "At which tick does it resume?",
+            "options": [
+              "2",
+              "1"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "t0: start\nt2: resumed"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What happens if a task never yields?",
+          "options": [
+            "Everything else is blocked",
+            "The scheduler skips it"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How does a task ask to sleep?",
+          "options": [
+            "It yields the number of ticks",
+            "It calls os.sleep"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Pit crew scheduler",
+      "goal": "```\ntick 1: tires working\ntick 1: fuel working\ntick 2: tires done\ntick 2: fuel working\ntick 3: fuel done\n```",
+      "file": "main.lua",
+      "start": "",
+      "uses": [
+        "lua.scheduler",
+        "lua.coroutines",
+        "lua.closures"
+      ],
+      "steps": [
+        {
+          "goal": "Write `job(name, ticks)` returning a coroutine that works for `ticks` ticks",
+          "why": "",
+          "hint": "",
+          "line": "local tick = 0\nlocal function job(name, ticks)\n  return coroutine.create(function()\n    for i = 1, ticks do\n      if i < ticks then print(\"tick \" .. tick .. \": \" .. name .. \" working\")\n      else print(\"tick \" .. tick .. \": \" .. name .. \" done\") end\n      coroutine.yield()\n    end\n  end)\nend",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "job",
+              "regex": "local\\s+function\\s+job",
+              "say": "Define job."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        },
+        {
+          "goal": "Run tires (2 ticks) and fuel (3 ticks) round robin",
+          "why": "",
+          "hint": "",
+          "line": "local tasks = {job(\"tires\", 2), job(\"fuel\", 3)}\nwhile #tasks > 0 do\n  tick = tick + 1\n  local live = {}\n  for _, co in ipairs(tasks) do\n    coroutine.resume(co)\n    if coroutine.status(co) ~= \"dead\" then live[#live + 1] = co end\n  end\n  tasks = live\nend",
+          "explain": "A finished job still needs one more resume to reach \"dead\", which happens silently on the next tick.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "pit",
+              "expect": "tick 1: tires working\ntick 1: fuel working\ntick 2: tires done\ntick 2: fuel working\ntick 3: fuel done"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Two counters",
+      "prompt": "Run two coroutines round robin: one prints `x1`, `x2`; the other prints `y1`. Expected order: `x1 y1 x2` on separate lines.",
+      "requirements": [
+        "Prints `x1`, `y1`, `x2`"
+      ],
+      "file": "main.lua",
+      "start": "",
+      "solution": "local function task(name, n)\n  return coroutine.create(function()\n    for i = 1, n do\n      print(name .. i)\n      coroutine.yield()\n    end\n  end)\nend\nlocal tasks = {task(\"x\", 2), task(\"y\", 1)}\nwhile #tasks > 0 do\n  local live = {}\n  for _, co in ipairs(tasks) do\n    coroutine.resume(co)\n    if coroutine.status(co) ~= \"dead\" then live[#live + 1] = co end\n  end\n  tasks = live\nend\n",
+      "uses": [
+        "lua.scheduler"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `x1`, `y1`, `x2`",
+          "expect": "x1\ny1\nx2"
+        }
+      ],
+      "hints": [
+        "Same loop as the walkthrough."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is cooperative multitasking?",
+      "back": "Tasks voluntarily yield so others can run."
+    }
+  ]
+}

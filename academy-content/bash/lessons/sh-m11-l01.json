@@ -1,0 +1,198 @@
+{
+  "id": "sh-m11-l01",
+  "course": "bash",
+  "module": "sh-m11",
+  "title": "Strict mode",
+  "minutes": 15,
+  "lang": "bash",
+  "teaches": [
+    "sh.strict"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Fail fast",
+      "body": "Put this at the top of every serious script:\n\n```bash\nset -euo pipefail\n```\n\n- `-e`: exit when a command fails.\n- `-u`: using an unset variable is an error (catches typos).\n- `-o pipefail`: a failure anywhere in a pipeline counts.\n\nCommands in `if`, `while`, `&&` and `||` are allowed to fail without exiting."
+    },
+    {
+      "type": "read",
+      "title": "-e stops the script",
+      "lines": [
+        {
+          "code": "set -e",
+          "explain": ""
+        },
+        {
+          "code": "echo \"step 1\"",
+          "explain": ""
+        },
+        {
+          "code": "false",
+          "explain": "Fails, so the script stops here."
+        },
+        {
+          "code": "echo \"step 2\"",
+          "explain": "",
+          "predict": {
+            "question": "Does step 2 print?",
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "step 1"
+    },
+    {
+      "type": "teach",
+      "title": "-u catches typos",
+      "body": "Without `-u`, `rm -rf \"$BUILD_DIR/\"` with a misspelt variable becomes `rm -rf /`. With `-u` the script stops instead. Use `${VAR:-}` when a variable may legitimately be unset."
+    },
+    {
+      "type": "read",
+      "title": "-u",
+      "lines": [
+        {
+          "code": "set -u",
+          "explain": ""
+        },
+        {
+          "code": "echo \"optional: ${MAYBE:-unset}\"",
+          "explain": "A default makes it safe."
+        },
+        {
+          "code": "( echo \"$TYPO\" ) 2>/dev/null || echo \"caught unset variable\"",
+          "explain": "In a subshell so the demo continues.",
+          "predict": {
+            "question": "What prints second?",
+            "options": [
+              "`caught unset variable`",
+              "An empty line"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "optional: unset\ncaught unset variable"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `set -u` do?",
+          "options": [
+            "Errors on unset variables",
+            "Uppercases output"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Does `-e` exit when a command in an `if` fails?",
+          "options": [
+            "No",
+            "Yes"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Strict deploy",
+      "goal": "```\nbuilding\nbuild failed, aborting\n```",
+      "file": "main.sh",
+      "start": "",
+      "uses": [
+        "sh.strict",
+        "sh.functions"
+      ],
+      "steps": [
+        {
+          "goal": "Enable strict mode and define `build()` that fails",
+          "why": "",
+          "hint": "",
+          "line": "set -euo pipefail\nbuild() {\n  echo \"building\"\n  return 1\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "strict",
+              "regex": "set\\s+-euo\\s+pipefail",
+              "say": "Enable strict mode."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        },
+        {
+          "goal": "Only deploy when the build succeeds",
+          "why": "Inside `if`, a failing command does not trigger `-e`; in a real script the else branch would `exit 1`.",
+          "hint": "",
+          "line": "if build; then\n  echo \"deploying\"\nelse\n  echo \"build failed, aborting\"\nfi",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "abort",
+              "expect": "building\nbuild failed, aborting"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Default or fail",
+      "prompt": "With `set -u`, print `env=dev` using `${APP_ENV:-dev}` (APP_ENV is unset).",
+      "requirements": [
+        "Prints `env=dev`"
+      ],
+      "file": "main.sh",
+      "start": "",
+      "solution": "set -u\necho \"env=${APP_ENV:-dev}\"\n",
+      "uses": [
+        "sh.strict"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `env=dev`",
+          "expect": "env=dev"
+        }
+      ],
+      "hints": [
+        "Defaults keep -u happy."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What three options make Bash strict mode?",
+      "back": "set -euo pipefail"
+    }
+  ]
+}

@@ -1,0 +1,210 @@
+{
+  "id": "sh-m05-l01",
+  "course": "bash",
+  "module": "sh-m05",
+  "title": "grep",
+  "minutes": 12,
+  "lang": "bash",
+  "teaches": [
+    "sh.grep"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Finding lines",
+      "body": "`grep pattern file` prints matching lines.\n\n| flag | meaning |\n|---|---|\n| `-i` | ignore case |\n| `-v` | lines that do NOT match |\n| `-c` | count matches |\n| `-n` | show line numbers |\n| `-E` | extended regex (`+`, `|`, `()`) |\n| `-o` | print only the matched part |"
+    },
+    {
+      "type": "read",
+      "title": "Searching a log",
+      "lines": [
+        {
+          "code": "cat > app.log <<'EOF'\nINFO start\nERROR disk full\nINFO retry\nerror timeout\nEOF",
+          "explain": ""
+        },
+        {
+          "code": "grep -ic error app.log",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`2`",
+              "`1`"
+            ],
+            "answer": 0,
+            "why": "`-i` ignores case, `-c` counts."
+          }
+        },
+        {
+          "code": "grep -n INFO app.log",
+          "explain": ""
+        }
+      ],
+      "output": "2\n1:INFO start\n3:INFO retry"
+    },
+    {
+      "type": "teach",
+      "title": "Regex basics",
+      "body": "`^` start of line, `$` end, `.` any char, `[0-9]` a digit, `+` one or more (with `-E`). `grep -Eo '[0-9]+'` pulls numbers out of text."
+    },
+    {
+      "type": "read",
+      "title": "Extracting numbers",
+      "lines": [
+        {
+          "code": "echo \"lap 3 took 61 seconds\" | grep -Eo \"[0-9]+\"",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`3` and `61` on separate lines",
+              "`361`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "3\n61"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which flag inverts a match?",
+          "options": [
+            "`-v`",
+            "`-i`"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does `^ERROR` match?",
+          "options": [
+            "Lines starting with ERROR",
+            "Lines ending with ERROR"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Error report",
+      "goal": "```\nerrors: 2\nERROR disk full\nERROR fan stopped\n```",
+      "file": "main.sh",
+      "start": "",
+      "uses": [
+        "sh.grep",
+        "sh.heredoc"
+      ],
+      "steps": [
+        {
+          "goal": "Create a log with a here-doc",
+          "why": "",
+          "hint": "",
+          "line": "cat > sys.log <<'EOF'\nINFO boot\nERROR disk full\nWARN hot\nERROR fan stopped\nEOF",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "log",
+              "regex": "sys\\.log",
+              "say": "Create sys.log."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        },
+        {
+          "goal": "Print the count of lines starting with ERROR",
+          "why": "",
+          "hint": "",
+          "line": "echo \"errors: $(grep -c \"^ERROR\" sys.log)\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "count",
+              "expect": "errors: 2"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        },
+        {
+          "goal": "Print those lines",
+          "why": "",
+          "hint": "",
+          "line": "grep \"^ERROR\" sys.log",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "lines",
+              "expect": "errors: 2\nERROR disk full\nERROR fan stopped"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Find the VIN digits",
+      "prompt": "From `echo \"VIN JM1FC3312K0712345\"`, print only the run of 6 or more digits at the end using `grep -Eo \"[0-9]{6,}\"`.",
+      "requirements": [
+        "Prints `0712345`"
+      ],
+      "file": "main.sh",
+      "start": "",
+      "solution": "echo \"VIN JM1FC3312K0712345\" | grep -Eo \"[0-9]{6,}\"\n",
+      "uses": [
+        "sh.grep"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0712345`",
+          "expect": "0712345"
+        }
+      ],
+      "hints": [
+        "{6,} means six or more."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "grep -o does what?",
+      "back": "Prints only the matching part of each line."
+    }
+  ]
+}

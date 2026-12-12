@@ -1,0 +1,190 @@
+{
+  "id": "sh-m08-l02",
+  "course": "bash",
+  "module": "sh-m08",
+  "title": "HTTP with curl",
+  "minutes": 15,
+  "lang": "bash",
+  "teaches": [
+    "sh.http"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "curl",
+      "body": "`curl` talks HTTP:\n\n```bash\ncurl -s https://api.example.com/health          # body only\ncurl -s -o /dev/null -w '%{http_code}' URL      # just the status\ncurl -sf URL || echo \"down\"                    # -f fails on 4xx/5xx\ncurl -s -X POST -H 'Content-Type: application/json' -d '{\"a\":1}' URL\n```\n\nLessons run offline, so we practise on saved responses."
+    },
+    {
+      "type": "read",
+      "title": "Reading a saved response",
+      "lines": [
+        {
+          "code": "cat > resp.txt <<'EOF'\nHTTP/1.1 503 Service Unavailable\nContent-Type: text/plain\n\ndown for maintenance\nEOF",
+          "explain": "A raw response: status line, headers, blank line, body."
+        },
+        {
+          "code": "code=$(head -n 1 resp.txt | awk '{ print $2 }')",
+          "explain": ""
+        },
+        {
+          "code": "echo \"status $code\"",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`status 503`",
+              "`status HTTP/1.1`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "status 503"
+    },
+    {
+      "type": "teach",
+      "title": "Status classes",
+      "body": "2xx success, 3xx redirect, 4xx client error (bad request, 404), 5xx server error. Monitoring scripts usually alert on anything not 2xx."
+    },
+    {
+      "type": "read",
+      "title": "Body after the blank line",
+      "lines": [
+        {
+          "code": "printf 'HTTP/1.1 200 OK\\nX-Id: 7\\n\\n{\"ok\":true}\\n' > r.txt",
+          "explain": ""
+        },
+        {
+          "code": "sed '1,/^$/d' r.txt",
+          "explain": "Delete from line 1 through the first empty line.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`{\"ok\":true}`",
+              "The headers"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "{\"ok\":true}"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `curl -f` do?",
+          "options": [
+            "Fails on HTTP errors",
+            "Follows redirects"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "A 404 is which class?",
+          "options": [
+            "Client error",
+            "Server error"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Status classifier",
+      "goal": "```\n200 ok\n301 redirect\n404 client error\n502 server error\n```",
+      "file": "main.sh",
+      "start": "",
+      "uses": [
+        "sh.http",
+        "sh.functions"
+      ],
+      "steps": [
+        {
+          "goal": "Write `classify()` using case on the first digit",
+          "why": "",
+          "hint": "",
+          "line": "classify() {\n  case \"$1\" in\n    2??) echo \"$1 ok\" ;;\n    3??) echo \"$1 redirect\" ;;\n    4??) echo \"$1 client error\" ;;\n    *) echo \"$1 server error\" ;;\n  esac\n}",
+          "explain": "`?` matches one character in case patterns.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "classify",
+              "regex": "classify\\s*\\(\\)",
+              "say": "Define classify()."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        },
+        {
+          "goal": "Classify four codes",
+          "why": "",
+          "hint": "",
+          "line": "for c in 200 301 404 502; do classify \"$c\"; done",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "classes",
+              "expect": "200 ok\n301 redirect\n404 client error\n502 server error"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Header value",
+      "prompt": "From a saved response containing the header `Content-Length: 512`, print `512` using `grep` and `cut -d' ' -f2`.",
+      "requirements": [
+        "Prints `512`"
+      ],
+      "file": "main.sh",
+      "start": "",
+      "solution": "printf 'HTTP/1.1 200 OK\\nContent-Length: 512\\n\\nbody\\n' > r.txt\ngrep '^Content-Length:' r.txt | cut -d' ' -f2\n",
+      "uses": [
+        "sh.http"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `512`",
+          "expect": "512"
+        }
+      ],
+      "hints": [
+        "grep the header line, cut field 2."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you get only the status code with curl?",
+      "back": "curl -s -o /dev/null -w '%{http_code}' URL"
+    }
+  ]
+}

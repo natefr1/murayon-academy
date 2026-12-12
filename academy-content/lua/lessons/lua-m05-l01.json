@@ -1,0 +1,214 @@
+{
+  "id": "lua-m05-l01",
+  "course": "lua",
+  "module": "lua-m05",
+  "title": "Modules and require",
+  "minutes": 12,
+  "lang": "lua",
+  "teaches": [
+    "lua.modules"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "One file, one table",
+      "body": "A Lua module is a file that **returns a table**:\n\n```lua\n-- physics.lua\nlocal M = {}\nfunction M.speed(d, t) return d / t end\nreturn M\n```\n\n```lua\nlocal physics = require(\"physics\")\nprint(physics.speed(100, 4))\n```\n\n`require` runs the file once and caches the result in `package.loaded`. Lessons stay in one file, so we register modules with `package.preload`, which works exactly the same way."
+    },
+    {
+      "type": "read",
+      "title": "A preloaded module",
+      "lines": [
+        {
+          "code": "package.preload[\"units\"] = function() local M = {} function M.kmh(mph) return mph * 1.609 end return M end",
+          "explain": "What units.lua would contain."
+        },
+        {
+          "code": "local units = require(\"units\")",
+          "explain": ""
+        },
+        {
+          "code": "print(string.format(\"%.0f km/h\", units.kmh(100)))",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`161 km/h`",
+              "`100 km/h`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "print(require(\"units\") == units)",
+          "explain": "Cached: the same table."
+        }
+      ],
+      "output": "161 km/h\ntrue"
+    },
+    {
+      "type": "teach",
+      "title": "Private by default",
+      "body": "Locals in a module file are private. Only what you put in the returned table is public: that's encapsulation without classes."
+    },
+    {
+      "type": "read",
+      "title": "Private helper",
+      "lines": [
+        {
+          "code": "package.preload[\"fmt\"] = function() local function pad(s) return \"[\" .. s .. \"]\" end return {label = function(s) return pad(s:upper()) end} end",
+          "explain": ""
+        },
+        {
+          "code": "local fmt = require(\"fmt\")",
+          "explain": ""
+        },
+        {
+          "code": "print(fmt.label(\"rx7\"), fmt.pad)",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`[RX7]\tnil`",
+              "An error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[RX7]\tnil"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does a module file return?",
+          "options": [
+            "A table of its public functions",
+            "Nothing"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Does require load a module twice?",
+          "options": [
+            "No, it caches it",
+            "Yes"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Gearbox module",
+      "goal": "```\ngear 3 ratio 1.33\n```",
+      "file": "main.lua",
+      "start": "",
+      "uses": [
+        "lua.modules",
+        "lua.functions"
+      ],
+      "steps": [
+        {
+          "goal": "Register a `gearbox` module with a private ratio table and a `ratio(g)` function",
+          "why": "",
+          "hint": "",
+          "line": "package.preload[\"gearbox\"] = function()\n  local ratios = {3.48, 2.01, 1.33, 1.00, 0.76}\n  local M = {}\n  function M.ratio(g)\n    return ratios[g]\n  end\n  return M\nend",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "preload",
+              "regex": "package\\.preload\\[\"gearbox\"\\]",
+              "say": "Register gearbox."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        },
+        {
+          "goal": "Require it and print gear 3",
+          "why": "",
+          "hint": "",
+          "line": "local gearbox = require(\"gearbox\")\nprint(string.format(\"gear 3 ratio %.2f\", gearbox.ratio(3)))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "gear",
+              "expect": "gear 3 ratio 1.33"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Math helpers",
+      "prompt": "Register a module `mathx` with `clamp(v, lo, hi)`, require it, and print `clamp(120, 0, 100)`: `100`.",
+      "requirements": [
+        "Prints `100`"
+      ],
+      "file": "main.lua",
+      "start": "",
+      "solution": "package.preload[\"mathx\"] = function()\n  local M = {}\n  function M.clamp(v, lo, hi)\n    return math.max(lo, math.min(hi, v))\n  end\n  return M\nend\nlocal mathx = require(\"mathx\")\nprint(mathx.clamp(120, 0, 100))\n",
+      "uses": [
+        "lua.modules"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `100`",
+          "expect": "100"
+        }
+      ],
+      "hints": [
+        "max(lo, min(hi, v))."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How does a Lua module expose functions?",
+      "back": "By returning a table that contains them."
+    }
+  ]
+}

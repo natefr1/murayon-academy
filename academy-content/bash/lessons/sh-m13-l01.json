@@ -1,0 +1,203 @@
+{
+  "id": "sh-m13-l01",
+  "course": "bash",
+  "module": "sh-m13",
+  "title": "Health checks",
+  "minutes": 15,
+  "lang": "bash",
+  "teaches": [
+    "sh.health"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Is everything up?",
+      "body": "A health check script tests each dependency, prints a clear line per check, and exits non-zero if anything failed so cron, CI or a monitor can alert:\n\n```bash\nfail=0\ncheck \"disk\"  disk_ok  || fail=1\ncheck \"api\"   api_ok   || fail=1\nexit $fail\n```\n\nKeep each check a function that returns 0 or 1."
+    },
+    {
+      "type": "read",
+      "title": "A check runner",
+      "lines": [
+        {
+          "code": "check() { local name=$1; shift; if \"$@\"; then echo \"PASS $name\"; else echo \"FAIL $name\"; return 1; fi; }",
+          "explain": ""
+        },
+        {
+          "code": "fail=0",
+          "explain": ""
+        },
+        {
+          "code": "check \"config present\" test -n \"x\" || fail=1",
+          "explain": ""
+        },
+        {
+          "code": "check \"cache dir\" test -d /no/such/dir || fail=1",
+          "explain": ""
+        },
+        {
+          "code": "echo \"exit $fail\"",
+          "explain": "",
+          "predict": {
+            "question": "What prints last?",
+            "options": [
+              "`exit 1`",
+              "`exit 0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "PASS config present\nFAIL cache dir\nexit 1"
+    },
+    {
+      "type": "teach",
+      "title": "Output for machines and humans",
+      "body": "Print one stable line per check. Monitors can grep for `FAIL`; people can read it at a glance. Add timings or values (`disk 72%`) when useful."
+    },
+    {
+      "type": "read",
+      "title": "Summary line",
+      "lines": [
+        {
+          "code": "results=(\"PASS db\" \"FAIL api\" \"PASS disk\")",
+          "explain": ""
+        },
+        {
+          "code": "fails=$(printf \"%s\\n\" \"${results[@]}\" | grep -c \"^FAIL\")",
+          "explain": ""
+        },
+        {
+          "code": "echo \"${#results[@]} checks, $fails failed\"",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`3 checks, 1 failed`",
+              "`3 checks, 0 failed`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "3 checks, 1 failed"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why exit non-zero when a check fails?",
+          "options": [
+            "So schedulers and monitors can alert",
+            "To save memory"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why make each check a function?",
+          "options": [
+            "Each returns 0/1 and is easy to reuse",
+            "Bash requires it"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Server health",
+      "goal": "```\nPASS config\nPASS disk 40%\nFAIL service web\n1 problem(s)\n```",
+      "file": "main.sh",
+      "start": "",
+      "uses": [
+        "sh.health",
+        "sh.functions",
+        "sh.arrays"
+      ],
+      "steps": [
+        {
+          "goal": "Write three check functions",
+          "why": "",
+          "hint": "",
+          "line": "echo \"port=80\" > web.conf\ncheck_config() { [[ -f web.conf ]]; }\ncheck_disk() { local used=40; echo -n \" $used%\"; (( used < 80 )); }\ncheck_service() { [[ -f web.pid ]]; }",
+          "explain": "check_disk prints its value before returning.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "checks",
+              "regex": "check_service\\s*\\(\\)",
+              "say": "Define the checks."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        },
+        {
+          "goal": "Run each, print PASS/FAIL lines and a problem count",
+          "why": "",
+          "hint": "",
+          "line": "problems=0\nfor c in \"config:check_config\" \"disk:check_disk\" \"service web:check_service\"; do\n  name=${c%%:*}\n  fn=${c##*:}\n  if extra=$($fn); then\n    echo \"PASS $name$extra\"\n  else\n    echo \"FAIL $name$extra\"\n    problems=$(( problems + 1 ))\n  fi\ndone\necho \"$problems problem(s)\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "health",
+              "expect": "PASS config\nPASS disk 40%\nFAIL service web\n1 problem(s)"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Two checks",
+      "prompt": "Write `check()` that runs its arguments and prints `PASS name` or `FAIL name`. Check `true` as `alpha` and `false` as `beta`.",
+      "requirements": [
+        "Prints `PASS alpha` then `FAIL beta`"
+      ],
+      "file": "main.sh",
+      "start": "",
+      "solution": "check() {\n  local name=$1\n  shift\n  if \"$@\"; then echo \"PASS $name\"; else echo \"FAIL $name\"; fi\n}\ncheck alpha true\ncheck beta false\n",
+      "uses": [
+        "sh.health"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `PASS alpha` then `FAIL beta`",
+          "expect": "PASS alpha\nFAIL beta"
+        }
+      ],
+      "hints": [
+        "shift, then \"$@\"."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What should a health check script return?",
+      "back": "0 if all checks pass, non-zero otherwise."
+    }
+  ]
+}

@@ -1,0 +1,206 @@
+{
+  "id": "lua-m05-l02",
+  "course": "lua",
+  "module": "lua-m05",
+  "title": "Strings and patterns",
+  "minutes": 15,
+  "lang": "lua",
+  "teaches": [
+    "lua.stdlib"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Lua patterns",
+      "body": "Lua has its own lightweight patterns (not full regex):\n\n| pattern | matches |\n|---|---|\n| `%d` | digit |\n| `%a` | letter |\n| `%s` | space |\n| `%w` | letter or digit |\n| `+ * - ?` | repetition |\n| `( )` | capture |\n\n`s:match(p)` returns captures, `s:gmatch(p)` iterates, `s:gsub(p, r)` replaces, `s:find(p)` gives positions. `%` escapes special characters (`%.`)."
+    },
+    {
+      "type": "read",
+      "title": "Parsing a line",
+      "lines": [
+        {
+          "code": "local line = \"lap 3 61.42\"",
+          "explain": ""
+        },
+        {
+          "code": "local n, t = line:match(\"lap (%d+) ([%d%.]+)\")",
+          "explain": ""
+        },
+        {
+          "code": "print(tonumber(n) + 1, tonumber(t))",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`4\t61.42`",
+              "`lap 3\t61.42`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "4\t61.42"
+    },
+    {
+      "type": "teach",
+      "title": "gmatch and gsub",
+      "body": "`for w in s:gmatch(\"%a+\") do` loops over words. `s:gsub(\"%s+\", \" \")` collapses whitespace and also returns the number of replacements."
+    },
+    {
+      "type": "read",
+      "title": "Iterate and replace",
+      "lines": [
+        {
+          "code": "local count = 0 for _ in (\"turbo intake exhaust\"):gmatch(\"%a+\") do count = count + 1 end",
+          "explain": ""
+        },
+        {
+          "code": "print(count, ((\"a  b   c\"):gsub(\"%s+\", \"-\")))",
+          "explain": "Extra parentheses keep only the first return.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`3\ta-b-c`",
+              "`3\ta  b   c`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "3\ta-b-c"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `%d+` match?",
+          "options": [
+            "One or more digits",
+            "The letter d"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How do you match a literal dot?",
+          "options": [
+            "`%.`",
+            "`\\.`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Telemetry parser",
+      "goal": "```\nrpm=7200 boost=14.5\n```",
+      "file": "main.lua",
+      "start": "",
+      "uses": [
+        "lua.stdlib",
+        "lua.dicts"
+      ],
+      "steps": [
+        {
+          "goal": "Parse `key=value` pairs from a line into a table with gmatch",
+          "why": "",
+          "hint": "",
+          "line": "local raw = \"rpm=7200;boost=14.5\"\nlocal data = {}\nfor k, v in raw:gmatch(\"(%a+)=([%d%.]+)\") do\n  data[k] = tonumber(v)\nend",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "gmatch",
+              "regex": ":gmatch\\(",
+              "say": "Use gmatch."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        },
+        {
+          "goal": "Print rpm and boost",
+          "why": "",
+          "hint": "",
+          "line": "print(\"rpm=\" .. data.rpm .. \" boost=\" .. data.boost)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "parse",
+              "expect": "rpm=7200 boost=14.5"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Extract a year",
+      "prompt": "From `\"1989 Mazda RX-7\"`, print the 4-digit year plus 1 using `match(\"%d%d%d%d\")` and tonumber: `1990`.",
+      "requirements": [
+        "Prints `1990`"
+      ],
+      "file": "main.lua",
+      "start": "",
+      "solution": "local s = \"1989 Mazda RX-7\"\nprint(tonumber(s:match(\"%d%d%d%d\")) + 1)\n",
+      "uses": [
+        "lua.stdlib"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `1990`",
+          "expect": "1990"
+        }
+      ],
+      "hints": [
+        "match returns the text; tonumber converts."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Are Lua patterns full regex?",
+      "back": "No: a simpler syntax with % classes and no alternation."
+    }
+  ]
+}

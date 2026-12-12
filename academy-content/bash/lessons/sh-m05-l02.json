@@ -1,0 +1,182 @@
+{
+  "id": "sh-m05-l02",
+  "course": "bash",
+  "module": "sh-m05",
+  "title": "Columns: cut, sort, uniq, tr",
+  "minutes": 15,
+  "lang": "bash",
+  "teaches": [
+    "sh.columns"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Tabular text",
+      "body": "- `cut -d, -f2` takes field 2 of comma-separated lines.\n- `sort` sorts (`-n` numeric, `-r` reverse, `-t, -k2` by field 2).\n- `uniq -c` counts **adjacent** duplicates, so sort first.\n- `tr a-z A-Z` translates characters; `tr -d ' '` deletes them."
+    },
+    {
+      "type": "read",
+      "title": "CSV fields",
+      "lines": [
+        {
+          "code": "cat > laps.csv <<'EOF'\nAva,61\nSam,59\nAva,60\nEOF",
+          "explain": ""
+        },
+        {
+          "code": "cut -d, -f1 laps.csv | sort | uniq -c",
+          "explain": "Counts laps per driver.",
+          "predict": {
+            "question": "What prints for Ava?",
+            "options": [
+              "`2 Ava`",
+              "`1 Ava`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "      2 Ava\n      1 Sam"
+    },
+    {
+      "type": "teach",
+      "title": "Sorting by a field",
+      "body": "`sort -t, -k2 -n` sorts comma-separated lines by the second field, numerically."
+    },
+    {
+      "type": "read",
+      "title": "Fastest first",
+      "lines": [
+        {
+          "code": "printf 'Ava,61\\nSam,59\\nLeo,60\\n' | sort -t, -k2 -n | head -n 1",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`Sam,59`",
+              "`Ava,61`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "Sam,59"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why sort before `uniq -c`?",
+          "options": [
+            "uniq only merges adjacent lines",
+            "For speed"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does `cut -d: -f1` do?",
+          "options": [
+            "Takes the first colon-separated field",
+            "Deletes colons"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Parts by brand",
+      "goal": "```\n2 MAZDA\n1 NISSAN\n```",
+      "file": "main.sh",
+      "start": "",
+      "uses": [
+        "sh.columns",
+        "sh.pipes"
+      ],
+      "steps": [
+        {
+          "goal": "Write a CSV of parts",
+          "why": "",
+          "hint": "",
+          "line": "printf 'mazda,rotor\\nnissan,turbo\\nmazda,seal\\n' > parts.csv",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "csv",
+              "regex": "parts\\.csv",
+              "say": "Write parts.csv."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        },
+        {
+          "goal": "Count brands, uppercase, and trim the padding",
+          "why": "`awk` (next lesson) could do this too; here `tr -s` squeezes spaces.",
+          "hint": "",
+          "line": "cut -d, -f1 parts.csv | sort | uniq -c | tr a-z A-Z | sed 's/^ *//'",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "brands",
+              "expect": "2 MAZDA\n1 NISSAN"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Unique drivers",
+      "prompt": "From `printf 'Ava\\nSam\\nAva\\nLeo\\n'`, print the sorted unique names with `sort -u`.",
+      "requirements": [
+        "Prints `Ava`, `Leo`, `Sam`"
+      ],
+      "file": "main.sh",
+      "start": "",
+      "solution": "printf 'Ava\\nSam\\nAva\\nLeo\\n' | sort -u\n",
+      "uses": [
+        "sh.columns"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `Ava`, `Leo`, `Sam`",
+          "expect": "Ava\nLeo\nSam"
+        }
+      ],
+      "hints": [
+        "sort -u = sort | uniq."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you count occurrences of each value?",
+      "back": "sort | uniq -c"
+    }
+  ]
+}

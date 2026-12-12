@@ -1,0 +1,198 @@
+{
+  "id": "sh-m07-l01",
+  "course": "bash",
+  "module": "sh-m07",
+  "title": "Background jobs",
+  "minutes": 12,
+  "lang": "bash",
+  "teaches": [
+    "sh.jobs"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Running in parallel",
+      "body": "`cmd &` starts a command in the background and continues immediately. `wait` pauses until all background jobs finish; `wait $pid` waits for one.\n\n```bash\nbackup_db & backup_files &\nwait\necho \"all backups done\"\n```\n\n`$!` is the PID of the last background job. `jobs` lists them; `kill %1` stops job 1."
+    },
+    {
+      "type": "read",
+      "title": "Waiting for jobs",
+      "lines": [
+        {
+          "code": "(sleep 0.2; echo \"slow done\") &",
+          "explain": "`( )` groups commands in a subshell."
+        },
+        {
+          "code": "echo \"fast done\"",
+          "explain": "Runs immediately."
+        },
+        {
+          "code": "wait",
+          "explain": ""
+        },
+        {
+          "code": "echo \"all done\"",
+          "explain": "",
+          "predict": {
+            "question": "What prints first?",
+            "options": [
+              "`fast done`",
+              "`slow done`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "fast done\nslow done\nall done"
+    },
+    {
+      "type": "teach",
+      "title": "Collecting results",
+      "body": "Background jobs can't set variables in the parent shell. Write results to files and read them after `wait`."
+    },
+    {
+      "type": "read",
+      "title": "Results through files",
+      "lines": [
+        {
+          "code": "(echo 40 > a.out) & (echo 2 > b.out) &",
+          "explain": ""
+        },
+        {
+          "code": "wait",
+          "explain": ""
+        },
+        {
+          "code": "echo \"sum $(( $(cat a.out) + $(cat b.out) ))\"",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`sum 42`",
+              "`sum 0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "sum 42"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `&` at the end of a command do?",
+          "options": [
+            "Runs it in the background",
+            "Runs it twice"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does `$!` hold?",
+          "options": [
+            "PID of the last background job",
+            "Last exit code"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Parallel checks",
+      "goal": "```\ncheck db: ok\ncheck web: ok\nchecks complete\n```",
+      "file": "main.sh",
+      "start": "",
+      "uses": [
+        "sh.jobs",
+        "sh.functions"
+      ],
+      "steps": [
+        {
+          "goal": "Write `check()` that sleeps briefly and writes `check NAME: ok` to NAME.res",
+          "why": "",
+          "hint": "",
+          "line": "check() {\n  sleep 0.1\n  echo \"check $1: ok\" > \"$1.res\"\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "check",
+              "regex": "check\\s*\\(\\)",
+              "say": "Define check()."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        },
+        {
+          "goal": "Run two checks in the background, wait, print results in order",
+          "why": "",
+          "hint": "",
+          "line": "check db &\ncheck web &\nwait\ncat db.res web.res\necho \"checks complete\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "parallel",
+              "expect": "check db: ok\ncheck web: ok\nchecks complete"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Wait for one",
+      "prompt": "Start `(sleep 0.1; echo \"job done\")` in the background, save `$!` in `pid`, `wait \"$pid\"`, then print `waited`.",
+      "requirements": [
+        "Prints `job done` then `waited`"
+      ],
+      "file": "main.sh",
+      "start": "",
+      "solution": "(sleep 0.1; echo \"job done\") &\npid=$!\nwait \"$pid\"\necho \"waited\"\n",
+      "uses": [
+        "sh.jobs"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `job done` then `waited`",
+          "expect": "job done\nwaited"
+        }
+      ],
+      "hints": [
+        "$! right after starting the job."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you wait for background jobs?",
+      "back": "wait (all) or wait $pid (one)."
+    }
+  ]
+}

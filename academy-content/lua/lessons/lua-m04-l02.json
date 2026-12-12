@@ -1,0 +1,263 @@
+{
+  "id": "lua-m04-l02",
+  "course": "lua",
+  "module": "lua-m04",
+  "title": "Classes and methods",
+  "minutes": 15,
+  "lang": "lua",
+  "teaches": [
+    "lua.classes"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Prototype-style classes",
+      "body": "```lua\nlocal Car = {}\nCar.__index = Car\n\nfunction Car.new(name, hp)\n  return setmetatable({name = name, hp = hp}, Car)\nend\n\nfunction Car:describe()       -- \":\" adds a hidden self parameter\n  return self.name .. \" (\" .. self.hp .. \" hp)\"\nend\n\nlocal c = Car.new(\"RX-7\", 255)\nprint(c:describe())           -- c:describe() == c.describe(c)\n```\n\nMethods live in `Car`; instances find them through `__index`."
+    },
+    {
+      "type": "read",
+      "title": "A class",
+      "lines": [
+        {
+          "code": "local Car = {} Car.__index = Car",
+          "explain": ""
+        },
+        {
+          "code": "function Car.new(name, hp) return setmetatable({name = name, hp = hp}, Car) end",
+          "explain": ""
+        },
+        {
+          "code": "function Car:tune(extra) self.hp = self.hp + extra end",
+          "explain": ""
+        },
+        {
+          "code": "local c = Car.new(\"RX-7\", 255) c:tune(45)",
+          "explain": ""
+        },
+        {
+          "code": "print(c.name, c.hp)",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`RX-7\t300`",
+              "`RX-7\t255`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "RX-7\t300"
+    },
+    {
+      "type": "teach",
+      "title": "Inheritance",
+      "body": "A subclass's metatable points at the parent: `setmetatable(Drift, {__index = Car})`. Lookups climb the chain."
+    },
+    {
+      "type": "read",
+      "title": "Subclass",
+      "lines": [
+        {
+          "code": "local Car = {} Car.__index = Car",
+          "explain": ""
+        },
+        {
+          "code": "function Car:honk() return self.name .. \": beep\" end",
+          "explain": ""
+        },
+        {
+          "code": "local Drift = setmetatable({}, {__index = Car}) Drift.__index = Drift",
+          "explain": ""
+        },
+        {
+          "code": "function Drift:slide() return self.name .. \" slides\" end",
+          "explain": ""
+        },
+        {
+          "code": "local d = setmetatable({name = \"S13\"}, Drift)",
+          "explain": ""
+        },
+        {
+          "code": "print(d:slide()) print(d:honk())",
+          "explain": "",
+          "predict": {
+            "question": "Where is honk found?",
+            "options": [
+              "In Car, through the chain",
+              "In Drift"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "S13 slides\nS13: beep"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `obj:m(x)` mean?",
+          "options": [
+            "`obj.m(obj, x)`",
+            "`obj.m(x)`"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why set `Car.__index = Car`?",
+          "options": [
+            "So instances find methods in Car",
+            "To make Car read-only"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Fuel tank class",
+      "goal": "```\ntank: 40/50 L\ntank: 50/50 L (overflow 15)\n```",
+      "file": "main.lua",
+      "start": "",
+      "uses": [
+        "lua.classes",
+        "lua.metatables"
+      ],
+      "steps": [
+        {
+          "goal": "Define `Tank` with `new(cap)`",
+          "why": "",
+          "hint": "",
+          "line": "local Tank = {}\nTank.__index = Tank\n\nfunction Tank.new(cap)\n  return setmetatable({cap = cap, level = 0}, Tank)\nend",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "class",
+              "regex": "Tank\\.__index\\s*=\\s*Tank",
+              "say": "Set __index."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        },
+        {
+          "goal": "Add `fill(l)` returning overflow and `show()`",
+          "why": "",
+          "hint": "",
+          "line": "function Tank:fill(l)\n  local space = self.cap - self.level\n  local added = math.min(l, space)\n  self.level = self.level + added\n  return l - added\nend\n\nfunction Tank:show(extra)\n  print(\"tank: \" .. self.level .. \"/\" .. self.cap .. \" L\" .. (extra or \"\"))\nend",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "methods",
+              "regex": "function\\s+Tank:fill",
+              "say": "Define fill with :."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        },
+        {
+          "goal": "Fill 40, then 25",
+          "why": "",
+          "hint": "",
+          "line": "local t = Tank.new(50)\nt:fill(40)\nt:show()\nlocal over = t:fill(25)\nt:show(\" (overflow \" .. over .. \")\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "tank",
+              "expect": "tank: 40/50 L\ntank: 50/50 L (overflow 15)"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Counter class",
+      "prompt": "Write a `Counter` class with `new()`, `inc()` and `get()`. Increment three times and print `3`.",
+      "requirements": [
+        "Prints `3`"
+      ],
+      "file": "main.lua",
+      "start": "",
+      "solution": "local Counter = {}\nCounter.__index = Counter\nfunction Counter.new()\n  return setmetatable({n = 0}, Counter)\nend\nfunction Counter:inc()\n  self.n = self.n + 1\nend\nfunction Counter:get()\n  return self.n\nend\nlocal c = Counter.new()\nc:inc() c:inc() c:inc()\nprint(c:get())\n",
+      "uses": [
+        "lua.classes"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `3`",
+          "expect": "3"
+        }
+      ],
+      "hints": [
+        "Use : for methods."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How does a Lua instance find its methods?",
+      "back": "Through its metatable's __index, which points at the class table."
+    }
+  ]
+}

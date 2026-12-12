@@ -1,0 +1,190 @@
+{
+  "id": "sh-m10-l03",
+  "course": "bash",
+  "module": "sh-m10",
+  "title": "Config files and source",
+  "minutes": 12,
+  "lang": "bash",
+  "teaches": [
+    "sh.source"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Separating settings from code",
+      "body": "`source file` (or `. file`) runs a file in the current shell, so its variables become yours:\n\n```bash\n# app.env\nPORT=8080\nMODE=race\n```\n\n```bash\nsource ./app.env\necho \"$PORT\"\n```\n\nOnly source files you trust: they can run any command. For untrusted input, parse `key=value` lines yourself."
+    },
+    {
+      "type": "read",
+      "title": "source",
+      "lines": [
+        {
+          "code": "printf 'PORT=8080\\nMODE=race\\n' > app.env",
+          "explain": ""
+        },
+        {
+          "code": "source ./app.env",
+          "explain": ""
+        },
+        {
+          "code": "echo \"listening on $PORT in $MODE mode\"",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`listening on 8080 in race mode`",
+              "`listening on  in  mode`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "listening on 8080 in race mode"
+    },
+    {
+      "type": "teach",
+      "title": "Safe parsing",
+      "body": "`while IFS='=' read -r key value` splits each line at `=` without executing anything. Skip comments and blank lines."
+    },
+    {
+      "type": "read",
+      "title": "Parse without executing",
+      "lines": [
+        {
+          "code": "printf '# comment\\nHOST=db\\n\\nPORT=5432\\n' > db.conf",
+          "explain": ""
+        },
+        {
+          "code": "while IFS='=' read -r k v; do [[ -z $k || $k == \\#* ]] && continue; echo \"$k -> $v\"; done < db.conf",
+          "explain": "",
+          "predict": {
+            "question": "How many lines print?",
+            "options": [
+              "2",
+              "4"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "HOST -> db\nPORT -> 5432"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `source` do?",
+          "options": [
+            "Runs a file in the current shell",
+            "Starts a new shell"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Should you source an untrusted file?",
+          "options": [
+            "No: it can run any command",
+            "Yes"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Environment defaults",
+      "goal": "```\nmode=prod port=9000 debug=off\n```",
+      "file": "main.sh",
+      "start": "",
+      "uses": [
+        "sh.source",
+        "sh.args"
+      ],
+      "steps": [
+        {
+          "goal": "Write a config that sets MODE and PORT",
+          "why": "",
+          "hint": "",
+          "line": "printf 'MODE=prod\\nPORT=9000\\n' > deploy.env",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "env",
+              "regex": "deploy\\.env",
+              "say": "Write deploy.env."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        },
+        {
+          "goal": "Source it and fall back to defaults for anything missing",
+          "why": "",
+          "hint": "",
+          "line": "source ./deploy.env\necho \"mode=${MODE:-dev} port=${PORT:-8080} debug=${DEBUG:-off}\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "env",
+              "expect": "mode=prod port=9000 debug=off"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Read one key",
+      "prompt": "From a file with `NAME=murayon` and `TIER=pro`, print the value of TIER by parsing (no `source`): `pro`.",
+      "requirements": [
+        "Prints `pro`"
+      ],
+      "file": "main.sh",
+      "start": "",
+      "solution": "printf 'NAME=murayon\\nTIER=pro\\n' > c.conf\nwhile IFS='=' read -r k v; do\n  [[ $k == TIER ]] && echo \"$v\"\ndone < c.conf\n",
+      "uses": [
+        "sh.source"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `pro`",
+          "expect": "pro"
+        }
+      ],
+      "hints": [
+        "IFS='=' read -r k v."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "source vs parsing?",
+      "back": "source executes the file; parsing only reads key=value pairs."
+    }
+  ]
+}

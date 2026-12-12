@@ -1,0 +1,198 @@
+{
+  "id": "sh-m12-l02",
+  "course": "bash",
+  "module": "sh-m12",
+  "title": "Temporary files",
+  "minutes": 12,
+  "lang": "bash",
+  "teaches": [
+    "sh.mktemp"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Predictable names are a hole",
+      "body": "`/tmp/myscript.tmp` can be pre-created by another user as a symlink to something you'll overwrite. Use `mktemp`, which makes a unique file with private permissions, and clean it up with a trap:\n\n```bash\ntmp=$(mktemp)\ntrap 'rm -f \"$tmp\"' EXIT\n```\n\n`mktemp -d` makes a private directory."
+    },
+    {
+      "type": "read",
+      "title": "mktemp",
+      "lines": [
+        {
+          "code": "tmp=$(mktemp)",
+          "explain": ""
+        },
+        {
+          "code": "trap 'rm -f \"$tmp\"' EXIT",
+          "explain": ""
+        },
+        {
+          "code": "echo \"secret\" > \"$tmp\"",
+          "explain": ""
+        },
+        {
+          "code": "[[ -f $tmp ]] && echo \"temp file exists, unique name: ${tmp##*/tmp.}\" | sed \"s/: .*/: yes/\"",
+          "explain": "The name is random, so we only confirm it.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`temp file exists, unique name: yes`",
+              "The path"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "temp file exists, unique name: yes"
+    },
+    {
+      "type": "teach",
+      "title": "Atomic writes",
+      "body": "Write to a temp file in the same folder, then `mv` it over the target. `mv` within a filesystem is atomic: readers see the old file or the new one, never half a file."
+    },
+    {
+      "type": "read",
+      "title": "Atomic replace",
+      "lines": [
+        {
+          "code": "echo \"v1\" > config.json",
+          "explain": ""
+        },
+        {
+          "code": "t=$(mktemp ./config.XXXXXX) && echo \"v2\" > \"$t\" && mv \"$t\" config.json",
+          "explain": "XXXXXX is replaced with random characters."
+        },
+        {
+          "code": "cat config.json",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`v2`",
+              "`v1`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "v2"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why not use `/tmp/myscript.tmp`?",
+          "options": [
+            "Another user can pre-create or link it",
+            "It is too long"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why write to a temp file then mv?",
+          "options": [
+            "The replace is atomic",
+            "mv is faster than echo"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Safe config update",
+      "goal": "```\nport=9090\ntemp cleaned: yes\n```",
+      "file": "main.sh",
+      "start": "",
+      "uses": [
+        "sh.mktemp",
+        "sh.awk"
+      ],
+      "steps": [
+        {
+          "goal": "Create the config and a temp file next to it",
+          "why": "",
+          "hint": "",
+          "line": "echo \"port=8080\" > app.conf\nt=$(mktemp ./app.XXXXXX)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "mktemp",
+              "regex": "mktemp\\s+\\./app\\.XXXXXX",
+              "say": "Use mktemp with a template."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        },
+        {
+          "goal": "Rewrite into the temp file, move it over, and check nothing is left behind",
+          "why": "",
+          "hint": "",
+          "line": "sed \"s/8080/9090/\" app.conf > \"$t\"\nmv \"$t\" app.conf\ncat app.conf\nleft=$(ls app.?????? 2>/dev/null | wc -l)\necho \"temp cleaned: $([[ $left -eq 0 ]] && echo yes || echo no)\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "atomic",
+              "expect": "port=9090\ntemp cleaned: yes"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Temp dir",
+      "prompt": "Make a private directory with `mktemp -d`, create `a.txt` inside it, print `1 file`, and remove the directory with `rm -r`.",
+      "requirements": [
+        "Prints `1 file`"
+      ],
+      "file": "main.sh",
+      "start": "",
+      "solution": "d=$(mktemp -d)\ntouch \"$d/a.txt\"\necho \"$(ls \"$d\" | wc -l) file\"\nrm -r \"$d\"\n",
+      "uses": [
+        "sh.mktemp"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `1 file`",
+          "expect": "1 file"
+        }
+      ],
+      "hints": [
+        "mktemp -d prints the path."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does mktemp give you?",
+      "back": "A uniquely named file with private permissions."
+    }
+  ]
+}

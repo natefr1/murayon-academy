@@ -1,0 +1,194 @@
+{
+  "id": "sh-m10-l01",
+  "course": "bash",
+  "module": "sh-m10",
+  "title": "Options with getopts",
+  "minutes": 15,
+  "lang": "bash",
+  "teaches": [
+    "sh.getopts"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Real command-line tools",
+      "body": "`getopts` parses short options like `-v -n 3 -o out.txt`:\n\n```bash\nwhile getopts \"vn:o:\" opt; do\n  case \"$opt\" in\n    v) verbose=1 ;;\n    n) count=$OPTARG ;;\n    o) out=$OPTARG ;;\n    *) echo \"usage: $0 [-v] [-n N] [-o FILE]\"; exit 2 ;;\n  esac\ndone\nshift $(( OPTIND - 1 ))   # the rest are plain arguments\n```\n\nA colon after a letter means it takes a value."
+    },
+    {
+      "type": "read",
+      "title": "Parsing options",
+      "lines": [
+        {
+          "code": "set -- -v -n 3 file1 file2",
+          "explain": "Fake the arguments."
+        },
+        {
+          "code": "verbose=0; n=1; while getopts \"vn:\" opt; do case \"$opt\" in v) verbose=1 ;; n) n=$OPTARG ;; esac; done",
+          "explain": ""
+        },
+        {
+          "code": "shift $(( OPTIND - 1 ))",
+          "explain": ""
+        },
+        {
+          "code": "echo \"verbose=$verbose n=$n rest=$*\"",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`verbose=1 n=3 rest=file1 file2`",
+              "`verbose=0 n=1 rest=-v`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "verbose=1 n=3 rest=file1 file2"
+    },
+    {
+      "type": "teach",
+      "title": "Usage messages",
+      "body": "Every tool should print a usage line and exit with status 2 on bad options. `getopts` puts `?` in the variable for unknown flags."
+    },
+    {
+      "type": "read",
+      "title": "Unknown option",
+      "lines": [
+        {
+          "code": "set -- -x",
+          "explain": ""
+        },
+        {
+          "code": "while getopts \"v\" opt 2>/dev/null; do case \"$opt\" in v) echo \"v\" ;; \\?) echo \"usage: tool [-v]\" ;; esac; done",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`usage: tool [-v]`",
+              "`v`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "usage: tool [-v]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `n:` in the optstring mean?",
+          "options": [
+            "-n takes a value",
+            "-n is optional"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Where does an option's value go?",
+          "options": [
+            "`$OPTARG`",
+            "`$1`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Backup tool options",
+      "goal": "```\nsource=/srv/app dest=/backup keep=7 dry-run=yes\n```",
+      "file": "main.sh",
+      "start": "",
+      "uses": [
+        "sh.getopts",
+        "sh.args"
+      ],
+      "steps": [
+        {
+          "goal": "Fake arguments `-d /backup -k 7 -n /srv/app` and set defaults",
+          "why": "",
+          "hint": "",
+          "line": "set -- -d /backup -k 7 -n /srv/app\ndest=/tmp\nkeep=3\ndry=no",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "defaults",
+              "regex": "keep=3",
+              "say": "Set defaults."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        },
+        {
+          "goal": "Parse with getopts, shift, and print the settings",
+          "why": "",
+          "hint": "",
+          "line": "while getopts \"d:k:n\" opt; do\n  case \"$opt\" in\n    d) dest=$OPTARG ;;\n    k) keep=$OPTARG ;;\n    n) dry=yes ;;\n  esac\ndone\nshift $(( OPTIND - 1 ))\necho \"source=$1 dest=$dest keep=$keep dry-run=$dry\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "opts",
+              "expect": "source=/srv/app dest=/backup keep=7 dry-run=yes"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Count flag",
+      "prompt": "Parse `set -- -c 4` with `getopts \"c:\"` and print `count=4`.",
+      "requirements": [
+        "Prints `count=4`"
+      ],
+      "file": "main.sh",
+      "start": "",
+      "solution": "set -- -c 4\nwhile getopts \"c:\" opt; do\n  case \"$opt\" in\n    c) count=$OPTARG ;;\n  esac\ndone\necho \"count=$count\"\n",
+      "uses": [
+        "sh.getopts"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `count=4`",
+          "expect": "count=4"
+        }
+      ],
+      "hints": [
+        "c: takes a value."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why shift $((OPTIND - 1))?",
+      "back": "To drop the parsed options and leave the plain arguments in $1, $2..."
+    }
+  ]
+}

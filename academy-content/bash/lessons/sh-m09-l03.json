@@ -1,0 +1,191 @@
+{
+  "id": "sh-m09-l03",
+  "course": "bash",
+  "module": "sh-m09",
+  "title": "Logs and rotation",
+  "minutes": 15,
+  "lang": "bash",
+  "teaches": [
+    "sh.logs"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Where logs live",
+      "body": "Classic logs live in `/var/log` (`syslog`, `auth.log`, `nginx/access.log`). systemd's journal is read with `journalctl -u service --since today`.\n\n**Rotation** stops logs filling the disk: rename `app.log` → `app.log.1`, shift older ones up, delete the oldest. `logrotate` does this on real servers."
+    },
+    {
+      "type": "read",
+      "title": "Failed logins",
+      "lines": [
+        {
+          "code": "cat > auth.log <<'EOF'\nDec 12 Failed password for root from 1.2.3.4\nDec 12 Accepted password for nathan from 10.0.0.2\nDec 12 Failed password for root from 1.2.3.4\nDec 12 Failed password for admin from 5.6.7.8\nEOF",
+          "explain": ""
+        },
+        {
+          "code": "grep 'Failed password' auth.log | awk '{ print $NF }' | sort | uniq -c | sort -rn | head -n 1",
+          "explain": "`$NF` is the last field.",
+          "predict": {
+            "question": "Top offender?",
+            "options": [
+              "`2 1.2.3.4`",
+              "`1 5.6.7.8`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "      2 1.2.3.4"
+    },
+    {
+      "type": "teach",
+      "title": "Rotating by hand",
+      "body": "Rotate from the oldest down so nothing is overwritten: `.2 → .3`, `.1 → .2`, current → `.1`, then start a fresh empty log."
+    },
+    {
+      "type": "read",
+      "title": "Rotate once",
+      "lines": [
+        {
+          "code": "echo \"old\" > app.log.1; echo \"new\" > app.log",
+          "explain": ""
+        },
+        {
+          "code": "mv app.log.1 app.log.2; mv app.log app.log.1; : > app.log",
+          "explain": "`: > f` truncates or creates f."
+        },
+        {
+          "code": "echo \"$(cat app.log.2) $(cat app.log.1) [$(cat app.log)]\"",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`old new []`",
+              "`new old []`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "old new []"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why rotate logs?",
+          "options": [
+            "So they do not fill the disk",
+            "To encrypt them"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "In awk, `$NF` is?",
+          "options": [
+            "The last field",
+            "The field count"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Rotation function",
+      "goal": "```\napp.log.1: day3\napp.log.2: day2\napp.log.3: day1\n```",
+      "file": "main.sh",
+      "start": "",
+      "uses": [
+        "sh.logs",
+        "sh.loops",
+        "sh.functions"
+      ],
+      "steps": [
+        {
+          "goal": "Write `rotate()` that keeps 3 old logs",
+          "why": "",
+          "hint": "",
+          "line": "rotate() {\n  rm -f app.log.3\n  for i in 2 1; do\n    [[ -f app.log.$i ]] && mv \"app.log.$i\" \"app.log.$(( i + 1 ))\"\n  done\n  mv app.log app.log.1\n  : > app.log\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "rotate",
+              "regex": "rotate\\s*\\(\\)",
+              "say": "Define rotate()."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        },
+        {
+          "goal": "Simulate three days and print the archives",
+          "why": "",
+          "hint": "",
+          "line": "for day in day1 day2 day3; do\n  echo \"$day\" > app.log\n  rotate\ndone\nfor i in 1 2 3; do echo \"app.log.$i: $(cat app.log.$i)\"; done",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "rotated",
+              "expect": "app.log.1: day3\napp.log.2: day2\napp.log.3: day1"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Count accepted logins",
+      "prompt": "Write an auth log with two `Accepted` lines and one `Failed` line, and print `accepted: 2` using `grep -c`.",
+      "requirements": [
+        "Prints `accepted: 2`"
+      ],
+      "file": "main.sh",
+      "start": "",
+      "solution": "printf 'Accepted a\\nFailed b\\nAccepted c\\n' > auth.log\necho \"accepted: $(grep -c Accepted auth.log)\"\n",
+      "uses": [
+        "sh.logs"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `accepted: 2`",
+          "expect": "accepted: 2"
+        }
+      ],
+      "hints": [
+        "grep -c counts lines."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Which tool reads systemd logs?",
+      "back": "journalctl."
+    }
+  ]
+}

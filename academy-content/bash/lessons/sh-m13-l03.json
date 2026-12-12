@@ -1,0 +1,219 @@
+{
+  "id": "sh-m13-l03",
+  "course": "bash",
+  "module": "sh-m13",
+  "title": "Capstone: provisioning script",
+  "minutes": 20,
+  "lang": "bash",
+  "teaches": [
+    "sh.capstone"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Everything together",
+      "body": "A provisioning script sets up an app environment from nothing, and is safe to re-run:\n\n1. strict mode and a lock\n2. parse options\n3. create the directory layout idempotently\n4. write config atomically from a template\n5. run health checks and exit with their status\n\nThis capstone builds a miniature version that runs inside the lesson folder."
+    },
+    {
+      "type": "read",
+      "title": "Templates with envsubst-style replacement",
+      "lines": [
+        {
+          "code": "tpl='server {{HOST}}:{{PORT}}'",
+          "explain": ""
+        },
+        {
+          "code": "out=${tpl//\\{\\{HOST\\}\\}/db.internal}; out=${out//\\{\\{PORT\\}\\}/5432}",
+          "explain": "Replace each placeholder."
+        },
+        {
+          "code": "echo \"$out\"",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`server db.internal:5432`",
+              "`server {{HOST}}:{{PORT}}`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "server db.internal:5432"
+    },
+    {
+      "type": "teach",
+      "title": "Logging helper",
+      "body": "A `log()` function with a level keeps output consistent: `log INFO \"created dirs\"`. Send it to stderr in real tools; here it goes to stdout so you can see it."
+    },
+    {
+      "type": "read",
+      "title": "log()",
+      "lines": [
+        {
+          "code": "log() { echo \"[$1] $2\"; }",
+          "explain": ""
+        },
+        {
+          "code": "log INFO \"starting\"; log WARN \"low disk\"",
+          "explain": "",
+          "predict": {
+            "question": "What prints first?",
+            "options": [
+              "`[INFO] starting`",
+              "`INFO starting`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[INFO] starting\n[WARN] low disk"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why make a provisioning script idempotent?",
+          "options": [
+            "It must be safe to re-run after a failure",
+            "It runs faster"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How should config files be written?",
+          "options": [
+            "Atomically: temp file then mv",
+            "Directly with >"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "provision.sh",
+      "goal": "```\n[INFO] env=staging root=srv\n[INFO] layout ready\n[INFO] wrote srv/etc/app.conf\nPASS layout\nPASS config\n[INFO] provisioned (run 1)\n[INFO] layout ready\n[INFO] config unchanged\nPASS layout\nPASS config\n[INFO] provisioned (run 2)\n```",
+      "file": "main.sh",
+      "start": "",
+      "uses": [
+        "sh.capstone",
+        "sh.strict",
+        "sh.getopts",
+        "sh.idempotent",
+        "sh.mktemp",
+        "sh.health",
+        "sh.functions"
+      ],
+      "steps": [
+        {
+          "goal": "Strict mode, a log helper and option parsing",
+          "why": "",
+          "hint": "",
+          "line": "set -euo pipefail\nlog() { echo \"[$1] $2\"; }\nset -- -e staging -r srv\nenv=dev\nroot=.\nwhile getopts \"e:r:\" opt; do\n  case \"$opt\" in\n    e) env=$OPTARG ;;\n    r) root=$OPTARG ;;\n  esac\ndone\nlog INFO \"env=$env root=$root\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "opts",
+              "expect": "[INFO] env=staging root=srv"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        },
+        {
+          "goal": "Idempotent layout and atomic config writing",
+          "why": "",
+          "hint": "",
+          "line": "layout() {\n  mkdir -p \"$root\"/{etc,log,data}\n  log INFO \"layout ready\"\n}\n\nwrite_config() {\n  local target=\"$root/etc/app.conf\" t\n  t=$(mktemp \"$root/etc/.app.XXXXXX\")\n  printf \"env=%s\\nlog_dir=%s/log\\n\" \"$env\" \"$root\" > \"$t\"\n  if [[ -f $target ]] && cmp -s \"$t\" \"$target\"; then\n    rm -f \"$t\"\n    log INFO \"config unchanged\"\n  else\n    mv \"$t\" \"$target\"\n    log INFO \"wrote $target\"\n  fi\n}",
+          "explain": "`cmp -s` is silent and exits 0 when files are identical.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "fns",
+              "regex": "write_config\\s*\\(\\)",
+              "say": "Define layout and write_config."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        },
+        {
+          "goal": "Health checks and a run function, then run twice",
+          "why": "",
+          "hint": "",
+          "line": "checks() {\n  local ok=0\n  if [[ -d $root/etc && -d $root/log && -d $root/data ]]; then echo \"PASS layout\"; else echo \"FAIL layout\"; ok=1; fi\n  if grep -qx \"env=$env\" \"$root/etc/app.conf\"; then echo \"PASS config\"; else echo \"FAIL config\"; ok=1; fi\n  return $ok\n}\n\nprovision() {\n  layout\n  write_config\n  checks\n  log INFO \"provisioned (run $1)\"\n}\n\nprovision 1\nprovision 2",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "provision",
+              "expect": "[INFO] env=staging root=srv\n[INFO] layout ready\n[INFO] wrote srv/etc/app.conf\nPASS layout\nPASS config\n[INFO] provisioned (run 1)\n[INFO] layout ready\n[INFO] config unchanged\nPASS layout\nPASS config\n[INFO] provisioned (run 2)"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Template filler",
+      "prompt": "Write `render()` that replaces `{{NAME}}` in its first argument with its second, and print `render \"hello {{NAME}}\" Nathan`.",
+      "requirements": [
+        "Prints `hello Nathan`"
+      ],
+      "file": "main.sh",
+      "start": "",
+      "solution": "render() {\n  local t=$1\n  echo \"${t//\\{\\{NAME\\}\\}/$2}\"\n}\nrender \"hello {{NAME}}\" Nathan\n",
+      "uses": [
+        "sh.capstone"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `hello Nathan`",
+          "expect": "hello Nathan"
+        }
+      ],
+      "hints": [
+        "${var//pattern/replacement}."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What makes a provisioning script safe to re-run?",
+      "back": "Idempotent steps, atomic writes, a lock and checks."
+    }
+  ]
+}

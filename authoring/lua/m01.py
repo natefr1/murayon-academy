@@ -135,7 +135,7 @@ lesson(3, 'Control flow', 15, ['lua.control'], [
         7600 SHIFT
         ```
     ''', ['lua.control', 'lua.vars'], [
-        walk('Loop rpm from 3000 to 7600 in steps of 3500... use a list via three values in a numeric for: 3000, 6500, then handle 7600', 'Numeric for steps evenly: 3000, 6500 with step 3500.', '', 'for rpm = 3000, 6500, 3500 do\n  print(rpm .. " ok")\nend', '', [out('ok', '3000 ok\n6500 ok')]),
+        walk('Loop rpm from 3000 to 6500 in steps of 3500, printing ok', 'A numeric for with a step visits 3000 and 6500.', '', 'for rpm = 3000, 6500, 3500 do\n  print(rpm .. " ok")\nend', '', [out('ok', '3000 ok\n6500 ok')]),
         walk('Check 7600 with an if', '', '', 'local rpm = 7600\nif rpm > 7000 then\n  print(rpm .. " SHIFT")\nelse\n  print(rpm .. " ok")\nend', '', [out('shift', '3000 ok\n6500 ok\n7600 SHIFT')]),
     ]),
     assignment('Countdown', '''

@@ -1,0 +1,210 @@
+{
+  "id": "lua-m04-l01",
+  "course": "lua",
+  "module": "lua-m04",
+  "title": "Metatables",
+  "minutes": 15,
+  "lang": "lua",
+  "teaches": [
+    "lua.metatables"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Changing how a table behaves",
+      "body": "A **metatable** attaches special behaviour to a table. The most important field is `__index`: where to look when a key is missing.\n\n```lua\nlocal defaults = {color = \"white\", hp = 100}\nlocal car = setmetatable({hp = 255}, {__index = defaults})\nprint(car.hp, car.color)   -- 255   white\n```\n\n`__index` can also be a function `(t, key)`."
+    },
+    {
+      "type": "read",
+      "title": "Fallback values",
+      "lines": [
+        {
+          "code": "local defaults = {color = \"white\", gears = 5}",
+          "explain": ""
+        },
+        {
+          "code": "local car = setmetatable({color = \"red\"}, {__index = defaults})",
+          "explain": ""
+        },
+        {
+          "code": "print(car.color, car.gears, rawget(car, \"gears\"))",
+          "explain": "`rawget` skips the metatable.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`red\t5\tnil`",
+              "`red\t5\t5`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "red\t5\tnil"
+    },
+    {
+      "type": "teach",
+      "title": "__newindex and __tostring",
+      "body": "`__newindex` runs when assigning a **new** key (great for read-only tables or validation). `__tostring` controls what `tostring` and `print` show."
+    },
+    {
+      "type": "read",
+      "title": "Read-only table",
+      "lines": [
+        {
+          "code": "local config = setmetatable({}, {__index = {port = 8080}, __newindex = function(t, k) error(\"config is read-only: \" .. k, 2) end})",
+          "explain": ""
+        },
+        {
+          "code": "print(config.port)",
+          "explain": ""
+        },
+        {
+          "code": "print(pcall(function() config.port = 1 end))",
+          "explain": "`pcall` catches the error.",
+          "predict": {
+            "question": "What does pcall return first?",
+            "options": [
+              "`false`",
+              "`true`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "8080\nfalse\tmain.lua:3: config is read-only: port"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "When does `__index` run?",
+          "options": [
+            "When a key is missing",
+            "On every read"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does `rawget` do?",
+          "options": [
+            "Reads without metamethods",
+            "Reads a global"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Default settings",
+      "goal": "```\nmode=race limit=7500 traction=on\n```",
+      "file": "main.lua",
+      "start": "",
+      "uses": [
+        "lua.metatables",
+        "lua.dicts"
+      ],
+      "steps": [
+        {
+          "goal": "Create defaults and a settings table that falls back to them",
+          "why": "",
+          "hint": "",
+          "line": "local defaults = {mode = \"street\", limit = 7500, traction = \"on\"}\nlocal settings = setmetatable({mode = \"race\"}, {__index = defaults})",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "meta",
+              "regex": "setmetatable\\s*\\(",
+              "say": "Use setmetatable."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        },
+        {
+          "goal": "Print the three settings",
+          "why": "",
+          "hint": "",
+          "line": "print(\"mode=\" .. settings.mode .. \" limit=\" .. settings.limit .. \" traction=\" .. settings.traction)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "settings",
+              "expect": "mode=race limit=7500 traction=on"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Pretty print",
+      "prompt": "Give a table `{x = 3, y = 4}` a metatable with `__tostring` returning `(3, 4)` and `print` it.",
+      "requirements": [
+        "Prints `(3, 4)`"
+      ],
+      "file": "main.lua",
+      "start": "",
+      "solution": "local p = setmetatable({x = 3, y = 4}, {\n  __tostring = function(t) return \"(\" .. t.x .. \", \" .. t.y .. \")\" end,\n})\nprint(p)\n",
+      "uses": [
+        "lua.metatables"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `(3, 4)`",
+          "expect": "(3, 4)"
+        }
+      ],
+      "hints": [
+        "print calls tostring."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a metatable?",
+      "back": "A table of special fields that change how another table behaves."
+    }
+  ]
+}

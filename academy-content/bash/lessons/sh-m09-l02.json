@@ -1,0 +1,182 @@
+{
+  "id": "sh-m09-l02",
+  "course": "bash",
+  "module": "sh-m09",
+  "title": "Disk space",
+  "minutes": 12,
+  "lang": "bash",
+  "teaches": [
+    "sh.disk"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Full disks break everything",
+      "body": "`df -h` shows usage per filesystem; `du -sh *` shows what's big in a folder. A monitoring script parses `df -P` (POSIX format, one line per filesystem):\n\n```\nFilesystem 1024-blocks Used Available Capacity Mounted on\n/dev/sda1  41152736 37037462 4115274 90% /\n```"
+    },
+    {
+      "type": "read",
+      "title": "Parsing df output",
+      "lines": [
+        {
+          "code": "cat > df.txt <<'EOF'\nFilesystem 1024-blocks Used Available Capacity Mounted on\n/dev/sda1 41152736 37037462 4115274 90% /\n/dev/sdb1 103081248 20616250 82464998 20% /data\nEOF",
+          "explain": "Saved output so the lesson is repeatable."
+        },
+        {
+          "code": "awk 'NR > 1 { gsub(\"%\", \"\", $5); if ($5 > 80) print $6 \" is \" $5 \"% full\" }' df.txt",
+          "explain": "",
+          "predict": {
+            "question": "Which mount is reported?",
+            "options": [
+              "`/`",
+              "`/data`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "/ is 90% full"
+    },
+    {
+      "type": "teach",
+      "title": "Finding the culprits",
+      "body": "`du -s * | sort -n | tail -n 3` lists the three biggest entries. Logs and caches are the usual suspects."
+    },
+    {
+      "type": "read",
+      "title": "Biggest folders",
+      "lines": [
+        {
+          "code": "printf '120 cache\\n4 etc\\n980 logs\\n15 src\\n' | sort -n | tail -n 2",
+          "explain": "Pretend this is `du -s *` output.",
+          "predict": {
+            "question": "What prints last?",
+            "options": [
+              "`980 logs`",
+              "`120 cache`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "120 cache\n980 logs"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why use `df -P` in scripts?",
+          "options": [
+            "Stable one-line-per-filesystem format",
+            "It is faster"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Which command shows folder sizes?",
+          "options": [
+            "`du`",
+            "`df`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Disk alert",
+      "goal": "```\nOK /data 20%\nALERT / 90%\n```",
+      "file": "main.sh",
+      "start": "",
+      "uses": [
+        "sh.disk",
+        "sh.awk"
+      ],
+      "steps": [
+        {
+          "goal": "Save df output with two filesystems",
+          "why": "",
+          "hint": "",
+          "line": "printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\\n/dev/sdb1 100 20 80 20%% /data\\n/dev/sda1 100 90 10 90%% /\\n' > df.txt",
+          "explain": "`%%` is a literal % in printf.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "df",
+              "regex": "df\\.txt",
+              "say": "Write df.txt."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        },
+        {
+          "goal": "Print OK or ALERT for each with a threshold of 80",
+          "why": "",
+          "hint": "",
+          "line": "awk 'NR > 1 { p = $5; sub(\"%\", \"\", p); print (p > 80 ? \"ALERT \" : \"OK \") $6 \" \" $5 }' df.txt",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "alert",
+              "expect": "OK /data 20%\nALERT / 90%"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Percent free",
+      "prompt": "Given `used=37` and `size=50` (GB), print `free 26%` (integer maths: `(size - used) * 100 / size`).",
+      "requirements": [
+        "Prints `free 26%`"
+      ],
+      "file": "main.sh",
+      "start": "",
+      "solution": "used=37\nsize=50\necho \"free $(( (size - used) * 100 / size ))%\"\n",
+      "uses": [
+        "sh.disk"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `free 26%`",
+          "expect": "free 26%"
+        }
+      ],
+      "hints": [
+        "Multiply before dividing."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What tells you which folder is filling a disk?",
+      "back": "du -s * | sort -n"
+    }
+  ]
+}

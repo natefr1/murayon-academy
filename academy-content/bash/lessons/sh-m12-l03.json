@@ -1,0 +1,178 @@
+{
+  "id": "sh-m12-l03",
+  "course": "bash",
+  "module": "sh-m12",
+  "title": "Validating input",
+  "minutes": 15,
+  "lang": "bash",
+  "teaches": [
+    "sh.validate"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Allow-lists with =~",
+      "body": "`[[ $x =~ regex ]]` tests a regular expression (extended syntax, unquoted on the right):\n\n```bash\nif [[ $user =~ ^[a-z_][a-z0-9_-]{2,31}$ ]]; then ...\n```\n\nValidate anything that ends up in a path, a command, SQL, or a URL. Reject by default; accept only what matches. `BASH_REMATCH` holds the captured groups."
+    },
+    {
+      "type": "read",
+      "title": "Captures",
+      "lines": [
+        {
+          "code": "v=\"v2.14.3\"",
+          "explain": ""
+        },
+        {
+          "code": "if [[ $v =~ ^v([0-9]+)\\.([0-9]+)\\.([0-9]+)$ ]]; then echo \"major ${BASH_REMATCH[1]} minor ${BASH_REMATCH[2]}\"; fi",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`major 2 minor 14`",
+              "`major v2 minor 14`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "major 2 minor 14"
+    },
+    {
+      "type": "teach",
+      "title": "Path traversal",
+      "body": "A filename like `../../etc/passwd` escapes your folder. Reject names containing `/` or starting with `.` before using them in a path."
+    },
+    {
+      "type": "read",
+      "title": "Safe filenames",
+      "lines": [
+        {
+          "code": "safe_name() { [[ $1 =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]*$ ]]; }",
+          "explain": ""
+        },
+        {
+          "code": "for n in report.pdf ../../etc/passwd .bashrc; do safe_name \"$n\" && echo \"ok $n\" || echo \"reject $n\"; done",
+          "explain": ""
+        }
+      ],
+      "output": "ok report.pdf\nreject ../../etc/passwd\nreject .bashrc"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Where are regex groups stored?",
+          "options": [
+            "`BASH_REMATCH`",
+            "`$1`"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Allow-list or block-list?",
+          "options": [
+            "Allow-list",
+            "Block-list"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Hostname validator",
+      "goal": "```\nok: web-01\nreject: web_01;reboot\nreject: -bad\n```",
+      "file": "main.sh",
+      "start": "",
+      "uses": [
+        "sh.validate",
+        "sh.loops",
+        "sh.functions"
+      ],
+      "steps": [
+        {
+          "goal": "Write `valid_host()` allowing letters, digits and inner hyphens",
+          "why": "",
+          "hint": "",
+          "line": "valid_host() {\n  [[ $1 =~ ^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?$ ]]\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "host",
+              "regex": "valid_host\\s*\\(\\)",
+              "say": "Define valid_host()."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        },
+        {
+          "goal": "Check three names",
+          "why": "",
+          "hint": "",
+          "line": "for h in \"web-01\" \"web_01;reboot\" \"-bad\"; do\n  if valid_host \"$h\"; then echo \"ok: $h\"; else echo \"reject: $h\"; fi\ndone",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "hosts",
+              "expect": "ok: web-01\nreject: web_01;reboot\nreject: -bad"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Port check",
+      "prompt": "Write `valid_port()` that accepts only digits and values 1..65535. Print results for `443` and `99999` as `443 ok` and `99999 bad`.",
+      "requirements": [
+        "Prints `443 ok` then `99999 bad`"
+      ],
+      "file": "main.sh",
+      "start": "",
+      "solution": "valid_port() {\n  [[ $1 =~ ^[0-9]+$ ]] && (( $1 >= 1 && $1 <= 65535 ))\n}\nfor p in 443 99999; do\n  if valid_port \"$p\"; then echo \"$p ok\"; else echo \"$p bad\"; fi\ndone\n",
+      "uses": [
+        "sh.validate"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `443 ok` then `99999 bad`",
+          "expect": "443 ok\n99999 bad"
+        }
+      ],
+      "hints": [
+        "Regex first, then the range."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you test a regex in Bash?",
+      "back": "[[ $x =~ ^pattern$ ]]"
+    }
+  ]
+}

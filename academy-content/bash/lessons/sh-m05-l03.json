@@ -1,0 +1,190 @@
+{
+  "id": "sh-m05-l03",
+  "course": "bash",
+  "module": "sh-m05",
+  "title": "sed and awk",
+  "minutes": 15,
+  "lang": "bash",
+  "teaches": [
+    "sh.awk"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Stream editing",
+      "body": "`sed 's/old/new/g'` replaces text on every line (`g` = every match on the line). `sed -n '2p'` prints line 2. `sed -i` edits a file in place.\n\n`awk` splits each line into fields `$1, $2, …` and runs a small program:\n\n```bash\nawk -F, '{ sum += $2 } END { print sum }' laps.csv\n```"
+    },
+    {
+      "type": "read",
+      "title": "sed replace",
+      "lines": [
+        {
+          "code": "echo \"port=8080 host=old\" | sed \"s/old/prod/\"",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`port=8080 host=prod`",
+              "`port=8080 host=old`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "printf 'a\\nb\\nc\\n' | sed -n '2p'",
+          "explain": ""
+        }
+      ],
+      "output": "port=8080 host=prod\nb"
+    },
+    {
+      "type": "teach",
+      "title": "awk programs",
+      "body": "`awk '$2 > 60 { print $1 }'` prints field 1 where field 2 is over 60. `NR` is the line number, `NF` the number of fields, `END { }` runs after the last line."
+    },
+    {
+      "type": "read",
+      "title": "Averages with awk",
+      "lines": [
+        {
+          "code": "printf 'Ava 61\\nSam 59\\nLeo 63\\n' > t.txt",
+          "explain": ""
+        },
+        {
+          "code": "awk '{ s += $2 } END { print \"avg\", s / NR }' t.txt",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`avg 61`",
+              "`avg 183`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "awk '$2 > 60 { print $1 }' t.txt",
+          "explain": ""
+        }
+      ],
+      "output": "avg 61\nAva\nLeo"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does the `g` in `s/a/b/g` mean?",
+          "options": [
+            "Replace every match on the line",
+            "Global file"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "In awk, what is `$1`?",
+          "options": [
+            "The first field",
+            "The first argument to the script"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Dyno sheet",
+      "goal": "```\nruns: 3\npeak: 312 hp\n```",
+      "file": "main.sh",
+      "start": "",
+      "uses": [
+        "sh.awk",
+        "sh.heredoc"
+      ],
+      "steps": [
+        {
+          "goal": "Write the dyno results",
+          "why": "",
+          "hint": "",
+          "line": "cat > dyno.txt <<'EOF'\nrun1 298\nrun2 312\nrun3 305\nEOF",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "dyno",
+              "regex": "dyno\\.txt",
+              "say": "Write dyno.txt."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        },
+        {
+          "goal": "Count runs and find the peak in one awk program",
+          "why": "",
+          "hint": "",
+          "line": "awk '$2 > max { max = $2 } END { print \"runs: \" NR; print \"peak: \" max \" hp\" }' dyno.txt",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "peak",
+              "expect": "runs: 3\npeak: 312 hp"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Rename in config",
+      "prompt": "Write `name=draft` into `site.conf`, change `draft` to `live` with `sed -i`, and print the file.",
+      "requirements": [
+        "Prints `name=live`"
+      ],
+      "file": "main.sh",
+      "start": "",
+      "solution": "echo \"name=draft\" > site.conf\nsed -i \"s/draft/live/\" site.conf\ncat site.conf\n",
+      "uses": [
+        "sh.awk"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `name=live`",
+          "expect": "name=live"
+        }
+      ],
+      "hints": [
+        "sed -i edits in place."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is awk good at?",
+      "back": "Processing text in columns: sums, filters, reports."
+    }
+  ]
+}

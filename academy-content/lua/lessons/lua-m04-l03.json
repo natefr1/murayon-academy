@@ -1,0 +1,214 @@
+{
+  "id": "lua-m04-l03",
+  "course": "lua",
+  "module": "lua-m04",
+  "title": "Operator metamethods",
+  "minutes": 12,
+  "lang": "lua",
+  "teaches": [
+    "lua.operators"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Custom maths",
+      "body": "| metamethod | operator |\n|---|---|\n| `__add` `__sub` `__mul` | `+ - *` |\n| `__eq` `__lt` `__le` | `== < <=` |\n| `__len` | `#` |\n| `__call` | calling the table like a function |\n| `__concat` | `..` |\n\nPerfect for vectors in game code."
+    },
+    {
+      "type": "read",
+      "title": "Vectors",
+      "lines": [
+        {
+          "code": "local V = {} V.__index = V",
+          "explain": ""
+        },
+        {
+          "code": "local function vec(x, y) return setmetatable({x = x, y = y}, V) end",
+          "explain": ""
+        },
+        {
+          "code": "V.__add = function(a, b) return vec(a.x + b.x, a.y + b.y) end",
+          "explain": ""
+        },
+        {
+          "code": "V.__tostring = function(v) return \"(\" .. v.x .. \", \" .. v.y .. \")\" end",
+          "explain": ""
+        },
+        {
+          "code": "print(tostring(vec(1, 2) + vec(3, 4)))",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`(4, 6)`",
+              "An error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "(4, 6)"
+    },
+    {
+      "type": "teach",
+      "title": "__call",
+      "body": "`__call` makes a table callable: handy for classes (`Car(\"RX-7\")`) or memoised functions."
+    },
+    {
+      "type": "read",
+      "title": "Callable class",
+      "lines": [
+        {
+          "code": "local Car = setmetatable({}, {__call = function(cls, name) return {name = name} end})",
+          "explain": ""
+        },
+        {
+          "code": "print(Car(\"FD\").name)",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`FD`",
+              "An error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "FD"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which metamethod handles `a + b`?",
+          "options": [
+            "`__add`",
+            "`__plus`"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does `__call` enable?",
+          "options": [
+            "Calling a table like a function",
+            "Method calls with :"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Money type",
+      "goal": "```\n$12.50 + $7.75 = $20.25\ntrue\n```",
+      "file": "main.lua",
+      "start": "",
+      "uses": [
+        "lua.operators",
+        "lua.classes"
+      ],
+      "steps": [
+        {
+          "goal": "Define `Money` storing cents, with `__tostring`",
+          "why": "",
+          "hint": "",
+          "line": "local Money = {}\nMoney.__index = Money\nlocal function money(cents)\n  return setmetatable({cents = cents}, Money)\nend\nMoney.__tostring = function(m)\n  return string.format(\"$%d.%02d\", m.cents // 100, m.cents % 100)\nend",
+          "explain": "Integer cents avoid float rounding errors.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "money",
+              "regex": "Money\\.__tostring",
+              "say": "Define __tostring."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        },
+        {
+          "goal": "Add `__add` and `__lt`, then use them",
+          "why": "",
+          "hint": "",
+          "line": "Money.__add = function(a, b) return money(a.cents + b.cents) end\nMoney.__lt = function(a, b) return a.cents < b.cents end\nlocal a, b = money(1250), money(775)\nprint(tostring(a) .. \" + \" .. tostring(b) .. \" = \" .. tostring(a + b))\nprint(b < a)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "money",
+              "expect": "$12.50 + $7.75 = $20.25\ntrue"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Vector length",
+      "prompt": "Give a vector metatable a `__len` returning the integer length `math.floor(math.sqrt(x*x + y*y))` and print `#vec(3, 4)`: `5`.",
+      "requirements": [
+        "Prints `5`"
+      ],
+      "file": "main.lua",
+      "start": "",
+      "solution": "local V = {}\nV.__index = V\nV.__len = function(v) return math.floor(math.sqrt(v.x * v.x + v.y * v.y)) end\nlocal function vec(x, y) return setmetatable({x = x, y = y}, V) end\nprint(#vec(3, 4))\n",
+      "uses": [
+        "lua.operators"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `5`",
+          "expect": "5"
+        }
+      ],
+      "hints": [
+        "__len runs for #."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you overload + for a table?",
+      "back": "Set __add in its metatable."
+    }
+  ]
+}

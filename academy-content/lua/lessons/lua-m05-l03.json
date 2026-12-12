@@ -1,0 +1,210 @@
+{
+  "id": "lua-m05-l03",
+  "course": "lua",
+  "module": "lua-m05",
+  "title": "Errors",
+  "minutes": 12,
+  "lang": "lua",
+  "teaches": [
+    "lua.errors"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "error, pcall, assert",
+      "body": "- `error(\"message\")` raises an error.\n- `pcall(f, ...)` calls f safely and returns `true, results...` or `false, message`.\n- `assert(v, msg)` raises msg if v is false or nil, otherwise returns v.\n\nLibraries often return `nil, \"reason\"` instead of raising: check with `local x, err = f()`."
+    },
+    {
+      "type": "read",
+      "title": "pcall",
+      "lines": [
+        {
+          "code": "local function div(a, b) if b == 0 then error(\"divide by zero\", 0) end return a / b end",
+          "explain": "Level 0 means no file:line prefix."
+        },
+        {
+          "code": "print(pcall(div, 10, 4))",
+          "explain": ""
+        },
+        {
+          "code": "print(pcall(div, 1, 0))",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`false\tdivide by zero`",
+              "A crash"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "true\t2.5\nfalse\tdivide by zero"
+    },
+    {
+      "type": "teach",
+      "title": "nil, err",
+      "body": "`tonumber(\"abc\")` returns nil instead of raising. Many APIs (like `io.open`) return `nil, err`, so pair them with `assert` or an `if`."
+    },
+    {
+      "type": "read",
+      "title": "Returning errors",
+      "lines": [
+        {
+          "code": "local function parse_gear(s) local g = tonumber(s) if not g then return nil, \"not a number: \" .. s end return g end",
+          "explain": ""
+        },
+        {
+          "code": "local g, err = parse_gear(\"x\")",
+          "explain": ""
+        },
+        {
+          "code": "print(g, err)",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`nil\tnot a number: x`",
+              "`x\tnil`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "nil\tnot a number: x"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does pcall return on success?",
+          "options": [
+            "true and the results",
+            "Only the results"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "When does assert raise?",
+          "options": [
+            "When its first argument is false or nil",
+            "Always"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Safe config load",
+      "goal": "```\nloaded port 8080\nerror: missing port\n```",
+      "file": "main.lua",
+      "start": "",
+      "uses": [
+        "lua.errors",
+        "lua.functions"
+      ],
+      "steps": [
+        {
+          "goal": "Write `load_config(t)` that raises if `port` is missing",
+          "why": "",
+          "hint": "",
+          "line": "local function load_config(t)\n  if not t.port then error(\"missing port\", 0) end\n  return t.port\nend",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "err",
+              "regex": "error\\(\"missing port\"",
+              "say": "Raise an error."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        },
+        {
+          "goal": "Call it safely twice with pcall",
+          "why": "",
+          "hint": "",
+          "line": "for _, cfg in ipairs({{port = 8080}, {}}) do\n  local ok, res = pcall(load_config, cfg)\n  if ok then print(\"loaded port \" .. res) else print(\"error: \" .. res) end\nend",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "cfg",
+              "expect": "loaded port 8080\nerror: missing port"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Checked number",
+      "prompt": "Write `num(s)` that returns `assert(tonumber(s), \"bad number\")`. Print `num(\"42\") + 1`, then call `pcall(num, \"x\")` and print the part of its error message that matches `\"bad number\"` (use `select(2, ...)` to get the message).",
+      "requirements": [
+        "Prints `43` then `bad number`"
+      ],
+      "file": "main.lua",
+      "start": "",
+      "solution": "local function num(s)\n  return assert(tonumber(s), \"bad number\")\nend\nprint(num(\"42\") + 1)\nprint(select(2, pcall(num, \"x\")):match(\"bad number\"))\n",
+      "uses": [
+        "lua.errors"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `43` then `bad number`",
+          "expect": "43\nbad number"
+        }
+      ],
+      "hints": [
+        "select(2, ...) takes the second return."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "pcall vs nil, err?",
+      "back": "pcall catches raised errors; nil, err is a return convention for expected failures."
+    }
+  ]
+}

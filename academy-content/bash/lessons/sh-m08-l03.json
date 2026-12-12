@@ -1,0 +1,186 @@
+{
+  "id": "sh-m08-l03",
+  "course": "bash",
+  "module": "sh-m08",
+  "title": "Hosts and ports",
+  "minutes": 15,
+  "lang": "bash",
+  "teaches": [
+    "sh.netparse"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Name resolution and ports",
+      "body": "`/etc/hosts` maps names to IPs before DNS. A service listens on a **port**: 22 SSH, 80 HTTP, 443 HTTPS, 5432 Postgres.\n\nTools: `ping host`, `nslookup host`, `ss -tlnp` (listening ports, Linux), `nc -z host port` (is it open?). Bash itself can test a port: `(echo > /dev/tcp/host/22) 2>/dev/null && echo open`."
+    },
+    {
+      "type": "read",
+      "title": "Parsing a hosts file",
+      "lines": [
+        {
+          "code": "cat > hosts <<'EOF'\n127.0.0.1 localhost\n10.0.0.5 db.internal\n# 10.0.0.9 old.internal\n10.0.0.7 web.internal\nEOF",
+          "explain": ""
+        },
+        {
+          "code": "grep -v '^#' hosts | awk '$2 ~ /internal/ { print $2 \" -> \" $1 }'",
+          "explain": "",
+          "predict": {
+            "question": "How many lines print?",
+            "options": [
+              "2",
+              "3"
+            ],
+            "answer": 0,
+            "why": "The commented line is skipped."
+          }
+        }
+      ],
+      "output": "db.internal -> 10.0.0.5\nweb.internal -> 10.0.0.7"
+    },
+    {
+      "type": "teach",
+      "title": "Well-known ports",
+      "body": "Firewall rules and config checks often need the port for a service name. A small `case` lookup keeps scripts readable."
+    },
+    {
+      "type": "read",
+      "title": "Service ports",
+      "lines": [
+        {
+          "code": "port_of() { case \"$1\" in ssh) echo 22 ;; http) echo 80 ;; https) echo 443 ;; postgres) echo 5432 ;; *) echo \"?\" ;; esac; }",
+          "explain": ""
+        },
+        {
+          "code": "echo \"$(port_of ssh) $(port_of postgres)\"",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`22 5432`",
+              "`80 443`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "22 5432"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Default HTTPS port?",
+          "options": [
+            "443",
+            "80"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What is checked before DNS?",
+          "options": [
+            "/etc/hosts",
+            "The router"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Firewall audit",
+      "goal": "```\n22/tcp open (ssh)\n5432/tcp open (postgres) WARNING: database exposed\n```",
+      "file": "main.sh",
+      "start": "",
+      "uses": [
+        "sh.netparse",
+        "sh.loops"
+      ],
+      "steps": [
+        {
+          "goal": "Save a list of open ports",
+          "why": "",
+          "hint": "",
+          "line": "printf '22\\n5432\\n' > open_ports.txt",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "ports",
+              "regex": "open_ports\\.txt",
+              "say": "Write the list."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        },
+        {
+          "goal": "Report each, warning about the database port",
+          "why": "",
+          "hint": "",
+          "line": "while IFS= read -r p; do\n  case \"$p\" in\n    22) echo \"$p/tcp open (ssh)\" ;;\n    5432) echo \"$p/tcp open (postgres) WARNING: database exposed\" ;;\n  esac\ndone < open_ports.txt",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "audit",
+              "expect": "22/tcp open (ssh)\n5432/tcp open (postgres) WARNING: database exposed"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Lookup a host",
+      "prompt": "Write a hosts file with `10.0.0.5 db.internal` and `10.0.0.7 web.internal`, then print the IP for `web.internal` with awk.",
+      "requirements": [
+        "Prints `10.0.0.7`"
+      ],
+      "file": "main.sh",
+      "start": "",
+      "solution": "printf '10.0.0.5 db.internal\\n10.0.0.7 web.internal\\n' > hosts\nawk '$2 == \"web.internal\" { print $1 }' hosts\n",
+      "uses": [
+        "sh.netparse"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `10.0.0.7`",
+          "expect": "10.0.0.7"
+        }
+      ],
+      "hints": [
+        "Match field 2, print field 1."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How can pure Bash test a TCP port?",
+      "back": "Redirect to /dev/tcp/host/port and check success."
+    }
+  ]
+}

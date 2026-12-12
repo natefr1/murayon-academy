@@ -1,0 +1,219 @@
+{
+  "id": "sh-m04-l01",
+  "course": "bash",
+  "module": "sh-m04",
+  "title": "Redirection",
+  "minutes": 12,
+  "lang": "bash",
+  "teaches": [
+    "sh.redirect"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Three streams",
+      "body": "Every program has **stdin** (0), **stdout** (1) and **stderr** (2).\n\n| syntax | meaning |\n|---|---|\n| `cmd > f` | stdout to a file (overwrite) |\n| `cmd >> f` | append |\n| `cmd < f` | stdin from a file |\n| `cmd 2> f` | stderr to a file |\n| `cmd > f 2>&1` | both to the file |\n| `cmd 2>/dev/null` | throw errors away |"
+    },
+    {
+      "type": "read",
+      "title": "Append vs overwrite",
+      "lines": [
+        {
+          "code": "echo \"lap 1\" > log.txt",
+          "explain": ""
+        },
+        {
+          "code": "echo \"lap 2\" >> log.txt",
+          "explain": ""
+        },
+        {
+          "code": "echo \"reset\" > log.txt",
+          "explain": ""
+        },
+        {
+          "code": "cat log.txt",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`reset`",
+              "All three lines"
+            ],
+            "answer": 0,
+            "why": "`>` replaced the file."
+          }
+        }
+      ],
+      "output": "reset"
+    },
+    {
+      "type": "teach",
+      "title": "Separating errors",
+      "body": "Errors go to stderr, so `ls missing > out.txt` still shows the error on screen. Redirect it with `2>`."
+    },
+    {
+      "type": "read",
+      "title": "stderr",
+      "lines": [
+        {
+          "code": "ls no_such_file 2> err.txt",
+          "explain": "The error goes into err.txt."
+        },
+        {
+          "code": "echo \"errors logged: $(wc -l < err.txt)\"",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`errors logged: 1`",
+              "`errors logged: 0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "errors logged: 1"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `>>` do?",
+          "options": [
+            "Appends",
+            "Overwrites"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Which number is stderr?",
+          "options": [
+            "2",
+            "1"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Session log",
+      "goal": "```\nboot\nconnect\n```",
+      "file": "main.sh",
+      "start": "",
+      "uses": [
+        "sh.redirect",
+        "sh.files"
+      ],
+      "steps": [
+        {
+          "goal": "Write `boot` to session.log",
+          "why": "",
+          "hint": "",
+          "line": "echo \"boot\" > session.log",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "write",
+              "regex": "echo\\s+\"?boot\"?\\s*>\\s*session\\.log",
+              "say": "Use >."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        },
+        {
+          "goal": "Append `connect`",
+          "why": "",
+          "hint": "",
+          "line": "echo \"connect\" >> session.log",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "append",
+              "regex": ">>\\s*session\\.log",
+              "say": "Use >>."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        },
+        {
+          "goal": "Print the log",
+          "why": "",
+          "hint": "",
+          "line": "cat session.log",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "log",
+              "expect": "boot\nconnect"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Quiet errors",
+      "prompt": "Try `ls ghost.txt`, discarding its error with `2>/dev/null`, and print `done` after it.",
+      "requirements": [
+        "Prints only `done`"
+      ],
+      "file": "main.sh",
+      "start": "",
+      "solution": "ls ghost.txt 2>/dev/null\necho \"done\"\n",
+      "uses": [
+        "sh.redirect"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints only `done`",
+          "expect": "done"
+        }
+      ],
+      "hints": [
+        "/dev/null swallows anything."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you send both stdout and stderr to a file?",
+      "back": "cmd > file 2>&1"
+    }
+  ]
+}

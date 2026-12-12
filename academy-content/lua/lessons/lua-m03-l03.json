@@ -1,0 +1,210 @@
+{
+  "id": "lua-m03-l03",
+  "course": "lua",
+  "module": "lua-m03",
+  "title": "Varargs and higher-order functions",
+  "minutes": 15,
+  "lang": "lua",
+  "teaches": [
+    "lua.varargs"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "...",
+      "body": "`...` collects any number of arguments:\n\n```lua\nlocal function sum(...)\n  local s = 0\n  for _, v in ipairs({...}) do s = s + v end\n  return s\nend\n```\n\n`select(\"#\", ...)` counts them (including nils). `table.pack(...)` stores them with a field `n`; `table.unpack(t)` spreads a table back into arguments."
+    },
+    {
+      "type": "read",
+      "title": "Variadic sum",
+      "lines": [
+        {
+          "code": "local function sum(...) local s = 0 for _, v in ipairs({...}) do s = s + v end return s end",
+          "explain": ""
+        },
+        {
+          "code": "print(sum(1, 2, 3), sum(), select(\"#\", \"a\", \"b\"))",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`6\t0\t2`",
+              "`6\tnil\t2`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "print(math.max(table.unpack({4, 9, 2})))",
+          "explain": ""
+        }
+      ],
+      "output": "6\t0\t2\n9"
+    },
+    {
+      "type": "teach",
+      "title": "map and filter",
+      "body": "Functions that take functions let you write loops once: `map(t, f)` applies f to each element, `filter(t, pred)` keeps matches."
+    },
+    {
+      "type": "read",
+      "title": "map",
+      "lines": [
+        {
+          "code": "local function map(t, f) local r = {} for i, v in ipairs(t) do r[i] = f(v) end return r end",
+          "explain": ""
+        },
+        {
+          "code": "local mph = map({100, 200}, function(k) return k * 0.621 end)",
+          "explain": ""
+        },
+        {
+          "code": "print(string.format(\"%.1f %.1f\", mph[1], mph[2]))",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`62.1 124.2`",
+              "`100 200`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "62.1 124.2"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `table.unpack({1, 2})` give?",
+          "options": [
+            "Two values: 1, 2",
+            "A table"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How do you count varargs including nils?",
+          "options": [
+            "`select(\"#\", ...)`",
+            "`#...`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Filter fast laps",
+      "goal": "```\nfast laps: 59, 60\n```",
+      "file": "main.lua",
+      "start": "",
+      "uses": [
+        "lua.varargs",
+        "lua.functions"
+      ],
+      "steps": [
+        {
+          "goal": "Write `filter(t, pred)`",
+          "why": "",
+          "hint": "",
+          "line": "local function filter(t, pred)\n  local r = {}\n  for _, v in ipairs(t) do\n    if pred(v) then r[#r + 1] = v end\n  end\n  return r\nend",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "filter",
+              "regex": "local\\s+function\\s+filter",
+              "say": "Define filter."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        },
+        {
+          "goal": "Keep laps under 61 and print them",
+          "why": "",
+          "hint": "",
+          "line": "local fast = filter({61, 59, 63, 60}, function(t) return t < 61 end)\nprint(\"fast laps: \" .. table.concat(fast, \", \"))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "fast",
+              "expect": "fast laps: 59, 60"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Average of anything",
+      "prompt": "Write `avg(...)` returning the average of its arguments and print `avg(60, 62, 64)`: `62.0`.",
+      "requirements": [
+        "Prints `62.0`"
+      ],
+      "file": "main.lua",
+      "start": "",
+      "solution": "local function avg(...)\n  local t = {...}\n  local s = 0\n  for _, v in ipairs(t) do s = s + v end\n  return s / #t\nend\nprint(avg(60, 62, 64))\n",
+      "uses": [
+        "lua.varargs"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `62.0`",
+          "expect": "62.0"
+        }
+      ],
+      "hints": [
+        "{...} makes a table."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does ... mean in a parameter list?",
+      "back": "Any number of extra arguments."
+    }
+  ]
+}

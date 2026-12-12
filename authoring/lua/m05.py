@@ -139,7 +139,7 @@ lesson(3, 'Errors', 12, ['lua.errors'], [
         walk('Call it safely twice with pcall', '', '', 'for _, cfg in ipairs({{port = 8080}, {}}) do\n  local ok, res = pcall(load_config, cfg)\n  if ok then print("loaded port " .. res) else print("error: " .. res) end\nend', '', [out('cfg', 'loaded port 8080\nerror: missing port')]),
     ]),
     assignment('Checked number', '''
-        Write `num(s)` that returns `assert(tonumber(s), "bad number")`. Print `num("42") + 1` and the message from `pcall(num, "x")`: `43` then `false` and an error containing `bad number`. Print just `select(2, pcall(num, "x")):match("bad number")`.
+        Write `num(s)` that returns `assert(tonumber(s), "bad number")`. Print `num("42") + 1`, then call `pcall(num, "x")` and print the part of its error message that matches `"bad number"` (use `select(2, ...)` to get the message).
     ''', ['Prints `43` then `bad number`'],
         'local function num(s)\n  return assert(tonumber(s), "bad number")\nend\nprint(num("42") + 1)\nprint(select(2, pcall(num, "x")):match("bad number"))', ['lua.errors'],
         [out('Prints `43` then `bad number`', '43\nbad number')], ['select(2, ...) takes the second return.']),

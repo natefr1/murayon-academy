@@ -1,0 +1,194 @@
+{
+  "id": "sh-m06-l01",
+  "course": "bash",
+  "module": "sh-m06",
+  "title": "find and globs",
+  "minutes": 15,
+  "lang": "bash",
+  "teaches": [
+    "sh.find"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Matching names",
+      "body": "**Globs** are expanded by the shell: `*.txt` (any .txt), `log?.txt` (one character), `{a,b}.conf` (both).\n\n`find` walks directories recursively:\n\n```bash\nfind . -name \"*.log\" -type f\nfind . -type f -size +10M\nfind . -name \"*.tmp\" -delete\n```"
+    },
+    {
+      "type": "read",
+      "title": "Globs",
+      "lines": [
+        {
+          "code": "mkdir -p demo && cd demo && touch a.txt b.txt c.log",
+          "explain": ""
+        },
+        {
+          "code": "echo *.txt",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`a.txt b.txt`",
+              "`*.txt`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "echo {a,c}.*",
+          "explain": ""
+        }
+      ],
+      "output": "a.txt b.txt\na.txt c.log"
+    },
+    {
+      "type": "teach",
+      "title": "find",
+      "body": "`find` prints paths. Pipe to `sort` for stable order (find's order depends on the filesystem). `-exec cmd {} \\;` runs a command per file."
+    },
+    {
+      "type": "read",
+      "title": "Recursive search",
+      "lines": [
+        {
+          "code": "mkdir -p proj/src proj/docs && touch proj/src/main.c proj/src/util.c proj/docs/readme.md",
+          "explain": ""
+        },
+        {
+          "code": "find proj -name \"*.c\" | sort",
+          "explain": "",
+          "predict": {
+            "question": "How many lines?",
+            "options": [
+              "2",
+              "3"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "find proj -type d | sort",
+          "explain": ""
+        }
+      ],
+      "output": "proj/src/main.c\nproj/src/util.c\nproj\nproj/docs\nproj/src"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Who expands `*.txt`?",
+          "options": [
+            "The shell, before the command runs",
+            "The command"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Which find test matches directories?",
+          "options": [
+            "`-type d`",
+            "`-name d`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Clean temp files",
+      "goal": "```\nbefore: 3\nafter: 1\n```",
+      "file": "main.sh",
+      "start": "",
+      "uses": [
+        "sh.find",
+        "sh.pipes"
+      ],
+      "steps": [
+        {
+          "goal": "Make a folder with two .tmp files and one .cfg",
+          "why": "",
+          "hint": "",
+          "line": "mkdir -p work && touch work/a.tmp work/b.tmp work/keep.cfg",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "make",
+              "regex": "work/a\\.tmp",
+              "say": "Create the files."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        },
+        {
+          "goal": "Count files, delete the .tmp ones, count again",
+          "why": "",
+          "hint": "",
+          "line": "echo \"before: $(find work -type f | wc -l)\"\nfind work -name \"*.tmp\" -delete\necho \"after: $(find work -type f | wc -l)\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "clean",
+              "expect": "before: 3\nafter: 1"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Count C files",
+      "prompt": "Create `code/a.c`, `code/b.c` and `code/notes.txt`, then print how many `.c` files `find` sees: `2`.",
+      "requirements": [
+        "Prints `2`"
+      ],
+      "file": "main.sh",
+      "start": "",
+      "solution": "mkdir -p code && touch code/a.c code/b.c code/notes.txt\nfind code -name \"*.c\" | wc -l\n",
+      "uses": [
+        "sh.find"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `2`",
+          "expect": "2"
+        }
+      ],
+      "hints": [
+        "find ... | wc -l."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you delete all .tmp files under a folder?",
+      "back": "find dir -name \"*.tmp\" -delete"
+    }
+  ]
+}

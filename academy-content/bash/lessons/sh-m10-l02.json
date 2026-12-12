@@ -1,0 +1,190 @@
+{
+  "id": "sh-m10-l02",
+  "course": "bash",
+  "module": "sh-m10",
+  "title": "Scheduling with cron",
+  "minutes": 12,
+  "lang": "bash",
+  "teaches": [
+    "sh.cron"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Five fields",
+      "body": "A crontab line is `minute hour day-of-month month day-of-week command`:\n\n```\n30 2 * * *   /opt/backup.sh       # 02:30 every day\n*/15 * * * * /opt/health.sh       # every 15 minutes\n0 9 * * 1-5  /opt/report.sh       # 09:00 weekdays\n```\n\nEdit with `crontab -e`. Cron runs with a tiny environment: use absolute paths and log output (`>> /var/log/job.log 2>&1`). systemd timers are the modern alternative."
+    },
+    {
+      "type": "read",
+      "title": "Reading a cron line",
+      "lines": [
+        {
+          "code": "entry=\"30 2 * * * /opt/backup.sh\"",
+          "explain": ""
+        },
+        {
+          "code": "set -f; set -- $entry; set +f",
+          "explain": "`set -f` stops `*` expanding to file names while we split."
+        },
+        {
+          "code": "echo \"runs at $2:$1, command $6\"",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`runs at 2:30, command /opt/backup.sh`",
+              "`runs at 30:2`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "runs at 2:30, command /opt/backup.sh"
+    },
+    {
+      "type": "teach",
+      "title": "Describing schedules",
+      "body": "Turning cron syntax into words prevents the classic mistake of `* 2 * * *` (every minute between 2:00 and 2:59!)."
+    },
+    {
+      "type": "read",
+      "title": "The every-minute trap",
+      "lines": [
+        {
+          "code": "m=\"*\"; h=\"2\"",
+          "explain": ""
+        },
+        {
+          "code": "[[ $m == \"*\" && $h != \"*\" ]] && echo \"warning: runs every minute of hour $h\"",
+          "explain": "",
+          "predict": {
+            "question": "Does it warn?",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "warning: runs every minute of hour 2"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `*/15` in the minute field mean?",
+          "options": [
+            "Every 15 minutes",
+            "At minute 15"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why use absolute paths in cron jobs?",
+          "options": [
+            "Cron has a minimal PATH",
+            "For speed"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Cron describer",
+      "goal": "```\ndaily at 02:30: /opt/backup.sh\nevery 15 min: /opt/health.sh\n```",
+      "file": "main.sh",
+      "start": "",
+      "uses": [
+        "sh.cron",
+        "sh.functions"
+      ],
+      "steps": [
+        {
+          "goal": "Write `describe()` for the two patterns",
+          "why": "",
+          "hint": "",
+          "line": "describe() {\n  set -f\n  set -- $1\n  set +f\n  if [[ $1 == */* ]]; then\n    echo \"every ${1#*/} min: $6\"\n  else\n    printf \"daily at %02d:%02d: %s\\n\" \"$2\" \"$1\" \"$6\"\n  fi\n}",
+          "explain": "`printf %02d` pads with zeros.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "describe",
+              "regex": "describe\\s*\\(\\)",
+              "say": "Define describe()."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        },
+        {
+          "goal": "Describe two entries",
+          "why": "",
+          "hint": "",
+          "line": "describe \"30 2 * * * /opt/backup.sh\"\ndescribe \"*/15 * * * * /opt/health.sh\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "cron",
+              "expect": "daily at 02:30: /opt/backup.sh\nevery 15 min: /opt/health.sh"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Weekday report",
+      "prompt": "Split `\"0 9 * * 1-5 /opt/report.sh\"` with `set -f; set -- $entry; set +f` and print `days 1-5 at 9:00`.",
+      "requirements": [
+        "Prints `days 1-5 at 9:00`"
+      ],
+      "file": "main.sh",
+      "start": "",
+      "solution": "entry=\"0 9 * * 1-5 /opt/report.sh\"\nset -f\nset -- $entry\nset +f\necho \"days $5 at $2:0$1\"\n",
+      "uses": [
+        "sh.cron"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `days 1-5 at 9:00`",
+          "expect": "days 1-5 at 9:00"
+        }
+      ],
+      "hints": [
+        "Field 5 is day of week."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Cron field order?",
+      "back": "minute hour day-of-month month day-of-week."
+    }
+  ]
+}

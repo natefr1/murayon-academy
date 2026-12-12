@@ -1,0 +1,214 @@
+{
+  "id": "lua-m03-l02",
+  "course": "lua",
+  "module": "lua-m03",
+  "title": "Closures",
+  "minutes": 15,
+  "lang": "lua",
+  "teaches": [
+    "lua.closures"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Functions that remember",
+      "body": "A function created inside another captures the outer local variables (**upvalues**) and keeps them alive:\n\n```lua\nlocal function counter()\n  local n = 0\n  return function()\n    n = n + 1\n    return n\n  end\nend\nlocal next_id = counter()\nprint(next_id(), next_id())   -- 1  2\n```\n\nClosures give you private state without classes."
+    },
+    {
+      "type": "read",
+      "title": "Independent counters",
+      "lines": [
+        {
+          "code": "local function counter() local n = 0 return function() n = n + 1 return n end end",
+          "explain": ""
+        },
+        {
+          "code": "local a, b = counter(), counter()",
+          "explain": ""
+        },
+        {
+          "code": "a() a()",
+          "explain": ""
+        },
+        {
+          "code": "print(a(), b())",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`3\t1`",
+              "`3\t3`"
+            ],
+            "answer": 0,
+            "why": "Each call to counter makes a new n."
+          }
+        }
+      ],
+      "output": "3\t1"
+    },
+    {
+      "type": "teach",
+      "title": "Configuring behaviour",
+      "body": "A function that returns a function can bake in settings: `make_multiplier(2)` returns a doubler."
+    },
+    {
+      "type": "read",
+      "title": "Function factories",
+      "lines": [
+        {
+          "code": "local function multiplier(k) return function(x) return x * k end end",
+          "explain": ""
+        },
+        {
+          "code": "local double, triple = multiplier(2), multiplier(3)",
+          "explain": ""
+        },
+        {
+          "code": "print(double(21), triple(7))",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`42\t21`",
+              "`21\t21`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "42\t21"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is an upvalue?",
+          "options": [
+            "An outer local captured by a closure",
+            "A global variable"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Do two closures from separate calls share state?",
+          "options": [
+            "No",
+            "Yes"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Lap timer",
+      "goal": "```\nlap 1: 61\nlap 2: 59\nbest so far: 59\n```",
+      "file": "main.lua",
+      "start": "",
+      "uses": [
+        "lua.closures",
+        "lua.functions"
+      ],
+      "steps": [
+        {
+          "goal": "Write `make_timer()` returning a function that records a lap time",
+          "why": "",
+          "hint": "",
+          "line": "local function make_timer()\n  local laps, best = 0, math.huge\n  return function(t)\n    laps = laps + 1\n    if t < best then best = t end\n    print(\"lap \" .. laps .. \": \" .. t)\n    return best\n  end\nend",
+          "explain": "`math.huge` is infinity.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "timer",
+              "regex": "local\\s+function\\s+make_timer",
+              "say": "Define make_timer."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        },
+        {
+          "goal": "Record two laps and print the best",
+          "why": "",
+          "hint": "",
+          "line": "local record = make_timer()\nrecord(61)\nprint(\"best so far: \" .. record(59))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "timer",
+              "expect": "lap 1: 61\nlap 2: 59\nbest so far: 59"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Accumulator",
+      "prompt": "Write `make_acc()` returning a function that adds its argument to a running total and returns it. Print the results of adding 5 then 10: `5` then `15`.",
+      "requirements": [
+        "Prints `5` then `15`"
+      ],
+      "file": "main.lua",
+      "start": "",
+      "solution": "local function make_acc()\n  local total = 0\n  return function(x)\n    total = total + x\n    return total\n  end\nend\nlocal add = make_acc()\nprint(add(5))\nprint(add(10))\n",
+      "uses": [
+        "lua.closures"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `5` then `15`",
+          "expect": "5\n15"
+        }
+      ],
+      "hints": [
+        "Keep total in the outer function."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a closure?",
+      "back": "A function together with the outer variables it captured."
+    }
+  ]
+}

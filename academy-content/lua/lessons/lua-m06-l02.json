@@ -1,0 +1,202 @@
+{
+  "id": "lua-m06-l02",
+  "course": "lua",
+  "module": "lua-m06",
+  "title": "Generators",
+  "minutes": 12,
+  "lang": "lua",
+  "teaches": [
+    "lua.generators"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "coroutine.wrap",
+      "body": "`coroutine.wrap(f)` returns a plain function: each call resumes the coroutine and returns what it yields. That's a perfect **iterator** for a `for` loop:\n\n```lua\nlocal function range(n)\n  return coroutine.wrap(function()\n    for i = 1, n do coroutine.yield(i) end\n  end)\nend\nfor i in range(3) do print(i) end\n```"
+    },
+    {
+      "type": "read",
+      "title": "Even numbers",
+      "lines": [
+        {
+          "code": "local function evens(limit) return coroutine.wrap(function() for i = 2, limit, 2 do coroutine.yield(i) end end) end",
+          "explain": ""
+        },
+        {
+          "code": "for n in evens(6) do io.write(n, \" \") end print()",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`2 4 6 `",
+              "`1 2 3 `"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "2 4 6 "
+    },
+    {
+      "type": "teach",
+      "title": "Infinite sequences",
+      "body": "A generator can run forever; the caller stops when it has enough. Nothing is computed until asked for."
+    },
+    {
+      "type": "read",
+      "title": "Fibonacci",
+      "lines": [
+        {
+          "code": "local fib = coroutine.wrap(function() local a, b = 0, 1 while true do coroutine.yield(a) a, b = b, a + b end end)",
+          "explain": ""
+        },
+        {
+          "code": "for _ = 1, 8 do io.write(fib(), \" \") end print()",
+          "explain": "",
+          "predict": {
+            "question": "What is the 8th number?",
+            "options": [
+              "13",
+              "21"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "0 1 1 2 3 5 8 13 "
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does coroutine.wrap return?",
+          "options": [
+            "A function that resumes the coroutine",
+            "A thread object"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Is an infinite generator a problem?",
+          "options": [
+            "No, values are produced only when asked",
+            "Yes, it hangs"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Lap generator",
+      "goal": "```\nlap 1: 61.0\nlap 2: 60.5\nlap 3: 60.0\n```",
+      "file": "main.lua",
+      "start": "",
+      "uses": [
+        "lua.generators",
+        "lua.coroutines"
+      ],
+      "steps": [
+        {
+          "goal": "Write `laps(start, drop, n)` yielding n lap times that improve by `drop`",
+          "why": "",
+          "hint": "",
+          "line": "local function laps(start, drop, n)\n  return coroutine.wrap(function()\n    for i = 1, n do\n      coroutine.yield(i, start - (i - 1) * drop)\n    end\n  end)\nend",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "wrap",
+              "regex": "coroutine\\.wrap",
+              "say": "Use coroutine.wrap."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        },
+        {
+          "goal": "Loop over three laps",
+          "why": "",
+          "hint": "",
+          "line": "for i, t in laps(61.0, 0.5, 3) do\n  print(string.format(\"lap %d: %.1f\", i, t))\nend",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "laps",
+              "expect": "lap 1: 61.0\nlap 2: 60.5\nlap 3: 60.0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Words generator",
+      "prompt": "Write a generator `words(s)` with coroutine.wrap that yields each word (`for w in s:gmatch(\"%a+\") do coroutine.yield(w) end`). Print the words of `\"boost and spool\"` joined by `|`.",
+      "requirements": [
+        "Prints `boost|and|spool`"
+      ],
+      "file": "main.lua",
+      "start": "",
+      "solution": "local function words(s)\n  return coroutine.wrap(function()\n    for w in s:gmatch(\"%a+\") do coroutine.yield(w) end\n  end)\nend\nlocal out = {}\nfor w in words(\"boost and spool\") do out[#out + 1] = w end\nprint(table.concat(out, \"|\"))\n",
+      "uses": [
+        "lua.generators"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `boost|and|spool`",
+          "expect": "boost|and|spool"
+        }
+      ],
+      "hints": [
+        "Collect into a table, then concat."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why use coroutines as iterators?",
+      "back": "They keep their place between calls without manual state."
+    }
+  ]
+}

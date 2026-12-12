@@ -1,0 +1,193 @@
+{
+  "id": "sh-m08-l01",
+  "course": "bash",
+  "module": "sh-m08",
+  "title": "Parameter expansion",
+  "minutes": 15,
+  "lang": "bash",
+  "teaches": [
+    "sh.param-exp"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "String surgery without tools",
+      "body": "| syntax | result for `u=https://api.murayon.dev/v1/users` |\n|---|---|\n| `${u#*://}` | strip shortest prefix up to `://` → `api.murayon.dev/v1/users` |\n| `${u%%/*}` | strip longest suffix from `/` |\n| `${u##*/}` | last path part → `users` |\n| `${u/v1/v2}` | replace first match |\n| `${#u}` | length |\n\n`#` trims the front, `%` the back; doubled means greedy."
+    },
+    {
+      "type": "read",
+      "title": "Splitting a URL",
+      "lines": [
+        {
+          "code": "u=\"https://api.murayon.dev/v1/users\"",
+          "explain": ""
+        },
+        {
+          "code": "rest=${u#*://}",
+          "explain": "Drop the scheme."
+        },
+        {
+          "code": "host=${rest%%/*}",
+          "explain": "Keep everything before the first slash."
+        },
+        {
+          "code": "echo \"$host ${u##*/}\"",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`api.murayon.dev users`",
+              "`https users`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "api.murayon.dev users"
+    },
+    {
+      "type": "teach",
+      "title": "Replace and default",
+      "body": "`${v//a/b}` replaces **all** matches. Combined with `${v:-default}` from Module 2, most string work needs no external program."
+    },
+    {
+      "type": "read",
+      "title": "Replace all",
+      "lines": [
+        {
+          "code": "path=\"a/b/c\"",
+          "explain": ""
+        },
+        {
+          "code": "echo \"${path//\\//.} has ${#path} chars\"",
+          "explain": "`\\/` is an escaped slash in the pattern.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`a.b.c has 5 chars`",
+              "`a/b/c has 3 chars`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "a.b.c has 5 chars"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "`${f%.txt}` for `notes.txt`?",
+          "options": [
+            "`notes`",
+            "`txt`"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "`${f##*/}` gives?",
+          "options": [
+            "The part after the last slash",
+            "The directory"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Endpoint parser",
+      "goal": "```\nscheme: https\nhost: telemetry.tms.dev\nport: 8443\n```",
+      "file": "main.sh",
+      "start": "",
+      "uses": [
+        "sh.param-exp",
+        "sh.vars"
+      ],
+      "steps": [
+        {
+          "goal": "Store the URL and print the scheme",
+          "why": "",
+          "hint": "",
+          "line": "u=\"https://telemetry.tms.dev:8443/ingest\"\necho \"scheme: ${u%%://*}\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "scheme",
+              "expect": "scheme: https"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        },
+        {
+          "goal": "Extract host and port",
+          "why": "",
+          "hint": "",
+          "line": "hp=${u#*://}\nhp=${hp%%/*}\necho \"host: ${hp%%:*}\"\necho \"port: ${hp##*:}\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "hostport",
+              "expect": "scheme: https\nhost: telemetry.tms.dev\nport: 8443"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "File extension",
+      "prompt": "For `f=\"report.final.pdf\"`, print the extension and the name without it: `pdf report.final`.",
+      "requirements": [
+        "Prints `pdf report.final`"
+      ],
+      "file": "main.sh",
+      "start": "",
+      "solution": "f=\"report.final.pdf\"\necho \"${f##*.} ${f%.*}\"\n",
+      "uses": [
+        "sh.param-exp"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `pdf report.final`",
+          "expect": "pdf report.final"
+        }
+      ],
+      "hints": [
+        "## greedy from front, % shortest from back."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Which expansion strips from the front?",
+      "back": "# (shortest) and ## (longest)."
+    }
+  ]
+}

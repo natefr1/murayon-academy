@@ -1,0 +1,190 @@
+{
+  "id": "sh-m06-l02",
+  "course": "bash",
+  "module": "sh-m06",
+  "title": "Permissions",
+  "minutes": 15,
+  "lang": "bash",
+  "teaches": [
+    "sh.perms"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "rwx for user, group, others",
+      "body": "`ls -l` shows modes like `-rwxr-x---`: owner can read/write/execute, group read/execute, others nothing.\n\nOctal: r=4, w=2, x=1, summed per group. `rwxr-x---` = `750`. `chmod 644 file` (rw-r--r--) is typical for files, `755` for scripts and folders. `chmod +x run.sh` adds execute.\n\n(On Windows, Git Bash fakes most permission bits, so we practise the maths in Bash itself.)"
+    },
+    {
+      "type": "read",
+      "title": "Octal to letters",
+      "lines": [
+        {
+          "code": "mode=750",
+          "explain": ""
+        },
+        {
+          "code": "for d in $(echo \"$mode\" | grep -o .); do r=$(( d & 4 ? 1 : 0 )); echo -n \"$([[ $r == 1 ]] && echo r || echo -)\"; echo -n \"$([[ $(( d & 2 )) -ne 0 ]] && echo w || echo -)\"; echo -n \"$([[ $(( d & 1 )) -ne 0 ]] && echo x || echo -)\"; done; echo",
+          "explain": "Each digit becomes three letters.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`rwxr-x---`",
+              "`rwxrwx---`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "rwxr-x---"
+    },
+    {
+      "type": "teach",
+      "title": "Least privilege",
+      "body": "Give the fewest permissions that work. Secrets (`.env`, SSH keys) should be `600`: only the owner can read them. Never `chmod 777`."
+    },
+    {
+      "type": "read",
+      "title": "Letters to octal",
+      "lines": [
+        {
+          "code": "perm=\"rw-------\"",
+          "explain": ""
+        },
+        {
+          "code": "n=0; for i in 0 1 2; do g=${perm:i*3:3}; v=0; [[ ${g:0:1} == r ]] && v=$((v+4)); [[ ${g:1:1} == w ]] && v=$((v+2)); [[ ${g:2:1} == x ]] && v=$((v+1)); n=\"$n$v\"; done",
+          "explain": "`${perm:start:len}` slices a string."
+        },
+        {
+          "code": "echo \"${n#0}\"",
+          "explain": "`${n#0}` strips the leading 0 we started with.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`600`",
+              "`700`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "600"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does 7 mean in a mode?",
+          "options": [
+            "rwx",
+            "rw-"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Right mode for an SSH private key?",
+          "options": [
+            "600",
+            "777"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Mode decoder",
+      "goal": "```\n644 -> rw-r--r--\n```",
+      "file": "main.sh",
+      "start": "",
+      "uses": [
+        "sh.perms",
+        "sh.functions"
+      ],
+      "steps": [
+        {
+          "goal": "Write `bits()` turning one digit into rwx letters",
+          "why": "",
+          "hint": "",
+          "line": "bits() {\n  local d=$1 s=\"\"\n  (( d & 4 )) && s+=\"r\" || s+=\"-\"\n  (( d & 2 )) && s+=\"w\" || s+=\"-\"\n  (( d & 1 )) && s+=\"x\" || s+=\"-\"\n  echo \"$s\"\n}",
+          "explain": "`(( ))` is an arithmetic test; `s+=` appends.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "bits",
+              "regex": "bits\\s*\\(\\)",
+              "say": "Define bits()."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        },
+        {
+          "goal": "Decode 644 digit by digit",
+          "why": "",
+          "hint": "",
+          "line": "m=644\necho \"$m -> $(bits ${m:0:1})$(bits ${m:1:1})$(bits ${m:2:1})\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "decode",
+              "expect": "644 -> rw-r--r--"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Script mode",
+      "prompt": "Using the same idea, print what `755` means: `rwxr-xr-x`.",
+      "requirements": [
+        "Prints `rwxr-xr-x`"
+      ],
+      "file": "main.sh",
+      "start": "",
+      "solution": "bits() {\n  local d=$1 s=\"\"\n  (( d & 4 )) && s+=\"r\" || s+=\"-\"\n  (( d & 2 )) && s+=\"w\" || s+=\"-\"\n  (( d & 1 )) && s+=\"x\" || s+=\"-\"\n  echo \"$s\"\n}\nm=755\necho \"$(bits ${m:0:1})$(bits ${m:1:1})$(bits ${m:2:1})\"\n",
+      "uses": [
+        "sh.perms"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `rwxr-xr-x`",
+          "expect": "rwxr-xr-x"
+        }
+      ],
+      "hints": [
+        "Reuse bits()."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Octal 644 means?",
+      "back": "Owner rw-, group r--, others r--."
+    }
+  ]
+}

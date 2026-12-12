@@ -9,8 +9,10 @@ COMMON[:] = [
     mistake(r'console\.log|printf\(|\becho\b', 'In Lua, print with `print(...)`.'),
     mistake(r'!=', 'Lua spells "not equal" as `~=`.'),
     mistake(r'\+\+|\+=', 'Lua has no `++` or `+=`: write `x = x + 1`.'),
-    mistake(r'^\s*(}|else\s*{)', 'Lua blocks end with `end`, not braces.'),
+    mistake(r'\)\s*\{\s*$', 'Lua blocks use `then`/`do` ... `end`, not braces.'),
 ]
+
+setattr(v2lib, 'sread', read)
 
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lua', 'x')
 v2lib.include(HERE, *sorted(f for f in os.listdir(os.path.dirname(HERE)) if f.startswith('m') and f.endswith('.py')))

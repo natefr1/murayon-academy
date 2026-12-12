@@ -1,0 +1,190 @@
+{
+  "id": "sh-m09-l01",
+  "course": "bash",
+  "module": "sh-m09",
+  "title": "Users and groups",
+  "minutes": 15,
+  "lang": "bash",
+  "teaches": [
+    "sh.users"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Who can do what",
+      "body": "Every process runs as a **user**. `/etc/passwd` lists accounts, one per line:\n\n```\nname:x:UID:GID:comment:home:shell\n```\n\nUID 0 is **root**. Service accounts (UID < 1000 on most distros) usually have the shell `/usr/sbin/nologin`. Commands: `id`, `whoami`, `useradd`, `usermod -aG group user`, `sudo`."
+    },
+    {
+      "type": "read",
+      "title": "Reading passwd",
+      "lines": [
+        {
+          "code": "cat > passwd <<'EOF'\nroot:x:0:0:root:/root:/bin/bash\nwww-data:x:33:33::/var/www:/usr/sbin/nologin\nnathan:x:1000:1000:Nathan:/home/nathan:/bin/bash\nEOF",
+          "explain": ""
+        },
+        {
+          "code": "awk -F: '$3 >= 1000 { print $1 }' passwd",
+          "explain": "Human accounts.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`nathan`",
+              "`root`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "awk -F: '$7 ~ /nologin/ { print $1 \" cannot log in\" }' passwd",
+          "explain": ""
+        }
+      ],
+      "output": "nathan\nwww-data cannot log in"
+    },
+    {
+      "type": "teach",
+      "title": "Auditing root access",
+      "body": "Any account with UID 0 is root, whatever its name. Security audits check that only `root` has UID 0."
+    },
+    {
+      "type": "read",
+      "title": "UID 0 audit",
+      "lines": [
+        {
+          "code": "printf 'root:x:0:0::/root:/bin/bash\\ntoor:x:0:0::/root:/bin/bash\\n' > p2",
+          "explain": ""
+        },
+        {
+          "code": "awk -F: '$3 == 0 && $1 != \"root\" { print \"ALERT: \" $1 \" has UID 0\" }' p2",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`ALERT: toor has UID 0`",
+              "Nothing"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "ALERT: toor has UID 0"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which UID is root?",
+          "options": [
+            "0",
+            "1000"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does `/usr/sbin/nologin` mean?",
+          "options": [
+            "The account cannot log in interactively",
+            "It has no password"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Login shells report",
+      "goal": "```\nbash: 2\nnologin: 1\n```",
+      "file": "main.sh",
+      "start": "",
+      "uses": [
+        "sh.users",
+        "sh.columns"
+      ],
+      "steps": [
+        {
+          "goal": "Write a sample passwd file",
+          "why": "",
+          "hint": "",
+          "line": "cat > pw <<'EOF'\nroot:x:0:0::/root:/bin/bash\nsshd:x:74:74::/var/empty:/usr/sbin/nologin\nava:x:1001:1001::/home/ava:/bin/bash\nEOF",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "pw",
+              "regex": "cat\\s*>\\s*pw",
+              "say": "Write pw."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        },
+        {
+          "goal": "Count accounts per shell name",
+          "why": "",
+          "hint": "",
+          "line": "awk -F: '{ n = split($7, a, \"/\"); print a[n] }' pw | sort | uniq -c | awk '{ print $2 \": \" $1 }'",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "shells",
+              "expect": "bash: 2\nnologin: 1"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Home of a user",
+      "prompt": "From a passwd line `ava:x:1001:1001::/home/ava:/bin/bash` in a file, print ava's home directory with `awk -F:`.",
+      "requirements": [
+        "Prints `/home/ava`"
+      ],
+      "file": "main.sh",
+      "start": "",
+      "solution": "echo 'ava:x:1001:1001::/home/ava:/bin/bash' > pw\nawk -F: '$1 == \"ava\" { print $6 }' pw\n",
+      "uses": [
+        "sh.users"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `/home/ava`",
+          "expect": "/home/ava"
+        }
+      ],
+      "hints": [
+        "Field 6."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does /etc/passwd field 3 hold?",
+      "back": "The UID."
+    }
+  ]
+}

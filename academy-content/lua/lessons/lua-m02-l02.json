@@ -1,0 +1,218 @@
+{
+  "id": "lua-m02-l02",
+  "course": "lua",
+  "module": "lua-m02",
+  "title": "Tables as dictionaries",
+  "minutes": 12,
+  "lang": "lua",
+  "teaches": [
+    "lua.dicts"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Keys and values",
+      "body": "```lua\nlocal car = {make = \"Mazda\", model = \"RX-7\", hp = 200}\nprint(car.model)       -- same as car[\"model\"]\ncar.hp = 255           -- update\ncar.color = \"red\"      -- add\ncar.color = nil        -- remove\n```\n\n`for k, v in pairs(t) do` visits every key, in **no particular order**. Sort the keys when order matters."
+    },
+    {
+      "type": "read",
+      "title": "Record",
+      "lines": [
+        {
+          "code": "local car = {make = \"Mazda\", model = \"RX-7\", hp = 200}",
+          "explain": ""
+        },
+        {
+          "code": "car.hp = car.hp + 55",
+          "explain": ""
+        },
+        {
+          "code": "print(car.make .. \" \" .. car.model .. \": \" .. car.hp .. \" hp\")",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`Mazda RX-7: 255 hp`",
+              "`Mazda RX-7: 200 hp`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "print(car.turbo)",
+          "explain": "Missing keys give nil."
+        }
+      ],
+      "output": "Mazda RX-7: 255 hp\nnil"
+    },
+    {
+      "type": "teach",
+      "title": "Sorted keys",
+      "body": "Collect keys into an array, `table.sort` it, then loop. This gives stable output for reports and tests."
+    },
+    {
+      "type": "read",
+      "title": "Sorted report",
+      "lines": [
+        {
+          "code": "local stock = {turbo = 2, brakes = 5, clutch = 1}",
+          "explain": ""
+        },
+        {
+          "code": "local keys = {} for k in pairs(stock) do keys[#keys + 1] = k end",
+          "explain": ""
+        },
+        {
+          "code": "table.sort(keys)",
+          "explain": ""
+        },
+        {
+          "code": "for _, k in ipairs(keys) do print(k, stock[k]) end",
+          "explain": "",
+          "predict": {
+            "question": "What prints first?",
+            "options": [
+              "`brakes\t5`",
+              "`turbo\t2`"
+            ],
+            "answer": 0,
+            "why": "Alphabetical."
+          }
+        }
+      ],
+      "output": "brakes\t5\nclutch\t1\nturbo\t2"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Is `pairs` order guaranteed?",
+          "options": [
+            "No",
+            "Yes, insertion order"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How do you delete a key?",
+          "options": [
+            "Set it to nil",
+            "table.delete(t, k)"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Word count",
+      "goal": "```\nrotor 2\nseal 1\n```",
+      "file": "main.lua",
+      "start": "",
+      "uses": [
+        "lua.dicts",
+        "lua.arrays"
+      ],
+      "steps": [
+        {
+          "goal": "Count words in a list into a dictionary",
+          "why": "",
+          "hint": "",
+          "line": "local words = {\"rotor\", \"seal\", \"rotor\"}\nlocal count = {}\nfor _, w in ipairs(words) do\n  count[w] = (count[w] or 0) + 1\nend",
+          "explain": "`(count[w] or 0)` starts missing keys at zero.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "count",
+              "regex": "count\\[w\\]\\s*=\\s*\\(count\\[w\\]\\s+or\\s+0\\)\\s*\\+\\s*1",
+              "say": "Count with or 0."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        },
+        {
+          "goal": "Print the counts in sorted key order",
+          "why": "",
+          "hint": "",
+          "line": "local keys = {}\nfor k in pairs(count) do keys[#keys + 1] = k end\ntable.sort(keys)\nfor _, k in ipairs(keys) do print(k, count[k]) end",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "words",
+              "expect": "rotor\t2\nseal\t1"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Price lookup",
+      "prompt": "Build `prices = {intake = 249, exhaust = 899}` and print `total 1148`.",
+      "requirements": [
+        "Prints `total 1148`"
+      ],
+      "file": "main.lua",
+      "start": "",
+      "solution": "local prices = {intake = 249, exhaust = 899}\nlocal total = 0\nfor _, p in pairs(prices) do\n  total = total + p\nend\nprint(\"total \" .. total)\n",
+      "uses": [
+        "lua.dicts"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `total 1148`",
+          "expect": "total 1148"
+        }
+      ],
+      "hints": [
+        "pairs visits every value."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "pairs vs ipairs?",
+      "back": "pairs visits all keys (any order); ipairs walks 1..n in order."
+    }
+  ]
+}

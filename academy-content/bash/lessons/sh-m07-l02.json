@@ -1,0 +1,185 @@
+{
+  "id": "sh-m07-l02",
+  "course": "bash",
+  "module": "sh-m07",
+  "title": "Signals and trap",
+  "minutes": 15,
+  "lang": "bash",
+  "teaches": [
+    "sh.trap"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Signals",
+      "body": "Signals tell a process something happened: `SIGINT` (Ctrl+C), `SIGTERM` (polite stop, sent by `kill`), `SIGKILL` (`kill -9`, cannot be caught).\n\n`trap` runs code when a signal arrives or the script exits:\n\n```bash\ntrap 'echo cleaning up; rm -f \"$tmp\"' EXIT\n```\n\n`EXIT` fires however the script ends, which makes it perfect for cleanup."
+    },
+    {
+      "type": "read",
+      "title": "trap EXIT",
+      "lines": [
+        {
+          "code": "trap 'echo \"cleanup ran\"' EXIT",
+          "explain": ""
+        },
+        {
+          "code": "echo \"working\"",
+          "explain": ""
+        }
+      ],
+      "output": "working\ncleanup ran"
+    },
+    {
+      "type": "teach",
+      "title": "Catching TERM",
+      "body": "A script can catch `TERM` to finish its current item before stopping. `kill -TERM $$` sends it to ourselves (`$$` is our PID)."
+    },
+    {
+      "type": "read",
+      "title": "Graceful stop",
+      "lines": [
+        {
+          "code": "trap 'echo \"got TERM, saving\"; exit 0' TERM",
+          "explain": ""
+        },
+        {
+          "code": "echo \"running\"",
+          "explain": ""
+        },
+        {
+          "code": "kill -TERM $$",
+          "explain": ""
+        },
+        {
+          "code": "echo \"never printed\"",
+          "explain": "",
+          "predict": {
+            "question": "Does the last line print?",
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "answer": 0,
+            "why": "The trap exits first."
+          }
+        }
+      ],
+      "output": "running\ngot TERM, saving"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which signal cannot be trapped?",
+          "options": [
+            "SIGKILL",
+            "SIGTERM"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "When does `trap ... EXIT` run?",
+          "options": [
+            "Whenever the script ends",
+            "Only on errors"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Lock cleanup",
+      "goal": "```\nlock taken\ndoing work\nlock released\n```",
+      "file": "main.sh",
+      "start": "",
+      "uses": [
+        "sh.trap",
+        "sh.files"
+      ],
+      "steps": [
+        {
+          "goal": "Set a trap that removes `job.lock` and reports it",
+          "why": "",
+          "hint": "",
+          "line": "trap 'rm -f job.lock; echo \"lock released\"' EXIT",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "trap",
+              "regex": "trap\\s+.*EXIT",
+              "say": "Trap EXIT."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        },
+        {
+          "goal": "Take the lock and do the work",
+          "why": "",
+          "hint": "",
+          "line": "touch job.lock\necho \"lock taken\"\necho \"doing work\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "lock",
+              "expect": "lock taken\ndoing work\nlock released"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Goodbye message",
+      "prompt": "Use `trap` so the script prints `bye` when it exits, after printing `hello`.",
+      "requirements": [
+        "Prints `hello` then `bye`"
+      ],
+      "file": "main.sh",
+      "start": "",
+      "solution": "trap 'echo \"bye\"' EXIT\necho \"hello\"\n",
+      "uses": [
+        "sh.trap"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `hello` then `bye`",
+          "expect": "hello\nbye"
+        }
+      ],
+      "hints": [
+        "trap ... EXIT at the top."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is trap EXIT used for?",
+      "back": "Cleanup that must happen however the script ends."
+    }
+  ]
+}

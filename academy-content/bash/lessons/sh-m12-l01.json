@@ -1,0 +1,194 @@
+{
+  "id": "sh-m12-l01",
+  "course": "bash",
+  "module": "sh-m12",
+  "title": "Arrays and injection",
+  "minutes": 15,
+  "lang": "bash",
+  "teaches": [
+    "sh.arrays"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Never build commands from strings",
+      "body": "`eval \"ls $user_input\"` lets input like `; rm -rf ~` run. Instead, keep arguments in an **array** and expand it with `\"${args[@]}\"`: each element stays one argument, whatever it contains.\n\n```bash\nfiles=(\"my notes.txt\" \"plan.md\")\necho \"${#files[@]} files\"\nfor f in \"${files[@]}\"; do echo \"$f\"; done\nfiles+=(\"new.txt\")\n```"
+    },
+    {
+      "type": "read",
+      "title": "Arrays",
+      "lines": [
+        {
+          "code": "cars=(\"RX-7 FC\" \"S13\" \"AE86\")",
+          "explain": ""
+        },
+        {
+          "code": "echo \"${#cars[@]} cars, first: ${cars[0]}\"",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`3 cars, first: RX-7 FC`",
+              "`4 cars, first: RX-7`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "for c in \"${cars[@]}\"; do echo \"- $c\"; done",
+          "explain": ""
+        }
+      ],
+      "output": "3 cars, first: RX-7 FC\n- RX-7 FC\n- S13\n- AE86"
+    },
+    {
+      "type": "teach",
+      "title": "Building argument lists",
+      "body": "Add options conditionally: `args=(-s); [[ $verbose == 1 ]] && args+=(-v); curl \"${args[@]}\" \"$url\"`. No quoting puzzles, no injection."
+    },
+    {
+      "type": "read",
+      "title": "Hostile input stays data",
+      "lines": [
+        {
+          "code": "input='x; echo HACKED'",
+          "explain": ""
+        },
+        {
+          "code": "args=(--name \"$input\")",
+          "explain": ""
+        },
+        {
+          "code": "printf \"[%s]\\n\" \"${args[@]}\"",
+          "explain": "Each element printed in brackets.",
+          "predict": {
+            "question": "How many bracketed lines?",
+            "options": [
+              "2",
+              "4"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[--name]\n[x; echo HACKED]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why avoid `eval` with user input?",
+          "options": [
+            "Input can run as commands",
+            "eval is slow"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How many items in `a=(\"x y\" z)`?",
+          "options": [
+            "2",
+            "3"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "rsync argument builder",
+      "goal": "```\n[-a]\n[--delete]\n[--exclude=*.log]\n[my site/]\n```",
+      "file": "main.sh",
+      "start": "",
+      "uses": [
+        "sh.arrays",
+        "sh.if"
+      ],
+      "steps": [
+        {
+          "goal": "Start an args array with `-a`, add `--delete` when mirror=1",
+          "why": "",
+          "hint": "",
+          "line": "mirror=1\nargs=(-a)\n[[ $mirror == 1 ]] && args+=(--delete)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "args",
+              "regex": "args\\+=\\(--delete\\)",
+              "say": "Append with +=."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        },
+        {
+          "goal": "Add an exclude and a source folder with a space, then print each argument",
+          "why": "",
+          "hint": "",
+          "line": "args+=(\"--exclude=*.log\" \"my site/\")\nprintf \"[%s]\\n\" \"${args[@]}\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "args",
+              "expect": "[-a]\n[--delete]\n[--exclude=*.log]\n[my site/]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Array total",
+      "prompt": "Store lap times `(61 59 63)` in an array and print `3 laps, total 183`.",
+      "requirements": [
+        "Prints `3 laps, total 183`"
+      ],
+      "file": "main.sh",
+      "start": "",
+      "solution": "laps=(61 59 63)\ntotal=0\nfor t in \"${laps[@]}\"; do\n  total=$(( total + t ))\ndone\necho \"${#laps[@]} laps, total $total\"\n",
+      "uses": [
+        "sh.arrays"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `3 laps, total 183`",
+          "expect": "3 laps, total 183"
+        }
+      ],
+      "hints": [
+        "${#a[@]} is the count."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you expand an array safely?",
+      "back": "\"${arr[@]}\": each element stays one argument."
+    }
+  ]
+}

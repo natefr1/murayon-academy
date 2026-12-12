@@ -1,0 +1,217 @@
+{
+  "id": "sh-m13-l02",
+  "course": "bash",
+  "module": "sh-m13",
+  "title": "Backups you can trust",
+  "minutes": 15,
+  "lang": "bash",
+  "teaches": [
+    "sh.backup"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Checksums",
+      "body": "A **checksum** (`sha256sum file`) changes if even one bit of the file changes. Store checksums next to the backup and verify after copying or restoring:\n\n```bash\nsha256sum data/* > data.sha256\nsha256sum -c data.sha256   # prints OK per file, fails on any change\n```\n\nA complete backup job: archive → checksum → copy offsite → test restore → prune old copies."
+    },
+    {
+      "type": "read",
+      "title": "Verify",
+      "lines": [
+        {
+          "code": "mkdir -p data && echo \"laps\" > data/a.txt && echo \"tunes\" > data/b.txt",
+          "explain": ""
+        },
+        {
+          "code": "sha256sum data/a.txt data/b.txt > sums.txt",
+          "explain": ""
+        },
+        {
+          "code": "sha256sum -c sums.txt",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`data/a.txt: OK` and `data/b.txt: OK`",
+              "Two hashes"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "data/a.txt: OK\ndata/b.txt: OK"
+    },
+    {
+      "type": "teach",
+      "title": "Detecting corruption",
+      "body": "If a file changes, `sha256sum -c` prints `FAILED` and exits 1, which your script turns into an alert."
+    },
+    {
+      "type": "read",
+      "title": "Tampering detected",
+      "lines": [
+        {
+          "code": "echo \"x\" > f.txt && sha256sum f.txt > f.sum",
+          "explain": ""
+        },
+        {
+          "code": "echo \"y\" > f.txt",
+          "explain": "The file changes after the checksum."
+        },
+        {
+          "code": "sha256sum -c --quiet f.sum 2>/dev/null || echo \"corruption detected\"",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`f.txt: FAILED` then `corruption detected`",
+              "`f.txt: OK`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "f.txt: FAILED\ncorruption detected"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `sha256sum -c` do?",
+          "options": [
+            "Verifies files against stored checksums",
+            "Compresses files"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Last step of a trustworthy backup?",
+          "options": [
+            "Test a restore",
+            "Delete the source"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Backup with verify",
+      "goal": "```\nbackup created: site.tgz\nsite.tgz: OK\nrestore matches\n```",
+      "file": "main.sh",
+      "start": "",
+      "uses": [
+        "sh.backup",
+        "sh.archive"
+      ],
+      "steps": [
+        {
+          "goal": "Create a site folder and archive it",
+          "why": "",
+          "hint": "",
+          "line": "mkdir -p site && echo \"<h1>TMS</h1>\" > site/index.html\ntar -czf site.tgz site\necho \"backup created: site.tgz\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "created",
+              "expect": "backup created: site.tgz"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        },
+        {
+          "goal": "Checksum the archive and verify it",
+          "why": "",
+          "hint": "",
+          "line": "sha256sum site.tgz > site.tgz.sha256\nsha256sum -c site.tgz.sha256",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "verify",
+              "expect": "backup created: site.tgz\nsite.tgz: OK"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        },
+        {
+          "goal": "Restore into a temp dir and compare",
+          "why": "",
+          "hint": "",
+          "line": "r=$(mktemp -d)\ntar -xzf site.tgz -C \"$r\"\ndiff -r site \"$r/site\" && echo \"restore matches\"\nrm -r \"$r\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "restore",
+              "expect": "backup created: site.tgz\nsite.tgz: OK\nrestore matches"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Prune old backups",
+      "prompt": "Create `b1.tgz` … `b5.tgz` (empty files are fine), keep only the newest 2 by name using `ls | sort | head -n -2 | xargs rm`, and list what's left.",
+      "requirements": [
+        "Prints `b4.tgz` then `b5.tgz`"
+      ],
+      "file": "main.sh",
+      "start": "",
+      "solution": "for i in 1 2 3 4 5; do touch \"b$i.tgz\"; done\nls b*.tgz | sort | head -n -2 | xargs rm\nls b*.tgz\n",
+      "uses": [
+        "sh.backup"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `b4.tgz` then `b5.tgz`",
+          "expect": "b4.tgz\nb5.tgz"
+        }
+      ],
+      "hints": [
+        "head -n -2 drops the last two lines."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you prove a file has not changed?",
+      "back": "Compare its checksum with a stored one."
+    }
+  ]
+}

@@ -1,0 +1,185 @@
+{
+  "id": "sh-m07-l03",
+  "course": "bash",
+  "module": "sh-m07",
+  "title": "PIDs and pipeline status",
+  "minutes": 12,
+  "lang": "bash",
+  "teaches": [
+    "sh.pipestatus"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Who failed?",
+      "body": "A pipeline's exit status is the **last** command's, so `false | true` succeeds. Two fixes:\n\n- `${PIPESTATUS[@]}` lists every command's status.\n- `set -o pipefail` makes the pipeline fail if any part fails (Module 11 uses this everywhere)."
+    },
+    {
+      "type": "read",
+      "title": "PIPESTATUS",
+      "lines": [
+        {
+          "code": "false | true",
+          "explain": ""
+        },
+        {
+          "code": "echo \"statuses: ${PIPESTATUS[*]}\"",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`statuses: 1 0`",
+              "`statuses: 0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "statuses: 1 0"
+    },
+    {
+      "type": "teach",
+      "title": "pipefail",
+      "body": "With `set -o pipefail`, `false | true` returns 1. Combine with `||` to react to any failure in the chain."
+    },
+    {
+      "type": "read",
+      "title": "pipefail",
+      "lines": [
+        {
+          "code": "set -o pipefail",
+          "explain": ""
+        },
+        {
+          "code": "false | true || echo \"pipeline failed\"",
+          "explain": "",
+          "predict": {
+            "question": "Does it print?",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "pipeline failed"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is a pipeline's status by default?",
+          "options": [
+            "The last command's",
+            "The first failure"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does pipefail change?",
+          "options": [
+            "Any failing command fails the pipeline",
+            "Nothing"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Safe pipeline",
+      "goal": "```\ngrep status: 2\nhandled missing file\n```",
+      "file": "main.sh",
+      "start": "",
+      "uses": [
+        "sh.pipestatus",
+        "sh.pipes"
+      ],
+      "steps": [
+        {
+          "goal": "Run a pipeline on a missing file and print grep's status from PIPESTATUS",
+          "why": "grep exits 2 when the file is missing; wc still succeeds, hiding it.",
+          "hint": "",
+          "line": "grep x missing.txt 2>/dev/null | wc -l > /dev/null\necho \"grep status: ${PIPESTATUS[0]}\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "status",
+              "expect": "grep status: 2"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        },
+        {
+          "goal": "Turn on pipefail and react to the failure",
+          "why": "",
+          "hint": "",
+          "line": "set -o pipefail\ngrep x missing.txt 2>/dev/null | wc -l > /dev/null || echo \"handled missing file\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "handled",
+              "expect": "grep status: 2\nhandled missing file"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprint\\(|console\\.log|printf\\(",
+              "say": "In Bash, print with `echo \"text\"` (no parentheses)."
+            },
+            {
+              "regex": "^\\s*\\w+\\s+=\\s",
+              "say": "No spaces around `=` in Bash: `name=value`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Detect a failure",
+      "prompt": "Turn on `set -o pipefail`, then run `cat nope 2>/dev/null | sort || echo \"failed\"`.",
+      "requirements": [
+        "Prints `failed`"
+      ],
+      "file": "main.sh",
+      "start": "",
+      "solution": "set -o pipefail\ncat nope 2>/dev/null | sort || echo \"failed\"\n",
+      "uses": [
+        "sh.pipestatus"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `failed`",
+          "expect": "failed"
+        }
+      ],
+      "hints": [
+        "pipefail makes cat's failure count."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is $$?",
+      "back": "The PID of the current shell."
+    }
+  ]
+}
