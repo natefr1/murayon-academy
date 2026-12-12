@@ -1,0 +1,266 @@
+{
+  "id": "js-m18-l01",
+  "course": "javascript",
+  "module": "js-m18",
+  "title": "Accessibility",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.a11y"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Usable by everyone",
+      "body": "Many people use screen readers, keyboards, or zoom. Basics that matter most:\n\n- Every `<img>` needs `alt` text.\n- Every form input needs a `<label>`.\n- Buttons must be real `<button>`s (keyboard-focusable), with visible text or `aria-label`.\n- Enough colour contrast.\n\nAutomated checkers (axe, Lighthouse) find many issues; you can write simple ones yourself."
+    },
+    {
+      "type": "read",
+      "title": "Finding images without alt",
+      "lines": [
+        {
+          "code": "const { JSDOM } = require(\"jsdom\");",
+          "explain": ""
+        },
+        {
+          "code": "const document = new JSDOM(`<img src=\"a.png\" alt=\"RX-7 at the track\"><img src=\"b.png\">`).window.document;",
+          "explain": ""
+        },
+        {
+          "code": "const missing = [...document.querySelectorAll(\"img\")].filter((i) => !i.hasAttribute(\"alt\"));",
+          "explain": ""
+        },
+        {
+          "code": "console.log(missing.length);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`1`",
+              "`2`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "1"
+    },
+    {
+      "type": "teach",
+      "title": "Labels",
+      "body": "Connect a label to its input with `for` and `id`:\n\n```html\n<label for=\"secs\">Lap time</label>\n<input id=\"secs\">\n```\n\nScreen readers announce \"Lap time, edit text\". Without it, users hear only \"edit text\"."
+    },
+    {
+      "type": "read",
+      "title": "Inputs without labels",
+      "lines": [
+        {
+          "code": "const { JSDOM } = require(\"jsdom\");",
+          "explain": ""
+        },
+        {
+          "code": "const document = new JSDOM(`<label for=\"a\">Name</label><input id=\"a\"><input id=\"b\">`).window.document;",
+          "explain": ""
+        },
+        {
+          "code": "const unlabeled = [...document.querySelectorAll(\"input\")].filter((i) => !document.querySelector(`label[for=\"${i.id}\"]`));",
+          "explain": ""
+        },
+        {
+          "code": "console.log(unlabeled.map((i) => i.id));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`[ 'b' ]`",
+              "`[]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[ 'b' ]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What must every img have?",
+          "options": [
+            "A title",
+            "Alt text"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Why real <button> elements?",
+          "options": [
+            "Styling",
+            "They work with keyboards and screen readers"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Mini accessibility audit",
+      "goal": "```\nimg without alt: logo.png\ninput without label: secs\nbutton without text: (icon)\n3 issues\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.a11y",
+        "js.dom-select",
+        "js.for-of",
+        "js.array-change",
+        "js.if",
+        "js.const",
+        "js.template",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Load the page `<img src=\"logo.png\"><label for=\"d\">Driver</label><input id=\"d\"><input id=\"secs\"><button aria-label=\"Save\"></button><button></button>` in jsdom; make `issues = []`",
+          "why": "",
+          "hint": "",
+          "line": "const { JSDOM } = require(\"jsdom\");\nconst document = new JSDOM(`<img src=\"logo.png\"><label for=\"d\">Driver</label><input id=\"d\"><input id=\"secs\"><button aria-label=\"Save\"></button><button></button>`).window.document;\nconst issues = [];",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "page",
+              "probe": "console.log(\"@@\" + JSON.stringify(document.querySelectorAll(\"button\").length));",
+              "expect": "2",
+              "say": "Load the page."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Collect: imgs without alt (`img without alt: <src>`), inputs without a label (`input without label: <id>`), buttons with no text and no aria-label (`button without text: (icon)`)",
+          "why": "",
+          "hint": "",
+          "line": "for (const img of document.querySelectorAll(\"img\")) {\n  if (!img.hasAttribute(\"alt\")) issues.push(`img without alt: ${img.getAttribute(\"src\")}`);\n}\nfor (const input of document.querySelectorAll(\"input\")) {\n  if (!document.querySelector(`label[for=\"${input.id}\"]`)) issues.push(`input without label: ${input.id}`);\n}\nfor (const b of document.querySelectorAll(\"button\")) {\n  if (!b.textContent.trim() && !b.hasAttribute(\"aria-label\")) issues.push(\"button without text: (icon)\");\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "issues",
+              "probe": "console.log(\"@@\" + JSON.stringify(issues.length));",
+              "expect": "3",
+              "say": "Collect the three kinds of issue."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Log each issue, then the count",
+          "why": "",
+          "hint": "",
+          "line": "for (const i of issues) console.log(i);\nconsole.log(`${issues.length} issues`);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "audit",
+              "expect": "img without alt: logo.png\ninput without label: secs\nbutton without text: (icon)\n3 issues"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Alt text check",
+      "prompt": "Load `<img src=\"a.png\" alt=\"\"><img src=\"b.png\" alt=\"Track map\"><img src=\"c.png\">` in jsdom. Log the `src` of every image with **no** `alt` attribute (empty `alt=\"\"` is allowed for decorative images).",
+      "requirements": [
+        "Shows `c.png`"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "const { JSDOM } = require(\"jsdom\");\nconst document = new JSDOM(`<img src=\"a.png\" alt=\"\"><img src=\"b.png\" alt=\"Track map\"><img src=\"c.png\">`).window.document;\nfor (const img of document.querySelectorAll(\"img\")) {\n  if (!img.hasAttribute(\"alt\")) console.log(img.getAttribute(\"src\"));\n}\n",
+      "uses": [
+        "js.a11y",
+        "js.dom-select",
+        "js.for-of",
+        "js.if",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `c.png`",
+          "expect": "c.png"
+        }
+      ],
+      "hints": [
+        "hasAttribute, not the value."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Two most common accessibility fixes?",
+      "back": "Alt text on images; labels on inputs."
+    }
+  ],
+  "packages": [
+    "jsdom"
+  ]
+}

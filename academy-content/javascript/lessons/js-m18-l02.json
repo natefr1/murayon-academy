@@ -1,0 +1,213 @@
+{
+  "id": "js-m18-l02",
+  "course": "javascript",
+  "module": "js-m18",
+  "title": "Structured logging",
+  "minutes": 12,
+  "lang": "javascript",
+  "teaches": [
+    "js.structured-log"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Logs machines can search",
+      "body": "In production, logs go to services that search and alert on them. Log **JSON objects** with a level, message and fields instead of free text:\n\n```js\nlog(\"info\", \"lap saved\", { driver: \"Ava\", secs: 58 });\n// {\"level\":\"info\",\"msg\":\"lap saved\",\"driver\":\"Ava\",\"secs\":58}\n```\n\nThen \"show all errors for driver Ava\" is one query. Libraries: **pino**, **winston**."
+    },
+    {
+      "type": "read",
+      "title": "A JSON logger",
+      "lines": [
+        {
+          "code": "const log = (level, msg, fields = {}) => console.log(JSON.stringify({ level, msg, ...fields }));",
+          "explain": ""
+        },
+        {
+          "code": "log(\"warn\", \"slow lap\", { secs: 64 });",
+          "explain": "",
+          "predict": {
+            "question": "Is the output valid JSON?",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "{\"level\":\"warn\",\"msg\":\"slow lap\",\"secs\":64}"
+    },
+    {
+      "type": "teach",
+      "title": "Levels and secrets",
+      "body": "Filter by level (`debug` < `info` < `warn` < `error`), set from config. **Never log secrets**: passwords, tokens, full card numbers. Redact sensitive fields before logging."
+    },
+    {
+      "type": "read",
+      "title": "Redaction",
+      "lines": [
+        {
+          "code": "const redact = (o) => ({ ...o, ...(o.password ? { password: \"[redacted]\" } : {}) });",
+          "explain": ""
+        },
+        {
+          "code": "console.log(JSON.stringify(redact({ user: \"ava\", password: \"rotary\" })));",
+          "explain": "",
+          "predict": {
+            "question": "Is the password visible?",
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "{\"user\":\"ava\",\"password\":\"[redacted]\"}"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why JSON logs?",
+          "options": [
+            "Prettier",
+            "Searchable and filterable by machines"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Should tokens appear in logs?",
+          "options": [
+            "Yes",
+            "Never"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Logger with levels",
+      "goal": "```\n{\"level\":\"info\",\"msg\":\"server started\",\"port\":8080}\n{\"level\":\"error\",\"msg\":\"db down\",\"retry\":true}\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.structured-log",
+        "js.object",
+        "js.function",
+        "js.if",
+        "js.default",
+        "js.const",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Write `createLogger(minLevel)` returning `log(level, msg, fields = {})` that only prints levels at or above `minLevel` (order: debug, info, warn, error) as JSON",
+          "why": "",
+          "hint": "",
+          "line": "const LEVELS = [\"debug\", \"info\", \"warn\", \"error\"];\nfunction createLogger(minLevel) {\n  return (level, msg, fields = {}) => {\n    if (LEVELS.indexOf(level) < LEVELS.indexOf(minLevel)) return;\n    console.log(JSON.stringify({ level, msg, ...fields }));\n  };\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "logger",
+              "regex": "function\\s+createLogger\\s*\\(\\s*minLevel\\s*\\)",
+              "say": "Write createLogger."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Make an `info` logger; log debug `cache miss`, info `server started` (port 8080), error `db down` (retry true)",
+          "why": "",
+          "hint": "",
+          "line": "const log = createLogger(\"info\");\nlog(\"debug\", \"cache miss\");\nlog(\"info\", \"server started\", { port: 8080 });\nlog(\"error\", \"db down\", { retry: true });",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "logs",
+              "expect": "{\"level\":\"info\",\"msg\":\"server started\",\"port\":8080}\n{\"level\":\"error\",\"msg\":\"db down\",\"retry\":true}"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Warn-level logger",
+      "prompt": "With the same `createLogger`, make a `\"warn\"` logger and log info `boot`, warn `low fuel` (`{ litres: 5 }`), and error `crash`.",
+      "requirements": [
+        "Shows the warn and error lines"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "const LEVELS = [\"debug\", \"info\", \"warn\", \"error\"];\nfunction createLogger(minLevel) {\n  return (level, msg, fields = {}) => {\n    if (LEVELS.indexOf(level) < LEVELS.indexOf(minLevel)) return;\n    console.log(JSON.stringify({ level, msg, ...fields }));\n  };\n}\nconst log = createLogger(\"warn\");\nlog(\"info\", \"boot\");\nlog(\"warn\", \"low fuel\", { litres: 5 });\nlog(\"error\", \"crash\");\n",
+      "uses": [
+        "js.structured-log",
+        "js.object",
+        "js.function",
+        "js.if",
+        "js.default",
+        "js.const",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows the warn and error lines",
+          "expect": "{\"level\":\"warn\",\"msg\":\"low fuel\",\"litres\":5}\n{\"level\":\"error\",\"msg\":\"crash\"}"
+        }
+      ],
+      "hints": [
+        "info is below warn."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What makes logs useful in production?",
+      "back": "Structured JSON with levels, and no secrets."
+    }
+  ]
+}

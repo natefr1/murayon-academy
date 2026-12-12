@@ -1,0 +1,233 @@
+{
+  "id": "js-m17-l04",
+  "course": "javascript",
+  "module": "js-m17",
+  "title": "Memory leaks",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.leaks"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Things that never get freed",
+      "body": "JavaScript frees memory nobody references. Leaks happen when something keeps a reference forever:\n\n- Event listeners never removed.\n- Timers (`setInterval`) never cleared.\n- Caches/arrays that only grow.\n\nSingle-page apps run for hours, so small leaks add up."
+    },
+    {
+      "type": "read",
+      "title": "Removing listeners",
+      "lines": [
+        {
+          "code": "const { JSDOM } = require(\"jsdom\");",
+          "explain": ""
+        },
+        {
+          "code": "const window = new JSDOM(\"\").window;",
+          "explain": ""
+        },
+        {
+          "code": "let hits = 0;",
+          "explain": ""
+        },
+        {
+          "code": "const onResize = () => hits++;",
+          "explain": "Keep a reference so you can remove it."
+        },
+        {
+          "code": "window.addEventListener(\"resize\", onResize);",
+          "explain": ""
+        },
+        {
+          "code": "window.dispatchEvent(new window.Event(\"resize\"));",
+          "explain": ""
+        },
+        {
+          "code": "window.removeEventListener(\"resize\", onResize);",
+          "explain": "Cleanup."
+        },
+        {
+          "code": "window.dispatchEvent(new window.Event(\"resize\"));",
+          "explain": ""
+        },
+        {
+          "code": "console.log(hits);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`1`",
+              "`2`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "1"
+    },
+    {
+      "type": "teach",
+      "title": "AbortController and WeakMap",
+      "body": "`AbortController` removes many listeners at once:\n\n```js\nconst ac = new AbortController();\nel.addEventListener(\"click\", f, { signal: ac.signal });\nac.abort();   // all listeners with that signal are removed\n```\n\n`WeakMap` keys don't keep objects alive: perfect for per-element data."
+    },
+    {
+      "type": "read",
+      "title": "Clearing intervals",
+      "lines": [
+        {
+          "code": "let ticks = 0;",
+          "explain": ""
+        },
+        {
+          "code": "const id = setInterval(() => { ticks++; if (ticks === 3) { clearInterval(id); console.log(\"stopped at\", ticks); } }, 5);",
+          "explain": "Without clearInterval this would run forever."
+        }
+      ],
+      "output": "stopped at 3"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Common leak in SPAs?",
+          "options": [
+            "Listeners never removed",
+            "Using const"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does `ac.abort()` do for listeners?",
+          "options": [
+            "Nothing",
+            "Removes all listeners using that signal"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Mount and unmount",
+      "goal": "A widget adds listeners on mount and must remove them on unmount:\n\n```\nclicks 1\nclicks 1\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.leaks",
+        "js.events",
+        "js.function",
+        "js.let",
+        "js.template",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Set up jsdom with a button; write `mount(button)` that creates an `AbortController` (in jsdom, `new window.AbortController()`), adds a click listener counting `clicks` with its signal, and returns an `unmount` function calling `abort()`",
+          "why": "",
+          "hint": "",
+          "line": "const { JSDOM } = require(\"jsdom\");\nconst window = new JSDOM(`<button>go</button>`).window;\nconst document = window.document;\nconst button = document.querySelector(\"button\");\nlet clicks = 0;\nfunction mount(btn) {\n  const ac = new window.AbortController();\n  btn.addEventListener(\"click\", () => clicks++, { signal: ac.signal });\n  return () => ac.abort();\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "mount",
+              "regex": "AbortController\\(\\s*\\)[\\s\\S]*signal:\\s*ac\\.signal",
+              "say": "Use an AbortController signal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Mount, click, log; unmount, click, log",
+          "why": "",
+          "hint": "",
+          "line": "const unmount = mount(button);\nbutton.click();\nconsole.log(`clicks ${clicks}`);\nunmount();\nbutton.click();\nconsole.log(`clicks ${clicks}`);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "cleanup",
+              "expect": "clicks 1\nclicks 1"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Polling with cleanup",
+      "prompt": "Start a `setInterval` every 5 ms that increments `polls`; when `polls` reaches 4, clear it and log `` `polled ${polls} times` ``.",
+      "requirements": [
+        "Shows `polled 4 times`"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "let polls = 0;\nconst id = setInterval(() => {\n  polls++;\n  if (polls === 4) {\n    clearInterval(id);\n    console.log(`polled ${polls} times`);\n  }\n}, 5);\n",
+      "uses": [
+        "js.leaks",
+        "js.event-loop",
+        "js.let",
+        "js.if",
+        "js.template",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `polled 4 times`",
+          "expect": "polled 4 times"
+        }
+      ],
+      "hints": [
+        "clearInterval with the saved id."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you avoid listener leaks?",
+      "back": "Remove them on unmount (removeEventListener or AbortController)."
+    }
+  ],
+  "packages": [
+    "jsdom"
+  ]
+}

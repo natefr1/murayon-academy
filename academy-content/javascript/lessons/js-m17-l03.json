@@ -1,0 +1,229 @@
+{
+  "id": "js-m17-l03",
+  "course": "javascript",
+  "module": "js-m17",
+  "title": "Memoization",
+  "minutes": 12,
+  "lang": "javascript",
+  "teaches": [
+    "js.memo"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Cache pure results",
+      "body": "If a function always returns the same output for the same input (a **pure** function), remember its answers:\n\n```js\nfunction memo(fn) {\n  const cache = new Map();\n  return (n) => {\n    if (!cache.has(n)) cache.set(n, fn(n));\n    return cache.get(n);\n  };\n}\n```\n\nReact's `useMemo` and `memo` apply the same idea to rendering."
+    },
+    {
+      "type": "read",
+      "title": "Counting real work",
+      "lines": [
+        {
+          "code": "let calls = 0;",
+          "explain": ""
+        },
+        {
+          "code": "const slowSquare = (n) => { calls++; return n * n; };",
+          "explain": ""
+        },
+        {
+          "code": "const cache = new Map();",
+          "explain": ""
+        },
+        {
+          "code": "const fast = (n) => { if (!cache.has(n)) cache.set(n, slowSquare(n)); return cache.get(n); };",
+          "explain": ""
+        },
+        {
+          "code": "fast(9); fast(9); fast(9);",
+          "explain": ""
+        },
+        {
+          "code": "console.log(calls);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`1`",
+              "`3`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "1"
+    },
+    {
+      "type": "teach",
+      "title": "Only for pure functions",
+      "body": "Don't memoize anything that depends on time, randomness, or changing data: you'd serve stale answers. And caches grow: bound them, or clear them when data changes."
+    },
+    {
+      "type": "read",
+      "title": "Fibonacci with a cache",
+      "lines": [
+        {
+          "code": "const memoFib = (() => { const c = new Map(); const f = (n) => n < 2 ? n : (c.get(n) ?? (c.set(n, f(n - 1) + f(n - 2)), c.get(n))); return f; })();",
+          "explain": "A compact memoized fib (the comma runs both parts)."
+        },
+        {
+          "code": "console.log(memoFib(50));",
+          "explain": "Instant; the plain recursive version would take minutes.",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`12586269025`",
+              "It hangs"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "12586269025"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which functions are safe to memoize?",
+          "options": [
+            "Pure ones",
+            "Any"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does the cache store?",
+          "options": [
+            "Inputs only",
+            "Input → result pairs"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Memoized gear ratio",
+      "goal": "```\n3.0\n1 real calculation\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.memo",
+        "js.closure",
+        "js.map-set",
+        "js.function",
+        "js.let",
+        "js.template",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Write `memo(fn)` keyed by `JSON.stringify(args)` so it works with several arguments",
+          "why": "",
+          "hint": "",
+          "line": "function memo(fn) {\n  const cache = new Map();\n  return (...args) => {\n    const key = JSON.stringify(args);\n    if (!cache.has(key)) cache.set(key, fn(...args));\n    return cache.get(key);\n  };\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "memo",
+              "probe": "console.log(\"@@\" + JSON.stringify(memo((a, b) => a + b)(2, 3)));",
+              "expect": "5",
+              "say": "Write memo."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Count calls of `ratio(rpm, kmh) => (rpm / kmh / 10).toFixed(1)`; call the memoized version 4 times with `6000, 200`; log the result and the count",
+          "why": "",
+          "hint": "",
+          "line": "let real = 0;\nconst ratio = memo((rpm, kmh) => {\n  real++;\n  return (rpm / kmh / 10).toFixed(1);\n});\nfor (let i = 0; i < 3; i++) ratio(6000, 200);\nconsole.log(ratio(6000, 200));\nconsole.log(`${real} real calculation`);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "memo",
+              "expect": "3.0\n1 real calculation"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Cached squares",
+      "prompt": "Using the same `memo`, wrap `sq(n) => { calls++; return n * n; }`. Call it with 9, 9, 9, 4 and log `calls`.",
+      "requirements": [
+        "Shows `2`"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "function memo(fn) {\n  const cache = new Map();\n  return (...args) => {\n    const key = JSON.stringify(args);\n    if (!cache.has(key)) cache.set(key, fn(...args));\n    return cache.get(key);\n  };\n}\nlet calls = 0;\nconst sq = memo((n) => {\n  calls++;\n  return n * n;\n});\nsq(9);\nsq(9);\nsq(9);\nsq(4);\nconsole.log(calls);\n",
+      "uses": [
+        "js.memo",
+        "js.closure",
+        "js.map-set",
+        "js.function",
+        "js.let",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `2`",
+          "expect": "2"
+        }
+      ],
+      "hints": [
+        "Two distinct inputs."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is memoization?",
+      "back": "Caching results of a pure function by its inputs."
+    }
+  ]
+}

@@ -1,0 +1,226 @@
+{
+  "id": "js-m17-l05",
+  "course": "javascript",
+  "module": "js-m17",
+  "title": "Loading less",
+  "minutes": 12,
+  "lang": "javascript",
+  "teaches": [
+    "js.lazy"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "The fastest code is code not sent",
+      "body": "Web performance is mostly about **what you ship**:\n\n- **Bundlers** (Vite, esbuild) combine and minify files.\n- **Code splitting** with `import()` loads features only when used.\n- **Tree shaking** drops unused exports.\n- **Lazy images**: `<img loading=\"lazy\">` waits until they're near the screen.\n\nCheck your bundle size; a few hundred KB of JS is a lot on phones."
+    },
+    {
+      "type": "read",
+      "title": "Measuring payload",
+      "lines": [
+        {
+          "code": "const files = { \"app.js\": 180_000, \"chart.js\": 420_000, \"styles.css\": 30_000 };",
+          "explain": "Sizes in bytes."
+        },
+        {
+          "code": "const kb = (b) => Math.round(b / 1024);",
+          "explain": ""
+        },
+        {
+          "code": "console.log(kb(files[\"app.js\"] + files[\"styles.css\"]), kb(files[\"chart.js\"]));",
+          "explain": "Ship the first two up front; load the chart lazily.",
+          "predict": {
+            "question": "Initial KB if chart is lazy?",
+            "options": [
+              "`205`",
+              "`615`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "205 410"
+    },
+    {
+      "type": "teach",
+      "title": "Prioritise what users see first",
+      "body": "Load what's needed for the first screen; defer the rest. Measure with Lighthouse: **LCP** (largest content paint) under 2.5 s, **INP** (interaction delay) under 200 ms."
+    },
+    {
+      "type": "read",
+      "title": "Deferring work",
+      "lines": [
+        {
+          "code": "const queue = [];",
+          "explain": ""
+        },
+        {
+          "code": "const later = (f) => queue.push(f);",
+          "explain": "Collect non-urgent work."
+        },
+        {
+          "code": "later(() => console.log(\"analytics\")); console.log(\"render page\");",
+          "explain": ""
+        },
+        {
+          "code": "setTimeout(() => queue.forEach((f) => f()), 0);",
+          "explain": "Run it after the important work.",
+          "predict": {
+            "question": "Order?",
+            "options": [
+              "render page, analytics",
+              "analytics, render page"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "render page\nanalytics"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does code splitting do?",
+          "options": [
+            "Deletes code",
+            "Loads parts only when needed"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "`loading=\"lazy\"` on images...",
+          "options": [
+            "Loads them immediately",
+            "Waits until they are near the viewport"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Lazy feature",
+      "goal": "```\npage ready\nloading charts...\nchart drawn\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.lazy",
+        "js.dynamic-import",
+        "js.esm",
+        "js.async",
+        "js.const",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Write `chart.mjs` exporting `draw = () => \"chart drawn\"`",
+          "why": "",
+          "hint": "",
+          "line": "import { writeFileSync } from \"node:fs\";\nwriteFileSync(\"chart.mjs\", \"export const draw = () => \\\"chart drawn\\\";\\n\");",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "written",
+              "regex": "writeFileSync\\(\\s*\"chart\\.mjs\"",
+              "say": "Write the module."
+            },
+            {
+              "kind": "runs",
+              "name": "runs"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Log `page ready`; then define `async function openCharts()` that logs `loading charts...`, dynamically imports `./chart.mjs`, and logs `draw()`; call it",
+          "why": "",
+          "hint": "",
+          "line": "console.log(\"page ready\");\nasync function openCharts() {\n  console.log(\"loading charts...\");\n  const { draw } = await import(\"./chart.mjs\");\n  console.log(draw());\n}\nawait openCharts();",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "lazy",
+              "expect": "page ready\nloading charts...\nchart drawn"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Bundle budget",
+      "prompt": "With `files = { \"app.js\": 150_000, \"editor.js\": 600_000 }` and a budget of 200 KB, log `` `initial ${kb} KB, within budget ${ok}` `` where only `app.js` loads initially (`kb = Math.round(bytes / 1024)`).",
+      "requirements": [
+        "Shows `initial 146 KB, within budget true`"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "const files = { \"app.js\": 150_000, \"editor.js\": 600_000 };\nconst kb = Math.round(files[\"app.js\"] / 1024);\nconst ok = kb <= 200;\nconsole.log(`initial ${kb} KB, within budget ${ok}`);\n",
+      "uses": [
+        "js.lazy",
+        "js.object",
+        "js.const",
+        "js.template",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `initial 146 KB, within budget true`",
+          "expect": "initial 146 KB, within budget true"
+        }
+      ],
+      "hints": [
+        "Divide by 1024 and round."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Biggest web performance lever?",
+      "back": "Ship less JavaScript up front."
+    }
+  ]
+}

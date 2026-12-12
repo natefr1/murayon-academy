@@ -1,0 +1,239 @@
+{
+  "id": "js-m18-l04",
+  "course": "javascript",
+  "module": "js-m18",
+  "title": "Build and deploy",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.deploy"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "From code to users",
+      "body": "A typical web app pipeline:\n\n1. `npm ci`: install exact locked versions.\n2. `npm test`: run the tests.\n3. `npm run build`: bundle and minify (Vite → `dist/`).\n4. Deploy `dist/` to a static host (Vercel, Netlify, Cloudflare) or a container for a Node server.\n\nCI (GitHub Actions) runs this on every push, the same way this Academy is built."
+    },
+    {
+      "type": "read",
+      "title": "A CI workflow (YAML)",
+      "lines": [
+        {
+          "code": "on: push",
+          "explain": "Run on every push."
+        },
+        {
+          "code": "jobs: { test: { runs-on: ubuntu-latest, steps: [checkout, setup-node, \"npm ci\", \"npm test\", \"npm run build\"] } }",
+          "explain": "Simplified: real files list steps on separate lines."
+        }
+      ],
+      "intro": "Read along: CI configuration."
+    },
+    {
+      "type": "teach",
+      "title": "Environment-specific config",
+      "body": "Builds read config from environment variables at build time (Vite exposes `import.meta.env.VITE_API_URL`). Keep **secrets on the server**: anything in a front-end bundle is public.\n\nVersion every release and keep a changelog; roll back by redeploying the previous build."
+    },
+    {
+      "type": "read",
+      "title": "Generating build metadata",
+      "lines": [
+        {
+          "code": "const build = { version: \"0.3.0\", commit: \"abc1234\", builtAt: \"2026-12-12\" };",
+          "explain": ""
+        },
+        {
+          "code": "console.log(`v${build.version} (${build.commit})`);",
+          "explain": "Show this in the app footer and in error reports.",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`v0.3.0 (abc1234)`",
+              "`0.3.0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "v0.3.0 (abc1234)"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why `npm ci` in CI instead of `npm install`?",
+          "options": [
+            "Faster typing",
+            "Installs exactly the locked versions"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Are values in a front-end bundle secret?",
+          "options": [
+            "Yes",
+            "No: anyone can read them"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Release checklist script",
+      "goal": "```\n✓ tests passed\n✓ build size 142 KB (limit 200 KB)\n✓ no secrets in bundle\nready to deploy v1.4.0\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.deploy",
+        "js.function",
+        "js.if",
+        "js.for-of",
+        "js.object",
+        "js.const",
+        "js.template",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Store `release = { version: \"1.4.0\", testsPassed: true, bundleBytes: 145_000, bundleText: \"const api = \\\"https://api.murayon.com\\\";\" }`",
+          "why": "",
+          "hint": "",
+          "line": "const release = { version: \"1.4.0\", testsPassed: true, bundleBytes: 145_000, bundleText: \"const api = \\\"https://api.murayon.com\\\";\" };",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "release",
+              "probe": "console.log(\"@@\" + JSON.stringify(release.version));",
+              "expect": "\"1.4.0\"",
+              "say": "Create the release object."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `checks` as `[label, passed]` pairs: tests passed; build size in KB vs 200 KB limit; no `sk_live` or `PRIVATE_KEY` in the bundle text",
+          "why": "",
+          "hint": "",
+          "line": "const kb = Math.round(release.bundleBytes / 1024);\nconst checks = [\n  [\"tests passed\", release.testsPassed],\n  [`build size ${kb} KB (limit 200 KB)`, kb <= 200],\n  [\"no secrets in bundle\", !/sk_live|PRIVATE_KEY/.test(release.bundleText)],\n];",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "checks",
+              "probe": "console.log(\"@@\" + JSON.stringify(checks.every(([, ok]) => ok)));",
+              "expect": "true",
+              "say": "Build the checks."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Log each check with ✓ or ✗; then `ready to deploy v...` if all passed, else `blocked`",
+          "why": "",
+          "hint": "",
+          "line": "for (const [label, ok] of checks) console.log(`${ok ? \"✓\" : \"✗\"} ${label}`);\nconsole.log(checks.every(([, ok]) => ok) ? `ready to deploy v${release.version}` : \"blocked\");",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "checklist",
+              "expect": "✓ tests passed\n✓ build size 142 KB (limit 200 KB)\n✓ no secrets in bundle\nready to deploy v1.4.0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Blocked release",
+      "prompt": "Same checklist for `{ version: \"1.5.0\", testsPassed: false, bundleBytes: 300_000, bundleText: \"ok\" }`. Log each check and the final line.",
+      "requirements": [
+        "Shows the failed checks and `blocked`"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "const release = { version: \"1.5.0\", testsPassed: false, bundleBytes: 300_000, bundleText: \"ok\" };\nconst kb = Math.round(release.bundleBytes / 1024);\nconst checks = [\n  [\"tests passed\", release.testsPassed],\n  [`build size ${kb} KB (limit 200 KB)`, kb <= 200],\n  [\"no secrets in bundle\", !/sk_live|PRIVATE_KEY/.test(release.bundleText)],\n];\nfor (const [label, ok] of checks) console.log(`${ok ? \"✓\" : \"✗\"} ${label}`);\nconsole.log(checks.every(([, ok]) => ok) ? `ready to deploy v${release.version}` : \"blocked\");\n",
+      "uses": [
+        "js.deploy",
+        "js.for-of",
+        "js.object",
+        "js.const",
+        "js.template",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows the failed checks and `blocked`",
+          "expect": "✗ tests passed\n✗ build size 293 KB (limit 200 KB)\n✓ no secrets in bundle\nblocked"
+        }
+      ],
+      "hints": [
+        "Same code, different data."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Typical web deploy pipeline?",
+      "back": "npm ci → test → build → deploy, run by CI on every push."
+    }
+  ]
+}

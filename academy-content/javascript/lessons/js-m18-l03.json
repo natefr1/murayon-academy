@@ -1,0 +1,237 @@
+{
+  "id": "js-m18-l03",
+  "course": "javascript",
+  "module": "js-m18",
+  "title": "Health checks and monitoring",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.monitoring"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Know when it breaks",
+      "body": "Production apps expose `GET /health` for load balancers and uptime monitors, and report errors to a service (Sentry, etc.).\n\nA good health check tests real dependencies (database, cache) quickly, and returns **503** when something's wrong, so traffic is routed away."
+    },
+    {
+      "type": "read",
+      "title": "Health with dependencies",
+      "lines": [
+        {
+          "code": "const checks = { db: async () => true, cache: async () => { throw new Error(\"timeout\"); } };",
+          "explain": ""
+        },
+        {
+          "code": "const results = {};",
+          "explain": ""
+        },
+        {
+          "code": "for (const [name, fn] of Object.entries(checks)) { try { await fn(); results[name] = \"ok\"; } catch (e) { results[name] = e.message; } }",
+          "explain": ""
+        },
+        {
+          "code": "const healthy = Object.values(results).every((v) => v === \"ok\");",
+          "explain": ""
+        },
+        {
+          "code": "console.log(healthy ? 200 : 503, results);",
+          "explain": "",
+          "predict": {
+            "question": "Status?",
+            "options": [
+              "`503`",
+              "`200`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "503 { db: 'ok', cache: 'timeout' }"
+    },
+    {
+      "type": "teach",
+      "title": "Catching unexpected errors",
+      "body": "Last-resort handlers record crashes you didn't anticipate:\n\n```js\nprocess.on(\"unhandledRejection\", (e) => report(e));\nwindow.addEventListener(\"error\", (e) => report(e.error));\n```\n\nReport with context (route, user id, version) so you can reproduce."
+    },
+    {
+      "type": "read",
+      "title": "Error reporter",
+      "lines": [
+        {
+          "code": "const reported = [];",
+          "explain": ""
+        },
+        {
+          "code": "const report = (e, ctx) => reported.push({ msg: e.message, ...ctx });",
+          "explain": ""
+        },
+        {
+          "code": "try { JSON.parse(\"{\"); } catch (e) { report(e, { route: \"/import\", version: \"0.3.0\" }); }",
+          "explain": ""
+        },
+        {
+          "code": "console.log(reported[0].route, reported.length);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`/import 1`",
+              "`undefined 0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "/import 1"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What should /health return when the DB is down?",
+          "options": [
+            "200",
+            "503"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "What context should error reports include?",
+          "options": [
+            "Nothing",
+            "Route, version, user id"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Health endpoint",
+      "goal": "```\n200 {\"status\":\"ok\",\"checks\":{\"db\":\"ok\",\"disk\":\"ok\"}}\n503 {\"status\":\"degraded\",\"checks\":{\"db\":\"ok\",\"disk\":\"disk full\"}}\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.monitoring",
+        "js.http-server",
+        "js.fetch",
+        "js.async-errors",
+        "js.object-update",
+        "js.reduce",
+        "js.async",
+        "js.const",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Import `http`; `let diskFull = false`; `checks = { db: async () => {}, disk: async () => { if (diskFull) throw new Error(\"disk full\"); } }`; write `async function health()` returning `{ status, checks }` with `ok`/`degraded`",
+          "why": "",
+          "hint": "",
+          "line": "import http from \"node:http\";\nlet diskFull = false;\nconst checks = {\n  db: async () => {},\n  disk: async () => {\n    if (diskFull) throw new Error(\"disk full\");\n  },\n};\nasync function health() {\n  const results = {};\n  for (const [name, fn] of Object.entries(checks)) {\n    try {\n      await fn();\n      results[name] = \"ok\";\n    } catch (e) {\n      results[name] = e.message;\n    }\n  }\n  const ok = Object.values(results).every((v) => v === \"ok\");\n  return { status: ok ? \"ok\" : \"degraded\", checks: results };\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "health",
+              "regex": "async\\s+function\\s+health\\s*\\(\\s*\\)",
+              "say": "Write health."
+            },
+            {
+              "kind": "runs",
+              "name": "runs"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Serve `/health` (200 or 503 with the JSON) on port 0; fetch it, set `diskFull = true`, fetch again; log status and text each time; close",
+          "why": "",
+          "hint": "",
+          "line": "const server = http.createServer(async (req, res) => {\n  const h = await health();\n  res.writeHead(h.status === \"ok\" ? 200 : 503, { \"Content-Type\": \"application/json\" });\n  res.end(JSON.stringify(h));\n});\nserver.listen(0);\nawait new Promise((r) => server.once(\"listening\", r));\nconst url = `http://127.0.0.1:${server.address().port}/health`;\nfor (const full of [false, true]) {\n  diskFull = full;\n  const r = await fetch(url);\n  console.log(r.status, await r.text());\n}\nserver.close();",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "health",
+              "expect": "200 {\"status\":\"ok\",\"checks\":{\"db\":\"ok\",\"disk\":\"ok\"}}\n503 {\"status\":\"degraded\",\"checks\":{\"db\":\"ok\",\"disk\":\"disk full\"}}"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Health summary",
+      "prompt": "Write `async function health(checks)` returning `{ status: \"ok\" | \"degraded\", checks: results }` as in the walkthrough. Log `JSON.stringify(await health({ api: async () => {}, queue: async () => { throw new Error(\"backlog\"); } }))`.",
+      "requirements": [
+        "Shows the degraded summary"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "async function health(checks) {\n  const results = {};\n  for (const [name, fn] of Object.entries(checks)) {\n    try {\n      await fn();\n      results[name] = \"ok\";\n    } catch (e) {\n      results[name] = e.message;\n    }\n  }\n  const ok = Object.values(results).every((v) => v === \"ok\");\n  return { status: ok ? \"ok\" : \"degraded\", checks: results };\n}\nconsole.log(JSON.stringify(await health({ api: async () => {}, queue: async () => { throw new Error(\"backlog\"); } })));\n",
+      "uses": [
+        "js.monitoring",
+        "js.async-errors",
+        "js.object-update",
+        "js.async",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows the degraded summary",
+          "expect": "{\"status\":\"degraded\",\"checks\":{\"api\":\"ok\",\"queue\":\"backlog\"}}"
+        }
+      ],
+      "hints": [
+        "Same loop as the walkthrough."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Purpose of /health?",
+      "back": "Let load balancers and monitors know if the app and its dependencies work."
+    }
+  ]
+}
