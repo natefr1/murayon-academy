@@ -1,0 +1,259 @@
+{
+  "id": "c-m13-l02",
+  "course": "c",
+  "module": "c-m13",
+  "title": "Wire protocols",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.protocols"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Length-prefixed binary messages",
+      "body": "A compact binary protocol for telemetry:\n\n```text\n[type:1][length:2 BE][payload:length]\n```\n\nWriters encode with shifts; readers check that enough bytes have arrived before decoding, and **validate the length** before trusting it (a huge length from an attacker must not cause a huge allocation or an overflow)."
+    },
+    {
+      "type": "read",
+      "title": "Encode a message",
+      "lines": [
+        {
+          "code": "#include <stdint.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <string.h>",
+          "explain": ""
+        },
+        {
+          "code": "size_t encode(uint8_t *out, uint8_t type, const uint8_t *p, uint16_t len) { out[0] = type; out[1] = (uint8_t)(len >> 8); out[2] = (uint8_t)len; memcpy(out + 3, p, len); return 3u + len; }",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    uint8_t buf[16];",
+          "explain": ""
+        },
+        {
+          "code": "    size_t n = encode(buf, 0x02, (const uint8_t *)\"58\", 2);",
+          "explain": ""
+        },
+        {
+          "code": "    for (size_t i = 0; i < n; i++) printf(\"%02X \", buf[i]);",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"\\n\");",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`02 00 02 35 38`",
+              "`02 02 00 35 38`"
+            ],
+            "answer": 0,
+            "why": "Type, big-endian length, then the bytes of \"58\"."
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "02 00 02 35 38"
+    },
+    {
+      "type": "teach",
+      "title": "Defensive decoding",
+      "body": "```c\nif (avail < 3) return NEED_MORE;\nuint16_t len = (uint16_t)(buf[1] << 8 | buf[2]);\nif (len > MAX_PAYLOAD) return BAD_MESSAGE;\nif (avail < 3u + len) return NEED_MORE;\n```\n\nEvery bounds check is a potential security hole if missing."
+    },
+    {
+      "type": "read",
+      "title": "Need more bytes",
+      "lines": [
+        {
+          "code": "#include <stdint.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    uint8_t partial[] = {0x02, 0x00, 0x05, 0x41};",
+          "explain": "Says 5 payload bytes, only 1 arrived."
+        },
+        {
+          "code": "    size_t avail = sizeof partial;",
+          "explain": ""
+        },
+        {
+          "code": "    uint16_t len = (uint16_t)(partial[1] << 8 | partial[2]);",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%s\\n\", avail < 3u + len ? \"need more\" : \"complete\");",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`need more`",
+              "`complete`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "need more"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why validate the length field?",
+          "options": [
+            "Attackers can send huge or false lengths",
+            "Style"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What if fewer bytes than the length have arrived?",
+          "options": [
+            "Wait for more data",
+            "Decode anyway"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Telemetry decoder",
+      "goal": "```\ntype 1 rpm 7200\ntype 2 note 'pit'\nrejected: length 900 too large\n```",
+      "file": "main.c",
+      "start": "#include <stdint.h>\n#include <stdio.h>\n",
+      "uses": [
+        "c.protocols",
+        "c.endian",
+        "c.out-params"
+      ],
+      "steps": [
+        {
+          "goal": "Write `int decode(const uint8_t *b, size_t avail, uint8_t *type, const uint8_t **payload, uint16_t *len)` returning 0 ok, 1 need more, -1 bad (max payload 64)",
+          "why": "",
+          "hint": "",
+          "line": "#define MAX_PAYLOAD 64\n\nint decode(const uint8_t *b, size_t avail, uint8_t *type, const uint8_t **payload, uint16_t *len) {\n    if (avail < 3) return 1;\n    *len = (uint16_t)(b[1] << 8 | b[2]);\n    if (*len > MAX_PAYLOAD) return -1;\n    if (avail < 3u + *len) return 1;\n    *type = b[0];\n    *payload = b + 3;\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "max",
+              "regex": "MAX_PAYLOAD",
+              "say": "Reject oversized lengths."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Decode an rpm message (4-byte BE), a text note, and a malicious length",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    uint8_t m1[] = {0x01, 0x00, 0x04, 0x00, 0x00, 0x1C, 0x20};\n    uint8_t m2[] = {0x02, 0x00, 0x03, 'p', 'i', 't'};\n    uint8_t m3[] = {0x02, 0x03, 0x84};\n    const uint8_t *msgs[] = {m1, m2, m3};\n    size_t sizes[] = {sizeof m1, sizeof m2, sizeof m3};\n    for (int i = 0; i < 3; i++) {\n        uint8_t type;\n        const uint8_t *p;\n        uint16_t len;\n        int rc = decode(msgs[i], sizes[i], &type, &p, &len);\n        if (rc == -1) printf(\"rejected: length %u too large\\n\", (unsigned)(msgs[i][1] << 8 | msgs[i][2]));\n        else if (rc == 0 && type == 1) printf(\"type 1 rpm %u\\n\", (unsigned)((uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3]));\n        else if (rc == 0) printf(\"type 2 note '%.*s'\\n\", (int)len, (const char *)p);\n    }\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "decode",
+              "expect": "type 1 rpm 7200\ntype 2 note 'pit'\nrejected: length 900 too large"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Encode a note",
+      "prompt": "Encode type 2 with payload `\"box\"` into `[type][len BE 2 bytes][payload]` and print the bytes in hex separated by spaces: `02 00 03 62 6F 78`.",
+      "requirements": [
+        "Prints `02 00 03 62 6F 78`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdint.h>\n#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    const char *note = \"box\";\n    uint16_t len = (uint16_t)strlen(note);\n    uint8_t buf[16];\n    buf[0] = 2;\n    buf[1] = (uint8_t)(len >> 8);\n    buf[2] = (uint8_t)len;\n    memcpy(buf + 3, note, len);\n    for (size_t i = 0; i < 3u + len; i++) printf(i ? \" %02X\" : \"%02X\", buf[i]);\n    printf(\"\\n\");\n    return 0;\n}\n",
+      "uses": [
+        "c.protocols"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `02 00 03 62 6F 78`",
+          "expect": "02 00 03 62 6F 78"
+        }
+      ],
+      "hints": [
+        "b=62, o=6F, x=78."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a length-prefixed message?",
+      "back": "A message that starts with its payload length so the reader knows where it ends."
+    }
+  ]
+}

@@ -1,0 +1,245 @@
+{
+  "id": "c-m12-l03",
+  "course": "c",
+  "module": "c-m12",
+  "title": "Time",
+  "minutes": 12,
+  "lang": "c",
+  "teaches": [
+    "c.time"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Clocks",
+      "body": "- `time(NULL)`: seconds since 1970 (wall clock; can jump when the system clock changes).\n- `clock()`: CPU time used by the process.\n- `timespec_get(&ts, TIME_UTC)` (C11): seconds + nanoseconds.\n- POSIX `clock_gettime(CLOCK_MONOTONIC, ...)`: never jumps; best for measuring durations.\n\n`strftime` formats dates. Store times in UTC; convert for display."
+    },
+    {
+      "type": "read",
+      "title": "Formatting a fixed date",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <time.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    struct tm t = {0};",
+          "explain": ""
+        },
+        {
+          "code": "    t.tm_year = 2026 - 1900; t.tm_mon = 11; t.tm_mday = 12;",
+          "explain": "Years since 1900; months from 0."
+        },
+        {
+          "code": "    char buf[32];",
+          "explain": ""
+        },
+        {
+          "code": "    strftime(buf, sizeof buf, \"%Y-%m-%d\", &t);",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%s\\n\", buf);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`2026-12-12`",
+              "`126-11-12`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "2026-12-12"
+    },
+    {
+      "type": "teach",
+      "title": "Measuring code",
+      "body": "Take a timestamp before and after, subtract. Repeat the work many times for short functions, and compare optimised builds."
+    },
+    {
+      "type": "read",
+      "title": "clock()",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <time.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    clock_t start = clock();",
+          "explain": ""
+        },
+        {
+          "code": "    volatile long long s = 0; for (long long i = 0; i < 100000; i++) s += i;",
+          "explain": "`volatile` stops the loop being optimised away."
+        },
+        {
+          "code": "    double secs = (double)(clock() - start) / CLOCKS_PER_SEC;",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%lld %s\\n\", (long long)s, secs >= 0 ? \"measured\" : \"?\");",
+          "explain": "Real durations vary by machine."
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "4999950000 measured"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which clock should measure durations?",
+          "options": [
+            "A monotonic clock",
+            "time(NULL)"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "`tm_mon = 0` means...",
+          "options": [
+            "January",
+            "February"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Lap timer formatting",
+      "goal": "```\n118250 ms = 1:58.250\n```",
+      "file": "main.c",
+      "start": "#include <stdio.h>\n",
+      "uses": [
+        "c.time",
+        "c.out-params"
+      ],
+      "steps": [
+        {
+          "goal": "Write `void fmt_ms(long ms, char *out, size_t n)` producing `M:SS.mmm` with snprintf",
+          "why": "",
+          "hint": "",
+          "line": "void fmt_ms(long ms, char *out, size_t n) {\n    snprintf(out, n, \"%ld:%02ld.%03ld\", ms / 60000, (ms / 1000) % 60, ms % 1000);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "fmt",
+              "regex": "void\\s+fmt_ms",
+              "say": "Write fmt_ms."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Format 118250 ms",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    char buf[16];\n    fmt_ms(118250, buf, sizeof buf);\n    printf(\"118250 ms = %s\\n\", buf);\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "fmt",
+              "expect": "118250 ms = 1:58.250"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Day of year",
+      "prompt": "Build `struct tm` for 2026-12-12 (as in the read-along) and print it with `strftime` format `\"%d %b %Y\"`: `12 Dec 2026`.",
+      "requirements": [
+        "Prints `12 Dec 2026`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdio.h>\n#include <time.h>\n\nint main(void) {\n    struct tm t = {0};\n    t.tm_year = 2026 - 1900;\n    t.tm_mon = 11;\n    t.tm_mday = 12;\n    char buf[32];\n    strftime(buf, sizeof buf, \"%d %b %Y\", &t);\n    printf(\"%s\\n\", buf);\n    return 0;\n}\n",
+      "uses": [
+        "c.time"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `12 Dec 2026`",
+          "expect": "12 Dec 2026"
+        }
+      ],
+      "hints": [
+        "%b is the short month name."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why use a monotonic clock for durations?",
+      "back": "It never jumps when the wall clock is adjusted."
+    }
+  ]
+}

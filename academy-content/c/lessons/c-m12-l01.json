@@ -1,0 +1,247 @@
+{
+  "id": "c-m12-l01",
+  "course": "c",
+  "module": "c-m12",
+  "title": "Arguments, environment, exit codes",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.args-env"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "How the OS talks to your program",
+      "body": "```c\nint main(int argc, char *argv[]) {\n    // argv[0] = program name, argv[1..argc-1] = arguments\n    const char *home = getenv(\"HOME\");     // NULL if unset\n    return argc > 1 ? 0 : 2;               // exit code\n}\n```\n\nExit code 0 = success; scripts, CI and other programs check it. `EXIT_SUCCESS` / `EXIT_FAILURE` in `<stdlib.h>` name them."
+    },
+    {
+      "type": "read",
+      "title": "getenv",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdlib.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    const char *v = getenv(\"MURAYON_NOT_SET\");",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%s\\n\", v ? v : \"(unset)\");",
+          "explain": "Always handle NULL.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`(unset)`",
+              "A crash"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "(unset)"
+    },
+    {
+      "type": "teach",
+      "title": "Parsing argv",
+      "body": "Loop over `argv`, match flags with `strcmp`, convert values with `strtol`. Print usage to `stderr` (`fprintf(stderr, ...)`) and return a non-zero code on bad input."
+    },
+    {
+      "type": "read",
+      "title": "Simulated argv",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdlib.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <string.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    const char *argv[] = {\"spintech\", \"--rotors\", \"3\"};",
+          "explain": "Stands in for real arguments."
+        },
+        {
+          "code": "    int rotors = 2;",
+          "explain": ""
+        },
+        {
+          "code": "    for (int i = 1; i + 1 < 3; i += 2) if (strcmp(argv[i], \"--rotors\") == 0) rotors = atoi(argv[i + 1]);",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"rotors %d\\n\", rotors);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`rotors 3`",
+              "`rotors 2`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "rotors 3"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is argv[0]?",
+          "options": [
+            "The program name",
+            "The first user argument"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Exit code meaning success?",
+          "options": [
+            "0",
+            "1"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Flag parser",
+      "goal": "```\nok: rotors 3, boost 1.4\nerror: unknown flag --nitro\n```",
+      "file": "main.c",
+      "start": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n",
+      "uses": [
+        "c.args-env",
+        "c.errno",
+        "c.structs"
+      ],
+      "steps": [
+        {
+          "goal": "Write `typedef struct { int rotors; double boost; } Config;` and `int parse(int argc, const char *argv[], Config *c)` returning 0 or -1 (printing the error)",
+          "why": "",
+          "hint": "",
+          "line": "typedef struct {\n    int rotors;\n    double boost;\n} Config;\n\nint parse(int argc, const char *argv[], Config *c) {\n    c->rotors = 2;\n    c->boost = 1.0;\n    for (int i = 1; i < argc; i += 2) {\n        if (i + 1 >= argc) {\n            printf(\"error: missing value for %s\\n\", argv[i]);\n            return -1;\n        }\n        if (strcmp(argv[i], \"--rotors\") == 0) c->rotors = atoi(argv[i + 1]);\n        else if (strcmp(argv[i], \"--boost\") == 0) c->boost = atof(argv[i + 1]);\n        else {\n            printf(\"error: unknown flag %s\\n\", argv[i]);\n            return -1;\n        }\n    }\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "parse",
+              "regex": "int\\s+parse\\s*\\(\\s*int\\s+argc",
+              "say": "Take argc and argv."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Parse two simulated argument lists",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    const char *good[] = {\"spintech\", \"--rotors\", \"3\", \"--boost\", \"1.4\"};\n    const char *bad[] = {\"spintech\", \"--nitro\", \"1\"};\n    Config c;\n    if (parse(5, good, &c) == 0) printf(\"ok: rotors %d, boost %.1f\\n\", c.rotors, c.boost);\n    parse(3, bad, &c);\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "flags",
+              "expect": "ok: rotors 3, boost 1.4\nerror: unknown flag --nitro"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Env with default",
+      "prompt": "Write `const char *env_or(const char *name, const char *fallback)` and print `port ` + `env_or(\"MURAYON_PORT_UNSET\", \"8080\")`.",
+      "requirements": [
+        "Prints `port 8080`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdio.h>\n#include <stdlib.h>\n\nconst char *env_or(const char *name, const char *fallback) {\n    const char *v = getenv(name);\n    return v ? v : fallback;\n}\n\nint main(void) {\n    printf(\"port %s\\n\", env_or(\"MURAYON_PORT_UNSET\", \"8080\"));\n    return 0;\n}\n",
+      "uses": [
+        "c.args-env"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `port 8080`",
+          "expect": "port 8080"
+        }
+      ],
+      "hints": [
+        "getenv returns NULL when unset."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How does a C program report success to the shell?",
+      "back": "By returning 0 from main (exit code)."
+    }
+  ]
+}

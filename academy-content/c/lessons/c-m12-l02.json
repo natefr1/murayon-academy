@@ -1,0 +1,229 @@
+{
+  "id": "c-m12-l02",
+  "course": "c",
+  "module": "c-m12",
+  "title": "Processes and memory layout",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.processes"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Your program in memory",
+      "body": "A running program is a **process** with its own virtual address space:\n\n```text\nhigh  [ stack      ]  locals, return addresses (grows down)\n      [   ...      ]\n      [ heap       ]  malloc (grows up)\n      [ data / bss ]  globals and statics\nlow   [ text       ]  machine code\n```\n\nEach process is isolated; the OS maps virtual addresses to physical RAM. **System calls** (`read`, `write`, `open`, `fork`) are how a process asks the kernel for anything outside its box. `printf` ends in a `write` syscall."
+    },
+    {
+      "type": "read",
+      "title": "Where things live",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdlib.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    static int counter = 0;",
+          "explain": "Data segment: lives for the whole program."
+        },
+        {
+          "code": "    int local = 1;",
+          "explain": "Stack."
+        },
+        {
+          "code": "    int *heap = malloc(sizeof *heap);",
+          "explain": "Heap."
+        },
+        {
+          "code": "    if (!heap) return 1;",
+          "explain": ""
+        },
+        {
+          "code": "    *heap = 2; counter += local + *heap;",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%d\\n\", counter);",
+          "explain": ""
+        },
+        {
+          "code": "    free(heap);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`3`",
+              "`0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "3"
+    },
+    {
+      "type": "teach",
+      "title": "Processes on Linux and Windows",
+      "body": "POSIX: `fork()` copies the process, `exec*()` replaces it with another program, `waitpid()` waits. Windows: `CreateProcess`. Portable C has `system(\"cmd\")` (simple but shell-injection-prone with user input)."
+    },
+    {
+      "type": "read",
+      "title": "fork/exec (POSIX reference)",
+      "lines": [
+        {
+          "code": "pid_t pid = fork();",
+          "explain": "Now two processes run this code."
+        },
+        {
+          "code": "if (pid == 0) { execlp(\"ls\", \"ls\", \"-l\", (char *)NULL); _exit(127); }",
+          "explain": "Child: become ls."
+        },
+        {
+          "code": "int status; waitpid(pid, &status, 0);",
+          "explain": "Parent: wait for it."
+        }
+      ],
+      "intro": "Read along (POSIX only)."
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is a system call?",
+          "options": [
+            "A request from a process to the kernel",
+            "A function in your program"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Where do global variables live?",
+          "options": [
+            "The data segment",
+            "The stack"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Static vs stack lifetime",
+      "goal": "```\ncalls: 1 2 3\n```",
+      "file": "main.c",
+      "start": "#include <stdio.h>\n",
+      "uses": [
+        "c.processes",
+        "c.functions"
+      ],
+      "steps": [
+        {
+          "goal": "Write `int next_call(void)` using a `static int count` that persists between calls",
+          "why": "A static local keeps its value across calls.",
+          "hint": "",
+          "line": "int next_call(void) {\n    static int count = 0;\n    return ++count;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "static",
+              "regex": "static\\s+int\\s+count",
+              "say": "Use a static local."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Call it three times and print",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    printf(\"calls:\");\n    for (int i = 0; i < 3; i++) printf(\" %d\", next_call());\n    printf(\"\\n\");\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "static",
+              "expect": "calls: 1 2 3"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Stack depth",
+      "prompt": "Write recursive `int depth(int n)` returning `n == 0 ? 0 : 1 + depth(n - 1)` and print `depth(1000)` (each call uses a stack frame).",
+      "requirements": [
+        "Prints `1000`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdio.h>\n\nint depth(int n) {\n    return n == 0 ? 0 : 1 + depth(n - 1);\n}\n\nint main(void) {\n    printf(\"%d\\n\", depth(1000));\n    return 0;\n}\n",
+      "uses": [
+        "c.processes"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `1000`",
+          "expect": "1000"
+        }
+      ],
+      "hints": [
+        "Base case 0."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Name the main regions of a process's memory.",
+      "back": "Text (code), data/bss, heap and stack."
+    }
+  ]
+}

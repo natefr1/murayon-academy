@@ -1,0 +1,229 @@
+{
+  "id": "c-m13-l01",
+  "course": "c",
+  "module": "c-m13",
+  "title": "Sockets",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.sockets"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "The network API",
+      "body": "Every networked program (browsers, game servers, trading gateways) sits on **BSD sockets**:\n\n```text\nserver: socket() → bind(port) → listen() → accept() → recv()/send() → close()\nclient: socket() → connect(host, port) → send()/recv() → close()\n```\n\nTCP gives a reliable ordered byte stream (no message boundaries!); UDP gives fast, unreliable datagrams (game state, telemetry). On Windows the same API lives in Winsock (`WSAStartup` first)."
+    },
+    {
+      "type": "read",
+      "title": "A TCP client (POSIX reference)",
+      "lines": [
+        {
+          "code": "int fd = socket(AF_INET, SOCK_STREAM, 0);",
+          "explain": "TCP socket."
+        },
+        {
+          "code": "struct sockaddr_in addr = {.sin_family = AF_INET, .sin_port = htons(8080)};",
+          "explain": "`htons`: port to network byte order."
+        },
+        {
+          "code": "inet_pton(AF_INET, \"127.0.0.1\", &addr.sin_addr);",
+          "explain": ""
+        },
+        {
+          "code": "if (connect(fd, (struct sockaddr *)&addr, sizeof addr) < 0) { perror(\"connect\"); return 1; }",
+          "explain": ""
+        },
+        {
+          "code": "send(fd, \"PING\\n\", 5, 0);",
+          "explain": ""
+        },
+        {
+          "code": "ssize_t n = recv(fd, buf, sizeof buf - 1, 0);",
+          "explain": "May return fewer bytes than sent: loop until complete."
+        },
+        {
+          "code": "close(fd);",
+          "explain": ""
+        }
+      ],
+      "intro": "Read along (needs a running server)."
+    },
+    {
+      "type": "teach",
+      "title": "Streams have no boundaries",
+      "body": "One `send` of 100 bytes may arrive as two `recv`s of 60 and 40, or merged with the next message. Protocols must **frame** messages: a length prefix or a delimiter like `\\n`. The next lessons build exactly that, without needing a network."
+    },
+    {
+      "type": "read",
+      "title": "Byte order for ports",
+      "lines": [
+        {
+          "code": "#include <stdint.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    uint16_t port = 8080;",
+          "explain": ""
+        },
+        {
+          "code": "    uint8_t wire[2] = {(uint8_t)(port >> 8), (uint8_t)port};",
+          "explain": "What htons produces: big-endian."
+        },
+        {
+          "code": "    printf(\"%02X %02X\\n\", wire[0], wire[1]);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`1F 90`",
+              "`90 1F`"
+            ],
+            "answer": 0,
+            "why": "8080 = 0x1F90."
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "1F 90"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Does TCP preserve message boundaries?",
+          "options": [
+            "No: it is a byte stream",
+            "Yes"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does htons do?",
+          "options": [
+            "Converts a 16-bit value to network byte order",
+            "Resolves a hostname"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Line framing",
+      "goal": "```\nmsg: PING\nmsg: LAP 58\npartial kept: LA\n```",
+      "file": "main.c",
+      "start": "#include <stdio.h>\n#include <string.h>\n",
+      "uses": [
+        "c.sockets",
+        "c.strings"
+      ],
+      "steps": [
+        {
+          "goal": "Write `size_t take_lines(char *buf, size_t len)` that prints each complete `\\n`-terminated message and moves any partial tail to the front, returning its length",
+          "why": "This is how servers handle recv() chunks.",
+          "hint": "",
+          "line": "size_t take_lines(char *buf, size_t len) {\n    size_t start = 0;\n    for (size_t i = 0; i < len; i++) {\n        if (buf[i] == '\\n') {\n            printf(\"msg: %.*s\\n\", (int)(i - start), buf + start);\n            start = i + 1;\n        }\n    }\n    memmove(buf, buf + start, len - start);\n    return len - start;\n}",
+          "explain": "`%.*s` prints a given number of characters.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "frame",
+              "regex": "memmove",
+              "say": "Keep the partial tail with memmove."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Feed two \"recv\" chunks that split a message and print what is left",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    char buf[64];\n    size_t len = 0;\n    const char *chunks[] = {\"PING\\nLAP 5\", \"8\\nLA\"};\n    for (int c = 0; c < 2; c++) {\n        size_t n = strlen(chunks[c]);\n        memcpy(buf + len, chunks[c], n);\n        len = take_lines(buf, len + n);\n    }\n    printf(\"partial kept: %.*s\\n\", (int)len, buf);\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "frames",
+              "expect": "msg: PING\nmsg: LAP 58\npartial kept: LA"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Port bytes",
+      "prompt": "Print the network-order bytes of port 443 as two hex bytes: `01 BB`.",
+      "requirements": [
+        "Prints `01 BB`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdint.h>\n#include <stdio.h>\n\nint main(void) {\n    uint16_t port = 443;\n    printf(\"%02X %02X\\n\", (unsigned)(port >> 8), (unsigned)(port & 0xFF));\n    return 0;\n}\n",
+      "uses": [
+        "c.sockets"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `01 BB`",
+          "expect": "01 BB"
+        }
+      ],
+      "hints": [
+        "High byte first."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do protocols find message boundaries in TCP?",
+      "back": "Framing: length prefixes or delimiters."
+    }
+  ]
+}

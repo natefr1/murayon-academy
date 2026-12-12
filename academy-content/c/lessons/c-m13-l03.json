@@ -1,0 +1,250 @@
+{
+  "id": "c-m13-l03",
+  "course": "c",
+  "module": "c-m13",
+  "title": "Checksums",
+  "minutes": 12,
+  "lang": "c",
+  "teaches": [
+    "c.checksums"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Detecting corruption",
+      "body": "Noise on a CAN bus or serial link flips bits. Add a **checksum** the receiver recomputes:\n\n- Simple sum / XOR: cheap, weak.\n- **CRC** (CRC-8, CRC-16, CRC-32): catches burst errors; used by Ethernet, zip, PNG, CAN.\n- Cryptographic hashes/HMACs: detect deliberate tampering (use a vetted library)."
+    },
+    {
+      "type": "read",
+      "title": "XOR checksum",
+      "lines": [
+        {
+          "code": "#include <stdint.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    uint8_t data[] = {0x10, 0x20, 0x30};",
+          "explain": ""
+        },
+        {
+          "code": "    uint8_t x = 0;",
+          "explain": ""
+        },
+        {
+          "code": "    for (size_t i = 0; i < 3; i++) x ^= data[i];",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%02X\\n\", x);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`00`",
+              "`60`"
+            ],
+            "answer": 0,
+            "why": "0x10 ^ 0x20 = 0x30; 0x30 ^ 0x30 = 0."
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "00"
+    },
+    {
+      "type": "teach",
+      "title": "CRC-32",
+      "body": "The common bitwise CRC-32 (polynomial 0xEDB88320, reflected) is a short loop; tables make it faster. `crc32(\"123456789\") == 0xCBF43926` is the standard test vector."
+    },
+    {
+      "type": "read",
+      "title": "CRC-32 test vector",
+      "lines": [
+        {
+          "code": "#include <stdint.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <string.h>",
+          "explain": ""
+        },
+        {
+          "code": "uint32_t crc32(const uint8_t *p, size_t n) { uint32_t c = 0xFFFFFFFFu; for (size_t i = 0; i < n; i++) { c ^= p[i]; for (int k = 0; k < 8; k++) c = (c >> 1) ^ (0xEDB88320u & (0u - (c & 1u))); } return ~c; }",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    const char *s = \"123456789\";",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%08X\\n\", crc32((const uint8_t *)s, strlen(s)));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`CBF43926`",
+              "`00000000`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "CBF43926"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Can a checksum stop a deliberate attacker?",
+          "options": [
+            "No: use an HMAC or signature",
+            "Yes"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Which is stronger for random corruption?",
+          "options": [
+            "CRC",
+            "A simple XOR"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Verified frames",
+      "goal": "```\nframe ok\ncorrupted frame rejected\n```",
+      "file": "main.c",
+      "start": "#include <stdint.h>\n#include <stdio.h>\n",
+      "uses": [
+        "c.checksums",
+        "c.protocols"
+      ],
+      "steps": [
+        {
+          "goal": "Write `uint8_t sum8(const uint8_t *p, size_t n)` (two's-complement sum so the frame sums to 0)",
+          "why": "",
+          "hint": "",
+          "line": "uint8_t sum8(const uint8_t *p, size_t n) {\n    uint8_t s = 0;\n    for (size_t i = 0; i < n; i++) s = (uint8_t)(s + p[i]);\n    return (uint8_t)(0u - s);\n}",
+          "explain": "Appending this byte makes the whole frame sum to zero.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "sum",
+              "regex": "uint8_t\\s+sum8",
+              "say": "Write sum8."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Build a 4-byte frame plus checksum, verify it, flip a bit, verify again",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    uint8_t f[5] = {0x01, 0x1C, 0x20, 0x04, 0};\n    f[4] = sum8(f, 4);\n    uint8_t total = 0;\n    for (int i = 0; i < 5; i++) total = (uint8_t)(total + f[i]);\n    printf(\"%s\\n\", total == 0 ? \"frame ok\" : \"frame bad\");\n    f[2] ^= 0x01;\n    total = 0;\n    for (int i = 0; i < 5; i++) total = (uint8_t)(total + f[i]);\n    printf(\"%s\\n\", total == 0 ? \"frame ok\" : \"corrupted frame rejected\");\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "sum",
+              "expect": "frame ok\ncorrupted frame rejected"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "XOR of a string",
+      "prompt": "Compute the XOR of all bytes of `\"RX7\"` and print it in hex with `%02X`.",
+      "requirements": [
+        "Prints `3D`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdio.h>\n\nint main(void) {\n    const char *s = \"RX7\";\n    unsigned x = 0;\n    for (size_t i = 0; s[i]; i++) x ^= (unsigned char)s[i];\n    printf(\"%02X\\n\", x);\n    return 0;\n}\n",
+      "uses": [
+        "c.checksums"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `3D`",
+          "expect": "3D"
+        }
+      ],
+      "hints": [
+        "'R' ^ 'X' ^ '7'."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does a CRC detect?",
+      "back": "Accidental corruption of data in transit or storage."
+    }
+  ]
+}
