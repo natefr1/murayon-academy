@@ -1,0 +1,264 @@
+{
+  "id": "cpp-m08-l03",
+  "course": "cpp",
+  "module": "cpp-m08",
+  "title": "Interfaces",
+  "minutes": 12,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.abstract"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Pure virtual = contract",
+      "body": "A class with only **pure virtual** functions (`= 0`) is an **interface**: it can't be created, only implemented:\n\n```cpp\nclass Logger {\npublic:\n    virtual void log(const std::string& msg) = 0;\n    virtual ~Logger() = default;\n};\n```\n\nCode depends on `Logger&`, and you pass a `ConsoleLogger`, `FileLogger`, or `TestLogger`. That's dependency injection in C++."
+    },
+    {
+      "type": "read",
+      "title": "Depending on an interface",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <string>",
+          "explain": ""
+        },
+        {
+          "code": "#include <vector>",
+          "explain": ""
+        },
+        {
+          "code": "struct Log { virtual void write(const std::string&) = 0; virtual ~Log() = default; };",
+          "explain": ""
+        },
+        {
+          "code": "struct MemoryLog : Log { std::vector<std::string> lines; void write(const std::string& s) override { lines.push_back(s); } };",
+          "explain": ""
+        },
+        {
+          "code": "void race(Log& log) { log.write(\"start\"); log.write(\"finish\"); }",
+          "explain": "race only knows the interface."
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    MemoryLog m;",
+          "explain": ""
+        },
+        {
+          "code": "    race(m);",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << m.lines.size() << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`2`",
+              "`0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "2"
+    },
+    {
+      "type": "teach",
+      "title": "Testing with fakes",
+      "body": "Because `race` takes `Log&`, a test passes a `MemoryLog` and checks what was written. No files, no console. Interfaces make C++ code testable."
+    },
+    {
+      "type": "read",
+      "title": "Cannot instantiate",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    // Log l;  // error: Log is abstract",
+          "explain": "Uncommenting this line fails to compile."
+        },
+        {
+          "code": "    std::cout << \"interfaces can't be created\\n\";",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "interfaces can't be created"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What makes a class abstract?",
+          "options": [
+            "At least one pure virtual function",
+            "A private constructor"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why depend on interfaces?",
+          "options": [
+            "To swap implementations (tests, files, network)",
+            "Speed"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Notifier interface",
+      "goal": "```\n[sms] pit now\n[test] captured: pit now\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n#include <string>\n",
+      "uses": [
+        "cpp.abstract",
+        "cpp.virtual",
+        "cpp.refs"
+      ],
+      "steps": [
+        {
+          "goal": "Write `struct Notifier` with pure virtual `void send(const std::string& msg)` and a virtual destructor",
+          "why": "",
+          "hint": "",
+          "line": "struct Notifier {\n    virtual void send(const std::string& msg) = 0;\n    virtual ~Notifier() = default;\n};",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "iface",
+              "regex": "virtual\\s+void\\s+send\\s*\\([^)]*\\)\\s*=\\s*0",
+              "say": "Make send pure virtual."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `SmsNotifier` (prints `[sms] msg`) and `TestNotifier` (stores `last`)",
+          "why": "",
+          "hint": "",
+          "line": "struct SmsNotifier : Notifier {\n    void send(const std::string& msg) override { std::cout << \"[sms] \" << msg << \"\\n\"; }\n};\n\nstruct TestNotifier : Notifier {\n    std::string last;\n    void send(const std::string& msg) override { last = msg; }\n};",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "impls",
+              "regex": "struct\\s+TestNotifier\\s*:\\s*Notifier",
+              "say": "Implement TestNotifier."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `void callPit(Notifier& n)` sending `pit now`; call it with both",
+          "why": "",
+          "hint": "",
+          "line": "void callPit(Notifier& n) {\n    n.send(\"pit now\");\n}\n\nint main() {\n    SmsNotifier sms;\n    callPit(sms);\n    TestNotifier test;\n    callPit(test);\n    std::cout << \"[test] captured: \" << test.last << \"\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "notify",
+              "expect": "[sms] pit now\n[test] captured: pit now"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Clock interface",
+      "prompt": "Write `struct Clock { virtual int hour() const = 0; virtual ~Clock() = default; };`, `struct FixedClock : Clock` (constructor sets the hour), and `std::string greet(const Clock& c)` returning `Morning` if hour < 12 else `Evening`. Print greet for hours 9 and 20.",
+      "requirements": [
+        "Prints `Morning` then `Evening`"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n#include <string>\n\nstruct Clock {\n    virtual int hour() const = 0;\n    virtual ~Clock() = default;\n};\n\nstruct FixedClock : Clock {\n    int h;\n    explicit FixedClock(int hour) : h(hour) {}\n    int hour() const override { return h; }\n};\n\nstd::string greet(const Clock& c) {\n    return c.hour() < 12 ? \"Morning\" : \"Evening\";\n}\n\nint main() {\n    std::cout << greet(FixedClock{9}) << \"\\n\" << greet(FixedClock{20}) << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.abstract",
+        "cpp.virtual"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `Morning` then `Evening`",
+          "expect": "Morning\nEvening"
+        }
+      ],
+      "hints": [
+        "Take `const Clock&`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is an interface in C++?",
+      "back": "An abstract class of pure virtual functions."
+    }
+  ]
+}

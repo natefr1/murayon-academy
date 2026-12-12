@@ -1,0 +1,235 @@
+{
+  "id": "cpp-m07-l04",
+  "course": "cpp",
+  "module": "cpp-m07",
+  "title": "const members and static",
+  "minutes": 12,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.const-member"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "const member functions",
+      "body": "A member function marked `const` promises not to change the object:\n\n```cpp\nint level() const { return litres; }\n```\n\nOnly `const` functions can be called on a `const` object or through a `const&`. Mark every getter `const`.\n\n**static** members belong to the class, not each object: `static int created;` counts all cars ever built."
+    },
+    {
+      "type": "read",
+      "title": "const object",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "struct Gauge { int value; int read() const { return value; } };",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    const Gauge g{88};",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << g.read() << \"\\n\";",
+          "explain": "read() is const, so this is allowed.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`88`",
+              "An error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "88"
+    },
+    {
+      "type": "teach",
+      "title": "static counters",
+      "body": "```cpp\nclass Car {\npublic:\n    static inline int built = 0;   // C++17 inline static\n    Car() { ++built; }\n};\nCar::built;\n```"
+    },
+    {
+      "type": "read",
+      "title": "Counting objects",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "struct Car { static inline int built = 0; Car() { ++built; } };",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    Car a, b, c;",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << Car::built << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`3`",
+              "`1`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "3"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What may a const member function NOT do?",
+          "options": [
+            "Modify the object",
+            "Return a value"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "A static member belongs to...",
+          "options": [
+            "the class",
+            "each object"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Ticket machine",
+      "goal": "```\nticket 1 for Ava\nticket 2 for Sam\nissued 2\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n#include <string>\n#include <utility>\n",
+      "uses": [
+        "cpp.const-member",
+        "cpp.ctor",
+        "cpp.class"
+      ],
+      "steps": [
+        {
+          "goal": "Write `class Ticket` with `static inline int issued = 0;`, a constructor taking a name that assigns `id = ++issued`, and a const `print()`",
+          "why": "",
+          "hint": "",
+          "line": "class Ticket {\n    int id;\n    std::string who;\npublic:\n    static inline int issued = 0;\n    explicit Ticket(std::string name) : id(++issued), who(std::move(name)) {}\n    void print() const { std::cout << \"ticket \" << id << \" for \" << who << \"\\n\"; }\n};",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "static",
+              "regex": "static\\s+inline\\s+int\\s+issued",
+              "say": "Declare the static counter."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Create two tickets, print them, then print `issued N`",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    const Ticket a{\"Ava\"};\n    const Ticket b{\"Sam\"};\n    a.print();\n    b.print();\n    std::cout << \"issued \" << Ticket::issued << \"\\n\";\n}",
+          "explain": "print() works on const objects because it is const.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "tickets",
+              "expect": "ticket 1 for Ava\nticket 2 for Sam\nissued 2"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Const getter",
+      "prompt": "Write `class Speedo` with private `int mph` (constructor sets it) and `int kmh() const` returning `mph * 1609 / 1000`. Create `const Speedo s{100};` and print `s.kmh()`.",
+      "requirements": [
+        "Prints `160`",
+        "kmh is const"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n\nclass Speedo {\n    int mph;\npublic:\n    explicit Speedo(int m) : mph(m) {}\n    int kmh() const { return mph * 1609 / 1000; }\n};\n\nint main() {\n    const Speedo s{100};\n    std::cout << s.kmh() << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.const-member",
+        "cpp.ctor"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `160`",
+          "expect": "160"
+        },
+        {
+          "kind": "pattern",
+          "name": "kmh is const",
+          "regex": "kmh\\s*\\(\\s*\\)\\s*const",
+          "say": "Mark kmh const."
+        }
+      ],
+      "hints": [
+        "Integer maths."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why mark getters const?",
+      "back": "So they can be used on const objects and promise not to modify."
+    }
+  ]
+}

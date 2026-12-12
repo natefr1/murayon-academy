@@ -1,0 +1,299 @@
+{
+  "id": "cpp-m08-l02",
+  "course": "cpp",
+  "module": "cpp-m08",
+  "title": "Virtual functions",
+  "minutes": 15,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.virtual"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "One call, many behaviours",
+      "body": "A `virtual` function can be **overridden**; calling it through a base pointer or reference runs the derived version:\n\n```cpp\nstruct Shape {\n    virtual double area() const { return 0; }\n    virtual ~Shape() = default;     // always, for base classes\n};\nstruct Circle : Shape {\n    double r;\n    double area() const override { return 3.14159 * r * r; }\n};\n```\n\n`override` makes the compiler check you really override something. A base class with virtual functions needs a **virtual destructor**."
+    },
+    {
+      "type": "read",
+      "title": "Polymorphism",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <memory>",
+          "explain": ""
+        },
+        {
+          "code": "#include <string>",
+          "explain": ""
+        },
+        {
+          "code": "#include <vector>",
+          "explain": ""
+        },
+        {
+          "code": "struct Sound { virtual std::string noise() const { return \"...\"; } virtual ~Sound() = default; };",
+          "explain": ""
+        },
+        {
+          "code": "struct Rotary : Sound { std::string noise() const override { return \"brap\"; } };",
+          "explain": ""
+        },
+        {
+          "code": "struct V8 : Sound { std::string noise() const override { return \"rumble\"; } };",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    std::vector<std::unique_ptr<Sound>> engines;",
+          "explain": ""
+        },
+        {
+          "code": "    engines.push_back(std::make_unique<Rotary>());",
+          "explain": ""
+        },
+        {
+          "code": "    engines.push_back(std::make_unique<V8>());",
+          "explain": ""
+        },
+        {
+          "code": "    for (const auto& e : engines) std::cout << e->noise() << \"\\n\";",
+          "explain": "Each call picks the right override at run time.",
+          "predict": {
+            "question": "First line?",
+            "options": [
+              "`brap`",
+              "`...`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "brap\nrumble"
+    },
+    {
+      "type": "teach",
+      "title": "How it works",
+      "body": "Each polymorphic object carries a hidden pointer to a **vtable**, a table of function pointers. A virtual call costs one extra indirection: tiny, but it blocks inlining in hot loops (Module 19)."
+    },
+    {
+      "type": "read",
+      "title": "Without virtual",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <string>",
+          "explain": ""
+        },
+        {
+          "code": "struct Base { std::string who() const { return \"base\"; } };",
+          "explain": ""
+        },
+        {
+          "code": "struct Derived : Base { std::string who() const { return \"derived\"; } };",
+          "explain": "Hides, does not override."
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    Derived d;",
+          "explain": ""
+        },
+        {
+          "code": "    Base& b = d;",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << b.who() << \"\\n\";",
+          "explain": "who() is not virtual, so the Base version runs.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`base`",
+              "`derived`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "base"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `override` do?",
+          "options": [
+            "Asks the compiler to check it overrides a virtual",
+            "Makes it virtual"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why a virtual destructor in base classes?",
+          "options": [
+            "So deleting via a base pointer destroys the derived object properly",
+            "Speed"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Shapes",
+      "goal": "```\ncircle 12.57\nrect 6.00\ntotal 18.57\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n#include <iomanip>\n#include <memory>\n#include <string>\n#include <vector>\n",
+      "uses": [
+        "cpp.virtual",
+        "cpp.inherit",
+        "cpp.unique-ptr",
+        "cpp.vector"
+      ],
+      "steps": [
+        {
+          "goal": "Write base `struct Shape` with virtual `area()`, virtual `name()`, and a virtual destructor",
+          "why": "",
+          "hint": "",
+          "line": "struct Shape {\n    virtual double area() const = 0;\n    virtual std::string name() const = 0;\n    virtual ~Shape() = default;\n};",
+          "explain": "`= 0` means derived classes must provide it (next lesson).",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "virtual",
+              "regex": "virtual\\s+~Shape",
+              "say": "Add a virtual destructor."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `Circle` and `Rect` overriding both",
+          "why": "",
+          "hint": "",
+          "line": "struct Circle : Shape {\n    double r;\n    explicit Circle(double radius) : r(radius) {}\n    double area() const override { return 3.14159265 * r * r; }\n    std::string name() const override { return \"circle\"; }\n};\n\nstruct Rect : Shape {\n    double w, h;\n    Rect(double width, double height) : w(width), h(height) {}\n    double area() const override { return w * h; }\n    std::string name() const override { return \"rect\"; }\n};",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "override",
+              "regex": "override",
+              "say": "Mark overrides with `override`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Store both in `std::vector<std::unique_ptr<Shape>>`, print each area (2 decimals) and the total",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    std::vector<std::unique_ptr<Shape>> shapes;\n    shapes.push_back(std::make_unique<Circle>(2));\n    shapes.push_back(std::make_unique<Rect>(2, 3));\n    double total = 0;\n    std::cout << std::fixed << std::setprecision(2);\n    for (const auto& s : shapes) {\n        std::cout << s->name() << \" \" << s->area() << \"\\n\";\n        total += s->area();\n    }\n    std::cout << \"total \" << total << \"\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "shapes",
+              "expect": "circle 12.57\nrect 6.00\ntotal 18.57"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Payments",
+      "prompt": "Write `struct Payment { virtual int fee(int amount) const = 0; virtual ~Payment() = default; };`, `Card` (3% rounded down: `amount * 3 / 100`) and `Cash` (0). Using a `std::vector<std::unique_ptr<Payment>>`, print each fee for 900 on one line: `27 0`.",
+      "requirements": [
+        "Prints `27 0`"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n#include <memory>\n#include <vector>\n\nstruct Payment {\n    virtual int fee(int amount) const = 0;\n    virtual ~Payment() = default;\n};\n\nstruct Card : Payment {\n    int fee(int amount) const override { return amount * 3 / 100; }\n};\n\nstruct Cash : Payment {\n    int fee(int) const override { return 0; }\n};\n\nint main() {\n    std::vector<std::unique_ptr<Payment>> ps;\n    ps.push_back(std::make_unique<Card>());\n    ps.push_back(std::make_unique<Cash>());\n    std::cout << ps[0]->fee(900) << \" \" << ps[1]->fee(900) << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.virtual",
+        "cpp.inherit",
+        "cpp.unique-ptr"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `27 0`",
+          "expect": "27 0"
+        }
+      ],
+      "hints": [
+        "Same shape as Shape."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What makes a call polymorphic in C++?",
+      "back": "A virtual function called through a base pointer or reference."
+    }
+  ]
+}

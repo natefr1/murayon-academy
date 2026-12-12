@@ -1,0 +1,256 @@
+{
+  "id": "cpp-m08-l01",
+  "course": "cpp",
+  "module": "cpp-m08",
+  "title": "Inheritance",
+  "minutes": 12,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.inherit"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "is-a relationships",
+      "body": "A **derived** class extends a **base** class and inherits its members:\n\n```cpp\nclass Vehicle {\nprotected:\n    std::string name;\npublic:\n    explicit Vehicle(std::string n) : name(std::move(n)) {}\n    std::string getName() const { return name; }\n};\nclass Car : public Vehicle {\n    int doors;\npublic:\n    Car(std::string n, int d) : Vehicle(std::move(n)), doors(d) {}\n};\n```\n\n`protected` members are visible to derived classes but not outsiders. The derived constructor calls the base constructor first."
+    },
+    {
+      "type": "read",
+      "title": "Inherited member",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <string>",
+          "explain": ""
+        },
+        {
+          "code": "class Vehicle { protected: std::string name; public: Vehicle(std::string n) : name(n) {} std::string getName() const { return name; } };",
+          "explain": ""
+        },
+        {
+          "code": "class Car : public Vehicle { int doors; public: Car(std::string n, int d) : Vehicle(n), doors(d) {} int getDoors() const { return doors; } };",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    Car c{\"RX-7\", 2};",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << c.getName() << \" \" << c.getDoors() << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`RX-7 2`",
+              "An error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "RX-7 2"
+    },
+    {
+      "type": "teach",
+      "title": "Use it sparingly",
+      "body": "Inheritance is the tightest coupling there is: change the base and every derived class is affected. Use it for genuine is-a relationships with shared behaviour, mainly to implement **interfaces** (next lessons)."
+    },
+    {
+      "type": "read",
+      "title": "Construction order",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "struct B { B() { std::cout << \"base\\n\"; } };",
+          "explain": ""
+        },
+        {
+          "code": "struct D : B { D() { std::cout << \"derived\\n\"; } };",
+          "explain": "The base part is built first."
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    D d;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "base\nderived"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "`protected` members are visible to...",
+          "options": [
+            "the class and derived classes",
+            "everyone"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Which constructor runs first?",
+          "options": [
+            "Base",
+            "Derived"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Vehicles",
+      "goal": "```\nHayabusa: 2 wheels\nRX-7: 4 wheels, 2 doors\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n#include <string>\n#include <utility>\n",
+      "uses": [
+        "cpp.inherit",
+        "cpp.ctor",
+        "cpp.class"
+      ],
+      "steps": [
+        {
+          "goal": "Write `class Vehicle` with protected `name` and `wheels`, a constructor, and `std::string info() const`",
+          "why": "",
+          "hint": "",
+          "line": "class Vehicle {\nprotected:\n    std::string name;\n    int wheels;\npublic:\n    Vehicle(std::string n, int w) : name(std::move(n)), wheels(w) {}\n    std::string info() const { return name + \": \" + std::to_string(wheels) + \" wheels\"; }\n};",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "base",
+              "regex": "class\\s+Vehicle[\\s\\S]*protected\\s*:",
+              "say": "Use protected members."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `class Car : public Vehicle` with `doors` and `std::string carInfo() const` adding `, N doors`",
+          "why": "",
+          "hint": "",
+          "line": "class Car : public Vehicle {\n    int doors;\npublic:\n    Car(std::string n, int d) : Vehicle(std::move(n), 4), doors(d) {}\n    std::string carInfo() const { return info() + \", \" + std::to_string(doors) + \" doors\"; }\n};",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "derived",
+              "regex": "class\\s+Car\\s*:\\s*public\\s+Vehicle",
+              "say": "Inherit publicly."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Print a `Vehicle{\"Hayabusa\", 2}` and a `Car{\"RX-7\", 2}`",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    Vehicle bike{\"Hayabusa\", 2};\n    Car rx7{\"RX-7\", 2};\n    std::cout << bike.info() << \"\\n\" << rx7.carInfo() << \"\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "vehicles",
+              "expect": "Hayabusa: 2 wheels\nRX-7: 4 wheels, 2 doors"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Employee",
+      "prompt": "Write `class Person` (protected `name`, constructor, `std::string hello() const` returning `Hi, I'm NAME`) and `class Mechanic : public Person` adding `std::string speciality` and `std::string intro() const` returning `hello() + \", rotary specialist\"` style text. Print `Mechanic{\"Jonathan\", \"rotary\"}.intro()` → `Hi, I'm Jonathan, rotary specialist`.",
+      "requirements": [
+        "Prints `Hi, I'm Jonathan, rotary specialist`"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n#include <string>\n\nclass Person {\nprotected:\n    std::string name;\npublic:\n    explicit Person(std::string n) : name(n) {}\n    std::string hello() const { return \"Hi, I'm \" + name; }\n};\n\nclass Mechanic : public Person {\n    std::string speciality;\npublic:\n    Mechanic(std::string n, std::string s) : Person(n), speciality(s) {}\n    std::string intro() const { return hello() + \", \" + speciality + \" specialist\"; }\n};\n\nint main() {\n    std::cout << Mechanic{\"Jonathan\", \"rotary\"}.intro() << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.inherit",
+        "cpp.ctor"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `Hi, I'm Jonathan, rotary specialist`",
+          "expect": "Hi, I'm Jonathan, rotary specialist"
+        }
+      ],
+      "hints": [
+        "Call the base constructor in the initialiser list."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does a derived class get from its base?",
+      "back": "Its public and protected members."
+    }
+  ]
+}

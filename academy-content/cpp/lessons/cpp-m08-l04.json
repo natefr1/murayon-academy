@@ -1,0 +1,265 @@
+{
+  "id": "cpp-m08-l04",
+  "course": "cpp",
+  "module": "cpp-m08",
+  "title": "Composition",
+  "minutes": 12,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.composition"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "has-a beats is-a",
+      "body": "Most designs are better as **composition**: an object *has* parts rather than *being* a kind of something.\n\n```cpp\nclass Car {\n    Engine engine;\n    Gearbox gearbox;\n    std::array<Wheel, 4> wheels;\n};\n```\n\nParts can be swapped, tested alone and reused. Game engines take this to the extreme with entity-component systems (Module 18)."
+    },
+    {
+      "type": "read",
+      "title": "Parts working together",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "struct Engine { int rpmToWheel(int rpm) const { return rpm / 50; } };",
+          "explain": ""
+        },
+        {
+          "code": "struct Car { Engine engine; int speedAt(int rpm) const { return engine.rpmToWheel(rpm); } };",
+          "explain": "Car delegates to its part."
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    Car c;",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << c.speedAt(6000) << \" km/h\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`120 km/h`",
+              "`6000 km/h`"
+            ],
+            "answer": 0,
+            "why": "6000 / 50."
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "120 km/h"
+    },
+    {
+      "type": "teach",
+      "title": "Delegation",
+      "body": "The car doesn't inherit from Engine; it forwards the question to its engine. Changing engines means changing a member, not a class hierarchy."
+    },
+    {
+      "type": "read",
+      "title": "Swapping a part",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "struct Engine { int ratio; int rpmToWheel(int rpm) const { return rpm / ratio; } };",
+          "explain": ""
+        },
+        {
+          "code": "struct Car { Engine engine; int speedAt(int rpm) const { return engine.rpmToWheel(rpm); } };",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    Car c{Engine{20}};",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << c.speedAt(6000) << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`300`",
+              "`120`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "300"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Composition models...",
+          "options": [
+            "has-a",
+            "is-a"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why prefer composition?",
+          "options": [
+            "Looser coupling and easier swapping",
+            "Fewer lines always"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Car from parts",
+      "goal": "```\nRX-7: 255 hp, 5 gears, top 250 km/h\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n#include <string>\n#include <utility>\n",
+      "uses": [
+        "cpp.composition",
+        "cpp.class",
+        "cpp.ctor"
+      ],
+      "steps": [
+        {
+          "goal": "Write `struct Engine { int hp; };` and `struct Gearbox { int gears; int topSpeed; };`",
+          "why": "",
+          "hint": "",
+          "line": "struct Engine {\n    int hp;\n};\n\nstruct Gearbox {\n    int gears;\n    int topSpeed;\n};",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "parts",
+              "regex": "struct\\s+Engine[\\s\\S]*struct\\s+Gearbox",
+              "say": "Write both parts."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `class Car` holding a name, an Engine and a Gearbox, with `std::string spec() const`",
+          "why": "",
+          "hint": "",
+          "line": "class Car {\n    std::string name;\n    Engine engine;\n    Gearbox box;\npublic:\n    Car(std::string n, Engine e, Gearbox g) : name(std::move(n)), engine(e), box(g) {}\n    std::string spec() const {\n        return name + \": \" + std::to_string(engine.hp) + \" hp, \" + std::to_string(box.gears) + \" gears, top \" + std::to_string(box.topSpeed) + \" km/h\";\n    }\n};",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "car",
+              "regex": "Engine\\s+engine\\s*;[\\s\\S]*Gearbox\\s+box\\s*;",
+              "say": "Hold the parts as members."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Build and print the RX-7",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    Car rx7{\"RX-7\", Engine{255}, Gearbox{5, 250}};\n    std::cout << rx7.spec() << \"\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "car",
+              "expect": "RX-7: 255 hp, 5 gears, top 250 km/h"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Phone with battery",
+      "prompt": "Write `struct Battery { int percent; bool low() const { return percent < 20; } };` and `class Phone` holding a Battery with `std::string status() const` returning `charge me` if low else `ok`. Print status for 15% and 80%.",
+      "requirements": [
+        "Prints `charge me` then `ok`"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n#include <string>\n\nstruct Battery {\n    int percent;\n    bool low() const { return percent < 20; }\n};\n\nclass Phone {\n    Battery battery;\npublic:\n    explicit Phone(Battery b) : battery(b) {}\n    std::string status() const { return battery.low() ? \"charge me\" : \"ok\"; }\n};\n\nint main() {\n    std::cout << Phone{Battery{15}}.status() << \"\\n\" << Phone{Battery{80}}.status() << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.composition",
+        "cpp.class"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `charge me` then `ok`",
+          "expect": "charge me\nok"
+        }
+      ],
+      "hints": [
+        "Delegate to battery.low()."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Composition or inheritance by default?",
+      "back": "Composition."
+    }
+  ]
+}

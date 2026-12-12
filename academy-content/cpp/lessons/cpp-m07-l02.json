@@ -1,0 +1,263 @@
+{
+  "id": "cpp-m07-l02",
+  "course": "cpp",
+  "module": "cpp-m07",
+  "title": "Classes",
+  "minutes": 15,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.class"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Data plus rules",
+      "body": "A `class` bundles data with the functions allowed to change it. Members are **private** by default:\n\n```cpp\nclass Tank {\n    double litres = 0;             // private\npublic:\n    void fill(double l) { if (l > 0) litres += l; }\n    double level() const { return litres; }\n};\n```\n\nOutside code can't set `litres` to -50; it must go through `fill`, which enforces the rule. This is **encapsulation**. (`struct` and `class` differ only in default access.)"
+    },
+    {
+      "type": "read",
+      "title": "Encapsulation",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "class Tank {",
+          "explain": ""
+        },
+        {
+          "code": "    double litres = 0;",
+          "explain": ""
+        },
+        {
+          "code": "public:",
+          "explain": ""
+        },
+        {
+          "code": "    void fill(double l) { if (l > 0) litres += l; }",
+          "explain": ""
+        },
+        {
+          "code": "    double level() const { return litres; }",
+          "explain": ""
+        },
+        {
+          "code": "};",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    Tank t;",
+          "explain": ""
+        },
+        {
+          "code": "    t.fill(40);",
+          "explain": ""
+        },
+        {
+          "code": "    t.fill(-10);",
+          "explain": "Rejected by the rule inside fill."
+        },
+        {
+          "code": "    std::cout << t.level() << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`40`",
+              "`30`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "40"
+    },
+    {
+      "type": "teach",
+      "title": "Invariants",
+      "body": "An **invariant** is something always true about an object (\"litres is never negative\", \"capacity ≥ size\"). Private data plus careful public functions keep invariants safe. That's the real reason for classes."
+    },
+    {
+      "type": "read",
+      "title": "Defining outside",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "class Counter { int n = 0; public: void add(); int get() const { return n; } };",
+          "explain": ""
+        },
+        {
+          "code": "void Counter::add() { ++n; }",
+          "explain": "`Counter::` defines a member outside the class (usual in .cpp files)."
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    Counter c;",
+          "explain": ""
+        },
+        {
+          "code": "    c.add(); c.add();",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << c.get() << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`2`",
+              "`0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "2"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Default access in a class?",
+          "options": [
+            "private",
+            "public"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why make data private?",
+          "options": [
+            "So rules (invariants) can't be bypassed",
+            "Speed"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Fuel tank class",
+      "goal": "```\nlevel 45 / 60\nlevel 60 / 60\nlevel 52 / 60\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n",
+      "uses": [
+        "cpp.class",
+        "cpp.functions"
+      ],
+      "steps": [
+        {
+          "goal": "Write `class FuelTank` with private `capacity` and `level`, and public `fill`, `burn` (never below 0 or above capacity) and `show()`",
+          "why": "",
+          "hint": "",
+          "line": "class FuelTank {\n    double capacity = 60;\n    double level = 0;\npublic:\n    void fill(double l) {\n        level += l;\n        if (level > capacity) level = capacity;\n    }\n    void burn(double l) {\n        level -= l;\n        if (level < 0) level = 0;\n    }\n    void show() const {\n        std::cout << \"level \" << level << \" / \" << capacity << \"\\n\";\n    }\n};",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "class",
+              "regex": "class\\s+FuelTank[\\s\\S]*public\\s*:",
+              "say": "Private data, then public:."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "In main: fill 45, show; fill 30, show; burn 8, show",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    FuelTank t;\n    t.fill(45);\n    t.show();\n    t.fill(30);\n    t.show();\n    t.burn(8);\n    t.show();\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "tank",
+              "expect": "level 45 / 60\nlevel 60 / 60\nlevel 52 / 60"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Bank of laps",
+      "prompt": "Write `class LapTimer` with private `std::vector<int> laps` and public `void add(int secs)` (ignore secs ≤ 0), `int count() const`, `int best() const` (0 if empty). Add 58, -1, 57; print `count best` → `2 57`.",
+      "requirements": [
+        "Prints `2 57`"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n#include <vector>\n\nclass LapTimer {\n    std::vector<int> laps;\npublic:\n    void add(int secs) {\n        if (secs > 0) laps.push_back(secs);\n    }\n    int count() const { return static_cast<int>(laps.size()); }\n    int best() const {\n        if (laps.empty()) return 0;\n        int b = laps[0];\n        for (int t : laps) {\n            if (t < b) b = t;\n        }\n        return b;\n    }\n};\n\nint main() {\n    LapTimer t;\n    t.add(58);\n    t.add(-1);\n    t.add(57);\n    std::cout << t.count() << \" \" << t.best() << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.class",
+        "cpp.vector"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `2 57`",
+          "expect": "2 57"
+        }
+      ],
+      "hints": [
+        "Rules inside add."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is encapsulation?",
+      "back": "Keeping data private so only member functions can change it."
+    }
+  ]
+}
