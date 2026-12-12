@@ -1,0 +1,239 @@
+{
+  "id": "cpp-m21-l03",
+  "course": "cpp",
+  "module": "cpp-m21",
+  "title": "Layers and dependency inversion",
+  "minutes": 15,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.layers"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "High-level code shouldn't know details",
+      "body": "In a well-layered program:\n\n```text\napp (main, UI)  →  domain (rules: lap timing, pricing)  ←  infrastructure (files, network, GPU)\n```\n\nThe **domain** defines interfaces it needs (`LapStore`, `Clock`); infrastructure implements them. Dependencies point **towards** the domain (dependency inversion). The domain then compiles and tests without any OS, file or network code."
+    },
+    {
+      "type": "read",
+      "title": "Domain owns the interface",
+      "lines": [
+        {
+          "code": "#include <algorithm>",
+          "explain": ""
+        },
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <vector>",
+          "explain": ""
+        },
+        {
+          "code": "struct LapStore { virtual void save(int) = 0; virtual ~LapStore() = default; };",
+          "explain": "Domain interface."
+        },
+        {
+          "code": "class Timing { LapStore& store; int bestLap = 1 << 30; public: explicit Timing(LapStore& s) : store(s) {} void record(int t) { store.save(t); bestLap = std::min(bestLap, t); } int best() const { return bestLap; } };",
+          "explain": "Domain logic."
+        },
+        {
+          "code": "struct MemoryStore : LapStore { std::vector<int> saved; void save(int t) override { saved.push_back(t); } };",
+          "explain": "Infrastructure detail."
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    MemoryStore store;",
+          "explain": "Infrastructure."
+        },
+        {
+          "code": "    Timing timing(store);",
+          "explain": "Domain gets the interface."
+        },
+        {
+          "code": "    timing.record(58); timing.record(57);",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << store.saved.size() << \" best \" << timing.best() << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`2 best 57`",
+              "`0 best 0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "2 best 57"
+    },
+    {
+      "type": "teach",
+      "title": "Modules of a real system",
+      "body": "A turbo simulator might have `core/` (physics, units: no dependencies), `io/` (CSV, binary logs), `render/` (OpenGL/Vulkan), `app/`. Enforce the direction in CMake: `core` links to nothing."
+    },
+    {
+      "type": "read",
+      "title": "CMake layering (reference)",
+      "lines": [
+        {
+          "code": "add_library(core src/core/turbo.cpp)          # no target_link_libraries",
+          "explain": ""
+        },
+        {
+          "code": "add_library(io src/io/csv.cpp)",
+          "explain": ""
+        },
+        {
+          "code": "target_link_libraries(io PUBLIC core)",
+          "explain": ""
+        },
+        {
+          "code": "add_executable(sim src/app/main.cpp)",
+          "explain": ""
+        },
+        {
+          "code": "target_link_libraries(sim PRIVATE core io)",
+          "explain": ""
+        }
+      ],
+      "intro": "Read along."
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Who defines the storage interface?",
+          "options": [
+            "The domain (high-level) layer",
+            "The database code"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Benefit of a dependency-free core?",
+          "options": [
+            "Testable and portable logic",
+            "Smaller binaries"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Turbo sim layers",
+      "goal": "```\nlogged: 1.0 bar @ 4000\nlogged: 1.4 bar @ 6000\npeak 1.4 bar\n```",
+      "file": "main.cpp",
+      "start": "#include <algorithm>\n#include <iomanip>\n#include <iostream>\n",
+      "uses": [
+        "cpp.layers",
+        "cpp.abstract",
+        "cpp.refs"
+      ],
+      "steps": [
+        {
+          "goal": "Domain: write `struct Sink { virtual void log(double bar, int rpm) = 0; virtual ~Sink() = default; };` and `class TurboModel` using a `Sink&` that computes boost = rpm / 5000 + 0.2 and tracks peak",
+          "why": "",
+          "hint": "",
+          "line": "struct Sink {\n    virtual void log(double bar, int rpm) = 0;\n    virtual ~Sink() = default;\n};\n\nclass TurboModel {\n    Sink& sink;\n    double peak = 0;\npublic:\n    explicit TurboModel(Sink& s) : sink(s) {}\n    void step(int rpm) {\n        double bar = rpm / 5000.0 + 0.2;\n        peak = std::max(peak, bar);\n        sink.log(bar, rpm);\n    }\n    double peakBar() const { return peak; }\n};",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "domain",
+              "regex": "class\\s+TurboModel",
+              "say": "Write the model."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Infrastructure: `struct ConsoleSink : Sink` printing `logged: X bar @ RPM` (1 decimal); app: run 4000 and 6000 rpm, then print the peak",
+          "why": "",
+          "hint": "",
+          "line": "struct ConsoleSink : Sink {\n    void log(double bar, int rpm) override {\n        std::cout << \"logged: \" << std::fixed << std::setprecision(1) << bar << \" bar @ \" << rpm << \"\\n\";\n    }\n};\n\nint main() {\n    ConsoleSink console;\n    TurboModel model(console);\n    model.step(4000);\n    model.step(6000);\n    std::cout << \"peak \" << model.peakBar() << \" bar\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "layers",
+              "expect": "logged: 1.0 bar @ 4000\nlogged: 1.4 bar @ 6000\npeak 1.4 bar"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Price rules with a tax port",
+      "prompt": "Write `struct TaxPort { virtual double rate() const = 0; virtual ~TaxPort() = default; };`, `struct TexasTax : TaxPort` (0.0825), and `double total(double price, const TaxPort& tax)` returning `price * (1 + tax.rate())`. Print `total(100, TexasTax{})`.",
+      "requirements": [
+        "Prints `108.25`"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n\nstruct TaxPort {\n    virtual double rate() const = 0;\n    virtual ~TaxPort() = default;\n};\n\nstruct TexasTax : TaxPort {\n    double rate() const override { return 0.0825; }\n};\n\ndouble total(double price, const TaxPort& tax) {\n    return price * (1 + tax.rate());\n}\n\nint main() {\n    std::cout << total(100, TexasTax{}) << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.layers",
+        "cpp.abstract"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `108.25`",
+          "expect": "108.25"
+        }
+      ],
+      "hints": [
+        "The rule depends only on the interface."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is dependency inversion?",
+      "back": "High-level code defines interfaces; low-level code implements them."
+    }
+  ]
+}

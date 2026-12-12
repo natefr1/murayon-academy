@@ -1,0 +1,245 @@
+{
+  "id": "cpp-m20-l03",
+  "course": "cpp",
+  "module": "cpp-m20",
+  "title": "Invariants and logging",
+  "minutes": 12,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.invariants"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Fail close to the cause",
+      "body": "A bug found far from its cause is expensive. Check **invariants** where they must hold:\n\n```cpp\nvoid Tank::burn(double l) {\n    assert(l >= 0 && \"burn amount must be non-negative\");\n    level = std::max(0.0, level - l);\n    assert(level >= 0 && level <= capacity);\n}\n```\n\nUse `std::cerr` (unbuffered, separate from normal output) for debug logs, and guard noisy logs behind a debug flag."
+    },
+    {
+      "type": "read",
+      "title": "Checked class",
+      "lines": [
+        {
+          "code": "#include <algorithm>",
+          "explain": ""
+        },
+        {
+          "code": "#include <cassert>",
+          "explain": ""
+        },
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "struct Tank {",
+          "explain": ""
+        },
+        {
+          "code": "    double level = 0, capacity = 60;",
+          "explain": ""
+        },
+        {
+          "code": "    void fill(double l) { assert(l >= 0); level = std::min(capacity, level + l); assert(level <= capacity); }",
+          "explain": ""
+        },
+        {
+          "code": "};",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    Tank t;",
+          "explain": ""
+        },
+        {
+          "code": "    t.fill(80);",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << t.level << \"\\n\";",
+          "explain": "fill() clamps, and the assert confirms the invariant.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`60`",
+              "`80`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "60"
+    },
+    {
+      "type": "teach",
+      "title": "Bisecting",
+      "body": "When something broke \"recently\", `git bisect` binary-searches your history for the first bad commit. Combined with a test that reproduces the bug, it finds the cause in a handful of builds."
+    },
+    {
+      "type": "read",
+      "title": "git bisect",
+      "lines": [
+        {
+          "code": "git bisect start",
+          "explain": ""
+        },
+        {
+          "code": "git bisect bad              # current commit is broken",
+          "explain": ""
+        },
+        {
+          "code": "git bisect good v0.4.0      # this tag worked",
+          "explain": ""
+        },
+        {
+          "code": "# build + test, then: git bisect good / git bisect bad ... until it names the commit",
+          "explain": ""
+        },
+        {
+          "code": "git bisect reset",
+          "explain": ""
+        }
+      ],
+      "intro": "Read along."
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Where should debug logs go?",
+          "options": [
+            "std::cerr",
+            "Mixed into normal output"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does git bisect find?",
+          "options": [
+            "The first bad commit",
+            "Merge conflicts"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Self-checking ring buffer",
+      "goal": "```\nsize 3 ok\n```",
+      "file": "main.cpp",
+      "start": "#include <array>\n#include <cassert>\n#include <iostream>\n",
+      "uses": [
+        "cpp.invariants",
+        "cpp.class",
+        "cpp.array"
+      ],
+      "steps": [
+        {
+          "goal": "Write `class Ring3` with `std::array<int, 3> data`, `std::size_t count`, `push`, and a private `check()` asserting `count <= 3`, called at the end of push",
+          "why": "",
+          "hint": "",
+          "line": "class Ring3 {\n    std::array<int, 3> data{};\n    std::size_t next = 0, count = 0;\n    void check() const { assert(count <= data.size() && next < data.size()); }\npublic:\n    void push(int x) {\n        data[next] = x;\n        next = (next + 1) % data.size();\n        if (count < data.size()) ++count;\n        check();\n    }\n    std::size_t size() const { return count; }\n};",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "check",
+              "regex": "assert\\s*\\(",
+              "say": "Assert the invariant."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Push 5 values and print `size N ok`",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    Ring3 r;\n    for (int i = 0; i < 5; ++i) r.push(i);\n    std::cout << \"size \" << r.size() << \" ok\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "ring",
+              "expect": "size 3 ok"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Checked percent",
+      "prompt": "Write `int percent(int part, int whole)` that asserts `whole > 0` and `part <= whole`, returning `part * 100 / whole`. Print `percent(45, 60)`.",
+      "requirements": [
+        "Prints `75`",
+        "Uses assert"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <cassert>\n#include <iostream>\n\nint percent(int part, int whole) {\n    assert(whole > 0 && part <= whole);\n    return part * 100 / whole;\n}\n\nint main() {\n    std::cout << percent(45, 60) << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.invariants"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `75`",
+          "expect": "75"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses assert",
+          "regex": "assert\\s*\\(",
+          "say": "Assert the preconditions."
+        }
+      ],
+      "hints": [
+        "Integer maths."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is an invariant?",
+      "back": "A condition that must always hold for an object or algorithm."
+    }
+  ]
+}

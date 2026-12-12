@@ -1,0 +1,234 @@
+{
+  "id": "cpp-m21-l01",
+  "course": "cpp",
+  "module": "cpp-m21",
+  "title": "Strong types",
+  "minutes": 15,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.strong-types"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Make wrong code not compile",
+      "body": "`void setBoost(double psi, double rpm)` invites swapped arguments. Wrap units in tiny types:\n\n```cpp\nstruct Psi { double v; };\nstruct Rpm { double v; };\nvoid setBoost(Psi p, Rpm r);\nsetBoost(Psi{14.7}, Rpm{6500});   // setBoost(Rpm{..}, Psi{..}) won't compile\n```\n\nThey cost nothing at run time. Value types (copyable, comparable, no identity) are the easiest code to reason about."
+    },
+    {
+      "type": "read",
+      "title": "Units that can't mix",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "struct Metres { double v; };",
+          "explain": ""
+        },
+        {
+          "code": "struct Miles { double v; };",
+          "explain": ""
+        },
+        {
+          "code": "Miles toMiles(Metres m) { return {m.v / 1609}; }",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    Metres d{1609};",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << toMiles(d).v << \"\\n\";",
+          "explain": "`toMiles(Seconds{..})` would not compile.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`1`",
+              "`1609`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "1"
+    },
+    {
+      "type": "teach",
+      "title": "Comparisons for free",
+      "body": "C++20 can generate all comparison operators: `auto operator<=>(const Lap&) const = default;` plus `bool operator==(const Lap&) const = default;`. Value types then sort and compare naturally."
+    },
+    {
+      "type": "read",
+      "title": "Defaulted comparison",
+      "lines": [
+        {
+          "code": "#include <compare>",
+          "explain": ""
+        },
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "struct LapTime { int ms; auto operator<=>(const LapTime&) const = default; };",
+          "explain": "Gives <, >, <=, >=, == and !=."
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << (LapTime{57} < LapTime{58}) << (LapTime{58} == LapTime{58}) << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`11`",
+              "`10`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "11"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Run-time cost of a struct wrapping a double?",
+          "options": [
+            "None after optimisation",
+            "A heap allocation"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does `<=> = default` give?",
+          "options": [
+            "All comparison operators",
+            "Only =="
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Typed money",
+      "goal": "```\n$12.50 + $7.25 = $19.75\n```",
+      "file": "main.cpp",
+      "start": "#include <compare>\n#include <iomanip>\n#include <iostream>\n",
+      "uses": [
+        "cpp.strong-types",
+        "cpp.operators"
+      ],
+      "steps": [
+        {
+          "goal": "Write `struct Cents { long long v; }` with `operator+` and `operator<<` printing dollars with 2 decimals",
+          "why": "Money in integer cents avoids float rounding.",
+          "hint": "",
+          "line": "struct Cents {\n    long long v;\n    Cents operator+(Cents o) const { return {v + o.v}; }\n    auto operator<=>(const Cents&) const = default;\n};\n\nstd::ostream& operator<<(std::ostream& os, Cents c) {\n    return os << \"$\" << c.v / 100 << \".\" << std::setw(2) << std::setfill('0') << c.v % 100;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "cents",
+              "regex": "struct\\s+Cents",
+              "say": "Write Cents."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Print `Cents{1250} + Cents{725}` in a sentence",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    Cents a{1250}, b{725};\n    std::cout << a << \" + \" << b << \" = \" << a + b << \"\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "money",
+              "expect": "$12.50 + $7.25 = $19.75"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Kilograms",
+      "prompt": "Write `struct Kg { double v; auto operator<=>(const Kg&) const = default; };` and `Kg heavier(Kg a, Kg b)` returning the larger. Print `heavier(Kg{1260.5}, Kg{1240}).v`.",
+      "requirements": [
+        "Prints `1260.5`"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <compare>\n#include <iostream>\n\nstruct Kg {\n    double v;\n    auto operator<=>(const Kg&) const = default;\n};\n\nKg heavier(Kg a, Kg b) {\n    return a > b ? a : b;\n}\n\nint main() {\n    std::cout << heavier(Kg{1260.5}, Kg{1240}).v << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.strong-types"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `1260.5`",
+          "expect": "1260.5"
+        }
+      ],
+      "hints": [
+        "Defaulted <=> gives >."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a strong type?",
+      "back": "A distinct wrapper type so values with different meanings can't be mixed."
+    }
+  ]
+}

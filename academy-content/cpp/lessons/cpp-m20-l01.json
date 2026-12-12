@@ -1,0 +1,272 @@
+{
+  "id": "cpp-m20-l01",
+  "course": "cpp",
+  "module": "cpp-m20",
+  "title": "Undefined behaviour",
+  "minutes": 15,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.ub"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "When anything can happen",
+      "body": "**Undefined behaviour** (UB) means the language makes no promises: it may work today, crash tomorrow, or be \"optimised\" into nonsense. The usual suspects:\n\n- Reading past an array's end (buffer overflow).\n- Using memory after `delete` (dangling pointer) or deleting twice.\n- Dereferencing `nullptr`.\n- Uninitialised variables.\n- Signed integer overflow (`INT_MAX + 1`).\n- Data races.\n\nA **segmentation fault** is the OS stopping you touching memory you don't own: almost always one of these."
+    },
+    {
+      "type": "read",
+      "title": "Safe alternatives",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdexcept>",
+          "explain": ""
+        },
+        {
+          "code": "#include <vector>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    std::vector<int> v{1, 2, 3};",
+          "explain": ""
+        },
+        {
+          "code": "    try { v.at(3); } catch (const std::out_of_range&) { std::cout << \"caught overflow\\n\"; }",
+          "explain": "`v[3]` would be UB; `at` checks."
+        },
+        {
+          "code": "    int x{};",
+          "explain": "`{}` zero-initialises: never read garbage."
+        },
+        {
+          "code": "    std::cout << x << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "Second line?",
+            "options": [
+              "`0`",
+              "Garbage"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "caught overflow\n0"
+    },
+    {
+      "type": "teach",
+      "title": "Overflow",
+      "body": "Signed overflow is UB; unsigned wraps around. Use a wider type (`long long`) or check before adding: `if (a > INT_MAX - b) ...`."
+    },
+    {
+      "type": "read",
+      "title": "Checking before adding",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <limits>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    int a = std::numeric_limits<int>::max(), b = 1;",
+          "explain": ""
+        },
+        {
+          "code": "    if (a > std::numeric_limits<int>::max() - b) std::cout << \"would overflow\\n\";",
+          "explain": ""
+        },
+        {
+          "code": "    else std::cout << a + b << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`would overflow`",
+              "`-2147483648`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "would overflow"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which is UB?",
+          "options": [
+            "Reading past the end of an array",
+            "Calling v.at(i) out of range"
+          ],
+          "answer": 0,
+          "why": "at() throws, which is defined behaviour."
+        },
+        {
+          "q": "Unsigned overflow...",
+          "options": [
+            "wraps around (defined)",
+            "is UB"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Fixing three bugs",
+      "goal": "```\nlast lap 57\ntotal 176\nbest 57\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n#include <vector>\n",
+      "uses": [
+        "cpp.ub",
+        "cpp.vector"
+      ],
+      "steps": [
+        {
+          "goal": "Write `int lastLap(const std::vector<int>& v)` that correctly uses `v.size() - 1` (not `v.size()`) and handles empty with 0",
+          "why": "The classic off-by-one.",
+          "hint": "",
+          "line": "int lastLap(const std::vector<int>& v) {\n    if (v.empty()) return 0;\n    return v[v.size() - 1];\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "last",
+              "regex": "v\\.size\\(\\)\\s*-\\s*1",
+              "say": "Index with size() - 1."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `int total(const std::vector<int>& v)` with an initialised accumulator",
+          "why": "An uninitialised `int t;` is UB.",
+          "hint": "",
+          "line": "int total(const std::vector<int>& v) {\n    int t = 0;\n    for (int x : v) t += x;\n    return t;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "init",
+              "regex": "int\\s+t\\s*=\\s*0",
+              "say": "Initialise t to 0."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `int best(const std::vector<int>& v)` returning a value (not a reference to a local); print all three for `{58, 61, 57}`",
+          "why": "",
+          "hint": "",
+          "line": "int best(const std::vector<int>& v) {\n    int b = v[0];\n    for (int x : v) {\n        if (x < b) b = x;\n    }\n    return b;\n}\n\nint main() {\n    std::vector<int> laps{58, 61, 57};\n    std::cout << \"last lap \" << lastLap(laps) << \"\\n\";\n    std::cout << \"total \" << total(laps) << \"\\n\";\n    std::cout << \"best \" << best(laps) << \"\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "fixed",
+              "expect": "last lap 57\ntotal 176\nbest 57"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Safe get",
+      "prompt": "Write `int safeGet(const std::vector<int>& v, std::size_t i, int fallback)` that returns `fallback` instead of reading out of bounds. Print `safeGet({1, 2, 3}, 1, -1)` and `safeGet({1, 2, 3}, 9, -1)`.",
+      "requirements": [
+        "Prints `2` then `-1`"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n#include <vector>\n\nint safeGet(const std::vector<int>& v, std::size_t i, int fallback) {\n    return i < v.size() ? v[i] : fallback;\n}\n\nint main() {\n    std::cout << safeGet({1, 2, 3}, 1, -1) << \"\\n\" << safeGet({1, 2, 3}, 9, -1) << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.ub",
+        "cpp.vector"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `2` then `-1`",
+          "expect": "2\n-1"
+        }
+      ],
+      "hints": [
+        "Compare i with size()."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is undefined behaviour?",
+      "back": "Code the language gives no guarantees for: it may do anything."
+    }
+  ]
+}

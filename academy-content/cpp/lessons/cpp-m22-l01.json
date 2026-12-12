@@ -1,0 +1,244 @@
+{
+  "id": "cpp-m22-l01",
+  "course": "cpp",
+  "module": "cpp-m22",
+  "title": "Testing C++",
+  "minutes": 15,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.testing"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Tests keep fast code correct",
+      "body": "Real projects use **GoogleTest**, **Catch2** or **doctest**:\n\n```cpp\nTEST_CASE(\"best lap\") {\n    CHECK(best({58, 57, 61}) == 57);\n}\n```\n\nRun tests in CI on every push, with sanitizers on. Here you'll build a tiny macro-based framework to see how they work."
+    },
+    {
+      "type": "read",
+      "title": "A CHECK macro",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "int failures = 0;",
+          "explain": ""
+        },
+        {
+          "code": "#define CHECK(cond) do { if (!(cond)) { ++failures; std::cout << \"FAIL line \" << __LINE__ << \": \" #cond \"\\n\"; } } while (0)",
+          "explain": "`#cond` turns the expression into text; `__LINE__` is the line number."
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    CHECK(2 + 2 == 4);",
+          "explain": ""
+        },
+        {
+          "code": "    CHECK(1 > 2);",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << failures << \" failure(s)\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What is the last line?",
+            "options": [
+              "`1 failure(s)`",
+              "`0 failure(s)`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "FAIL line 6: 1 > 2\n1 failure(s)"
+    },
+    {
+      "type": "teach",
+      "title": "What to test",
+      "body": "Edge cases: empty input, one element, maximum values, negative numbers, invalid input (expect an exception). A bug fix always comes with a test that would have caught it."
+    },
+    {
+      "type": "read",
+      "title": "Expecting an exception",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdexcept>",
+          "explain": ""
+        },
+        {
+          "code": "#include <vector>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    bool threw = false;",
+          "explain": ""
+        },
+        {
+          "code": "    try { std::vector<int>{}.at(0); } catch (const std::out_of_range&) { threw = true; }",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << (threw ? \"pass\" : \"fail\") << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`pass`",
+              "`fail`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "pass"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Name a C++ test framework.",
+          "options": [
+            "GoogleTest / Catch2 / doctest",
+            "npm"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "A bug fix should come with...",
+          "options": [
+            "a test that reproduces the bug",
+            "a comment"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Tested gear calculator",
+      "goal": "```\n5 passed, 0 failed\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n#include <stdexcept>\n",
+      "uses": [
+        "cpp.testing",
+        "cpp.preprocessor",
+        "cpp.exceptions"
+      ],
+      "steps": [
+        {
+          "goal": "Write `int gearFor(int kmh)` (1 under 30, 2 under 60, 3 under 90, 4 under 130, else 5; throws `std::invalid_argument` for negatives)",
+          "why": "",
+          "hint": "",
+          "line": "int gearFor(int kmh) {\n    if (kmh < 0) throw std::invalid_argument(\"negative speed\");\n    if (kmh < 30) return 1;\n    if (kmh < 60) return 2;\n    if (kmh < 90) return 3;\n    if (kmh < 130) return 4;\n    return 5;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "fn",
+              "regex": "int\\s+gearFor\\s*\\(\\s*int\\s+kmh\\s*\\)",
+              "say": "Write gearFor."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Write a `CHECK` macro counting passes and failures, check 4 boundaries and the exception, then print the summary",
+          "why": "",
+          "hint": "",
+          "line": "int passed = 0, failed = 0;\n#define CHECK(cond) do { if (cond) ++passed; else { ++failed; std::cout << \"FAIL: \" #cond \"\\n\"; } } while (0)\n\nint main() {\n    CHECK(gearFor(0) == 1);\n    CHECK(gearFor(30) == 2);\n    CHECK(gearFor(129) == 4);\n    CHECK(gearFor(200) == 5);\n    bool threw = false;\n    try {\n        gearFor(-1);\n    } catch (const std::invalid_argument&) {\n        threw = true;\n    }\n    CHECK(threw);\n    std::cout << passed << \" passed, \" << failed << \" failed\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "tests",
+              "expect": "5 passed, 0 failed"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Test clamp",
+      "prompt": "Write `int clampTo(int v, int lo, int hi)` and a `CHECK` macro like the walkthrough's. Check `clampTo(5, 0, 10) == 5`, `clampTo(-3, 0, 10) == 0`, `clampTo(99, 0, 10) == 10`, then print `3 passed, 0 failed`.",
+      "requirements": [
+        "Prints `3 passed, 0 failed`"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n\nint clampTo(int v, int lo, int hi) {\n    if (v < lo) return lo;\n    if (v > hi) return hi;\n    return v;\n}\n\nint passed = 0, failed = 0;\n#define CHECK(cond) do { if (cond) ++passed; else { ++failed; std::cout << \"FAIL: \" #cond \"\\n\"; } } while (0)\n\nint main() {\n    CHECK(clampTo(5, 0, 10) == 5);\n    CHECK(clampTo(-3, 0, 10) == 0);\n    CHECK(clampTo(99, 0, 10) == 10);\n    std::cout << passed << \" passed, \" << failed << \" failed\\n\";\n}\n",
+      "uses": [
+        "cpp.testing",
+        "cpp.preprocessor"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `3 passed, 0 failed`",
+          "expect": "3 passed, 0 failed"
+        }
+      ],
+      "hints": [
+        "Copy the CHECK macro."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why test edge cases?",
+      "back": "Bugs cluster at boundaries: empty, max, negative, invalid."
+    }
+  ]
+}

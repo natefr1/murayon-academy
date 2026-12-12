@@ -1,0 +1,244 @@
+{
+  "id": "cpp-m22-l02",
+  "course": "cpp",
+  "module": "cpp-m22",
+  "title": "Configuration and arguments",
+  "minutes": 12,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.config"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "main(argc, argv)",
+      "body": "Command-line tools receive arguments:\n\n```cpp\nint main(int argc, char* argv[]) {\n    std::vector<std::string_view> args(argv + 1, argv + argc);\n}\n```\n\n`spintech --rotors 2 --boost 1.2`. Parse once into a typed `Config` struct, validate it, and print a clear usage message on errors. Environment variables: `std::getenv(\"NAME\")` (may return nullptr)."
+    },
+    {
+      "type": "read",
+      "title": "Parsing a list of arguments",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <string>",
+          "explain": ""
+        },
+        {
+          "code": "#include <vector>",
+          "explain": ""
+        },
+        {
+          "code": "struct Config { int rotors = 2; double boost = 1.0; };",
+          "explain": "Defaults."
+        },
+        {
+          "code": "Config parse(const std::vector<std::string>& a) { Config c; for (std::size_t i = 0; i + 1 < a.size(); i += 2) { if (a[i] == \"--rotors\") c.rotors = std::stoi(a[i + 1]); else if (a[i] == \"--boost\") c.boost = std::stod(a[i + 1]); } return c; }",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    std::vector<std::string> args{\"--rotors\", \"3\", \"--boost\", \"1.2\"};",
+          "explain": "Stands in for argv."
+        },
+        {
+          "code": "    Config c = parse(args);",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << c.rotors << \" \" << c.boost << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`3 1.2`",
+              "`2 1`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "3 1.2"
+    },
+    {
+      "type": "teach",
+      "title": "Fail fast",
+      "body": "Unknown flags and bad values should stop the program at startup with a message and a non-zero exit code (`return 1;`), not misbehave later."
+    },
+    {
+      "type": "read",
+      "title": "getenv",
+      "lines": [
+        {
+          "code": "#include <cstdlib>",
+          "explain": ""
+        },
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    const char* home = std::getenv(\"MURAYON_NOT_SET\");",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << (home ? home : \"default\") << \"\\n\";",
+          "explain": "Always handle nullptr.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`default`",
+              "A crash"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "default"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is argv[0]?",
+          "options": [
+            "The program name",
+            "The first user argument"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "std::getenv returns ... when unset",
+          "options": [
+            "nullptr",
+            "an empty string"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Validated config",
+      "goal": "```\nok: 2 rotors, 1.4 bar\nerror: unknown flag --nitro\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n#include <stdexcept>\n#include <string>\n#include <vector>\n",
+      "uses": [
+        "cpp.config",
+        "cpp.exceptions",
+        "cpp.struct"
+      ],
+      "steps": [
+        {
+          "goal": "Write `struct Config` and `Config parse(const std::vector<std::string>& a)` throwing `std::invalid_argument(\"unknown flag \" + flag)`",
+          "why": "",
+          "hint": "",
+          "line": "struct Config {\n    int rotors = 2;\n    double boost = 1.0;\n};\n\nConfig parse(const std::vector<std::string>& a) {\n    Config c;\n    for (std::size_t i = 0; i + 1 < a.size(); i += 2) {\n        if (a[i] == \"--rotors\") c.rotors = std::stoi(a[i + 1]);\n        else if (a[i] == \"--boost\") c.boost = std::stod(a[i + 1]);\n        else throw std::invalid_argument(\"unknown flag \" + a[i]);\n    }\n    return c;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "parse",
+              "regex": "throw\\s+std::invalid_argument",
+              "say": "Reject unknown flags."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Parse a good and a bad argument list, printing the config or the error",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    std::vector<std::vector<std::string>> runs{{\"--boost\", \"1.4\"}, {\"--nitro\", \"1\"}};\n    for (const auto& args : runs) {\n        try {\n            Config c = parse(args);\n            std::cout << \"ok: \" << c.rotors << \" rotors, \" << c.boost << \" bar\\n\";\n        } catch (const std::exception& e) {\n            std::cout << \"error: \" << e.what() << \"\\n\";\n        }\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "cfg",
+              "expect": "ok: 2 rotors, 1.4 bar\nerror: unknown flag --nitro"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Count flags",
+      "prompt": "Write `int countFlags(const std::vector<std::string>& args)` counting arguments that start with `--`. Print it for `{\"--rotors\", \"2\", \"--verbose\"}`.",
+      "requirements": [
+        "Prints `2`"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n#include <string>\n#include <vector>\n\nint countFlags(const std::vector<std::string>& args) {\n    int n = 0;\n    for (const auto& a : args) {\n        if (a.starts_with(\"--\")) ++n;\n    }\n    return n;\n}\n\nint main() {\n    std::cout << countFlags({\"--rotors\", \"2\", \"--verbose\"}) << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.config",
+        "cpp.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `2`",
+          "expect": "2"
+        }
+      ],
+      "hints": [
+        "`starts_with(\"--\")`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How should a program react to a bad flag?",
+      "back": "Print a clear error and exit non-zero at startup."
+    }
+  ]
+}

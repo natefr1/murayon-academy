@@ -1,0 +1,210 @@
+{
+  "id": "cpp-m22-l03",
+  "course": "cpp",
+  "module": "cpp-m22",
+  "title": "Shipping",
+  "minutes": 12,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.shipping"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "A production checklist",
+      "body": "- Build with `-Wall -Wextra -Werror` (MSVC `/W4 /WX`): warnings become errors.\n- Format with **clang-format**; lint with **clang-tidy**.\n- CI (GitHub Actions) builds Debug + sanitizers and runs tests on Linux and Windows.\n- Release builds `-O2`, with symbols kept separately for crash reports.\n- Version the binary (`--version`) and tag releases.\n- Benchmark before and after performance changes."
+    },
+    {
+      "type": "read",
+      "title": "CI job (reference)",
+      "lines": [
+        {
+          "code": "- run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DSANITIZE=ON",
+          "explain": ""
+        },
+        {
+          "code": "- run: cmake --build build -j",
+          "explain": ""
+        },
+        {
+          "code": "- run: ctest --test-dir build --output-on-failure",
+          "explain": "Runs every registered test."
+        }
+      ],
+      "intro": ".github/workflows/ci.yml steps: read along."
+    },
+    {
+      "type": "teach",
+      "title": "Versioning a binary",
+      "body": "Bake the version in at build time (`-DAPP_VERSION=\"1.4.0\"` from CMake's `project(VERSION ...)`) and print it with `--version`. Crash reports then tell you exactly which build failed."
+    },
+    {
+      "type": "read",
+      "title": "Version string",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#ifndef APP_VERSION",
+          "explain": "A build system would pass -DAPP_VERSION."
+        },
+        {
+          "code": "#define APP_VERSION \"1.4.0\"",
+          "explain": ""
+        },
+        {
+          "code": "#endif",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << \"spintech \" << APP_VERSION << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`spintech 1.4.0`",
+              "`spintech APP_VERSION`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "spintech 1.4.0"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `-Werror` do?",
+          "options": [
+            "Treats warnings as errors",
+            "Hides errors"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Which tool formats C++ code?",
+          "options": [
+            "clang-format",
+            "gdb"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Release banner",
+      "goal": "```\nspintech 1.4.0 (release)\nchecks: 3/3\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n#include <string>\n",
+      "uses": [
+        "cpp.shipping",
+        "cpp.preprocessor",
+        "cpp.testing"
+      ],
+      "steps": [
+        {
+          "goal": "Define `APP_VERSION` (with `#ifndef`) and `BUILD_KIND` as `\"release\"`",
+          "why": "",
+          "hint": "",
+          "line": "#ifndef APP_VERSION\n#define APP_VERSION \"1.4.0\"\n#endif\nconstexpr const char* BUILD_KIND = \"release\";",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "ver",
+              "regex": "#define\\s+APP_VERSION",
+              "say": "Define the version."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "In main print the banner and run three smoke checks (1 + 1 == 2, a non-empty version, sizeof(int) >= 4), printing `checks: N/3`",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    std::cout << \"spintech \" << APP_VERSION << \" (\" << BUILD_KIND << \")\\n\";\n    int ok = 0;\n    ok += (1 + 1 == 2);\n    ok += (std::string(APP_VERSION).size() > 0);\n    ok += (sizeof(int) >= 4);\n    std::cout << \"checks: \" << ok << \"/3\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "banner",
+              "expect": "spintech 1.4.0 (release)\nchecks: 3/3"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "--version flag",
+      "prompt": "Write `std::string handle(const std::vector<std::string>& args)` returning `\"murayon 2.0.0\"` if any argument is `--version`, else `\"usage: murayon [--version]\"`. Print it for `{\"--version\"}` and `{}`.",
+      "requirements": [
+        "Prints the version then the usage line"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n#include <string>\n#include <vector>\n\nstd::string handle(const std::vector<std::string>& args) {\n    for (const auto& a : args) {\n        if (a == \"--version\") return \"murayon 2.0.0\";\n    }\n    return \"usage: murayon [--version]\";\n}\n\nint main() {\n    std::cout << handle({\"--version\"}) << \"\\n\" << handle({}) << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.shipping"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints the version then the usage line",
+          "expect": "murayon 2.0.0\nusage: murayon [--version]"
+        }
+      ],
+      "hints": [
+        "Loop over args."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Name three things in a C++ release checklist.",
+      "back": "Warnings as errors, sanitizer CI tests, versioned release builds."
+    }
+  ]
+}

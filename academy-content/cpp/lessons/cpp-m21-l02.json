@@ -1,0 +1,238 @@
+{
+  "id": "cpp-m21-l02",
+  "course": "cpp",
+  "module": "cpp-m21",
+  "title": "PIMPL",
+  "minutes": 15,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.pimpl"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Hiding implementation",
+      "body": "Changing a class's private members forces every file including its header to recompile, and breaks binary compatibility for libraries. **PIMPL** (\"pointer to implementation\") hides them:\n\n```cpp\n// engine.h\nclass Engine {\npublic:\n    Engine(); ~Engine();\n    int hp() const;\nprivate:\n    struct Impl;\n    std::unique_ptr<Impl> impl;\n};\n// engine.cpp defines struct Engine::Impl { ... }\n```\n\nThe header never changes when internals do."
+    },
+    {
+      "type": "read",
+      "title": "PIMPL in one file",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <memory>",
+          "explain": ""
+        },
+        {
+          "code": "class Engine { public: Engine(); ~Engine(); int hp() const; private: struct Impl; std::unique_ptr<Impl> impl; };",
+          "explain": "The \"header\" part."
+        },
+        {
+          "code": "struct Engine::Impl { int rotors = 2; int perRotor = 127; };",
+          "explain": "The \"cpp\" part: free to change."
+        },
+        {
+          "code": "Engine::Engine() : impl(std::make_unique<Impl>()) {}",
+          "explain": ""
+        },
+        {
+          "code": "Engine::~Engine() = default;",
+          "explain": "Defined where Impl is complete."
+        },
+        {
+          "code": "int Engine::hp() const { return impl->rotors * impl->perRotor + 1; }",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    Engine e;",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << e.hp() << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`255`",
+              "`0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "255"
+    },
+    {
+      "type": "teach",
+      "title": "Costs",
+      "body": "One heap allocation and one indirection per call. Worth it for library boundaries and heavy headers; not for tiny hot value types."
+    },
+    {
+      "type": "read",
+      "title": "Why the destructor is out-of-line",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    std::cout << \"unique_ptr<Impl> needs Impl complete where it is destroyed\\n\";",
+          "explain": "So ~Engine() is defined in the .cpp, after Impl."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "unique_ptr<Impl> needs Impl complete where it is destroyed"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does PIMPL buy you?",
+          "options": [
+            "Stable headers and faster rebuilds",
+            "Faster calls"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why define the destructor in the .cpp?",
+          "options": [
+            "Impl must be complete there",
+            "Style"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Telemetry facade",
+      "goal": "```\nsamples 3, peak 9000\n```",
+      "file": "main.cpp",
+      "start": "#include <algorithm>\n#include <iostream>\n#include <memory>\n#include <string>\n#include <vector>\n",
+      "uses": [
+        "cpp.pimpl",
+        "cpp.unique-ptr",
+        "cpp.vector"
+      ],
+      "steps": [
+        {
+          "goal": "Write the \"header\": `class Telemetry` with constructor, destructor, `record(int)`, `summary()` and a `std::unique_ptr<Impl>`",
+          "why": "",
+          "hint": "",
+          "line": "class Telemetry {\npublic:\n    Telemetry();\n    ~Telemetry();\n    void record(int rpm);\n    std::string summary() const;\nprivate:\n    struct Impl;\n    std::unique_ptr<Impl> impl;\n};",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "hdr",
+              "regex": "struct\\s+Impl\\s*;[\\s\\S]*std::unique_ptr\\s*<\\s*Impl\\s*>",
+              "say": "Forward-declare Impl and hold it."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Write the \"cpp\": define `Impl` with a vector, the special members and both functions; use it in main",
+          "why": "",
+          "hint": "",
+          "line": "struct Telemetry::Impl {\n    std::vector<int> samples;\n};\n\nTelemetry::Telemetry() : impl(std::make_unique<Impl>()) {}\nTelemetry::~Telemetry() = default;\n\nvoid Telemetry::record(int rpm) {\n    impl->samples.push_back(rpm);\n}\n\nstd::string Telemetry::summary() const {\n    int peak = 0;\n    for (int r : impl->samples) peak = std::max(peak, r);\n    return \"samples \" + std::to_string(impl->samples.size()) + \", peak \" + std::to_string(peak);\n}\n\nint main() {\n    Telemetry t;\n    for (int r : {4000, 9000, 7000}) t.record(r);\n    std::cout << t.summary() << \"\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "pimpl",
+              "expect": "samples 3, peak 9000"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Hidden counter",
+      "prompt": "Write `class Counter` using PIMPL (`struct Impl { int n = 0; };`) with `add()` and `int get() const`. Add three times and print `3`.",
+      "requirements": [
+        "Prints `3`",
+        "Uses PIMPL"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n#include <memory>\n\nclass Counter {\npublic:\n    Counter();\n    ~Counter();\n    void add();\n    int get() const;\nprivate:\n    struct Impl;\n    std::unique_ptr<Impl> impl;\n};\n\nstruct Counter::Impl {\n    int n = 0;\n};\n\nCounter::Counter() : impl(std::make_unique<Impl>()) {}\nCounter::~Counter() = default;\nvoid Counter::add() { ++impl->n; }\nint Counter::get() const { return impl->n; }\n\nint main() {\n    Counter c;\n    c.add();\n    c.add();\n    c.add();\n    std::cout << c.get() << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.pimpl",
+        "cpp.unique-ptr"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `3`",
+          "expect": "3"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses PIMPL",
+          "regex": "struct\\s+Impl\\s*;",
+          "say": "Forward-declare Impl."
+        }
+      ],
+      "hints": [
+        "Mirror Telemetry."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is PIMPL?",
+      "back": "Hiding a class's private members behind a pointer to an implementation struct."
+    }
+  ]
+}
