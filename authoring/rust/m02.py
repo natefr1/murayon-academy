@@ -1,5 +1,5 @@
 # Rust Module 2: fundamentals.
-MOD[0] = 'rust-m02'
+MOD[0] = 'rs-m02'
 
 CONCEPTS.update({
     'rs.vars': 'let, mut, shadowing and basic types',

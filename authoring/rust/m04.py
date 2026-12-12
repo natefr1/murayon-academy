@@ -1,5 +1,5 @@
 # Rust Module 4: borrowing.
-MOD[0] = 'rust-m04'
+MOD[0] = 'rs-m04'
 
 CONCEPTS.update({
     'rs.borrow': 'shared references &T',

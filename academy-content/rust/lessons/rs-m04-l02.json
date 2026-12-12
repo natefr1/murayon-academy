@@ -1,0 +1,267 @@
+{
+  "id": "rs-m04-l02",
+  "course": "rust",
+  "module": "rs-m04",
+  "title": "Mutable references",
+  "minutes": 15,
+  "lang": "rust",
+  "teaches": [
+    "rs.mut-borrow"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "One writer OR many readers",
+      "body": "`&mut T` lets a function change the borrowed value:\n\n```rust\nfn add_lap(laps: &mut Vec<u32>, t: u32) { laps.push(t); }\nadd_lap(&mut laps, 58);\n```\n\n**The borrowing rule**: at any moment you may have either **one** `&mut` **or** any number of `&` to a value, never both. This rule is what makes data races impossible in safe Rust."
+    },
+    {
+      "type": "read",
+      "title": "&mut",
+      "lines": [
+        {
+          "code": "fn tune(hp: &mut u32, gain: u32) { *hp += gain; }",
+          "explain": "`*hp` reaches the value behind the reference."
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    let mut hp = 255;",
+          "explain": ""
+        },
+        {
+          "code": "    tune(&mut hp, 50);",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{hp}\");",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`305`",
+              "`255`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "305"
+    },
+    {
+      "type": "teach",
+      "title": "Scopes end borrows",
+      "body": "A borrow lasts until its last use (non-lexical lifetimes). This compiles because `first` is no longer used when we push:\n\n```rust\nlet first = &v[0];\nprintln!(\"{first}\");\nv.push(9);\n```\n\nSwap the last two lines and it won't: pushing could reallocate and leave `first` dangling."
+    },
+    {
+      "type": "read",
+      "title": "Borrow ends at last use",
+      "lines": [
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let mut v = vec![1, 2];",
+          "explain": ""
+        },
+        {
+          "code": "    let first = &v[0];",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{first}\");",
+          "explain": "Last use of first."
+        },
+        {
+          "code": "    v.push(3);",
+          "explain": "Now a mutable borrow is allowed."
+        },
+        {
+          "code": "    println!(\"{:?}\", v);",
+          "explain": "",
+          "predict": {
+            "question": "What is the second line?",
+            "options": [
+              "`[1, 2, 3]`",
+              "A compile error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "1\n[1, 2, 3]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Can you have a `&mut` and a `&` to the same value at the same time?",
+          "options": [
+            "No",
+            "Yes"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does the rule prevent?",
+          "options": [
+            "Data races and dangling references",
+            "Slow code"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Lap logger",
+      "goal": "```\n[58, 57]\npenalised: [63, 57]\n```",
+      "file": "main.rs",
+      "start": "",
+      "uses": [
+        "rs.mut-borrow",
+        "rs.fns",
+        "rs.loops"
+      ],
+      "steps": [
+        {
+          "goal": "Write `fn record(laps: &mut Vec<u32>, t: u32)` that only pushes positive times",
+          "why": "",
+          "hint": "",
+          "line": "fn record(laps: &mut Vec<u32>, t: u32) {\n    if t > 0 {\n        laps.push(t);\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "rec",
+              "regex": "fn\\s+record\\s*\\(\\s*laps\\s*:\\s*&mut\\s+Vec<u32>",
+              "say": "Take &mut Vec<u32>."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `fn penalise(laps: &mut [u32], i: usize, secs: u32)` adding secs to one lap",
+          "why": "",
+          "hint": "",
+          "line": "fn penalise(laps: &mut [u32], i: usize, secs: u32) {\n    laps[i] += secs;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "pen",
+              "regex": "fn\\s+penalise\\s*\\(\\s*laps\\s*:\\s*&mut\\s*\\[u32\\]",
+              "say": "Take &mut [u32]."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "In main record 58, 0, 57; print; penalise lap 0 by 5; print",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let mut laps = Vec::new();\n    for t in [58, 0, 57] {\n        record(&mut laps, t);\n    }\n    println!(\"{:?}\", laps);\n    penalise(&mut laps, 0, 5);\n    println!(\"penalised: {:?}\", laps);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "mut",
+              "expect": "[58, 57]\npenalised: [63, 57]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Clamp in place",
+      "prompt": "Write `fn clamp_all(rpm: &mut [u32], limit: u32)` that sets every value above limit to limit. Clamp `[6500, 9500, 7200]` to 9000 and print it.",
+      "requirements": [
+        "Prints `[6500, 9000, 7200]`",
+        "Uses &mut"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "fn clamp_all(rpm: &mut [u32], limit: u32) {\n    for r in rpm.iter_mut() {\n        if *r > limit {\n            *r = limit;\n        }\n    }\n}\n\nfn main() {\n    let mut rpm = [6500, 9500, 7200];\n    clamp_all(&mut rpm, 9000);\n    println!(\"{:?}\", rpm);\n}\n",
+      "uses": [
+        "rs.mut-borrow"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `[6500, 9000, 7200]`",
+          "expect": "[6500, 9000, 7200]"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses &mut",
+          "regex": "&mut\\s*\\[u32\\]",
+          "say": "Take &mut [u32]."
+        }
+      ],
+      "hints": [
+        "`iter_mut()` and `*r`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "State the borrowing rule.",
+      "back": "One mutable reference or any number of shared references, never both at once."
+    }
+  ]
+}

@@ -1,0 +1,215 @@
+{
+  "id": "rs-m03-l03",
+  "course": "rust",
+  "module": "rs-m03",
+  "title": "String and &str",
+  "minutes": 15,
+  "lang": "rust",
+  "teaches": [
+    "rs.string"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Owned vs borrowed text",
+      "body": "- `String`: owned, growable, on the heap. `String::from(\"x\")`, `format!(...)`, `.to_string()`.\n- `&str`: a borrowed **view** of text (string literals are `&'static str`).\n\nTake `&str` in function parameters (works with both); return `String` when you build new text.\n\n```rust\nfn greet(name: &str) -> String { format!(\"Hi, {name}\") }\ngreet(\"Ava\"); greet(&owned_string);\n```"
+    },
+    {
+      "type": "read",
+      "title": "format! and &str",
+      "lines": [
+        {
+          "code": "fn greet(name: &str) -> String { format!(\"Hi, {name}\") }",
+          "explain": "`format!` builds a String."
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    let owned = String::from(\"Nathan\");",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{} | {}\", greet(\"Ava\"), greet(&owned));",
+          "explain": "`&owned` borrows the String as &str.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`Hi, Ava | Hi, Nathan`",
+              "A compile error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "Hi, Ava | Hi, Nathan"
+    },
+    {
+      "type": "teach",
+      "title": "UTF-8",
+      "body": "Strings are UTF-8, so `s[0]` isn't allowed (a character may be several bytes). Use `s.chars()`, `s.len()` (bytes), `s.chars().count()` (characters), `&s[0..4]` for byte ranges on ASCII text."
+    },
+    {
+      "type": "read",
+      "title": "chars",
+      "lines": [
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let s = \"RX-7 ロータリー\";",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{} bytes, {} chars\", s.len(), s.chars().count());",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`20 bytes, 10 chars`",
+              "`10 bytes, 10 chars`"
+            ],
+            "answer": 0,
+            "why": "Each Japanese character is 3 bytes."
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "20 bytes, 10 chars"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Best parameter type for read-only text?",
+          "options": [
+            "`&str`",
+            "`String`"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why is `s[0]` not allowed on strings?",
+          "options": [
+            "UTF-8 characters can be several bytes",
+            "Strings are immutable"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Plate formatter",
+      "goal": "```\nRX7-FC (6 chars)\n```",
+      "file": "main.rs",
+      "start": "",
+      "uses": [
+        "rs.string",
+        "rs.fns"
+      ],
+      "steps": [
+        {
+          "goal": "Write `fn plate(a: &str, b: &str) -> String` joining with `-` and uppercasing",
+          "why": "",
+          "hint": "",
+          "line": "fn plate(a: &str, b: &str) -> String {\n    format!(\"{a}-{b}\").to_uppercase()\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "plate",
+              "regex": "fn\\s+plate\\s*\\(\\s*a\\s*:\\s*&str\\s*,\\s*b\\s*:\\s*&str\\s*\\)\\s*->\\s*String",
+              "say": "Take &str, return String."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Print the plate and its character count",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let p = plate(\"rx7\", \"fc\");\n    println!(\"{p} ({} chars)\", p.chars().count());\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "plate",
+              "expect": "RX7-FC (6 chars)"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Count digits",
+      "prompt": "Write `fn digits(s: &str) -> usize` counting characters where `c.is_ascii_digit()`. Print `digits(\"S13Silvia180\")`.",
+      "requirements": [
+        "Prints `5`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "fn digits(s: &str) -> usize {\n    s.chars().filter(|c| c.is_ascii_digit()).count()\n}\n\nfn main() {\n    println!(\"{}\", digits(\"S13Silvia180\"));\n}\n",
+      "uses": [
+        "rs.string",
+        "rs.fns"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `5`",
+          "expect": "5"
+        }
+      ],
+      "hints": [
+        "`chars().filter(...).count()`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "String vs &str?",
+      "back": "String owns heap text; &str borrows a view of text."
+    }
+  ]
+}

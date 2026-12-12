@@ -1,0 +1,226 @@
+{
+  "id": "rs-m04-l01",
+  "course": "rust",
+  "module": "rs-m04",
+  "title": "References",
+  "minutes": 15,
+  "lang": "rust",
+  "teaches": [
+    "rs.borrow"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Borrow instead of move",
+      "body": "A **reference** `&T` lets a function use a value without taking ownership:\n\n```rust\nfn total(laps: &Vec<u32>) -> u32 { laps.iter().sum() }\nlet laps = vec![58, 61, 57];\nlet t = total(&laps);     // borrow\nprintln!(\"{:?}\", laps);    // still ours\n```\n\nReferences are guaranteed valid: the compiler won't let one outlive the value it points to (no dangling pointers)."
+    },
+    {
+      "type": "read",
+      "title": "Borrowing",
+      "lines": [
+        {
+          "code": "fn count(v: &Vec<u32>) -> usize { v.len() }",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    let laps = vec![58, 61, 57];",
+          "explain": ""
+        },
+        {
+          "code": "    let n = count(&laps);",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{n} laps: {:?}\", laps);",
+          "explain": "laps is still usable: it was only borrowed.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`3 laps: [58, 61, 57]`",
+              "A compile error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "3 laps: [58, 61, 57]"
+    },
+    {
+      "type": "teach",
+      "title": "Many readers",
+      "body": "You can have **any number** of shared references `&T` at once. They're read-only: no changes through them."
+    },
+    {
+      "type": "read",
+      "title": "Several borrows",
+      "lines": [
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let car = String::from(\"RX-7\");",
+          "explain": ""
+        },
+        {
+          "code": "    let a = &car;",
+          "explain": ""
+        },
+        {
+          "code": "    let b = &car;",
+          "explain": "Two shared borrows at once: fine."
+        },
+        {
+          "code": "    println!(\"{a} {b} {}\", car.len());",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`RX-7 RX-7 4`",
+              "A compile error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "RX-7 RX-7 4"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `&laps` create?",
+          "options": [
+            "A shared reference (borrow)",
+            "A copy"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How many shared borrows may exist at once?",
+          "options": [
+            "Any number",
+            "One"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Stats without moving",
+      "goal": "```\nbest 57, avg 58.67\nstill have 3 laps\n```",
+      "file": "main.rs",
+      "start": "",
+      "uses": [
+        "rs.borrow",
+        "rs.fns"
+      ],
+      "steps": [
+        {
+          "goal": "Write `fn best(v: &[u32]) -> u32` and `fn avg(v: &[u32]) -> f64`",
+          "why": "`&[u32]` accepts a borrowed Vec or array.",
+          "hint": "",
+          "line": "fn best(v: &[u32]) -> u32 {\n    *v.iter().min().unwrap()\n}\n\nfn avg(v: &[u32]) -> f64 {\n    v.iter().sum::<u32>() as f64 / v.len() as f64\n}",
+          "explain": "`*` dereferences the &u32 that min() returns.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "refs",
+              "regex": "fn\\s+best\\s*\\(\\s*v\\s*:\\s*&\\[u32\\]\\s*\\)",
+              "say": "Take &[u32]."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Call both with `&laps` and then use laps again",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let laps = vec![58, 61, 57];\n    println!(\"best {}, avg {:.2}\", best(&laps), avg(&laps));\n    println!(\"still have {} laps\", laps.len());\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "borrow",
+              "expect": "best 57, avg 58.67\nstill have 3 laps"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Longest name",
+      "prompt": "Write `fn longest(names: &[&str]) -> usize` returning the length of the longest name. Print it for `[\"Ava\", \"Jonathan\", \"Sam\"]`.",
+      "requirements": [
+        "Prints `8`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "fn longest(names: &[&str]) -> usize {\n    names.iter().map(|n| n.len()).max().unwrap_or(0)\n}\n\nfn main() {\n    let names = [\"Ava\", \"Jonathan\", \"Sam\"];\n    println!(\"{}\", longest(&names));\n}\n",
+      "uses": [
+        "rs.borrow"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `8`",
+          "expect": "8"
+        }
+      ],
+      "hints": [
+        "map to lengths, then max."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does borrowing avoid?",
+      "back": "Moving ownership just to read a value."
+    }
+  ]
+}

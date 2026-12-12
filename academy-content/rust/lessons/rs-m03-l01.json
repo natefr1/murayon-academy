@@ -1,0 +1,232 @@
+{
+  "id": "rs-m03-l01",
+  "course": "rust",
+  "module": "rs-m03",
+  "title": "Ownership",
+  "minutes": 15,
+  "lang": "rust",
+  "teaches": [
+    "rs.ownership"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Every value has one owner",
+      "body": "Rust's core rule:\n\n1. Each value has exactly **one owner** (a variable).\n2. When the owner goes out of scope, the value is **dropped** (freed).\n3. Assigning or passing a heap value **moves** ownership; the old variable can't be used.\n\n```rust\nlet a = String::from(\"RX-7\");\nlet b = a;              // moved\n// println!(\"{a}\");     // error: value used after move\n```\n\nNo garbage collector, no manual free, no double free."
+    },
+    {
+      "type": "read",
+      "title": "A move",
+      "lines": [
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let a = String::from(\"RX-7\");",
+          "explain": ""
+        },
+        {
+          "code": "    let b = a;",
+          "explain": "Ownership moves to b."
+        },
+        {
+          "code": "    println!(\"{b}\");",
+          "explain": "Using a here would not compile.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`RX-7`",
+              "A compile error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "RX-7"
+    },
+    {
+      "type": "teach",
+      "title": "Moving into functions",
+      "body": "Passing a `String` to a function moves it in; the function owns it and drops it at its end. To give it back, return it, or (better) **borrow** it (next module)."
+    },
+    {
+      "type": "read",
+      "title": "Taking ownership",
+      "lines": [
+        {
+          "code": "fn consume(s: String) -> usize { s.len() }",
+          "explain": "s is dropped when consume returns."
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    let name = String::from(\"Ava\");",
+          "explain": ""
+        },
+        {
+          "code": "    let n = consume(name);",
+          "explain": "name is moved in; consume returns a length."
+        },
+        {
+          "code": "    println!(\"{n}\");",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`3`",
+              "`Ava`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "3"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "How many owners can a value have?",
+          "options": [
+            "One",
+            "Any number"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "After `let b = a;` (a is a String), can you use a?",
+          "options": [
+            "No: it was moved",
+            "Yes"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "When is a value freed?",
+          "options": [
+            "When its owner goes out of scope",
+            "When the GC runs"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Ownership hand-off",
+      "goal": "```\nbuilt RX-7\ngarage has 1 car: RX-7\n```",
+      "file": "main.rs",
+      "start": "",
+      "uses": [
+        "rs.ownership",
+        "rs.fns"
+      ],
+      "steps": [
+        {
+          "goal": "Write `fn build(model: &str) -> String` that prints `built …` and returns an owned String",
+          "why": "",
+          "hint": "",
+          "line": "fn build(model: &str) -> String {\n    println!(\"built {model}\");\n    String::from(model)\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "build",
+              "regex": "fn\\s+build\\s*\\([^)]*\\)\\s*->\\s*String",
+              "say": "Return a String."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "In main, move the car into a `Vec<String>` and print it",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let car = build(\"RX-7\");\n    let mut garage: Vec<String> = Vec::new();\n    garage.push(car);\n    println!(\"garage has {} car: {}\", garage.len(), garage[0]);\n}",
+          "explain": "`push(car)` moves car into the vector.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "own",
+              "expect": "built RX-7\ngarage has 1 car: RX-7"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Give it back",
+      "prompt": "Write `fn shout(s: String) -> String` returning `s.to_uppercase()`. In main, move `String::from(\"drift\")` in and print the returned value.",
+      "requirements": [
+        "Prints `DRIFT`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "fn shout(s: String) -> String {\n    s.to_uppercase()\n}\n\nfn main() {\n    let word = String::from(\"drift\");\n    let loud = shout(word);\n    println!(\"{loud}\");\n}\n",
+      "uses": [
+        "rs.ownership",
+        "rs.fns"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `DRIFT`",
+          "expect": "DRIFT"
+        }
+      ],
+      "hints": [
+        "Return the new String."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What are Rust's three ownership rules?",
+      "back": "One owner; dropped when the owner leaves scope; assignment moves ownership."
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 # Rust Module 3: ownership.
-MOD[0] = 'rust-m03'
+MOD[0] = 'rs-m03'
 
 CONCEPTS.update({
     'rs.ownership': 'ownership and moves',
@@ -126,8 +126,8 @@ lesson(3, 'String and &str', 15, ['rs.string'], [
     '''),
     rread('chars', [
         line('let s = "RX-7 ロータリー";', ''),
-        line('println!("{} bytes, {} chars", s.len(), s.chars().count());', '', ('What prints?', ['`23 bytes, 11 chars`', '`11 bytes, 11 chars`'], 0, 'Each Japanese character is 3 bytes.')),
-    ], output='23 bytes, 11 chars'),
+        line('println!("{} bytes, {} chars", s.len(), s.chars().count());', '', ('What prints?', ['`20 bytes, 10 chars`', '`10 bytes, 10 chars`'], 0, 'Each Japanese character is 3 bytes.')),
+    ], output='20 bytes, 10 chars'),
     quiz(
         ('Best parameter type for read-only text?', ['`&str`', '`String`'], 0, ''),
         ('Why is `s[0]` not allowed on strings?', ['UTF-8 characters can be several bytes', 'Strings are immutable'], 0, ''),

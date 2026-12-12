@@ -1,5 +1,5 @@
 # Rust Module 1: Rust tooling.
-MOD[0] = 'rust-m01'
+MOD[0] = 'rs-m01'
 
 CONCEPTS.update({
     'rs.main': 'fn main and println!',
