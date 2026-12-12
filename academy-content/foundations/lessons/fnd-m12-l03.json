@@ -1,0 +1,242 @@
+{
+  "id": "fnd-m12-l03",
+  "course": "foundations",
+  "module": "fnd-m12",
+  "title": "Capstone: lap tracker",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "fnd.capstone"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Putting it together",
+      "body": "The capstone uses everything from this course: data in lists and dicts, functions, a class, files, validation and tests. You'll build a lap tracker that reads lap times from a file, skips bad lines, and prints a summary."
+    },
+    {
+      "type": "read",
+      "title": "The data file",
+      "lines": [
+        {
+          "code": "from pathlib import Path",
+          "explain": ""
+        },
+        {
+          "code": "Path(\"laps.txt\").write_text(\"61.8\\n60.9\\nbad\\n61.4\\n\")",
+          "explain": "One line is broken on purpose."
+        },
+        {
+          "code": "print(len(Path(\"laps.txt\").read_text().splitlines()), \"lines\")",
+          "explain": "",
+          "predict": {
+            "question": "How many lines?",
+            "options": [
+              "4",
+              "3"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "4 lines"
+    },
+    {
+      "type": "teach",
+      "title": "Plan",
+      "body": "1. `parse(lines)` → list of floats, counting bad lines\n2. `Session` class holding laps with `best()` and `average()`\n3. tests for the pieces\n4. a `main()` that reads the file and prints the report"
+    },
+    {
+      "type": "read",
+      "title": "Parsing with a counter",
+      "lines": [
+        {
+          "code": "good, bad = [], 0",
+          "explain": ""
+        },
+        {
+          "code": "for text in [\"61.8\", \"x\", \"60.9\"]:",
+          "explain": ""
+        },
+        {
+          "code": "    try: good.append(float(text))",
+          "explain": ""
+        },
+        {
+          "code": "    except ValueError: bad += 1",
+          "explain": ""
+        },
+        {
+          "code": "print(good, bad)",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`[61.8, 60.9] 1`",
+              "`[61.8, 60.9] 0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[61.8, 60.9] 1"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why skip bad lines instead of crashing?",
+          "options": [
+            "Real data is messy; report and continue",
+            "To hide errors"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why test parse separately?",
+          "options": [
+            "Small pieces are easy to check",
+            "It is faster"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Lap tracker",
+      "goal": "```\ntests passed\n3 laps (1 bad line skipped)\nbest 60.9, average 61.37\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "fnd.capstone",
+        "fnd.classes",
+        "fnd.files",
+        "fnd.edgecases",
+        "fnd.testing"
+      ],
+      "steps": [
+        {
+          "goal": "Write `parse(lines)` returning (laps, bad_count)",
+          "why": "",
+          "hint": "",
+          "line": "from pathlib import Path\n\ndef parse(lines):\n    laps, bad = [], 0\n    for text in lines:\n        try:\n            laps.append(float(text))\n        except ValueError:\n            bad += 1\n    return laps, bad",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "parse",
+              "regex": "def\\s+parse\\(lines\\):",
+              "say": "Define parse."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Write the `Session` class",
+          "why": "",
+          "hint": "",
+          "line": "class Session:\n    def __init__(self, laps):\n        self.laps = laps\n\n    def best(self):\n        return min(self.laps) if self.laps else None\n\n    def average(self):\n        return round(sum(self.laps) / len(self.laps), 2) if self.laps else None",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "session",
+              "regex": "class\\s+Session",
+              "say": "Define Session."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Test the pieces, then run main on the file",
+          "why": "",
+          "hint": "",
+          "line": "assert parse([\"1.5\", \"x\"]) == ([1.5], 1)\nassert Session([]).best() is None\nassert Session([2, 4]).average() == 3\nprint(\"tests passed\")\n\ndef main():\n    Path(\"laps.txt\").write_text(\"61.8\\n60.9\\nbad\\n61.4\\n\")\n    laps, bad = parse(Path(\"laps.txt\").read_text().splitlines())\n    s = Session(laps)\n    print(f\"{len(laps)} laps ({bad} bad line skipped)\")\n    print(f\"best {s.best()}, average {s.average()}\")\n\nmain()",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "tracker",
+              "expect": "tests passed\n3 laps (1 bad line skipped)\nbest 60.9, average 61.37"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Fastest driver",
+      "prompt": "Given `times = {\"Ava\": [61, 59], \"Sam\": [60, 60], \"Leo\": []}`, skip drivers with no laps and print the driver with the lowest best lap: `Ava`.",
+      "requirements": [
+        "Prints `Ava`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "times = {\"Ava\": [61, 59], \"Sam\": [60, 60], \"Leo\": []}\nbest_name, best_time = None, None\nfor name, laps in times.items():\n    if not laps:\n        continue\n    t = min(laps)\n    if best_time is None or t < best_time:\n        best_name, best_time = name, t\nprint(best_name)\n",
+      "uses": [
+        "fnd.capstone"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `Ava`",
+          "expect": "Ava"
+        }
+      ],
+      "hints": [
+        "continue skips empty lists."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does the capstone combine?",
+      "back": "Data structures, functions, classes, files, validation and tests."
+    }
+  ]
+}

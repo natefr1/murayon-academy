@@ -1,0 +1,209 @@
+{
+  "id": "dbg-m07-l02",
+  "course": "debugging",
+  "module": "dbg-m07",
+  "title": "Accidental quadratic",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "dbg.complexity"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Fine at 100, dead at 100,000",
+      "body": "The most common performance bug: a search inside a loop. `if x in some_list` checks every item, so a loop over n items doing it costs n × n.\n\nFixes: use a `set` or `dict` for membership (constant time), sort once instead of repeatedly, and avoid `list.pop(0)` / `insert(0, x)` in loops (use `collections.deque`)."
+    },
+    {
+      "type": "read",
+      "title": "Counting comparisons",
+      "lines": [
+        {
+          "code": "n = 10000",
+          "explain": ""
+        },
+        {
+          "code": "print(\"list lookups:\", n * n // 2, \"comparisons; set lookups:\", n)",
+          "explain": "Roughly: a list search scans half on average.",
+          "predict": {
+            "question": "Which is smaller?",
+            "options": [
+              "set lookups",
+              "list lookups"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "list lookups: 50000000 comparisons; set lookups: 10000"
+    },
+    {
+      "type": "teach",
+      "title": "Set vs list",
+      "body": "Converting a list to a set once (`seen = set(items)`) makes every later `in` check nearly instant."
+    },
+    {
+      "type": "read",
+      "title": "Duplicates the fast way",
+      "lines": [
+        {
+          "code": "vins = [\"A1\", \"B2\", \"A1\", \"C3\", \"B2\"]",
+          "explain": ""
+        },
+        {
+          "code": "seen, dupes = set(), []",
+          "explain": ""
+        },
+        {
+          "code": "for v in vins:",
+          "explain": ""
+        },
+        {
+          "code": "    if v in seen: dupes.append(v)",
+          "explain": "Set lookup: constant time."
+        },
+        {
+          "code": "    seen.add(v)",
+          "explain": ""
+        },
+        {
+          "code": "print(dupes)",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`['A1', 'B2']`",
+              "`['A1']`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "['A1', 'B2']"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "`x in list` inside a loop over the list costs?",
+          "options": [
+            "O(n²)",
+            "O(n)"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Fast structure for membership tests?",
+          "options": [
+            "set",
+            "list"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Common customers",
+      "goal": "```\nin both: ['Ava', 'Leo']\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "dbg.complexity"
+      ],
+      "steps": [
+        {
+          "goal": "Two customer lists; turn one into a set",
+          "why": "",
+          "hint": "",
+          "line": "march = [\"Ava\", \"Sam\", \"Leo\", \"Mia\"]\napril = [\"Leo\", \"Zoe\", \"Ava\"]\napril_set = set(april)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "set",
+              "regex": "set\\(april\\)",
+              "say": "Make a set."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Collect names from March that are in April, in March order",
+          "why": "",
+          "hint": "",
+          "line": "both = [name for name in march if name in april_set]\nprint(\"in both:\", both)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "both",
+              "expect": "in both: ['Ava', 'Leo']"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Queue fix",
+      "prompt": "Use `collections.deque` with `popleft()` to process `[\"a\", \"b\", \"c\"]` in order, printing each.",
+      "requirements": [
+        "Prints `a`, `b`, `c`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "from collections import deque\nq = deque([\"a\", \"b\", \"c\"])\nwhile q:\n    print(q.popleft())\n",
+      "uses": [
+        "dbg.complexity"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `a`, `b`, `c`",
+          "expect": "a\nb\nc"
+        }
+      ],
+      "hints": [
+        "popleft is O(1)."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you fix a slow `in` check inside a loop?",
+      "back": "Build a set once and look up in it."
+    }
+  ]
+}

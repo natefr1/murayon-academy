@@ -1,0 +1,221 @@
+{
+  "id": "dbg-m05-l02",
+  "course": "debugging",
+  "module": "dbg-m05",
+  "title": "Mutable defaults",
+  "minutes": 12,
+  "lang": "python",
+  "teaches": [
+    "dbg.defaults"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Python's famous gotcha",
+      "body": "Default argument values are created **once**, when the function is defined. A mutable default (`[]`, `{}`) is shared between every call:\n\n```python\ndef add(item, bag=[]):   # one list for all calls!\n    bag.append(item)\n    return bag\n```\n\nFix: default to `None` and create the list inside."
+    },
+    {
+      "type": "read",
+      "title": "Shared default",
+      "lines": [
+        {
+          "code": "def log(msg, entries=[]):",
+          "explain": ""
+        },
+        {
+          "code": "    entries.append(msg)",
+          "explain": ""
+        },
+        {
+          "code": "    return entries",
+          "explain": ""
+        },
+        {
+          "code": "log(\"a\")",
+          "explain": ""
+        },
+        {
+          "code": "print(log(\"b\"))",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`['a', 'b']`",
+              "`['b']`"
+            ],
+            "answer": 0,
+            "why": "The same list survived from the first call."
+          }
+        }
+      ],
+      "output": "['a', 'b']"
+    },
+    {
+      "type": "teach",
+      "title": "The None pattern",
+      "body": "```python\ndef log(msg, entries=None):\n    if entries is None:\n        entries = []\n```"
+    },
+    {
+      "type": "read",
+      "title": "Fixed",
+      "lines": [
+        {
+          "code": "def log(msg, entries=None):",
+          "explain": ""
+        },
+        {
+          "code": "    if entries is None: entries = []",
+          "explain": ""
+        },
+        {
+          "code": "    entries.append(msg)",
+          "explain": ""
+        },
+        {
+          "code": "    return entries",
+          "explain": ""
+        },
+        {
+          "code": "log(\"a\")",
+          "explain": ""
+        },
+        {
+          "code": "print(log(\"b\"))",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`['b']`",
+              "`['a', 'b']`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "['b']"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "When is a default value created?",
+          "options": [
+            "Once, when the function is defined",
+            "On every call"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Safe default for a list parameter?",
+          "options": [
+            "None",
+            "[]"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Fix the cart",
+      "goal": "```\nAva: ['turbo']\nSam: ['brakes']\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "dbg.defaults"
+      ],
+      "steps": [
+        {
+          "goal": "Write `new_cart(item, cart=None)`",
+          "why": "",
+          "hint": "",
+          "line": "def new_cart(item, cart=None):\n    if cart is None:\n        cart = []\n    cart.append(item)\n    return cart",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "none",
+              "regex": "cart=None",
+              "say": "Default to None."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Two customers get separate carts",
+          "why": "",
+          "hint": "",
+          "line": "print(\"Ava:\", new_cart(\"turbo\"))\nprint(\"Sam:\", new_cart(\"brakes\"))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "carts",
+              "expect": "Ava: ['turbo']\nSam: ['brakes']"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Fresh dict",
+      "prompt": "Write `tally(word, counts=None)` that creates a new dict when counts is None, increments the word, and returns the dict. Print `tally(\"rx\")` twice: `{'rx': 1}` both times.",
+      "requirements": [
+        "Prints `{'rx': 1}` twice"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "def tally(word, counts=None):\n    if counts is None:\n        counts = {}\n    counts[word] = counts.get(word, 0) + 1\n    return counts\n\nprint(tally(\"rx\"))\nprint(tally(\"rx\"))\n",
+      "uses": [
+        "dbg.defaults"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `{'rx': 1}` twice",
+          "expect": "{'rx': 1}\n{'rx': 1}"
+        }
+      ],
+      "hints": [
+        "None, then {}."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why is `def f(x=[])` dangerous?",
+      "back": "The same list is shared across all calls."
+    }
+  ]
+}

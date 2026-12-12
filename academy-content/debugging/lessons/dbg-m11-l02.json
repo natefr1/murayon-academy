@@ -1,0 +1,205 @@
+{
+  "id": "dbg-m11-l02",
+  "course": "debugging",
+  "module": "dbg-m11",
+  "title": "Reading the evidence",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "dbg.logs-analysis"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Logs, metrics, traces",
+      "body": "- **Metrics** say *that* something is wrong (error rate, latency).\n- **Logs** say *what* happened (messages with context).\n- **Traces** say *where* time went across services.\n\nStart from the metric spike's start time, filter logs to that window, and group errors by type to find the dominant one."
+    },
+    {
+      "type": "read",
+      "title": "Grouping errors",
+      "lines": [
+        {
+          "code": "from collections import Counter",
+          "explain": ""
+        },
+        {
+          "code": "logs = [\"ERROR db timeout\", \"INFO ok\", \"ERROR db timeout\", \"ERROR card declined\", \"ERROR db timeout\"]",
+          "explain": ""
+        },
+        {
+          "code": "errors = Counter(l[6:] for l in logs if l.startswith(\"ERROR\"))",
+          "explain": ""
+        },
+        {
+          "code": "print(errors.most_common(1))",
+          "explain": "",
+          "predict": {
+            "question": "Dominant error?",
+            "options": [
+              "db timeout",
+              "card declined"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[('db timeout', 3)]"
+    },
+    {
+      "type": "teach",
+      "title": "Time windows",
+      "body": "Compare the error mix before and after the incident started. New error types that appear exactly at the start are your strongest lead."
+    },
+    {
+      "type": "read",
+      "title": "New since the incident",
+      "lines": [
+        {
+          "code": "before = {\"card declined\"}",
+          "explain": ""
+        },
+        {
+          "code": "after = {\"card declined\", \"db timeout\"}",
+          "explain": ""
+        },
+        {
+          "code": "print(after - before)",
+          "explain": "Set difference: only new errors.",
+          "predict": {
+            "question": "What is new?",
+            "options": [
+              "`{'db timeout'}`",
+              "`{'card declined'}`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "{'db timeout'}"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which tells you *where* time went across services?",
+          "options": [
+            "Traces",
+            "Metrics"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Strongest lead in logs?",
+          "options": [
+            "Error types that start exactly when the incident did",
+            "The oldest error"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Log analyzer",
+      "goal": "```\nwindow 10:00-10:05: 4 errors\ntop: db timeout x3\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "dbg.logs-analysis"
+      ],
+      "steps": [
+        {
+          "goal": "Parse timestamped log lines",
+          "why": "",
+          "hint": "",
+          "line": "logs = [\n    \"09:58 ERROR card declined\",\n    \"10:01 ERROR db timeout\",\n    \"10:02 ERROR db timeout\",\n    \"10:03 ERROR card declined\",\n    \"10:04 ERROR db timeout\",\n    \"10:09 INFO recovered\",\n]\nparsed = [(l[:5], l[6:11], l[12:]) for l in logs]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "parse",
+              "regex": "parsed\\s*=",
+              "say": "Parse the lines."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Count errors in the window and find the top one",
+          "why": "",
+          "hint": "",
+          "line": "from collections import Counter\nwindow = [msg for t, lvl, msg in parsed if \"10:00\" <= t <= \"10:05\" and lvl == \"ERROR\"]\nprint(f\"window 10:00-10:05: {len(window)} errors\")\nmsg, n = Counter(window).most_common(1)[0]\nprint(f\"top: {msg} x{n}\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "analyze",
+              "expect": "window 10:00-10:05: 4 errors\ntop: db timeout x3"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Error rate",
+      "prompt": "Of `[\"200\", \"500\", \"200\", \"503\", \"200\"]` status codes, print the percentage that are 5xx: `40.0`.",
+      "requirements": [
+        "Prints `40.0`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "codes = [\"200\", \"500\", \"200\", \"503\", \"200\"]\nprint(sum(c.startswith(\"5\") for c in codes) * 100 / len(codes))\n",
+      "uses": [
+        "dbg.logs-analysis"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `40.0`",
+          "expect": "40.0"
+        }
+      ],
+      "hints": [
+        "True counts as 1."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Metrics vs logs?",
+      "back": "Metrics show that something is wrong; logs show what happened."
+    }
+  ]
+}

@@ -1,0 +1,214 @@
+{
+  "id": "fnd-m08-l03",
+  "course": "foundations",
+  "module": "fnd-m08",
+  "title": "How long objects live",
+  "minutes": 12,
+  "lang": "python",
+  "teaches": [
+    "fnd.lifetime"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Garbage collection",
+      "body": "When no label points at an object any more, Python frees its memory automatically (**garbage collection**). In C you free memory yourself; forget and you **leak** it.\n\nMemory isn't infinite: a program that keeps adding to a list forever will eventually run out."
+    },
+    {
+      "type": "read",
+      "title": "Counting references",
+      "lines": [
+        {
+          "code": "import sys",
+          "explain": ""
+        },
+        {
+          "code": "data = [1, 2, 3]",
+          "explain": ""
+        },
+        {
+          "code": "alias = data",
+          "explain": ""
+        },
+        {
+          "code": "print(sys.getrefcount(data) >= 3)",
+          "explain": "data, alias, and the temporary argument.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`True`",
+              "`False`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "del alias",
+          "explain": "Remove one label."
+        }
+      ],
+      "output": "True"
+    },
+    {
+      "type": "teach",
+      "title": "Sizes",
+      "body": "`sys.getsizeof(x)` estimates an object's size in bytes. Large lists of numbers add up quickly; that's why data tools use compact arrays."
+    },
+    {
+      "type": "read",
+      "title": "Bigger lists use more memory",
+      "lines": [
+        {
+          "code": "import sys",
+          "explain": ""
+        },
+        {
+          "code": "small = list(range(10))",
+          "explain": ""
+        },
+        {
+          "code": "big = list(range(10000))",
+          "explain": ""
+        },
+        {
+          "code": "print(sys.getsizeof(big) > sys.getsizeof(small))",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`True`",
+              "`False`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "True"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "When does Python free an object?",
+          "options": [
+            "When nothing refers to it",
+            "When the program starts"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What is a memory leak?",
+          "options": [
+            "Memory that is never freed",
+            "A crash"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Bounded history",
+      "goal": "```\nkept 3: [3, 4, 5]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "fnd.lifetime",
+        "fnd.collections"
+      ],
+      "steps": [
+        {
+          "goal": "Start an empty history and a limit",
+          "why": "",
+          "hint": "",
+          "line": "history = []\nLIMIT = 3",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "limit",
+              "regex": "LIMIT\\s*=\\s*3",
+              "say": "Set the limit."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Add five readings, dropping the oldest when over the limit",
+          "why": "Old readings lose their last reference and get freed.",
+          "hint": "",
+          "line": "for reading in [1, 2, 3, 4, 5]:\n    history.append(reading)\n    if len(history) > LIMIT:\n        history.pop(0)\nprint(\"kept\", len(history), end=\": \")\nprint(history)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "history",
+              "expect": "kept 3: [3, 4, 5]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Delete a key",
+      "prompt": "Remove `\"old\"` from `cache = {\"old\": 1, \"new\": 2}` with `del` and print the dict: `{'new': 2}`.",
+      "requirements": [
+        "Prints `{'new': 2}`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "cache = {\"old\": 1, \"new\": 2}\ndel cache[\"old\"]\nprint(cache)\n",
+      "uses": [
+        "fnd.lifetime"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `{'new': 2}`",
+          "expect": "{'new': 2}"
+        }
+      ],
+      "hints": [
+        "del removes a reference."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is garbage collection?",
+      "back": "Automatically freeing objects nothing refers to."
+    }
+  ]
+}

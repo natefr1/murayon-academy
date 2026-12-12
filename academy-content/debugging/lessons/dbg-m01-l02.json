@@ -1,0 +1,205 @@
+{
+  "id": "dbg-m01-l02",
+  "course": "debugging",
+  "module": "dbg-m01",
+  "title": "Reproduce it",
+  "minutes": 12,
+  "lang": "python",
+  "teaches": [
+    "dbg.reproduce"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "No repro, no fix",
+      "body": "A bug you can't trigger on demand can't be confirmed fixed. Find the **exact input** that causes it, then shrink it to a **minimal reproduction**: the smallest code and data that still show the bug.\n\nMinimal repros often reveal the cause by themselves, and they're what you post when asking for help."
+    },
+    {
+      "type": "read",
+      "title": "Find the failing input",
+      "lines": [
+        {
+          "code": "def initials(name):",
+          "explain": ""
+        },
+        {
+          "code": "    first, last = name.split()",
+          "explain": ""
+        },
+        {
+          "code": "    return first[0] + last[0]",
+          "explain": ""
+        },
+        {
+          "code": "for name in [\"Nathan Muraya\", \"Ava\", \"Sam Lee\"]:",
+          "explain": ""
+        },
+        {
+          "code": "    try: print(initials(name))",
+          "explain": ""
+        },
+        {
+          "code": "    except ValueError as e: print(\"FAILS on\", repr(name), \"-\", e)",
+          "explain": "",
+          "predict": {
+            "question": "Which input fails?",
+            "options": [
+              "`'Ava'`",
+              "`'Sam Lee'`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "NM\nFAILS on 'Ava' - not enough values to unpack (expected 2, got 1)\nSL"
+    },
+    {
+      "type": "teach",
+      "title": "Shrink the case",
+      "body": "Once you know `\"Ava\"` fails, the minimal repro is one line: `\"Ava\".split()` gives one item, not two. The fix becomes obvious."
+    },
+    {
+      "type": "read",
+      "title": "Minimal repro",
+      "lines": [
+        {
+          "code": "print(\"Ava\".split())",
+          "explain": "Only one word.",
+          "predict": {
+            "question": "How many items?",
+            "options": [
+              "1",
+              "2"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "['Ava']"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is a minimal reproduction?",
+          "options": [
+            "The smallest code and input that still shows the bug",
+            "A full copy of the project"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why do you need a reproduction?",
+          "options": [
+            "To confirm the fix works",
+            "For decoration"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Fix initials",
+      "goal": "```\nNM\nA\nSL\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "dbg.reproduce"
+      ],
+      "steps": [
+        {
+          "goal": "Handle any number of words",
+          "why": "",
+          "hint": "",
+          "line": "def initials(name):\n    return \"\".join(word[0] for word in name.split())",
+          "explain": "`\"\".join(...)` glues the letters together.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "fix",
+              "regex": "for\\s+word\\s+in\\s+name\\.split\\(\\)",
+              "say": "Loop over the words."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Re-run the original inputs",
+          "why": "",
+          "hint": "",
+          "line": "for name in [\"Nathan Muraya\", \"Ava\", \"Sam Lee\"]:\n    print(initials(name))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "initials",
+              "expect": "NM\nA\nSL"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Find the bad row",
+      "prompt": "Loop over `rows = [\"61\", \"59\", \"\", \"63\"]`, converting with `int`, and print the index of the first row that fails: `bad row 2`.",
+      "requirements": [
+        "Prints `bad row 2`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "rows = [\"61\", \"59\", \"\", \"63\"]\nfor i, r in enumerate(rows):\n    try:\n        int(r)\n    except ValueError:\n        print(\"bad row\", i)\n        break\n",
+      "uses": [
+        "dbg.reproduce"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `bad row 2`",
+          "expect": "bad row 2"
+        }
+      ],
+      "hints": [
+        "enumerate gives the index."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why shrink a bug to a minimal repro?",
+      "back": "It isolates the cause and makes the fix obvious."
+    }
+  ]
+}

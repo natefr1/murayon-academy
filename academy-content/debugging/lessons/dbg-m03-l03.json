@@ -1,0 +1,221 @@
+{
+  "id": "dbg-m03-l03",
+  "course": "debugging",
+  "module": "dbg-m03",
+  "title": "None bugs",
+  "minutes": 12,
+  "lang": "python",
+  "teaches": [
+    "dbg.none"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "The billion-dollar mistake",
+      "body": "Functions that \"find\" something often return `None` when they fail. Use the result without checking and you get `AttributeError: 'NoneType' object has no attribute ...` far from the real cause.\n\nTwo fixes: check right after the call (`if result is None:`), or make the function raise a clear error instead of returning None."
+    },
+    {
+      "type": "read",
+      "title": "A sneaky None",
+      "lines": [
+        {
+          "code": "def find(cars, name):",
+          "explain": ""
+        },
+        {
+          "code": "    for c in cars:",
+          "explain": ""
+        },
+        {
+          "code": "        if c[\"name\"] == name: return c",
+          "explain": ""
+        },
+        {
+          "code": "cars = [{\"name\": \"RX-7\", \"hp\": 255}]",
+          "explain": ""
+        },
+        {
+          "code": "print(find(cars, \"S13\"))",
+          "explain": "No return statement ran, so None.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`None`",
+              "An error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "None"
+    },
+    {
+      "type": "teach",
+      "title": "Fail loudly",
+      "body": "`raise LookupError(f\"no car named {name}\")` stops right where the problem is, with a message that explains it."
+    },
+    {
+      "type": "read",
+      "title": "Raise instead",
+      "lines": [
+        {
+          "code": "def find(cars, name):",
+          "explain": ""
+        },
+        {
+          "code": "    for c in cars:",
+          "explain": ""
+        },
+        {
+          "code": "        if c[\"name\"] == name: return c",
+          "explain": ""
+        },
+        {
+          "code": "    raise LookupError(f\"no car named {name!r}\")",
+          "explain": ""
+        },
+        {
+          "code": "try: find([], \"S13\")",
+          "explain": ""
+        },
+        {
+          "code": "except LookupError as e: print(e)",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`no car named 'S13'`",
+              "`None`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "no car named 'S13'"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does a Python function return with no return statement?",
+          "options": [
+            "None",
+            "0"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Best place to handle a None result?",
+          "options": [
+            "Right after the call",
+            "Much later when it crashes"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Checked find",
+      "goal": "```\nRX-7: 255 hp\nS13: not found\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "dbg.none"
+      ],
+      "steps": [
+        {
+          "goal": "A find function that may return None",
+          "why": "",
+          "hint": "",
+          "line": "cars = [{\"name\": \"RX-7\", \"hp\": 255}]\n\ndef find(name):\n    for c in cars:\n        if c[\"name\"] == name:\n            return c\n    return None",
+          "explain": "Returning None explicitly documents the case.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "find",
+              "regex": "return\\s+None",
+              "say": "Return None explicitly."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Check the result before using it",
+          "why": "",
+          "hint": "",
+          "line": "for name in [\"RX-7\", \"S13\"]:\n    car = find(name)\n    if car is None:\n        print(f\"{name}: not found\")\n    else:\n        print(f\"{name}: {car['hp']} hp\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "find",
+              "expect": "RX-7: 255 hp\nS13: not found"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "First even",
+      "prompt": "Write `first_even(nums)` returning the first even number or None. Print `first_even([1, 3, 4])` and `first_even([1, 3])`: `4` then `None`.",
+      "requirements": [
+        "Prints `4` then `None`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "def first_even(nums):\n    for n in nums:\n        if n % 2 == 0:\n            return n\n    return None\n\nprint(first_even([1, 3, 4]))\nprint(first_even([1, 3]))\n",
+      "uses": [
+        "dbg.none"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `4` then `None`",
+          "expect": "4\nNone"
+        }
+      ],
+      "hints": [
+        "Return None after the loop."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why are None bugs hard to find?",
+      "back": "They crash far from where the None was produced."
+    }
+  ]
+}

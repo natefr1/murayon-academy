@@ -1,0 +1,205 @@
+{
+  "id": "dbg-m09-l03",
+  "course": "debugging",
+  "module": "dbg-m09",
+  "title": "Inspecting at runtime",
+  "minutes": 12,
+  "lang": "python",
+  "teaches": [
+    "dbg.inspect"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Ask the object",
+      "body": "When you don't know what something is:\n\n- `type(x)` and `repr(x)`: what is it, exactly?\n- `dir(x)`: what attributes and methods does it have?\n- `vars(obj)`: an object's fields as a dict\n- `help(x)`: its documentation\n\n`repr` shows hidden characters, quotes and types that `print` hides."
+    },
+    {
+      "type": "read",
+      "title": "repr reveals",
+      "lines": [
+        {
+          "code": "value = \"61 \"",
+          "explain": "A trailing space from a file."
+        },
+        {
+          "code": "print(value, \"|\", repr(value))",
+          "explain": "",
+          "predict": {
+            "question": "Which shows the space?",
+            "options": [
+              "repr",
+              "print"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "print(repr(61), repr(\"61\"))",
+          "explain": "Number vs text."
+        }
+      ],
+      "output": "61  | '61 '\n61 '61'"
+    },
+    {
+      "type": "teach",
+      "title": "vars and dir",
+      "body": "`vars(car)` shows every field and its value at once, perfect for \"why is this object in a weird state?\"."
+    },
+    {
+      "type": "read",
+      "title": "Object fields",
+      "lines": [
+        {
+          "code": "class Car:",
+          "explain": ""
+        },
+        {
+          "code": "    def __init__(self): self.name, self.hp, self.tuned = \"RX-7\", 255, False",
+          "explain": ""
+        },
+        {
+          "code": "print(vars(Car()))",
+          "explain": "",
+          "predict": {
+            "question": "How many fields?",
+            "options": [
+              "3",
+              "1"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "print(\"tune\" in dir(Car()))",
+          "explain": "No tune method."
+        }
+      ],
+      "output": "{'name': 'RX-7', 'hp': 255, 'tuned': False}\nFalse"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which shows quotes and hidden whitespace?",
+          "options": [
+            "repr",
+            "print"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does vars(obj) return?",
+          "options": [
+            "The object's fields as a dict",
+            "Its methods"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Mystery values",
+      "goal": "```\n'255' -> str\n255 -> int\nNone -> NoneType\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "dbg.inspect"
+      ],
+      "steps": [
+        {
+          "goal": "A list of values that all print similarly",
+          "why": "",
+          "hint": "",
+          "line": "values = [\"255\", 255, None]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "values",
+              "regex": "values\\s*=\\s*\\[",
+              "say": "Create the list."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Show repr and type for each",
+          "why": "",
+          "hint": "",
+          "line": "for v in values:\n    print(repr(v), \"->\", type(v).__name__)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "types",
+              "expect": "'255' -> str\n255 -> int\nNone -> NoneType"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Fields",
+      "prompt": "Create a class `Part` whose `__init__` sets `name=\"seal\"` and `qty=4`, and print `vars(Part())`.",
+      "requirements": [
+        "Prints `{'name': 'seal', 'qty': 4}`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "class Part:\n    def __init__(self):\n        self.name = \"seal\"\n        self.qty = 4\n\nprint(vars(Part()))\n",
+      "uses": [
+        "dbg.inspect"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `{'name': 'seal', 'qty': 4}`",
+          "expect": "{'name': 'seal', 'qty': 4}"
+        }
+      ],
+      "hints": [
+        "vars returns __dict__."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why use repr when debugging?",
+      "back": "It shows exact values: quotes, types and hidden characters."
+    }
+  ]
+}

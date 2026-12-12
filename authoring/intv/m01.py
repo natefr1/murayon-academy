@@ -125,12 +125,12 @@ lesson(3, 'Brute force, then optimise', 15, ['int.communicate'], [
     ),
     typealong('First unique character', '''
         ```
-        brute: 2
-        counted: 2
+        brute: 3
+        counted: 3
         ```
     ''', ['int.communicate', 'int.bigo'], [
-        walk('Brute force: count each character with str.count (O(n²))', '', '', 'def first_unique_brute(s):\n    for i, ch in enumerate(s):\n        if s.count(ch) == 1:\n            return i\n    return -1\n\nprint("brute:", first_unique_brute("aabcb"))', '', [out('brute', 'brute: 2')]),
-        walk('Optimise: count once with a dict, then scan (O(n))', '', '', 'def first_unique(s):\n    counts = {}\n    for ch in s:\n        counts[ch] = counts.get(ch, 0) + 1\n    for i, ch in enumerate(s):\n        if counts[ch] == 1:\n            return i\n    return -1\n\nprint("counted:", first_unique("aabcb"))', '', [out('counted', 'brute: 2\ncounted: 2')]),
+        walk('Brute force: count each character with str.count (O(n²))', '', '', 'def first_unique_brute(s):\n    for i, ch in enumerate(s):\n        if s.count(ch) == 1:\n            return i\n    return -1\n\nprint("brute:", first_unique_brute("aabcb"))', '', [out('brute', 'brute: 3')]),
+        walk('Optimise: count once with a dict, then scan (O(n))', '', '', 'def first_unique(s):\n    counts = {}\n    for ch in s:\n        counts[ch] = counts.get(ch, 0) + 1\n    for i, ch in enumerate(s):\n        if counts[ch] == 1:\n            return i\n    return -1\n\nprint("counted:", first_unique("aabcb"))', '', [out('counted', 'brute: 3\ncounted: 3')]),
     ]),
     assignment('Missing number', '''
         Numbers 0..n with one missing: write `missing(nums)` using `n * (n + 1) // 2 - sum(nums)` (O(n)) and print `missing([3, 0, 1])`: `2`.

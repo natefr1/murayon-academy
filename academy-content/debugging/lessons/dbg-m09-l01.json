@@ -1,0 +1,204 @@
+{
+  "id": "dbg-m09-l01",
+  "course": "debugging",
+  "module": "dbg-m09",
+  "title": "Breakpoints",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "dbg.pdb"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Pause and look around",
+      "body": "A **debugger** pauses your program at a **breakpoint** so you can inspect variables and step line by line. In Python, put `breakpoint()` where you want to stop (or click the gutter in VS Code).\n\n| pdb command | does |\n|---|---|\n| `n` | next line |\n| `s` | step into a call |\n| `p x` | print x |\n| `c` | continue |\n| `w` | where (call stack) |\n| `q` | quit |"
+    },
+    {
+      "type": "read",
+      "title": "What a breakpoint sees",
+      "lines": [
+        {
+          "code": "import sys",
+          "explain": ""
+        },
+        {
+          "code": "def show(*args, **kwargs):",
+          "explain": "We replace the debugger with a function that reports what it would show."
+        },
+        {
+          "code": "    frame = sys._getframe(1)",
+          "explain": "The paused function's frame."
+        },
+        {
+          "code": "    print(\"paused in\", frame.f_code.co_name, \"with xs =\", frame.f_locals[\"xs\"])",
+          "explain": ""
+        },
+        {
+          "code": "sys.breakpointhook = show",
+          "explain": "`breakpoint()` calls this hook (normally pdb)."
+        },
+        {
+          "code": "def total(xs):",
+          "explain": ""
+        },
+        {
+          "code": "    breakpoint()",
+          "explain": ""
+        },
+        {
+          "code": "    return sum(xs)",
+          "explain": ""
+        },
+        {
+          "code": "print(total([3, 4]))",
+          "explain": "",
+          "predict": {
+            "question": "What was xs at the breakpoint?",
+            "options": [
+              "`[3, 4]`",
+              "`7`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "paused in total with xs = [3, 4]\n7"
+    },
+    {
+      "type": "teach",
+      "title": "Conditional breakpoints",
+      "body": "In a loop of 10,000 items you only care about one. Break when a condition holds: in pdb `break file.py:12, x < 0`; in code `if x < 0: breakpoint()`."
+    },
+    {
+      "type": "read",
+      "title": "Breaking on a condition",
+      "lines": [
+        {
+          "code": "hits = []",
+          "explain": ""
+        },
+        {
+          "code": "for i, lap in enumerate([61, 60, -1, 62]):",
+          "explain": ""
+        },
+        {
+          "code": "    if lap < 0:",
+          "explain": "Where `breakpoint()` would go."
+        },
+        {
+          "code": "        hits.append(i)",
+          "explain": ""
+        },
+        {
+          "code": "print(\"would stop at index\", hits)",
+          "explain": "",
+          "predict": {
+            "question": "Where?",
+            "options": [
+              "`[2]`",
+              "`[0, 1, 2, 3]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "would stop at index [2]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which pdb command prints a variable?",
+          "options": [
+            "`p x`",
+            "`n x`"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does `s` do?",
+          "options": [
+            "Steps into a function call",
+            "Saves the file"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Watch a loop",
+      "goal": "```\ni=0 x=61 total=61\ni=1 x=60 total=121\ni=2 x=-1 total=120 <- suspicious\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "dbg.pdb"
+      ],
+      "steps": [
+        {
+          "goal": "Loop with a manual \"watch\" on each step",
+          "why": "This is what stepping shows you.",
+          "hint": "",
+          "line": "laps = [61, 60, -1]\ntotal = 0\nfor i, x in enumerate(laps):\n    total += x\n    note = \" <- suspicious\" if x < 0 else \"\"\n    print(f\"i={i} x={x} total={total}{note}\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "watch",
+              "expect": "i=0 x=61 total=61\ni=1 x=60 total=121\ni=2 x=-1 total=120 <- suspicious"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Find the index",
+      "prompt": "Print the index of the first negative value in `[5, 3, -2, 8]` using enumerate: `2`.",
+      "requirements": [
+        "Prints `2`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "for i, x in enumerate([5, 3, -2, 8]):\n    if x < 0:\n        print(i)\n        break\n",
+      "uses": [
+        "dbg.pdb"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `2`",
+          "expect": "2"
+        }
+      ],
+      "hints": [
+        "break after printing."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you set a breakpoint in Python code?",
+      "back": "Call breakpoint() (or set one in your editor)."
+    }
+  ]
+}

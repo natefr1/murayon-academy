@@ -1,0 +1,222 @@
+{
+  "id": "dbg-m10-l02",
+  "course": "debugging",
+  "module": "dbg-m10",
+  "title": "Refactoring safely",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "dbg.refactor"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Small steps, always green",
+      "body": "**Refactoring** changes structure without changing behaviour. Do it in tiny steps, running the tests after each:\n\n1. rename a variable\n2. extract a function\n3. remove duplication\n4. simplify a condition\n\nIf a test fails, the last tiny step is the culprit: undo it. Never mix refactoring and new features in one change."
+    },
+    {
+      "type": "read",
+      "title": "Extract a function",
+      "lines": [
+        {
+          "code": "def report(laps):",
+          "explain": ""
+        },
+        {
+          "code": "    return f\"best {min(laps)}, avg {sum(laps) / len(laps):.1f}\"",
+          "explain": "Before: everything inline."
+        },
+        {
+          "code": "def avg(laps): return sum(laps) / len(laps)",
+          "explain": "Step: extract avg."
+        },
+        {
+          "code": "def report2(laps): return f\"best {min(laps)}, avg {avg(laps):.1f}\"",
+          "explain": ""
+        },
+        {
+          "code": "print(report([61, 59]) == report2([61, 59]))",
+          "explain": "Same behaviour.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`True`",
+              "`False`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "True"
+    },
+    {
+      "type": "teach",
+      "title": "Simplify conditions",
+      "body": "Nested ifs often collapse into one clear expression; tests prove nothing changed."
+    },
+    {
+      "type": "read",
+      "title": "Flattening",
+      "lines": [
+        {
+          "code": "def ok_old(t, f):",
+          "explain": ""
+        },
+        {
+          "code": "    if t > 70:",
+          "explain": ""
+        },
+        {
+          "code": "        if f > 10: return True",
+          "explain": ""
+        },
+        {
+          "code": "    return False",
+          "explain": ""
+        },
+        {
+          "code": "def ok_new(t, f): return t > 70 and f > 10",
+          "explain": ""
+        },
+        {
+          "code": "print(all(ok_old(t, f) == ok_new(t, f) for t in (60, 80) for f in (5, 20)))",
+          "explain": "",
+          "predict": {
+            "question": "Equivalent?",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "True"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does refactoring change?",
+          "options": [
+            "Structure, not behaviour",
+            "Behaviour"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "A test fails after a refactor step. What now?",
+          "options": [
+            "Undo that small step",
+            "Keep going"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Remove duplication",
+      "goal": "```\nstreet: 200.0, race: 240.0\nsame: True\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "dbg.refactor",
+        "dbg.characterize"
+      ],
+      "steps": [
+        {
+          "goal": "Legacy code with two near-identical functions",
+          "why": "",
+          "hint": "",
+          "line": "def street_power(hp):\n    return round(hp * 1.0, 1)\n\ndef race_power(hp):\n    return round(hp * 1.2, 1)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "legacy",
+              "regex": "def\\s+race_power",
+              "say": "Write both legacy functions."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "One parameterised function, checked against the old ones",
+          "why": "",
+          "hint": "",
+          "line": "def power(hp, rate):\n    return round(hp * rate, 1)\n\nprint(f\"street: {power(200, 1.0)}, race: {power(200, 1.2)}\")\nprint(\"same:\", power(200, 1.0) == street_power(200) and power(200, 1.2) == race_power(200))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "dedupe",
+              "expect": "street: 200.0, race: 240.0\nsame: True"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Rename for clarity",
+      "prompt": "Rewrite `def f(a, b): return a * b / 100` as `percent_of(value, pct)` and print `percent_of(250, 20)`: `50.0`.",
+      "requirements": [
+        "Prints `50.0`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "def percent_of(value, pct):\n    return value * pct / 100\n\nprint(percent_of(250, 20))\n",
+      "uses": [
+        "dbg.refactor"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `50.0`",
+          "expect": "50.0"
+        }
+      ],
+      "hints": [
+        "Names that explain."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Rule for safe refactoring?",
+      "back": "Tiny steps, tests after each, never mixed with feature changes."
+    }
+  ]
+}

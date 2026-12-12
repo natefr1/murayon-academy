@@ -1,0 +1,221 @@
+{
+  "id": "dbg-m10-l03",
+  "course": "debugging",
+  "module": "dbg-m10",
+  "title": "Seams",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "dbg.seams"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Breaking dependencies",
+      "body": "Legacy functions often reach straight for the clock, files, or the network, making them impossible to test. A **seam** is a place where you can substitute something: pass the dependency in as a parameter (with the old behaviour as the default).\n\n```python\ndef greeting(now=None):\n    now = now or datetime.now()\n```\n\nTests pass a fixed time; production code calls it unchanged."
+    },
+    {
+      "type": "read",
+      "title": "Injecting the clock",
+      "lines": [
+        {
+          "code": "from datetime import datetime",
+          "explain": ""
+        },
+        {
+          "code": "def greeting(now=None):",
+          "explain": ""
+        },
+        {
+          "code": "    now = now or datetime.now()",
+          "explain": "Default keeps old callers working."
+        },
+        {
+          "code": "    return \"good morning\" if now.hour < 12 else \"good afternoon\"",
+          "explain": ""
+        },
+        {
+          "code": "print(greeting(datetime(2026, 12, 12, 9)), \"|\", greeting(datetime(2026, 12, 12, 15)))",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`good morning | good afternoon`",
+              "Depends on the real time"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "good morning | good afternoon"
+    },
+    {
+      "type": "teach",
+      "title": "Fakes",
+      "body": "Pass a **fake** object with the same methods as the real dependency (an in-memory \"database\", a fake email sender that records messages)."
+    },
+    {
+      "type": "read",
+      "title": "A fake sender",
+      "lines": [
+        {
+          "code": "class FakeMailer:",
+          "explain": ""
+        },
+        {
+          "code": "    def __init__(self): self.sent = []",
+          "explain": ""
+        },
+        {
+          "code": "    def send(self, to, msg): self.sent.append((to, msg))",
+          "explain": ""
+        },
+        {
+          "code": "def notify(user, mailer): mailer.send(user, \"your car is ready\")",
+          "explain": ""
+        },
+        {
+          "code": "m = FakeMailer(); notify(\"ava@example.com\", m)",
+          "explain": ""
+        },
+        {
+          "code": "print(m.sent)",
+          "explain": "No real email sent.",
+          "predict": {
+            "question": "What was recorded?",
+            "options": [
+              "`[('ava@example.com', 'your car is ready')]`",
+              "`[]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[('ava@example.com', 'your car is ready')]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is a seam?",
+          "options": [
+            "A place to substitute a dependency",
+            "A bug"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why give injected dependencies defaults?",
+          "options": [
+            "Old callers keep working",
+            "It is faster"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Testable discount",
+      "goal": "```\nweekday: 100\nweekend: 90.0\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "dbg.seams"
+      ],
+      "steps": [
+        {
+          "goal": "Add a `today` parameter with a default to the legacy function",
+          "why": "",
+          "hint": "",
+          "line": "from datetime import date\n\ndef price(base, today=None):\n    today = today or date.today()\n    return base * 0.9 if today.weekday() >= 5 else base",
+          "explain": "`weekday()` is 5 or 6 on weekends.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "seam",
+              "regex": "today=None",
+              "say": "Add the seam."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Test both cases with fixed dates",
+          "why": "",
+          "hint": "",
+          "line": "print(\"weekday:\", price(100, date(2026, 12, 9)))\nprint(\"weekend:\", price(100, date(2026, 12, 12)))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "discount",
+              "expect": "weekday: 100\nweekend: 90.0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Fake storage",
+      "prompt": "Write `save(record, store)` that calls `store.append(record)`. Pass a plain list as a fake store, save `\"lap 1\"`, and print the list: `['lap 1']`.",
+      "requirements": [
+        "Prints `['lap 1']`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "def save(record, store):\n    store.append(record)\n\nfake = []\nsave(\"lap 1\", fake)\nprint(fake)\n",
+      "uses": [
+        "dbg.seams"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `['lap 1']`",
+          "expect": "['lap 1']"
+        }
+      ],
+      "hints": [
+        "A list has append."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you test code that reads the clock?",
+      "back": "Add a seam: pass the time in, defaulting to now."
+    }
+  ]
+}

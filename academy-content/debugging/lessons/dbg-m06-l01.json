@@ -1,0 +1,241 @@
+{
+  "id": "dbg-m06-l01",
+  "course": "debugging",
+  "module": "dbg-m06",
+  "title": "Race conditions",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "dbg.races"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Interleaving",
+      "body": "When threads share data, `count += 1` is really read → add → write. Two threads can both read 5 and both write 6: an update is lost. The result depends on **timing**, so the bug appears randomly.\n\nFix: protect the read-modify-write with a **lock**, or don't share mutable data."
+    },
+    {
+      "type": "read",
+      "title": "Simulating a lost update",
+      "lines": [
+        {
+          "code": "count = 5",
+          "explain": ""
+        },
+        {
+          "code": "a_read = count",
+          "explain": "Thread A reads 5."
+        },
+        {
+          "code": "b_read = count",
+          "explain": "Thread B reads 5 before A writes."
+        },
+        {
+          "code": "count = a_read + 1",
+          "explain": ""
+        },
+        {
+          "code": "count = b_read + 1",
+          "explain": "B overwrites A's update."
+        },
+        {
+          "code": "print(count)",
+          "explain": "",
+          "predict": {
+            "question": "Expected 7, got?",
+            "options": [
+              "6",
+              "7"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "6"
+    },
+    {
+      "type": "teach",
+      "title": "Locks",
+      "body": "`with lock:` lets only one thread run the block at a time. Keep locked sections short."
+    },
+    {
+      "type": "read",
+      "title": "A safe counter",
+      "lines": [
+        {
+          "code": "import threading",
+          "explain": ""
+        },
+        {
+          "code": "count, lock = 0, threading.Lock()",
+          "explain": ""
+        },
+        {
+          "code": "def work():",
+          "explain": ""
+        },
+        {
+          "code": "    global count",
+          "explain": ""
+        },
+        {
+          "code": "    for _ in range(10000):",
+          "explain": ""
+        },
+        {
+          "code": "        with lock: count += 1",
+          "explain": ""
+        },
+        {
+          "code": "ts = [threading.Thread(target=work) for _ in range(4)]",
+          "explain": ""
+        },
+        {
+          "code": "for t in ts: t.start()",
+          "explain": ""
+        },
+        {
+          "code": "for t in ts: t.join()",
+          "explain": "`join` waits for a thread to finish."
+        },
+        {
+          "code": "print(count)",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`40000`",
+              "Something less"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "40000"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why do race conditions appear randomly?",
+          "options": [
+            "They depend on thread timing",
+            "Python is random"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does a lock guarantee?",
+          "options": [
+            "Only one thread runs the block at a time",
+            "Faster code"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Safe bank",
+      "goal": "```\nbalance 1000\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "dbg.races"
+      ],
+      "steps": [
+        {
+          "goal": "An account with a lock-protected deposit",
+          "why": "",
+          "hint": "",
+          "line": "import threading\n\nclass Account:\n    def __init__(self):\n        self.balance = 0\n        self.lock = threading.Lock()\n\n    def deposit(self, n):\n        with self.lock:\n            self.balance += n",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "lock",
+              "regex": "with\\s+self\\.lock:",
+              "say": "Lock the update."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Ten threads each deposit 1 a hundred times",
+          "why": "",
+          "hint": "",
+          "line": "acc = Account()\n\ndef work():\n    for _ in range(100):\n        acc.deposit(1)\n\nthreads = [threading.Thread(target=work) for _ in range(10)]\nfor t in threads:\n    t.start()\nfor t in threads:\n    t.join()\nprint(\"balance\", acc.balance)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "bank",
+              "expect": "balance 1000"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Locked append",
+      "prompt": "Use a lock while 3 threads each append their id (0, 1, 2) to a shared list. After joining, print `sorted(results)`: `[0, 1, 2]`.",
+      "requirements": [
+        "Prints `[0, 1, 2]`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import threading\nresults, lock = [], threading.Lock()\n\ndef work(i):\n    with lock:\n        results.append(i)\n\nts = [threading.Thread(target=work, args=(i,)) for i in range(3)]\nfor t in ts:\n    t.start()\nfor t in ts:\n    t.join()\nprint(sorted(results))\n",
+      "uses": [
+        "dbg.races"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `[0, 1, 2]`",
+          "expect": "[0, 1, 2]"
+        }
+      ],
+      "hints": [
+        "Sort because thread order varies."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a race condition?",
+      "back": "A bug where the result depends on the timing of concurrent operations."
+    }
+  ]
+}

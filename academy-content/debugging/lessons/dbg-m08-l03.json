@@ -1,0 +1,233 @@
+{
+  "id": "dbg-m08-l03",
+  "course": "debugging",
+  "module": "dbg-m08",
+  "title": "Timeouts and partial failure",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "dbg.timeouts"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Networks fail in odd ways",
+      "body": "Remote calls can be slow, fail, or **half** succeed (the payment went through but the reply was lost). Defend with:\n\n- **timeouts** on every network call, so a hang becomes an error\n- **retries with backoff** for transient failures\n- **idempotency keys** so a retried request isn't applied twice\n- logging enough context to reconstruct what happened"
+    },
+    {
+      "type": "read",
+      "title": "Retry a flaky call",
+      "lines": [
+        {
+          "code": "attempts = 0",
+          "explain": ""
+        },
+        {
+          "code": "def flaky():",
+          "explain": ""
+        },
+        {
+          "code": "    global attempts; attempts += 1",
+          "explain": ""
+        },
+        {
+          "code": "    if attempts < 3: raise TimeoutError(\"no reply\")",
+          "explain": ""
+        },
+        {
+          "code": "    return \"ok\"",
+          "explain": ""
+        },
+        {
+          "code": "for i in range(5):",
+          "explain": ""
+        },
+        {
+          "code": "    try: print(flaky(), \"after\", attempts, \"attempts\"); break",
+          "explain": ""
+        },
+        {
+          "code": "    except TimeoutError: pass",
+          "explain": "",
+          "predict": {
+            "question": "How many attempts?",
+            "options": [
+              "3",
+              "5"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "ok after 3 attempts"
+    },
+    {
+      "type": "teach",
+      "title": "Idempotency",
+      "body": "Send a unique key with each logical request. The server remembers keys it has processed and ignores repeats, so retries are safe."
+    },
+    {
+      "type": "read",
+      "title": "Duplicate-safe charges",
+      "lines": [
+        {
+          "code": "processed, total = set(), 0",
+          "explain": ""
+        },
+        {
+          "code": "def charge(key, amount):",
+          "explain": ""
+        },
+        {
+          "code": "    global total",
+          "explain": ""
+        },
+        {
+          "code": "    if key in processed: return \"duplicate ignored\"",
+          "explain": ""
+        },
+        {
+          "code": "    processed.add(key); total += amount; return \"charged\"",
+          "explain": ""
+        },
+        {
+          "code": "print(charge(\"ord-1\", 50), charge(\"ord-1\", 50), total)",
+          "explain": "The retry carries the same key.",
+          "predict": {
+            "question": "Total charged?",
+            "options": [
+              "50",
+              "100"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "charged duplicate ignored 50"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why put timeouts on network calls?",
+          "options": [
+            "So a hang becomes a handled error",
+            "To make calls faster"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What makes retries safe for payments?",
+          "options": [
+            "Idempotency keys",
+            "More retries"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Resilient fetch",
+      "goal": "```\nattempt 1 failed: timeout\nattempt 2 failed: timeout\ngot data on attempt 3\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "dbg.timeouts"
+      ],
+      "steps": [
+        {
+          "goal": "A fake service that times out twice",
+          "why": "",
+          "hint": "",
+          "line": "calls = 0\n\ndef service():\n    global calls\n    calls += 1\n    if calls <= 2:\n        raise TimeoutError(\"timeout\")\n    return {\"hp\": 255}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "svc",
+              "regex": "raise\\s+TimeoutError",
+              "say": "Raise TimeoutError."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Retry up to 4 times, logging each failure",
+          "why": "",
+          "hint": "",
+          "line": "for attempt in range(1, 5):\n    try:\n        data = service()\n        print(\"got data on attempt\", attempt)\n        break\n    except TimeoutError as e:\n        print(f\"attempt {attempt} failed: {e}\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "fetch",
+              "expect": "attempt 1 failed: timeout\nattempt 2 failed: timeout\ngot data on attempt 3"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Give up eventually",
+      "prompt": "A function always raises `TimeoutError`. Try it 3 times and then print `gave up after 3 attempts`.",
+      "requirements": [
+        "Prints `gave up after 3 attempts`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "def always_fails():\n    raise TimeoutError(\"timeout\")\n\nfor attempt in range(1, 4):\n    try:\n        always_fails()\n        break\n    except TimeoutError:\n        pass\nelse:\n    print(\"gave up after 3 attempts\")\n",
+      "uses": [
+        "dbg.timeouts"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `gave up after 3 attempts`",
+          "expect": "gave up after 3 attempts"
+        }
+      ],
+      "hints": [
+        "for ... else runs when the loop did not break."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is an idempotency key?",
+      "back": "A unique ID that lets a server ignore repeated copies of a request."
+    }
+  ]
+}

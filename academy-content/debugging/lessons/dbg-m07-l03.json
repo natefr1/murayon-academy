@@ -1,0 +1,233 @@
+{
+  "id": "dbg-m07-l03",
+  "course": "debugging",
+  "module": "dbg-m07",
+  "title": "Caching",
+  "minutes": 12,
+  "lang": "python",
+  "teaches": [
+    "dbg.caching"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Don't compute twice",
+      "body": "If a function is called repeatedly with the same arguments, store the results. `functools.lru_cache` does it with one line:\n\n```python\n@lru_cache(maxsize=None)\ndef fib(n): ...\n```\n\nOnly cache **pure** functions (same input → same output); caching something that depends on time or files gives stale answers."
+    },
+    {
+      "type": "read",
+      "title": "Exponential to linear",
+      "lines": [
+        {
+          "code": "from functools import lru_cache",
+          "explain": ""
+        },
+        {
+          "code": "calls = 0",
+          "explain": ""
+        },
+        {
+          "code": "def fib(n):",
+          "explain": ""
+        },
+        {
+          "code": "    global calls; calls += 1",
+          "explain": ""
+        },
+        {
+          "code": "    return n if n < 2 else fib(n - 1) + fib(n - 2)",
+          "explain": ""
+        },
+        {
+          "code": "fib(20); print(\"uncached calls:\", calls)",
+          "explain": ""
+        },
+        {
+          "code": "fib = lru_cache(maxsize=None)(fib); calls = 0",
+          "explain": "Wrap the same function in a cache."
+        },
+        {
+          "code": "fib(20); print(\"cached calls:\", calls)",
+          "explain": "",
+          "predict": {
+            "question": "Roughly how many cached calls?",
+            "options": [
+              "21",
+              "21891"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "uncached calls: 21891\ncached calls: 21"
+    },
+    {
+      "type": "teach",
+      "title": "Cache invalidation",
+      "body": "A cache must be cleared when the underlying data changes: `fib.cache_clear()`. Stale caches are a classic source of \"but I changed it!\" bugs."
+    },
+    {
+      "type": "read",
+      "title": "Clearing",
+      "lines": [
+        {
+          "code": "from functools import lru_cache",
+          "explain": ""
+        },
+        {
+          "code": "rates = {\"usd\": 1.0}",
+          "explain": ""
+        },
+        {
+          "code": "@lru_cache(maxsize=None)",
+          "explain": ""
+        },
+        {
+          "code": "def rate(c): return rates[c]",
+          "explain": "Not pure: depends on the dict."
+        },
+        {
+          "code": "print(rate(\"usd\")); rates[\"usd\"] = 1.1",
+          "explain": ""
+        },
+        {
+          "code": "print(rate(\"usd\")); rate.cache_clear(); print(rate(\"usd\"))",
+          "explain": "",
+          "predict": {
+            "question": "What is printed second?",
+            "options": [
+              "`1.0` (stale)",
+              "`1.1`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "1.0\n1.0\n1.1"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which functions are safe to cache?",
+          "options": [
+            "Pure ones",
+            "Ones that read the clock"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Symptom of a stale cache?",
+          "options": [
+            "Old values after data changed",
+            "A SyntaxError"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Cached lookup",
+      "goal": "```\nslow lookups performed: 2\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "dbg.caching"
+      ],
+      "steps": [
+        {
+          "goal": "A \"slow\" function that counts how often it really runs",
+          "why": "",
+          "hint": "",
+          "line": "from functools import lru_cache\nruns = 0\n\n@lru_cache(maxsize=None)\ndef spec(model):\n    global runs\n    runs += 1\n    return {\"RX-7\": 255, \"S13\": 205}[model]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "cache",
+              "regex": "@lru_cache",
+              "say": "Decorate with lru_cache."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Ask five times for two models",
+          "why": "",
+          "hint": "",
+          "line": "for m in [\"RX-7\", \"S13\", \"RX-7\", \"RX-7\", \"S13\"]:\n    spec(m)\nprint(\"slow lookups performed:\", runs)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "cached",
+              "expect": "slow lookups performed: 2"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Cached square",
+      "prompt": "Decorate `square(n)` with `lru_cache`, call it with 4 three times, and print `square.cache_info().hits`: `2`.",
+      "requirements": [
+        "Prints `2`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "from functools import lru_cache\n\n@lru_cache(maxsize=None)\ndef square(n):\n    return n * n\n\nfor _ in range(3):\n    square(4)\nprint(square.cache_info().hits)\n",
+      "uses": [
+        "dbg.caching"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `2`",
+          "expect": "2"
+        }
+      ],
+      "hints": [
+        "First call is a miss."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "When is caching wrong?",
+      "back": "When the function is not pure, so cached results go stale."
+    }
+  ]
+}

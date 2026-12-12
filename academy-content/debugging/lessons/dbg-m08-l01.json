@@ -1,0 +1,205 @@
+{
+  "id": "dbg-m08-l01",
+  "course": "debugging",
+  "module": "dbg-m08",
+  "title": "Format and encoding bugs",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "dbg.boundaries"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Where systems meet",
+      "body": "Many bugs live at boundaries between systems:\n\n- text encodings (UTF-8 vs Windows-1252 → `Ã©` instead of `é`)\n- numbers as text (`\"7\"` + `\"1\"`), commas vs dots in decimals\n- dates and time zones\n- Windows `\\r\\n` vs Unix `\\n` line endings\n\nDecode bytes explicitly with the right encoding, and normalise data as it enters."
+    },
+    {
+      "type": "read",
+      "title": "Mojibake",
+      "lines": [
+        {
+          "code": "raw = \"café\".encode(\"utf-8\")",
+          "explain": "Bytes as another system sends them."
+        },
+        {
+          "code": "print(raw.decode(\"latin-1\"))",
+          "explain": "Decoded with the wrong encoding.",
+          "predict": {
+            "question": "What appears?",
+            "options": [
+              "`cafÃ©`",
+              "`café`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "print(raw.decode(\"utf-8\"))",
+          "explain": ""
+        }
+      ],
+      "output": "cafÃ©\ncafé"
+    },
+    {
+      "type": "teach",
+      "title": "Line endings",
+      "body": "A file from Windows may end lines with `\\r\\n`. Splitting on `\\n` leaves a hidden `\\r` that breaks comparisons. `str.splitlines()` and `.strip()` handle both."
+    },
+    {
+      "type": "read",
+      "title": "Hidden \\r",
+      "lines": [
+        {
+          "code": "data = \"turbo\\r\\nbrakes\\r\\n\"",
+          "explain": ""
+        },
+        {
+          "code": "parts = data.split(\"\\n\")",
+          "explain": ""
+        },
+        {
+          "code": "print(parts[0] == \"turbo\", repr(parts[0]))",
+          "explain": "",
+          "predict": {
+            "question": "Why False?",
+            "options": [
+              "A hidden \\r",
+              "Capital letters"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "print(data.splitlines())",
+          "explain": ""
+        }
+      ],
+      "output": "False 'turbo\\r'\n['turbo', 'brakes']"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "`Ã©` instead of `é` means?",
+          "options": [
+            "Wrong text encoding",
+            "A font problem"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Which handles both line-ending styles?",
+          "options": [
+            "`splitlines()`",
+            "`split(\"\\n\")`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Normalise imports",
+      "goal": "```\n['Ava', '61.5']\n['Sam', '59.25']\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "dbg.boundaries"
+      ],
+      "steps": [
+        {
+          "goal": "Raw CSV bytes with Windows line endings and a European decimal comma",
+          "why": "",
+          "hint": "",
+          "line": "raw = \"Ava;61,5\\r\\nSam;59,25\\r\\n\".encode(\"utf-8\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "raw",
+              "regex": "\\.encode\\(\"utf-8\"\\)",
+              "say": "Create the bytes."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Decode, split lines safely, and normalise the decimal",
+          "why": "",
+          "hint": "",
+          "line": "for row in raw.decode(\"utf-8\").splitlines():\n    name, t = row.split(\";\")\n    print([name, t.replace(\",\", \".\")])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "normalise",
+              "expect": "['Ava', '61.5']\n['Sam', '59.25']"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Strip and compare",
+      "prompt": "`\"  RX-7 \\r\"` came from a file. Print whether it equals `\"RX-7\"` after `.strip()`: `True`.",
+      "requirements": [
+        "Prints `True`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "value = \"  RX-7 \\r\"\nprint(value.strip() == \"RX-7\")\n",
+      "uses": [
+        "dbg.boundaries"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `True`",
+          "expect": "True"
+        }
+      ],
+      "hints": [
+        "strip removes spaces and \\r."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Where do integration bugs usually hide?",
+      "back": "At boundaries: encodings, formats, line endings, time zones."
+    }
+  ]
+}

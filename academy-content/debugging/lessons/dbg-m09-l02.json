@@ -1,0 +1,213 @@
+{
+  "id": "dbg-m09-l02",
+  "course": "debugging",
+  "module": "dbg-m09",
+  "title": "Logging",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "dbg.logging"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "print grows up",
+      "body": "`logging` is print with levels, timestamps and destinations:\n\n```python\nimport logging\nlogging.basicConfig(level=logging.INFO, format=\"%(levelname)s %(message)s\")\nlog = logging.getLogger(\"app\")\nlog.debug(\"details\")     # hidden at INFO level\nlog.info(\"started\")\nlog.warning(\"low fuel\")\nlog.error(\"sensor failed\")\n```\n\nLeave logs in production code; turn the level up or down without editing code."
+    },
+    {
+      "type": "read",
+      "title": "Levels filter messages",
+      "lines": [
+        {
+          "code": "import logging, sys",
+          "explain": ""
+        },
+        {
+          "code": "logging.basicConfig(stream=sys.stdout, level=logging.INFO, format=\"%(levelname)s %(message)s\")",
+          "explain": ""
+        },
+        {
+          "code": "log = logging.getLogger(\"garage\")",
+          "explain": ""
+        },
+        {
+          "code": "log.debug(\"raw sensor bytes\")",
+          "explain": "Below INFO: hidden."
+        },
+        {
+          "code": "log.info(\"engine started\")",
+          "explain": ""
+        },
+        {
+          "code": "log.warning(\"coolant %d C\", 104)",
+          "explain": "Arguments are formatted lazily.",
+          "predict": {
+            "question": "How many lines print?",
+            "options": [
+              "2",
+              "3"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "INFO engine started\nWARNING coolant 104 C"
+    },
+    {
+      "type": "teach",
+      "title": "Logging exceptions",
+      "body": "`log.exception(\"msg\")` inside an `except` block logs the message **and** the traceback."
+    },
+    {
+      "type": "read",
+      "title": "Context in logs",
+      "lines": [
+        {
+          "code": "import logging, sys",
+          "explain": ""
+        },
+        {
+          "code": "logging.basicConfig(stream=sys.stdout, level=logging.INFO, format=\"%(name)s: %(message)s\")",
+          "explain": ""
+        },
+        {
+          "code": "logging.getLogger(\"orders\").info(\"order %s for %s\", \"A17\", \"Ava\")",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`orders: order A17 for Ava`",
+              "`order A17 for Ava`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "orders: order A17 for Ava"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which level is hidden when the level is INFO?",
+          "options": [
+            "DEBUG",
+            "WARNING"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does log.exception add?",
+          "options": [
+            "The traceback",
+            "A timestamp only"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Logged import",
+      "goal": "```\nINFO importing 3 rows\nWARNING row 2 skipped: 'x'\nINFO imported 2 rows\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "dbg.logging"
+      ],
+      "steps": [
+        {
+          "goal": "Configure logging to stdout with level and message",
+          "why": "",
+          "hint": "",
+          "line": "import logging, sys\nlogging.basicConfig(stream=sys.stdout, level=logging.INFO, format=\"%(levelname)s %(message)s\")\nlog = logging.getLogger(\"import\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "config",
+              "regex": "logging\\.basicConfig",
+              "say": "Configure logging."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Import rows, logging progress and skips",
+          "why": "",
+          "hint": "",
+          "line": "rows = [\"61\", \"x\", \"59\"]\nlog.info(\"importing %d rows\", len(rows))\ngood = []\nfor i, r in enumerate(rows, start=1):\n    try:\n        good.append(int(r))\n    except ValueError:\n        log.warning(\"row %d skipped: %r\", i, r)\nlog.info(\"imported %d rows\", len(good))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "import",
+              "expect": "INFO importing 3 rows\nWARNING row 2 skipped: 'x'\nINFO imported 2 rows"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Error log",
+      "prompt": "Configure logging to stdout with format `%(levelname)s: %(message)s` and log an error `disk full`.",
+      "requirements": [
+        "Prints `ERROR: disk full`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import logging, sys\nlogging.basicConfig(stream=sys.stdout, format=\"%(levelname)s: %(message)s\")\nlogging.getLogger(\"app\").error(\"disk full\")\n",
+      "uses": [
+        "dbg.logging"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `ERROR: disk full`",
+          "expect": "ERROR: disk full"
+        }
+      ],
+      "hints": [
+        "error is above the default WARNING level."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why prefer logging over print?",
+      "back": "Levels, formatting and destinations you can change without editing code."
+    }
+  ]
+}

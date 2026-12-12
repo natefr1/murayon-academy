@@ -1,0 +1,222 @@
+{
+  "id": "dbg-m04-l03",
+  "course": "debugging",
+  "module": "dbg-m04",
+  "title": "Assertions and invariants",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "dbg.asserts"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Make wrong states crash early",
+      "body": "An **invariant** is something that must always be true: a fuel level between 0 and capacity, a sorted list staying sorted. `assert` checks it and stops with a message the moment it breaks, close to the cause:\n\n```python\nassert 0 <= fuel <= cap, f\"fuel out of range: {fuel}\"\n```\n\nA logic bug that would silently corrupt data becomes a loud, located crash."
+    },
+    {
+      "type": "read",
+      "title": "Catching corruption",
+      "lines": [
+        {
+          "code": "cap, fuel = 50, 45",
+          "explain": ""
+        },
+        {
+          "code": "fuel += 10",
+          "explain": "Bug: no overflow check."
+        },
+        {
+          "code": "try:",
+          "explain": ""
+        },
+        {
+          "code": "    assert 0 <= fuel <= cap, f\"fuel out of range: {fuel}\"",
+          "explain": ""
+        },
+        {
+          "code": "except AssertionError as e:",
+          "explain": ""
+        },
+        {
+          "code": "    print(\"caught:\", e)",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`caught: fuel out of range: 55`",
+              "Nothing"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "caught: fuel out of range: 55"
+    },
+    {
+      "type": "teach",
+      "title": "Postconditions",
+      "body": "Assert what a function promises at the end: a sort returns the same length, a percentage is 0-100. These catch bugs you didn't think to test."
+    },
+    {
+      "type": "read",
+      "title": "Checking a result",
+      "lines": [
+        {
+          "code": "def pct(part, whole):",
+          "explain": ""
+        },
+        {
+          "code": "    r = part * 100 // whole",
+          "explain": ""
+        },
+        {
+          "code": "    assert 0 <= r <= 100, r",
+          "explain": ""
+        },
+        {
+          "code": "    return r",
+          "explain": ""
+        },
+        {
+          "code": "print(pct(3, 4))",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`75`",
+              "`0.75`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "75"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is an invariant?",
+          "options": [
+            "Something that must always be true",
+            "A constant"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why assert inside functions?",
+          "options": [
+            "Bugs crash near their cause",
+            "To speed up code"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Guarded tank",
+      "goal": "```\nlevel 50 (overflow 5)\ninvariant holds\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "dbg.asserts",
+        "dbg.conditions"
+      ],
+      "steps": [
+        {
+          "goal": "Write `fill(level, add, cap)` that returns the new level and the overflow",
+          "why": "",
+          "hint": "",
+          "line": "def fill(level, add, cap):\n    new = min(level + add, cap)\n    return new, level + add - new",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "fill",
+              "regex": "def\\s+fill",
+              "say": "Define fill."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Fill and assert the invariant",
+          "why": "",
+          "hint": "",
+          "line": "level, over = fill(45, 10, 50)\nprint(f\"level {level} (overflow {over})\")\nassert 0 <= level <= 50\nprint(\"invariant holds\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "tank",
+              "expect": "level 50 (overflow 5)\ninvariant holds"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Sorted check",
+      "prompt": "Write `is_sorted(xs)` (every item <= the next), assert it on `sorted([3, 1, 2])`, and print `sorted ok`.",
+      "requirements": [
+        "Prints `sorted ok`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "def is_sorted(xs):\n    return all(xs[i] <= xs[i + 1] for i in range(len(xs) - 1))\n\nassert is_sorted(sorted([3, 1, 2]))\nprint(\"sorted ok\")\n",
+      "uses": [
+        "dbg.asserts"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `sorted ok`",
+          "expect": "sorted ok"
+        }
+      ],
+      "hints": [
+        "Compare neighbours with all()."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does assert give you when a logic bug happens?",
+      "back": "A crash right where the invariant breaks, with a message."
+    }
+  ]
+}

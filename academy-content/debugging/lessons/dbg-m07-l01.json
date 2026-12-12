@@ -1,0 +1,233 @@
+{
+  "id": "dbg-m07-l01",
+  "course": "debugging",
+  "module": "dbg-m07",
+  "title": "Find the hotspot",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "dbg.profiling"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Slow is a bug too",
+      "body": "Programs usually spend most of their time in a few places (**hotspots**). Guessing which is unreliable; **measure**:\n\n- `time.perf_counter()` around a block for quick timing\n- `cProfile` to see time per function: `python -m cProfile -s cumtime main.py`\n\nOptimise the hotspot, then measure again."
+    },
+    {
+      "type": "read",
+      "title": "Counting calls with cProfile",
+      "lines": [
+        {
+          "code": "import cProfile, pstats, io",
+          "explain": ""
+        },
+        {
+          "code": "def slow(): return sum(i * i for i in range(20000))",
+          "explain": ""
+        },
+        {
+          "code": "def fast(): return 1",
+          "explain": ""
+        },
+        {
+          "code": "def main():",
+          "explain": ""
+        },
+        {
+          "code": "    for _ in range(5): slow(); fast()",
+          "explain": ""
+        },
+        {
+          "code": "pr = cProfile.Profile(); pr.enable(); main(); pr.disable()",
+          "explain": ""
+        },
+        {
+          "code": "stats = pstats.Stats(pr)",
+          "explain": ""
+        },
+        {
+          "code": "calls = {k[2]: v[0] for k, v in stats.stats.items() if k[2] in (\"slow\", \"fast\")}",
+          "explain": "Call counts by function name."
+        },
+        {
+          "code": "print(calls[\"slow\"], calls[\"fast\"])",
+          "explain": "",
+          "predict": {
+            "question": "How many calls each?",
+            "options": [
+              "5 5",
+              "1 1"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "5 5"
+    },
+    {
+      "type": "teach",
+      "title": "Timing helper",
+      "body": "`time.perf_counter()` is the high-resolution clock for measuring durations. Compare versions by ratio, not absolute times."
+    },
+    {
+      "type": "read",
+      "title": "perf_counter",
+      "lines": [
+        {
+          "code": "import time",
+          "explain": ""
+        },
+        {
+          "code": "t0 = time.perf_counter()",
+          "explain": ""
+        },
+        {
+          "code": "total = sum(range(100000))",
+          "explain": ""
+        },
+        {
+          "code": "elapsed = time.perf_counter() - t0",
+          "explain": ""
+        },
+        {
+          "code": "print(total, elapsed > 0)",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`4999950000 True`",
+              "A time"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "4999950000 True"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is a hotspot?",
+          "options": [
+            "Where a program spends most of its time",
+            "A Wi-Fi network"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Which tool shows time per function?",
+          "options": [
+            "cProfile",
+            "print"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Which is slower?",
+      "goal": "```\nsame result: True\nstring building slower: True\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "dbg.profiling"
+      ],
+      "steps": [
+        {
+          "goal": "Two ways to join 20,000 digits",
+          "why": "",
+          "hint": "",
+          "line": "import time\n\ndef concat():\n    s = \"\"\n    for i in range(20000):\n        s += str(i % 10)\n    return s\n\ndef join():\n    return \"\".join(str(i % 10) for i in range(20000))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "two",
+              "regex": "def\\s+join\\(\\):",
+              "say": "Write both."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Check results match, then time both",
+          "why": "",
+          "hint": "",
+          "line": "print(\"same result:\", concat() == join())\n\ndef timed(f):\n    t0 = time.perf_counter()\n    for _ in range(5):\n        f()\n    return time.perf_counter() - t0\n\nprint(\"string building slower:\", timed(concat) > timed(join) * 0.3)",
+          "explain": "A loose ratio keeps the check stable on any machine.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "timing",
+              "expect": "same result: True\nstring building slower: True"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Time a block",
+      "prompt": "Time `sorted(range(100000, 0, -1))` with perf_counter and print `took time: True` when the elapsed value is positive.",
+      "requirements": [
+        "Prints `took time: True`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import time\nt0 = time.perf_counter()\nsorted(range(100000, 0, -1))\nprint(\"took time:\", time.perf_counter() - t0 > 0)\n",
+      "uses": [
+        "dbg.profiling"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `took time: True`",
+          "expect": "took time: True"
+        }
+      ],
+      "hints": [
+        "Subtract the start."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "First rule of performance debugging?",
+      "back": "Measure to find the hotspot before changing anything."
+    }
+  ]
+}

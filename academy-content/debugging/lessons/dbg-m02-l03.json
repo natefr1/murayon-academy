@@ -1,0 +1,209 @@
+{
+  "id": "dbg-m02-l03",
+  "course": "debugging",
+  "module": "dbg-m02",
+  "title": "Brackets and quotes",
+  "minutes": 12,
+  "lang": "python",
+  "teaches": [
+    "dbg.brackets"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Every opener needs a closer",
+      "body": "`(`, `[`, `{` and quotes must be closed. An unclosed bracket makes Python read on into the next lines, so the error appears **later** than the real mistake: \"'(' was never closed\" or \"unterminated string literal\".\n\nEditors highlight matching brackets; trust them."
+    },
+    {
+      "type": "read",
+      "title": "Never closed",
+      "lines": [
+        {
+          "code": "try:",
+          "explain": ""
+        },
+        {
+          "code": "    compile(\"print(sum([1, 2, 3])\", \"demo.py\", \"exec\")",
+          "explain": "One ) short."
+        },
+        {
+          "code": "except SyntaxError as e:",
+          "explain": ""
+        },
+        {
+          "code": "    print(e.msg)",
+          "explain": "",
+          "predict": {
+            "question": "Which bracket?",
+            "options": [
+              "'('",
+              "'['"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "'(' was never closed"
+    },
+    {
+      "type": "teach",
+      "title": "Counting brackets",
+      "body": "A quick check: walk the text with a stack; push openers, pop on closers, and report a mismatch."
+    },
+    {
+      "type": "read",
+      "title": "Unterminated string",
+      "lines": [
+        {
+          "code": "try:",
+          "explain": ""
+        },
+        {
+          "code": "    compile(\"name = 'Ava\", \"demo.py\", \"exec\")",
+          "explain": ""
+        },
+        {
+          "code": "except SyntaxError as e:",
+          "explain": ""
+        },
+        {
+          "code": "    print(e.msg.split(\" (\")[0])",
+          "explain": "",
+          "predict": {
+            "question": "What is reported?",
+            "options": [
+              "unterminated string literal",
+              "missing colon"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "unterminated string literal"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why does an unclosed bracket error appear late?",
+          "options": [
+            "Python keeps reading, expecting the closer",
+            "Python skips it"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Which structure checks bracket matching?",
+          "options": [
+            "A stack",
+            "A dictionary"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Bracket checker",
+      "goal": "```\n([]){} ok\n([)] mismatch at 2\n(( unclosed\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "dbg.brackets"
+      ],
+      "steps": [
+        {
+          "goal": "Write `check(s)` using a stack",
+          "why": "",
+          "hint": "",
+          "line": "PAIRS = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}\n\ndef check(s):\n    stack = []\n    for i, ch in enumerate(s):\n        if ch in \"([{\":\n            stack.append(ch)\n        elif ch in PAIRS:\n            if not stack or stack.pop() != PAIRS[ch]:\n                return f\"mismatch at {i}\"\n    return \"unclosed\" if stack else \"ok\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "stack",
+              "regex": "stack\\.pop\\(\\)",
+              "say": "Use a stack."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Check three strings",
+          "why": "",
+          "hint": "",
+          "line": "for s in [\"([]){}\", \"([)]\", \"((\"]:\n    print(s, check(s))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "brackets",
+              "expect": "([]){} ok\n([)] mismatch at 2\n(( unclosed"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Count opens",
+      "prompt": "Count `(` and `)` in `\"print(max(1, (2 + 3))\"` and print `3 2`, showing one is missing.",
+      "requirements": [
+        "Prints `3 2`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "s = \"print(max(1, (2 + 3))\"\nprint(s.count(\"(\"), s.count(\")\"))\n",
+      "uses": [
+        "dbg.brackets"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `3 2`",
+          "expect": "3 2"
+        }
+      ],
+      "hints": [
+        "str.count."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you find an unclosed bracket?",
+      "back": "Match openers and closers with a stack, or use editor highlighting."
+    }
+  ]
+}

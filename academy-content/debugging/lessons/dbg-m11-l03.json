@@ -1,0 +1,197 @@
+{
+  "id": "dbg-m11-l03",
+  "course": "debugging",
+  "module": "dbg-m11",
+  "title": "Postmortems",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "dbg.postmortem"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Learn, don't blame",
+      "body": "After the incident, write a **blameless postmortem**: timeline, impact, root cause, what went well, what didn't, and **action items** with owners. Ask \"why?\" repeatedly (the **5 whys**) to get past the trigger to the systemic cause.\n\nEvery incident should leave behind a **regression test** so that exact failure can't ship again."
+    },
+    {
+      "type": "read",
+      "title": "Five whys",
+      "lines": [
+        {
+          "code": "whys = [\"checkout failed\", \"db timed out\", \"a query scanned the whole table\", \"an index was dropped in a migration\", \"migrations are not reviewed for indexes\"]",
+          "explain": ""
+        },
+        {
+          "code": "for i, w in enumerate(whys): print(\"  \" * i + w)",
+          "explain": "",
+          "predict": {
+            "question": "Which is the systemic cause?",
+            "options": [
+              "migrations are not reviewed for indexes",
+              "checkout failed"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "checkout failed\n  db timed out\n    a query scanned the whole table\n      an index was dropped in a migration\n        migrations are not reviewed for indexes"
+    },
+    {
+      "type": "teach",
+      "title": "The regression test",
+      "body": "Reproduce the incident's exact input in a test that fails on the broken version and passes on the fix."
+    },
+    {
+      "type": "read",
+      "title": "A regression test",
+      "lines": [
+        {
+          "code": "def parse_amount(s): return round(float(s.replace(\",\", \"\")), 2)",
+          "explain": "Fixed: the incident was \"1,299.00\" crashing."
+        },
+        {
+          "code": "def test_incident_142(): assert parse_amount(\"1,299.00\") == 1299.0",
+          "explain": ""
+        },
+        {
+          "code": "test_incident_142(); print(\"regression test passed\")",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`regression test passed`",
+              "A ValueError"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "regression test passed"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What makes a postmortem blameless?",
+          "options": [
+            "It focuses on systems, not individuals",
+            "Nobody writes it"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What should every incident leave behind?",
+          "options": [
+            "A regression test and action items",
+            "A new framework"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Postmortem generator",
+      "goal": "```\n# Incident 142: checkout errors\nimpact: 12% of users for 18 min\nroot cause: comma in amount crashed parsing\naction: add regression test (owner: Nathan)\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "dbg.postmortem"
+      ],
+      "steps": [
+        {
+          "goal": "Store the incident facts in a dict",
+          "why": "",
+          "hint": "",
+          "line": "incident = {\n    \"id\": 142,\n    \"title\": \"checkout errors\",\n    \"pct\": 12,\n    \"minutes\": 18,\n    \"cause\": \"comma in amount crashed parsing\",\n    \"action\": (\"add regression test\", \"Nathan\"),\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "dict",
+              "regex": "incident\\s*=\\s*\\{",
+              "say": "Create the dict."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Print the summary",
+          "why": "",
+          "hint": "",
+          "line": "print(f\"# Incident {incident['id']}: {incident['title']}\")\nprint(f\"impact: {incident['pct']}% of users for {incident['minutes']} min\")\nprint(f\"root cause: {incident['cause']}\")\ntask, owner = incident[\"action\"]\nprint(f\"action: {task} (owner: {owner})\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "postmortem",
+              "expect": "# Incident 142: checkout errors\nimpact: 12% of users for 18 min\nroot cause: comma in amount crashed parsing\naction: add regression test (owner: Nathan)"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Regression test",
+      "prompt": "`parse_qty(\" 3 \")` crashed in production because of spaces. Write a fixed `parse_qty` using `int(s.strip())`, assert `parse_qty(\" 3 \") == 3`, and print `fixed`.",
+      "requirements": [
+        "Prints `fixed`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "def parse_qty(s):\n    return int(s.strip())\n\nassert parse_qty(\" 3 \") == 3\nprint(\"fixed\")\n",
+      "uses": [
+        "dbg.postmortem"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `fixed`",
+          "expect": "fixed"
+        }
+      ],
+      "hints": [
+        "strip first."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What are the 5 whys for?",
+      "back": "Digging past the trigger to the systemic root cause."
+    }
+  ]
+}

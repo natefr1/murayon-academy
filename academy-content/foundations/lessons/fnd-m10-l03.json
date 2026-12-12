@@ -1,0 +1,214 @@
+{
+  "id": "fnd-m10-l03",
+  "course": "foundations",
+  "module": "fnd-m10",
+  "title": "Arguments and exit codes",
+  "minutes": 12,
+  "lang": "python",
+  "teaches": [
+    "fnd.args"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Programs talking to programs",
+      "body": "Command-line programs take **arguments**: `python resize.py photo.jpg 800`. Python puts them in `sys.argv` (a list; `sys.argv[0]` is the script name).\n\nWhen a program finishes it returns an **exit code**: 0 for success, anything else for failure. Scripts and CI pipelines check it. `sys.exit(1)` ends with code 1."
+    },
+    {
+      "type": "read",
+      "title": "sys.argv",
+      "lines": [
+        {
+          "code": "import sys",
+          "explain": ""
+        },
+        {
+          "code": "sys.argv = [\"resize.py\", \"photo.jpg\", \"800\"]",
+          "explain": "Pretend these were typed in the terminal."
+        },
+        {
+          "code": "name, width = sys.argv[1], int(sys.argv[2])",
+          "explain": ""
+        },
+        {
+          "code": "print(f\"resize {name} to {width}px\")",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`resize photo.jpg to 800px`",
+              "`resize resize.py to 800px`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "resize photo.jpg to 800px"
+    },
+    {
+      "type": "teach",
+      "title": "Usage messages",
+      "body": "If the arguments are wrong, print how to use the program and exit with a non-zero code. Never crash with a confusing traceback."
+    },
+    {
+      "type": "read",
+      "title": "Exit codes",
+      "lines": [
+        {
+          "code": "import sys",
+          "explain": ""
+        },
+        {
+          "code": "try:",
+          "explain": ""
+        },
+        {
+          "code": "    sys.exit(2)",
+          "explain": ""
+        },
+        {
+          "code": "except SystemExit as e:",
+          "explain": "`sys.exit` raises SystemExit; we catch it to look."
+        },
+        {
+          "code": "    print(\"exit code\", e.code)",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`exit code 2`",
+              "`exit code 0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "exit code 2"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is `sys.argv[0]`?",
+          "options": [
+            "The script name",
+            "The first argument"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Which exit code means success?",
+          "options": [
+            "0",
+            "1"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Greeter tool",
+      "goal": "```\nusage: greet.py NAME\nhello, Ava!\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "fnd.args",
+        "fnd.functions"
+      ],
+      "steps": [
+        {
+          "goal": "Write `main(argv)` that prints usage and returns 2 without a name",
+          "why": "",
+          "hint": "",
+          "line": "def main(argv):\n    if len(argv) < 2:\n        print(\"usage: greet.py NAME\")\n        return 2\n    print(f\"hello, {argv[1]}!\")\n    return 0",
+          "explain": "Returning the code makes main easy to test.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "main",
+              "regex": "def\\s+main\\(argv\\):",
+              "say": "Define main(argv)."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Call it with no name, then with Ava",
+          "why": "",
+          "hint": "",
+          "line": "main([\"greet.py\"])\nmain([\"greet.py\", \"Ava\"])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "greet",
+              "expect": "usage: greet.py NAME\nhello, Ava!"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Sum the arguments",
+      "prompt": "Given `argv = [\"add.py\", \"3\", \"4\", \"5\"]`, print the sum of the numbers after the script name: `12`.",
+      "requirements": [
+        "Prints `12`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "argv = [\"add.py\", \"3\", \"4\", \"5\"]\ntotal = 0\nfor a in argv[1:]:\n    total += int(a)\nprint(total)\n",
+      "uses": [
+        "fnd.args"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `12`",
+          "expect": "12"
+        }
+      ],
+      "hints": [
+        "argv[1:] skips the script name."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is an exit code?",
+      "back": "A number a program returns when it ends: 0 success, non-zero failure."
+    }
+  ]
+}

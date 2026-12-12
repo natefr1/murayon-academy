@@ -1,0 +1,217 @@
+{
+  "id": "dbg-m08-l02",
+  "course": "debugging",
+  "module": "dbg-m08",
+  "title": "Validating contracts",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "dbg.contracts"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Trust, but verify",
+      "body": "When data arrives from an API, a file or another team's service, check that it matches the **contract** before using it: required fields, types, ranges.\n\nFailing fast at the boundary with \"field `hp` missing\" beats a mysterious crash three functions later."
+    },
+    {
+      "type": "read",
+      "title": "Checking a payload",
+      "lines": [
+        {
+          "code": "def validate(car):",
+          "explain": ""
+        },
+        {
+          "code": "    errors = []",
+          "explain": ""
+        },
+        {
+          "code": "    if \"name\" not in car: errors.append(\"name missing\")",
+          "explain": ""
+        },
+        {
+          "code": "    if not isinstance(car.get(\"hp\"), int): errors.append(\"hp must be an int\")",
+          "explain": ""
+        },
+        {
+          "code": "    return errors",
+          "explain": ""
+        },
+        {
+          "code": "print(validate({\"name\": \"RX-7\", \"hp\": 255}), validate({\"hp\": \"255\"}))",
+          "explain": "",
+          "predict": {
+            "question": "How many errors in the second?",
+            "options": [
+              "2",
+              "1"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[] ['name missing', 'hp must be an int']"
+    },
+    {
+      "type": "teach",
+      "title": "JSON from outside",
+      "body": "`json.loads` can fail on bad text (`json.JSONDecodeError`) and can succeed with the wrong shape. Handle both."
+    },
+    {
+      "type": "read",
+      "title": "Bad JSON",
+      "lines": [
+        {
+          "code": "import json",
+          "explain": ""
+        },
+        {
+          "code": "for text in ['{\"hp\": 255}', '{\"hp\": 255']:",
+          "explain": ""
+        },
+        {
+          "code": "    try: print(json.loads(text)[\"hp\"])",
+          "explain": ""
+        },
+        {
+          "code": "    except json.JSONDecodeError as e: print(\"bad json:\", e.msg)",
+          "explain": "",
+          "predict": {
+            "question": "What is the second problem?",
+            "options": [
+              "A missing closing brace",
+              "Wrong key"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "255\nbad json: Expecting ',' delimiter"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Where should you validate incoming data?",
+          "options": [
+            "At the boundary, as it arrives",
+            "Only when it crashes"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Can valid JSON still be wrong for your program?",
+          "options": [
+            "Yes, wrong shape or types",
+            "No"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Order validator",
+      "goal": "```\norder 1: ok\norder 2: qty must be positive\norder 3: sku missing\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "dbg.contracts"
+      ],
+      "steps": [
+        {
+          "goal": "Write `check(order)` returning the first problem or \"ok\"",
+          "why": "",
+          "hint": "",
+          "line": "def check(order):\n    if \"sku\" not in order:\n        return \"sku missing\"\n    if not isinstance(order.get(\"qty\"), int) or order[\"qty\"] <= 0:\n        return \"qty must be positive\"\n    return \"ok\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "check",
+              "regex": "def\\s+check\\(order\\):",
+              "say": "Define check."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Check three orders",
+          "why": "",
+          "hint": "",
+          "line": "orders = [{\"sku\": \"RX7-SEAL\", \"qty\": 2}, {\"sku\": \"S13-TURBO\", \"qty\": 0}, {\"qty\": 1}]\nfor i, o in enumerate(orders, start=1):\n    print(f\"order {i}: {check(o)}\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "orders",
+              "expect": "order 1: ok\norder 2: qty must be positive\norder 3: sku missing"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Required keys",
+      "prompt": "Print the keys missing from `{\"name\": \"Ava\"}` when `name`, `email` and `plan` are required, in that order: `['email', 'plan']`.",
+      "requirements": [
+        "Prints `['email', 'plan']`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "data = {\"name\": \"Ava\"}\nrequired = [\"name\", \"email\", \"plan\"]\nprint([k for k in required if k not in data])\n",
+      "uses": [
+        "dbg.contracts"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `['email', 'plan']`",
+          "expect": "['email', 'plan']"
+        }
+      ],
+      "hints": [
+        "List comprehension with not in."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a data contract?",
+      "back": "The agreed shape, types and ranges of data passed between systems."
+    }
+  ]
+}

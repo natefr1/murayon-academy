@@ -1,0 +1,217 @@
+{
+  "id": "dbg-m05-l01",
+  "course": "debugging",
+  "module": "dbg-m05",
+  "title": "Aliasing",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "dbg.aliasing"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Two names, one object",
+      "body": "When two variables refer to the **same** list or dict, a change through one shows up in the other. Bugs appear as \"data changed by itself\".\n\nClassic traps: `b = a` for lists, `[[0] * 3] * 3` (three references to one row), and storing a caller's list without copying."
+    },
+    {
+      "type": "read",
+      "title": "The grid trap",
+      "lines": [
+        {
+          "code": "grid = [[0] * 3] * 3",
+          "explain": "Three references to the SAME row."
+        },
+        {
+          "code": "grid[0][0] = 9",
+          "explain": ""
+        },
+        {
+          "code": "print(grid)",
+          "explain": "",
+          "predict": {
+            "question": "How many 9s?",
+            "options": [
+              "3",
+              "1"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "grid = [[0] * 3 for _ in range(3)]; grid[0][0] = 9; print(grid)",
+          "explain": "A comprehension makes separate rows."
+        }
+      ],
+      "output": "[[9, 0, 0], [9, 0, 0], [9, 0, 0]]\n[[9, 0, 0], [0, 0, 0], [0, 0, 0]]"
+    },
+    {
+      "type": "teach",
+      "title": "Detecting aliases",
+      "body": "`a is b` or `id(a) == id(b)` tells you two names share one object. Print it when data changes unexpectedly."
+    },
+    {
+      "type": "read",
+      "title": "Stored reference",
+      "lines": [
+        {
+          "code": "class Session:",
+          "explain": ""
+        },
+        {
+          "code": "    def __init__(self, laps): self.laps = laps",
+          "explain": "Stores the caller's list, not a copy."
+        },
+        {
+          "code": "mine = [61, 60]",
+          "explain": ""
+        },
+        {
+          "code": "s = Session(mine)",
+          "explain": ""
+        },
+        {
+          "code": "mine.clear()",
+          "explain": ""
+        },
+        {
+          "code": "print(s.laps, s.laps is mine)",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`[] True`",
+              "`[61, 60] False`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[] True"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "`[[0] * 3] * 3` creates how many distinct rows?",
+          "options": [
+            "1",
+            "3"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How do you check if two names share an object?",
+          "options": [
+            "`a is b`",
+            "`a == b`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Defensive copy",
+      "goal": "```\nsession keeps [61, 60]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "dbg.aliasing"
+      ],
+      "steps": [
+        {
+          "goal": "Store a copy in __init__",
+          "why": "",
+          "hint": "",
+          "line": "class Session:\n    def __init__(self, laps):\n        self.laps = list(laps)",
+          "explain": "`list(x)` makes a new list.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "copy",
+              "regex": "self\\.laps\\s*=\\s*list\\(laps\\)",
+              "say": "Copy the list."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Show the caller clearing their list no longer affects it",
+          "why": "",
+          "hint": "",
+          "line": "mine = [61, 60]\ns = Session(mine)\nmine.clear()\nprint(\"session keeps\", s.laps)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "copy",
+              "expect": "session keeps [61, 60]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Independent rows",
+      "prompt": "Build a 2×2 grid of zeros with a list comprehension, set `grid[1][1] = 5`, and print it: `[[0, 0], [0, 5]]`.",
+      "requirements": [
+        "Prints `[[0, 0], [0, 5]]`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "grid = [[0] * 2 for _ in range(2)]\ngrid[1][1] = 5\nprint(grid)\n",
+      "uses": [
+        "dbg.aliasing"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `[[0, 0], [0, 5]]`",
+          "expect": "[[0, 0], [0, 5]]"
+        }
+      ],
+      "hints": [
+        "One new row per iteration."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is aliasing?",
+      "back": "Two names referring to the same mutable object."
+    }
+  ]
+}

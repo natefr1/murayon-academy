@@ -1,0 +1,229 @@
+{
+  "id": "dbg-m03-l01",
+  "course": "debugging",
+  "module": "dbg-m03",
+  "title": "Reading tracebacks",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "dbg.tracebacks"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Bottom up",
+      "body": "A traceback lists the chain of calls that led to the crash, **oldest first**. Read it bottom-up:\n\n1. the last line: error type and message\n2. the line just above: where it happened\n3. keep going up to find **your** code that passed the bad value\n\n`traceback.format_exc()` gives the text inside an `except` block."
+    },
+    {
+      "type": "read",
+      "title": "A traceback from nested calls",
+      "lines": [
+        {
+          "code": "import traceback",
+          "explain": ""
+        },
+        {
+          "code": "def ratio(a, b): return a / b",
+          "explain": ""
+        },
+        {
+          "code": "def report(laps): return ratio(sum(laps), len(laps))",
+          "explain": ""
+        },
+        {
+          "code": "try:",
+          "explain": ""
+        },
+        {
+          "code": "    report([])",
+          "explain": ""
+        },
+        {
+          "code": "except ZeroDivisionError:",
+          "explain": ""
+        },
+        {
+          "code": "    lines = traceback.format_exc().strip().splitlines()",
+          "explain": ""
+        },
+        {
+          "code": "    print(lines[-1])",
+          "explain": "",
+          "predict": {
+            "question": "Which error?",
+            "options": [
+              "ZeroDivisionError: division by zero",
+              "IndexError"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    print(sum(\"in report\" in l or \"in ratio\" in l for l in lines), \"of our functions in the chain\")",
+          "explain": ""
+        }
+      ],
+      "output": "ZeroDivisionError: division by zero\n2 of our functions in the chain"
+    },
+    {
+      "type": "teach",
+      "title": "Where to fix",
+      "body": "The crash is in `ratio`, but the **cause** is `report` passing an empty list. Fix where the bad value is created or should have been checked, not always where it exploded."
+    },
+    {
+      "type": "read",
+      "title": "Fix at the source",
+      "lines": [
+        {
+          "code": "def report(laps):",
+          "explain": ""
+        },
+        {
+          "code": "    if not laps: return \"no laps\"",
+          "explain": "Guard where the meaning is known."
+        },
+        {
+          "code": "    return sum(laps) / len(laps)",
+          "explain": ""
+        },
+        {
+          "code": "print(report([]), report([60, 62]))",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`no laps 61.0`",
+              "A crash"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "no laps 61.0"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which line of a traceback do you read first?",
+          "options": [
+            "The last",
+            "The first"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Where should a fix usually go?",
+          "options": [
+            "Where the bad value came from",
+            "Wherever it crashed"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Who called whom",
+      "goal": "```\nerror: division by zero\ncall chain: main -> report -> ratio\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "dbg.tracebacks"
+      ],
+      "steps": [
+        {
+          "goal": "Three nested functions that crash on empty input",
+          "why": "",
+          "hint": "",
+          "line": "import traceback\n\ndef ratio(a, b):\n    return a / b\n\ndef report(laps):\n    return ratio(sum(laps), len(laps))\n\ndef main():\n    return report([])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "fns",
+              "regex": "def\\s+main\\(\\):",
+              "say": "Define the three functions."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Catch the error and print the chain from the traceback",
+          "why": "`extract_tb` gives one frame per call.",
+          "hint": "",
+          "line": "try:\n    main()\nexcept ZeroDivisionError as e:\n    print(\"error:\", e)\n    names = [f.name for f in traceback.extract_tb(e.__traceback__)][1:]\n    print(\"call chain:\", \" -> \".join(names))",
+          "explain": "Index 0 is the module level, so we skip it.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "chain",
+              "expect": "error: division by zero\ncall chain: main -> report -> ratio"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Error type",
+      "prompt": "Call `int(\"12a\")` in try/except and print `ValueError: invalid literal for int() with base 10: '12a'` using `type(e).__name__` and `e`.",
+      "requirements": [
+        "Prints the ValueError line"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "try:\n    int(\"12a\")\nexcept ValueError as e:\n    print(f\"{type(e).__name__}: {e}\")\n",
+      "uses": [
+        "dbg.tracebacks"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints the ValueError line",
+          "expect": "ValueError: invalid literal for int() with base 10: '12a'"
+        }
+      ],
+      "hints": [
+        "f-string with both parts."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you read a traceback?",
+      "back": "Bottom up: error, location, then up the call chain to the cause."
+    }
+  ]
+}

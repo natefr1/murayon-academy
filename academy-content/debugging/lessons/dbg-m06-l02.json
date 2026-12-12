@@ -1,0 +1,205 @@
+{
+  "id": "dbg-m06-l02",
+  "course": "debugging",
+  "module": "dbg-m06",
+  "title": "Deadlocks",
+  "minutes": 12,
+  "lang": "python",
+  "teaches": [
+    "dbg.deadlock"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Waiting forever",
+      "body": "Thread 1 holds lock A and waits for B; thread 2 holds B and waits for A. Neither can continue: a **deadlock**. The program freezes with no error.\n\nPrevent it by always acquiring locks in the **same order**, holding them briefly, or using timeouts (`lock.acquire(timeout=1)`) to detect trouble."
+    },
+    {
+      "type": "read",
+      "title": "Timeouts reveal deadlocks",
+      "lines": [
+        {
+          "code": "import threading",
+          "explain": ""
+        },
+        {
+          "code": "a = threading.Lock()",
+          "explain": ""
+        },
+        {
+          "code": "a.acquire()",
+          "explain": "Someone already holds it."
+        },
+        {
+          "code": "got = a.acquire(timeout=0.1)",
+          "explain": "Instead of waiting forever, give up."
+        },
+        {
+          "code": "print(\"acquired\" if got else \"timed out: possible deadlock\")",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`timed out: possible deadlock`",
+              "`acquired`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "timed out: possible deadlock"
+    },
+    {
+      "type": "teach",
+      "title": "Lock ordering",
+      "body": "If every thread takes locks in the same global order (e.g. by account id), a cycle can't form."
+    },
+    {
+      "type": "read",
+      "title": "Ordered acquisition",
+      "lines": [
+        {
+          "code": "def transfer_order(a_id, b_id): return sorted([a_id, b_id])",
+          "explain": "Always lock the lower id first."
+        },
+        {
+          "code": "print(transfer_order(7, 3), transfer_order(3, 7))",
+          "explain": "",
+          "predict": {
+            "question": "Same order both ways?",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[3, 7] [3, 7]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does a deadlock look like?",
+          "options": [
+            "The program freezes without an error",
+            "A crash with a traceback"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How do you prevent lock-order deadlocks?",
+          "options": [
+            "Always acquire locks in the same order",
+            "Use more locks"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Ordered transfer",
+      "goal": "```\nlocking 1 then 2\nlocking 1 then 2\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "dbg.deadlock"
+      ],
+      "steps": [
+        {
+          "goal": "Write `lock_order(src, dst)` returning ids in a fixed order",
+          "why": "",
+          "hint": "",
+          "line": "def lock_order(src, dst):\n    return (src, dst) if src < dst else (dst, src)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "order",
+              "regex": "def\\s+lock_order",
+              "say": "Define lock_order."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Transfers in both directions use the same order",
+          "why": "",
+          "hint": "",
+          "line": "for src, dst in [(1, 2), (2, 1)]:\n    first, second = lock_order(src, dst)\n    print(f\"locking {first} then {second}\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "order",
+              "expect": "locking 1 then 2\nlocking 1 then 2"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Try with timeout",
+      "prompt": "Create a lock, acquire it, then try `acquire(timeout=0.05)` again and print `busy` when it fails.",
+      "requirements": [
+        "Prints `busy`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import threading\nlock = threading.Lock()\nlock.acquire()\nif not lock.acquire(timeout=0.05):\n    print(\"busy\")\n",
+      "uses": [
+        "dbg.deadlock"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `busy`",
+          "expect": "busy"
+        }
+      ],
+      "hints": [
+        "acquire returns False on timeout."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What causes a deadlock?",
+      "back": "Threads each holding a lock the other needs."
+    }
+  ]
+}

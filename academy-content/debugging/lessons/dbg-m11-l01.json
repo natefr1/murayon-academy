@@ -1,0 +1,212 @@
+{
+  "id": "dbg-m11-l01",
+  "course": "debugging",
+  "module": "dbg-m11",
+  "title": "Triage",
+  "minutes": 12,
+  "lang": "python",
+  "teaches": [
+    "dbg.triage"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Stop the bleeding first",
+      "body": "When production breaks, the order is:\n\n1. **Assess**: who is affected, how badly, since when?\n2. **Mitigate**: roll back the last deploy, turn off a feature flag, scale up. Restore service before finding the root cause.\n3. **Communicate**: status updates at a fixed rhythm.\n4. **Investigate** the root cause once users are safe.\n\nSeverity levels (SEV1 = everything down … SEV3 = minor) decide who gets woken up."
+    },
+    {
+      "type": "read",
+      "title": "Severity from impact",
+      "lines": [
+        {
+          "code": "def severity(pct_users, data_loss):",
+          "explain": ""
+        },
+        {
+          "code": "    if data_loss or pct_users >= 50: return \"SEV1\"",
+          "explain": ""
+        },
+        {
+          "code": "    if pct_users >= 5: return \"SEV2\"",
+          "explain": ""
+        },
+        {
+          "code": "    return \"SEV3\"",
+          "explain": ""
+        },
+        {
+          "code": "print(severity(80, False), severity(10, False), severity(1, True))",
+          "explain": "",
+          "predict": {
+            "question": "Third result?",
+            "options": [
+              "SEV1",
+              "SEV3"
+            ],
+            "answer": 0,
+            "why": "Any data loss is critical."
+          }
+        }
+      ],
+      "output": "SEV1 SEV2 SEV1"
+    },
+    {
+      "type": "teach",
+      "title": "Rollback first",
+      "body": "If errors started right after a deploy, rolling back is usually the fastest, safest mitigation, even before you know why the deploy broke things."
+    },
+    {
+      "type": "read",
+      "title": "Correlate with deploys",
+      "lines": [
+        {
+          "code": "deploys = {\"14:02\": \"v2.3.1\"}",
+          "explain": ""
+        },
+        {
+          "code": "error_start = \"14:03\"",
+          "explain": ""
+        },
+        {
+          "code": "suspect = [v for t, v in deploys.items() if t <= error_start]",
+          "explain": ""
+        },
+        {
+          "code": "print(\"roll back\", suspect[-1])",
+          "explain": "",
+          "predict": {
+            "question": "Which version?",
+            "options": [
+              "v2.3.1",
+              "none"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "roll back v2.3.1"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "First priority in an incident?",
+          "options": [
+            "Mitigate impact",
+            "Find the root cause"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Errors began a minute after a deploy. Fastest mitigation?",
+          "options": [
+            "Roll back",
+            "Rewrite the feature"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Incident bot",
+      "goal": "```\nSEV2: checkout errors for 12% of users\naction: roll back v4.1.0 (deployed 09:58)\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "dbg.triage"
+      ],
+      "steps": [
+        {
+          "goal": "Classify severity",
+          "why": "",
+          "hint": "",
+          "line": "def severity(pct):\n    return \"SEV1\" if pct >= 50 else \"SEV2\" if pct >= 5 else \"SEV3\"\n\nprint(f\"{severity(12)}: checkout errors for 12% of users\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "sev",
+              "expect": "SEV2: checkout errors for 12% of users"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Find the most recent deploy before the errors",
+          "why": "",
+          "hint": "",
+          "line": "deploys = [(\"09:30\", \"v4.0.9\"), (\"09:58\", \"v4.1.0\")]\nerrors_from = \"10:01\"\nt, v = [d for d in deploys if d[0] <= errors_from][-1]\nprint(f\"action: roll back {v} (deployed {t})\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "rollback",
+              "expect": "SEV2: checkout errors for 12% of users\naction: roll back v4.1.0 (deployed 09:58)"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Who is affected",
+      "prompt": "Of `{\"web\": 1200, \"ios\": 300, \"android\": 500}` sessions, only iOS is failing. Print the percentage affected, rounded: `15`.",
+      "requirements": [
+        "Prints `15`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "sessions = {\"web\": 1200, \"ios\": 300, \"android\": 500}\nprint(round(sessions[\"ios\"] * 100 / sum(sessions.values())))\n",
+      "uses": [
+        "dbg.triage"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `15`",
+          "expect": "15"
+        }
+      ],
+      "hints": [
+        "ios / total × 100."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Mitigate or investigate first?",
+      "back": "Mitigate: restore service, then find the root cause."
+    }
+  ]
+}

@@ -1,0 +1,209 @@
+{
+  "id": "dbg-m05-l03",
+  "course": "debugging",
+  "module": "dbg-m05",
+  "title": "Hidden global state",
+  "minutes": 12,
+  "lang": "python",
+  "teaches": [
+    "dbg.globals"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Spooky action at a distance",
+      "body": "A function that reads or changes **global** variables behaves differently depending on what ran before it. Tests pass alone and fail together; bugs depend on call order.\n\nPrefer passing values in and returning results. If state is needed, keep it in an object you pass around, so you can see who touches it."
+    },
+    {
+      "type": "read",
+      "title": "Order-dependent result",
+      "lines": [
+        {
+          "code": "rate = 1.0",
+          "explain": ""
+        },
+        {
+          "code": "def set_race_mode(): global rate; rate = 1.2",
+          "explain": ""
+        },
+        {
+          "code": "def power(hp): return hp * rate",
+          "explain": "Depends on a global."
+        },
+        {
+          "code": "print(power(200))",
+          "explain": ""
+        },
+        {
+          "code": "set_race_mode()",
+          "explain": ""
+        },
+        {
+          "code": "print(power(200))",
+          "explain": "Same call, different answer.",
+          "predict": {
+            "question": "What prints second?",
+            "options": [
+              "`240.0`",
+              "`200.0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "200.0\n240.0"
+    },
+    {
+      "type": "teach",
+      "title": "Pass state explicitly",
+      "body": "`power(hp, rate)` always gives the same output for the same input: a **pure** function. Pure functions are trivial to test and debug."
+    },
+    {
+      "type": "read",
+      "title": "Pure version",
+      "lines": [
+        {
+          "code": "def power(hp, rate): return hp * rate",
+          "explain": ""
+        },
+        {
+          "code": "print(power(200, 1.0), power(200, 1.2))",
+          "explain": "",
+          "predict": {
+            "question": "Does order matter now?",
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "200.0 240.0"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is a pure function?",
+          "options": [
+            "Same inputs always give the same output, no side effects",
+            "A function with no parameters"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Symptom of hidden global state?",
+          "options": [
+            "Tests pass alone but fail together",
+            "Syntax errors"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Config object",
+      "goal": "```\nstreet: 200.0 hp\nrace: 240.0 hp\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "dbg.globals"
+      ],
+      "steps": [
+        {
+          "goal": "A Mode class holding the rate",
+          "why": "",
+          "hint": "",
+          "line": "class Mode:\n    def __init__(self, name, rate):\n        self.name = name\n        self.rate = rate",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "mode",
+              "regex": "class\\s+Mode",
+              "say": "Define Mode."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "A pure function using the passed-in mode",
+          "why": "",
+          "hint": "",
+          "line": "def power(hp, mode):\n    return hp * mode.rate\n\nfor m in [Mode(\"street\", 1.0), Mode(\"race\", 1.2)]:\n    print(f\"{m.name}: {power(200, m)} hp\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "modes",
+              "expect": "street: 200.0 hp\nrace: 240.0 hp"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Remove the global",
+      "prompt": "Rewrite `def total(): return sum(LAPS)` as `total(laps)` and print `total([61, 59])`: `120`.",
+      "requirements": [
+        "Prints `120`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "def total(laps):\n    return sum(laps)\n\nprint(total([61, 59]))\n",
+      "uses": [
+        "dbg.globals"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `120`",
+          "expect": "120"
+        }
+      ],
+      "hints": [
+        "Pass the list in."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why avoid global state?",
+      "back": "Behaviour then depends on call order, making bugs hard to reproduce."
+    }
+  ]
+}

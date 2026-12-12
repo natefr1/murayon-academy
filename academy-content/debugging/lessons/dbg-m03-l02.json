@@ -1,0 +1,201 @@
+{
+  "id": "dbg-m03-l02",
+  "course": "debugging",
+  "module": "dbg-m03",
+  "title": "The usual suspects",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "dbg.typeerrors"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Common runtime errors",
+      "body": "| error | usually means |\n|---|---|\n| `TypeError` | wrong kind of value (`\"3\" + 4`) |\n| `KeyError` | dict key missing |\n| `IndexError` | list position past the end |\n| `AttributeError` | object has no such method/field (often None) |\n| `ValueError` | right type, bad value (`int(\"x\")`) |\n\nThe message names the culprit; read it carefully."
+    },
+    {
+      "type": "read",
+      "title": "Collecting errors",
+      "lines": [
+        {
+          "code": "tests = [lambda: \"3\" + 4, lambda: {\"a\": 1}[\"b\"], lambda: [1, 2][5], lambda: None.upper()]",
+          "explain": "`lambda` makes a tiny function."
+        },
+        {
+          "code": "for t in tests:",
+          "explain": ""
+        },
+        {
+          "code": "    try: t()",
+          "explain": ""
+        },
+        {
+          "code": "    except Exception as e: print(type(e).__name__)",
+          "explain": "",
+          "predict": {
+            "question": "Which comes third?",
+            "options": [
+              "IndexError",
+              "KeyError"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "TypeError\nKeyError\nIndexError\nAttributeError"
+    },
+    {
+      "type": "teach",
+      "title": "Safer access",
+      "body": "`d.get(key, default)` avoids KeyError. Check `len` before indexing, or use slices (which never raise). Convert types explicitly: `str(n)`, `int(s)`."
+    },
+    {
+      "type": "read",
+      "title": "get and slices",
+      "lines": [
+        {
+          "code": "stock = {\"turbo\": 2}",
+          "explain": ""
+        },
+        {
+          "code": "print(stock.get(\"clutch\", 0), [1, 2][5:], str(3) + \"4\")",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`0 [] 34`",
+              "A KeyError"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "0 [] 34"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "`{\"a\": 1}[\"b\"]` raises?",
+          "options": [
+            "KeyError",
+            "IndexError"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How do you read a dict key that may be missing?",
+          "options": [
+            "`d.get(k, default)`",
+            "`d[k]`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Robust lookup",
+      "goal": "```\nturbo: 2 in stock\nclutch: 0 in stock\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "dbg.typeerrors"
+      ],
+      "steps": [
+        {
+          "goal": "A stock dict and a lookup using get",
+          "why": "",
+          "hint": "",
+          "line": "stock = {\"turbo\": 2, \"brakes\": 5}\n\ndef in_stock(part):\n    return stock.get(part, 0)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "get",
+              "regex": "stock\\.get\\(part,\\s*0\\)",
+              "say": "Use get with a default."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Look up a present and a missing part",
+          "why": "",
+          "hint": "",
+          "line": "for part in [\"turbo\", \"clutch\"]:\n    print(f\"{part}: {in_stock(part)} in stock\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "lookup",
+              "expect": "turbo: 2 in stock\nclutch: 0 in stock"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Fix the TypeError",
+      "prompt": "`\"Lap \" + 3` crashes. Print `Lap 3` by converting the number with `str`.",
+      "requirements": [
+        "Prints `Lap 3`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "lap = 3\nprint(\"Lap \" + str(lap))\n",
+      "uses": [
+        "dbg.typeerrors"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `Lap 3`",
+          "expect": "Lap 3"
+        }
+      ],
+      "hints": [
+        "str(3)."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does AttributeError on None usually mean?",
+      "back": "A function returned None where you expected an object."
+    }
+  ]
+}

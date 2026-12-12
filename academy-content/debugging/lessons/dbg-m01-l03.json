@@ -1,0 +1,214 @@
+{
+  "id": "dbg-m01-l03",
+  "course": "debugging",
+  "module": "dbg-m01",
+  "title": "Bisecting",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "dbg.bisect"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Halve the search space",
+      "body": "When you don't know **where** a bug is, split the problem in half and check which half is broken. Repeat. Ten halvings search 1,000 possibilities.\n\nWorks on code (comment out half), data (try half the rows), and history: `git bisect` finds the commit that introduced a bug by testing the midpoint commit each time."
+    },
+    {
+      "type": "read",
+      "title": "Binary search over commits",
+      "lines": [
+        {
+          "code": "good = [True] * 6 + [False] * 4",
+          "explain": "Commits 0-5 work, 6-9 are broken."
+        },
+        {
+          "code": "lo, hi, steps = 0, len(good) - 1, 0",
+          "explain": ""
+        },
+        {
+          "code": "while lo < hi:",
+          "explain": ""
+        },
+        {
+          "code": "    mid = (lo + hi) // 2; steps += 1",
+          "explain": ""
+        },
+        {
+          "code": "    if good[mid]: lo = mid + 1",
+          "explain": ""
+        },
+        {
+          "code": "    else: hi = mid",
+          "explain": ""
+        },
+        {
+          "code": "print(\"first bad commit:\", lo, \"found in\", steps, \"tests\")",
+          "explain": "",
+          "predict": {
+            "question": "Which commit?",
+            "options": [
+              "6",
+              "5"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "first bad commit: 6 found in 4 tests"
+    },
+    {
+      "type": "teach",
+      "title": "Bisecting data",
+      "body": "If a 10,000-row import crashes, run it on the first 5,000 rows. Crash? The bad row is there. Otherwise it's in the second half. About 14 runs find the row."
+    },
+    {
+      "type": "read",
+      "title": "Counting halvings",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "print(math.ceil(math.log2(10000)))",
+          "explain": "",
+          "predict": {
+            "question": "How many runs?",
+            "options": [
+              "14",
+              "100"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "14"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `git bisect` find?",
+          "options": [
+            "The commit that introduced a bug",
+            "The largest file"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How many checks to bisect 1024 items?",
+          "options": [
+            "10",
+            "512"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Find the bad record",
+      "goal": "```\nbad record at index 5: 'oops'\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "dbg.bisect",
+        "dbg.reproduce"
+      ],
+      "steps": [
+        {
+          "goal": "Write `works(rows)` that tries to convert every row",
+          "why": "",
+          "hint": "",
+          "line": "records = [\"61\", \"59\", \"63\", \"60\", \"62\", \"oops\", \"58\", \"61\"]\n\ndef works(rows):\n    try:\n        [float(r) for r in rows]\n        return True\n    except ValueError:\n        return False",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "works",
+              "regex": "def\\s+works\\(rows\\):",
+              "say": "Define works."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Bisect: keep the half that fails",
+          "why": "",
+          "hint": "",
+          "line": "lo, hi = 0, len(records)\nwhile hi - lo > 1:\n    mid = (lo + hi) // 2\n    if not works(records[lo:mid]):\n        hi = mid\n    else:\n        lo = mid\nprint(f\"bad record at index {lo}: {records[lo]!r}\")",
+          "explain": "`!r` shows the value with quotes.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "bisect",
+              "expect": "bad record at index 5: 'oops'"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Halvings",
+      "prompt": "Print how many halvings it takes to get from 64 down to 1 by repeatedly dividing by 2 (use a while loop): `6`.",
+      "requirements": [
+        "Prints `6`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "n, steps = 64, 0\nwhile n > 1:\n    n //= 2\n    steps += 1\nprint(steps)\n",
+      "uses": [
+        "dbg.bisect"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `6`",
+          "expect": "6"
+        }
+      ],
+      "hints": [
+        "Count each division."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is bisection?",
+      "back": "Repeatedly halving where a bug can be until it is found."
+    }
+  ]
+}

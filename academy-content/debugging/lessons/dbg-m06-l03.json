@@ -1,0 +1,225 @@
+{
+  "id": "dbg-m06-l03",
+  "course": "debugging",
+  "module": "dbg-m06",
+  "title": "Async bugs",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "dbg.async"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "asyncio pitfalls",
+      "body": "With `async`/`await`, tasks take turns on one thread. Typical bugs:\n\n- **forgotten await**: `fetch()` returns a coroutine object instead of running\n- **blocking calls** (`time.sleep`, heavy CPU work) freeze every task\n- unhandled exceptions in background tasks vanish unless awaited\n\nUse `await asyncio.sleep()`, and run CPU work in a thread or process."
+    },
+    {
+      "type": "read",
+      "title": "Forgotten await",
+      "lines": [
+        {
+          "code": "import asyncio",
+          "explain": ""
+        },
+        {
+          "code": "async def fetch(): return 42",
+          "explain": ""
+        },
+        {
+          "code": "async def main():",
+          "explain": ""
+        },
+        {
+          "code": "    bad = fetch()",
+          "explain": "No await: a coroutine object."
+        },
+        {
+          "code": "    print(type(bad).__name__)",
+          "explain": ""
+        },
+        {
+          "code": "    bad.close()",
+          "explain": "Tidy up to avoid a warning."
+        },
+        {
+          "code": "    print(await fetch())",
+          "explain": "",
+          "predict": {
+            "question": "What prints second?",
+            "options": [
+              "`42`",
+              "`coroutine`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "asyncio.run(main())",
+          "explain": ""
+        }
+      ],
+      "output": "coroutine\n42"
+    },
+    {
+      "type": "teach",
+      "title": "Running concurrently",
+      "body": "`await asyncio.gather(a(), b())` runs both and waits for all. Sequential awaits take the sum of the times; gather takes the longest."
+    },
+    {
+      "type": "read",
+      "title": "gather",
+      "lines": [
+        {
+          "code": "import asyncio",
+          "explain": ""
+        },
+        {
+          "code": "async def step(name, d): await asyncio.sleep(d); return name",
+          "explain": ""
+        },
+        {
+          "code": "async def main(): print(await asyncio.gather(step(\"tires\", 0.02), step(\"fuel\", 0.01)))",
+          "explain": ""
+        },
+        {
+          "code": "asyncio.run(main())",
+          "explain": "Results come back in argument order.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`['tires', 'fuel']`",
+              "`['fuel', 'tires']`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "['tires', 'fuel']"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does calling an async function without await give?",
+          "options": [
+            "A coroutine object",
+            "The result"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why is time.sleep bad inside async code?",
+          "options": [
+            "It blocks every task",
+            "It is not allowed"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Parallel pit stop",
+      "goal": "```\ntires done\nfuel done\nboth done\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "dbg.async"
+      ],
+      "steps": [
+        {
+          "goal": "Two async jobs using asyncio.sleep",
+          "why": "",
+          "hint": "",
+          "line": "import asyncio\n\nasync def job(name, secs):\n    await asyncio.sleep(secs)\n    print(name, \"done\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "job",
+              "regex": "await\\s+asyncio\\.sleep",
+              "say": "Use await asyncio.sleep."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Run them together with gather",
+          "why": "tires is shorter, so it finishes first.",
+          "hint": "",
+          "line": "async def main():\n    await asyncio.gather(job(\"fuel\", 0.05), job(\"tires\", 0.01))\n    print(\"both done\")\n\nasyncio.run(main())",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "pit",
+              "expect": "tires done\nfuel done\nboth done"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Await the result",
+      "prompt": "Write `async def double(n)` returning `n * 2` and print the awaited result of `double(21)` inside `asyncio.run`: `42`.",
+      "requirements": [
+        "Prints `42`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import asyncio\n\nasync def double(n):\n    return n * 2\n\nasync def main():\n    print(await double(21))\n\nasyncio.run(main())\n",
+      "uses": [
+        "dbg.async"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `42`",
+          "expect": "42"
+        }
+      ],
+      "hints": [
+        "await inside an async function."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Most common asyncio bug?",
+      "back": "Forgetting to await a coroutine."
+    }
+  ]
+}

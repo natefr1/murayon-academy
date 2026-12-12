@@ -1,0 +1,213 @@
+{
+  "id": "dbg-m02-l01",
+  "course": "debugging",
+  "module": "dbg-m02",
+  "title": "SyntaxError",
+  "minutes": 12,
+  "lang": "python",
+  "teaches": [
+    "dbg.syntax"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "The program never started",
+      "body": "A **SyntaxError** means Python couldn't even read your code, so nothing ran. The message points at where Python got confused, which is often **just after** the real mistake.\n\nCommon causes: missing colon after `if`/`for`/`def`, `=` instead of `==`, misspelt keywords, a missing operator."
+    },
+    {
+      "type": "read",
+      "title": "Catching a syntax error",
+      "lines": [
+        {
+          "code": "src = \"if speed > 100\\n    print('fast')\"",
+          "explain": "Code with a missing colon, as text."
+        },
+        {
+          "code": "try:",
+          "explain": ""
+        },
+        {
+          "code": "    compile(src, \"demo.py\", \"exec\")",
+          "explain": "`compile` checks syntax without running."
+        },
+        {
+          "code": "except SyntaxError as e:",
+          "explain": ""
+        },
+        {
+          "code": "    print(e.msg, \"on line\", e.lineno)",
+          "explain": "",
+          "predict": {
+            "question": "What does Python ask for?",
+            "options": [
+              "':'",
+              "A bracket"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "expected ':' on line 1"
+    },
+    {
+      "type": "teach",
+      "title": "= vs ==",
+      "body": "`if x = 5:` is a syntax error in Python (assignment where a test is expected). Python even suggests the fix."
+    },
+    {
+      "type": "read",
+      "title": "Assignment in an if",
+      "lines": [
+        {
+          "code": "try:",
+          "explain": ""
+        },
+        {
+          "code": "    compile(\"if x = 5: pass\", \"demo.py\", \"exec\")",
+          "explain": ""
+        },
+        {
+          "code": "except SyntaxError as e:",
+          "explain": ""
+        },
+        {
+          "code": "    print(e.msg)",
+          "explain": "",
+          "predict": {
+            "question": "What does it suggest?",
+            "options": [
+              "`==`",
+              "`:=`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "invalid syntax. Maybe you meant '==' or ':=' instead of '='?"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Does any code run when there is a SyntaxError?",
+          "options": [
+            "No",
+            "Yes, up to the error"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Where is the real mistake often?",
+          "options": [
+            "Just before where Python points",
+            "At the end of the file"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Syntax checker",
+      "goal": "```\nok: if x == 5: pass\nerror: for i in range(3) print(i) -> SyntaxError\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "dbg.syntax"
+      ],
+      "steps": [
+        {
+          "goal": "Write `check(src)` returning \"ok\" or the error type",
+          "why": "",
+          "hint": "",
+          "line": "def check(src):\n    try:\n        compile(src, \"snippet\", \"exec\")\n        return \"ok\"\n    except SyntaxError as e:\n        return type(e).__name__",
+          "explain": "The exact wording varies between Python versions, so we report the error type.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "check",
+              "regex": "def\\s+check\\(src\\):",
+              "say": "Define check."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Check two snippets",
+          "why": "",
+          "hint": "",
+          "line": "for src in [\"if x == 5: pass\", \"for i in range(3) print(i)\"]:\n    r = check(src)\n    print((\"ok: \" + src) if r == \"ok\" else (\"error: \" + src + \" -> \" + r))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "checks",
+              "expect": "ok: if x == 5: pass\nerror: for i in range(3) print(i) -> SyntaxError"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Fix the def",
+      "prompt": "The line `def greet(name) return \"hi \" + name` is broken. Write it correctly (colon, body on the next line) and print `greet(\"Ava\")`: `hi Ava`.",
+      "requirements": [
+        "Prints `hi Ava`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "def greet(name):\n    return \"hi \" + name\n\nprint(greet(\"Ava\"))\n",
+      "uses": [
+        "dbg.syntax"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `hi Ava`",
+          "expect": "hi Ava"
+        }
+      ],
+      "hints": [
+        "def needs a colon."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does a SyntaxError mean?",
+      "back": "Python could not parse the code, so nothing ran."
+    }
+  ]
+}
