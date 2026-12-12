@@ -19,7 +19,7 @@ and module files in `authoring/<short>/mNN.py`, included in name order. Verify: 
 - TypeScript (`v2_typescript.py`, `ts/`): [x] COMPLETE: M01-M14 (64 lessons)
 - C++ (`v2_cpp.py`, `cpp/`): [x] COMPLETE: M01-M22 (76 lessons). Helpers cread/MAIN/prog/head live in v2_cpp.py.
 - Java (`v2_java.py`, `java/`): [x] COMPLETE: M01-M18 (54 lessons). Helpers jread/M/JMAIN/jstart/jprog.
-- Rust (`v2_rust.py`, `rust/`): in progress. Helpers rread/RMAIN/rstart/rprog.
+- Rust (`v2_rust.py`, `rust/`): [x] COMPLETE: M01-M21 (64 lessons). Module ids rs-mNN. Helpers rread/RMAIN/rstart/rprog.
 - Not started: Foundations, Bash, SQL, HTML, CSS, C, Swift, Lua, SVL, Computer Science, Debugging, Interview Prep
 - Priority order (Nathan's MK1 list first): JavaScript, TypeScript, C++, Java, Rust, C, Bash, Lua, Swift, SVL, SQL, HTML, CSS, then CS, Debugging, Interviews, Foundations
 

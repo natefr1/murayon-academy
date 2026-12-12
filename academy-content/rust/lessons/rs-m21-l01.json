@@ -1,0 +1,227 @@
+{
+  "id": "rs-m21-l01",
+  "course": "rust",
+  "module": "rs-m21",
+  "title": "CLIs and config",
+  "minutes": 15,
+  "lang": "rust",
+  "teaches": [
+    "rs.cli"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Arguments and environment",
+      "body": "```rust\nlet args: Vec<String> = std::env::args().skip(1).collect();   // skip program name\nlet port = std::env::var(\"PORT\").unwrap_or_else(|_| \"8080\".into());\n```\n\nReal tools use **clap** (derive a struct, get `--help` for free). Parse everything at startup into a typed `Config`, validate, and exit with a clear message and non-zero code on errors: `std::process::exit(2)`."
+    },
+    {
+      "type": "read",
+      "title": "Parsing flags",
+      "lines": [
+        {
+          "code": "struct Config { rotors: u32, boost: f64 }",
+          "explain": ""
+        },
+        {
+          "code": "fn parse(a: &[String]) -> Result<Config, String> { let mut c = Config { rotors: 2, boost: 1.0 }; for p in a.chunks(2) { match p[0].as_str() { \"--rotors\" => c.rotors = p[1].parse().map_err(|_| \"bad rotors\")?, \"--boost\" => c.boost = p[1].parse().map_err(|_| \"bad boost\")?, f => return Err(format!(\"unknown flag {f}\")) } } Ok(c) }",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    let args = [\"--rotors\", \"3\", \"--boost\", \"1.2\"].map(String::from);",
+          "explain": "Stands in for env::args()."
+        },
+        {
+          "code": "    let c = parse(&args).unwrap();",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{} {}\", c.rotors, c.boost);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`3 1.2`",
+              "`2 1`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "3 1.2"
+    },
+    {
+      "type": "teach",
+      "title": "Exit codes",
+      "body": "0 = success; non-zero = failure (scripts and CI check it). Print errors to **stderr** with `eprintln!` so they don't mix with real output."
+    },
+    {
+      "type": "read",
+      "title": "env var with default",
+      "lines": [
+        {
+          "code": "use std::env;",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let port = env::var(\"MURAYON_PORT_NOT_SET\").unwrap_or_else(|_| \"8080\".to_string());",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"port {port}\");",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`port 8080`",
+              "A panic"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "port 8080"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why skip(1) on env::args()?",
+          "options": [
+            "The first argument is the program name",
+            "It is always empty"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Where should error messages go?",
+          "options": [
+            "stderr (eprintln!)",
+            "stdout"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "spintech CLI",
+      "goal": "```\nok: 3 rotors at 1.4 bar\nerror: unknown flag --nitro\n```",
+      "file": "main.rs",
+      "start": "",
+      "uses": [
+        "rs.cli",
+        "rs.result",
+        "rs.structs"
+      ],
+      "steps": [
+        {
+          "goal": "Write `struct Config` and `fn parse(args: &[&str]) -> Result<Config, String>` handling `--rotors` and `--boost` pairs",
+          "why": "",
+          "hint": "",
+          "line": "struct Config {\n    rotors: u32,\n    boost: f64,\n}\n\nfn parse(args: &[&str]) -> Result<Config, String> {\n    let mut c = Config { rotors: 2, boost: 1.0 };\n    for pair in args.chunks(2) {\n        let value = pair.get(1).ok_or(format!(\"missing value for {}\", pair[0]))?;\n        match pair[0] {\n            \"--rotors\" => c.rotors = value.parse().map_err(|_| \"bad rotors\".to_string())?,\n            \"--boost\" => c.boost = value.parse().map_err(|_| \"bad boost\".to_string())?,\n            other => return Err(format!(\"unknown flag {other}\")),\n        }\n    }\n    Ok(c)\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "parse",
+              "regex": "fn\\s+parse\\s*\\(\\s*args\\s*:\\s*&\\[&str\\]\\s*\\)",
+              "say": "Take &[&str]."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Parse a good and a bad argument list",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let runs: [&[&str]; 2] = [&[\"--rotors\", \"3\", \"--boost\", \"1.4\"], &[\"--nitro\", \"1\"]];\n    for args in runs {\n        match parse(args) {\n            Ok(c) => println!(\"ok: {} rotors at {} bar\", c.rotors, c.boost),\n            Err(e) => println!(\"error: {e}\"),\n        }\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "cli",
+              "expect": "ok: 3 rotors at 1.4 bar\nerror: unknown flag --nitro"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Version flag",
+      "prompt": "Write `fn handle(args: &[&str]) -> String` returning `murayon 2.0.0` if any argument is `--version`, else `usage: murayon [--version]`. Print it for `[\"--version\"]` and `[]`.",
+      "requirements": [
+        "Prints the version then the usage line"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "fn handle(args: &[&str]) -> String {\n    if args.contains(&\"--version\") {\n        \"murayon 2.0.0\".to_string()\n    } else {\n        \"usage: murayon [--version]\".to_string()\n    }\n}\n\nfn main() {\n    println!(\"{}\", handle(&[\"--version\"]));\n    println!(\"{}\", handle(&[]));\n}\n",
+      "uses": [
+        "rs.cli"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints the version then the usage line",
+          "expect": "murayon 2.0.0\nusage: murayon [--version]"
+        }
+      ],
+      "hints": [
+        "`contains(&\"--version\")`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Which crate builds CLIs from a struct?",
+      "back": "clap."
+    }
+  ]
+}

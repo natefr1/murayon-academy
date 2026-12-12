@@ -1,0 +1,209 @@
+{
+  "id": "rs-m21-l03",
+  "course": "rust",
+  "module": "rs-m21",
+  "title": "Shipping Rust",
+  "minutes": 12,
+  "lang": "rust",
+  "teaches": [
+    "rs.shipping"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "A release checklist",
+      "body": "- `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test` in CI on Linux, Windows and macOS.\n- `cargo audit` / `cargo deny` for vulnerable or unwanted dependencies.\n- Release profile: `opt-level = 3`, `lto = \"thin\"`, `codegen-units = 1`, `strip = true`.\n- Cross-compile targets (`x86_64-pc-windows-msvc`, `aarch64-apple-darwin`) in CI; tools like `cargo-dist` build installers.\n- Version with semver; tag releases."
+    },
+    {
+      "type": "read",
+      "title": "Cargo.toml release profile",
+      "lines": [
+        {
+          "code": "[profile.release]",
+          "explain": ""
+        },
+        {
+          "code": "opt-level = 3",
+          "explain": ""
+        },
+        {
+          "code": "lto = \"thin\"",
+          "explain": "Link-time optimisation across crates."
+        },
+        {
+          "code": "codegen-units = 1",
+          "explain": "Slower build, faster binary."
+        },
+        {
+          "code": "strip = true",
+          "explain": "Smaller binary."
+        },
+        {
+          "code": "panic = \"abort\"",
+          "explain": "Optional: smaller and faster if you never catch panics."
+        }
+      ],
+      "intro": "Read along."
+    },
+    {
+      "type": "teach",
+      "title": "Version from Cargo",
+      "body": "`env!(\"CARGO_PKG_VERSION\")` bakes the package version into the binary at compile time, so `--version` can never drift from Cargo.toml. For a value your CI sets, use `option_env!(\"NAME\")` with a fallback."
+    },
+    {
+      "type": "read",
+      "title": "Compile-time version",
+      "lines": [
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let v = option_env!(\"SPINTECH_VERSION\").unwrap_or(\"0.0.0-dev\");",
+          "explain": "A CI pipeline would set SPINTECH_VERSION when building."
+        },
+        {
+          "code": "    println!(\"spintech {v}\");",
+          "explain": "",
+          "predict": {
+            "question": "What prints when SPINTECH_VERSION is not set?",
+            "options": [
+              "`spintech 0.0.0-dev`",
+              "A compile error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "spintech 0.0.0-dev"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which command fails CI on lint warnings?",
+          "options": [
+            "`cargo clippy -- -D warnings`",
+            "`cargo build`"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does `cargo audit` check?",
+          "options": [
+            "Dependencies with known vulnerabilities",
+            "Formatting"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Release banner",
+      "goal": "```\nspintech 0.0.0-dev (release checks: 3/3)\n```",
+      "file": "main.rs",
+      "start": "",
+      "uses": [
+        "rs.shipping",
+        "rs.cli"
+      ],
+      "steps": [
+        {
+          "goal": "Write `fn smoke_checks() -> (u32, u32)` running three quick self-checks (maths, bytes round trip, parse) returning (passed, total)",
+          "why": "",
+          "hint": "",
+          "line": "fn smoke_checks() -> (u32, u32) {\n    let checks = [\n        1 + 1 == 2,\n        u32::from_le_bytes(6500u32.to_le_bytes()) == 6500,\n        \"58\".parse::<u32>() == Ok(58),\n    ];\n    (checks.iter().filter(|&&ok| ok).count() as u32, checks.len() as u32)\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "checks",
+              "regex": "fn\\s+smoke_checks",
+              "say": "Write smoke_checks."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Print the banner with the compile-time version",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let v = option_env!(\"SPINTECH_VERSION\").unwrap_or(\"0.0.0-dev\");\n    let (ok, total) = smoke_checks();\n    println!(\"spintech {v} (release checks: {ok}/{total})\");\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "banner",
+              "expect": "spintech 0.0.0-dev (release checks: 3/3)"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Next version",
+      "prompt": "Write `fn next(v: &str, kind: &str) -> String` for `major`/`minor`/`patch` and print `next(\"1.4.2\", \"minor\")` and `next(\"1.4.2\", \"major\")`.",
+      "requirements": [
+        "Prints `1.5.0` then `2.0.0`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "fn next(v: &str, kind: &str) -> String {\n    let p: Vec<u32> = v.split('.').map(|x| x.parse().unwrap()).collect();\n    match kind {\n        \"major\" => format!(\"{}.0.0\", p[0] + 1),\n        \"minor\" => format!(\"{}.{}.0\", p[0], p[1] + 1),\n        _ => format!(\"{}.{}.{}\", p[0], p[1], p[2] + 1),\n    }\n}\n\nfn main() {\n    println!(\"{}\", next(\"1.4.2\", \"minor\"));\n    println!(\"{}\", next(\"1.4.2\", \"major\"));\n}\n",
+      "uses": [
+        "rs.shipping"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `1.5.0` then `2.0.0`",
+          "expect": "1.5.0\n2.0.0"
+        }
+      ],
+      "hints": [
+        "Split, parse, rebuild."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Name three steps in a Rust release pipeline.",
+      "back": "fmt/clippy/test in CI, cargo audit, optimised release profile and tagged versions."
+    }
+  ]
+}

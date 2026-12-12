@@ -1,0 +1,223 @@
+{
+  "id": "rs-m20-l02",
+  "course": "rust",
+  "module": "rs-m20",
+  "title": "Making invalid states unrepresentable",
+  "minutes": 15,
+  "lang": "rust",
+  "teaches": [
+    "rs.invariants"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Let types carry the rules",
+      "body": "Instead of checking \"is this email valid?\" everywhere, create a type that can only hold valid emails:\n\n```rust\npub struct Email(String);            // field private\nimpl Email {\n    pub fn parse(s: &str) -> Result<Email, String> {\n        if s.contains('@') { Ok(Email(s.into())) } else { Err(\"invalid email\".into()) }\n    }\n}\n```\n\nFunctions that take `Email` never re-validate. Same for `NonZeroU32`, enums for states, and newtypes for units."
+    },
+    {
+      "type": "read",
+      "title": "Parse, don't validate",
+      "lines": [
+        {
+          "code": "struct Email(String);",
+          "explain": ""
+        },
+        {
+          "code": "impl Email { fn parse(s: &str) -> Result<Email, String> { if s.contains('@') { Ok(Email(s.into())) } else { Err(\"invalid email\".into()) } } }",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{:?} {:?}\", Email::parse(\"n@x.com\").map(|e| e.0), Email::parse(\"nope\").map(|e| e.0));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`Ok(\"n@x.com\") Err(\"invalid email\")`",
+              "Both Ok"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "Ok(\"n@x.com\") Err(\"invalid email\")"
+    },
+    {
+      "type": "teach",
+      "title": "State machines in types",
+      "body": "Encode states as types: `Order<Draft>` has `submit()` returning `Order<Submitted>`; there's no `ship()` on drafts, so shipping a draft won't compile. This is the **typestate** pattern."
+    },
+    {
+      "type": "read",
+      "title": "NonZero",
+      "lines": [
+        {
+          "code": "use std::num::NonZeroU32;",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let laps = NonZeroU32::new(0);",
+          "explain": "Zero is rejected at construction."
+        },
+        {
+          "code": "    let ok = NonZeroU32::new(12).unwrap();",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{:?} {}\", laps, 600 / ok.get());",
+          "explain": "Dividing by a NonZero can never divide by zero.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`None 50`",
+              "`Some(0) 50`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "None 50"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "\"Parse, don't validate\" means...",
+          "options": [
+            "Convert input into types that guarantee validity",
+            "Skip validation"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What is the typestate pattern?",
+          "options": [
+            "Encoding states as types so invalid transitions don't compile",
+            "Storing state in a string"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Typestate order",
+      "goal": "```\ndraft order 7 with 2 items\nsubmitted order 7\nshipped order 7\n```",
+      "file": "main.rs",
+      "start": "",
+      "uses": [
+        "rs.invariants",
+        "rs.structs",
+        "rs.generics"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `struct Draft; struct Submitted; struct Order<S> { id: u32, items: u32, _state: std::marker::PhantomData<S> }`",
+          "why": "`PhantomData` marks the state without storing anything.",
+          "hint": "",
+          "line": "struct Draft;\nstruct Submitted;\n\nstruct Order<S> {\n    id: u32,\n    items: u32,\n    _state: std::marker::PhantomData<S>,\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "state",
+              "regex": "struct\\s+Order\\s*<\\s*S\\s*>",
+              "say": "Make Order generic over its state."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Implement `submit` only on `Order<Draft>` and `ship` only on `Order<Submitted>`; run the flow",
+          "why": "",
+          "hint": "",
+          "line": "impl Order<Draft> {\n    fn new(id: u32, items: u32) -> Self {\n        println!(\"draft order {id} with {items} items\");\n        Order { id, items, _state: std::marker::PhantomData }\n    }\n\n    fn submit(self) -> Order<Submitted> {\n        println!(\"submitted order {}\", self.id);\n        Order { id: self.id, items: self.items, _state: std::marker::PhantomData }\n    }\n}\n\nimpl Order<Submitted> {\n    fn ship(self) {\n        println!(\"shipped order {}\", self.id);\n    }\n}\n\nfn main() {\n    let order = Order::new(7, 2);\n    let order = order.submit();\n    order.ship();\n}",
+          "explain": "Calling ship() on a draft would not compile.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "typestate",
+              "expect": "draft order 7 with 2 items\nsubmitted order 7\nshipped order 7"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Positive price type",
+      "prompt": "Write `struct Price(u32);` with `fn new(cents: u32) -> Option<Price>` (None for 0) and print `Price::new(0).is_none()` and `Price::new(900).map(|p| p.0)`.",
+      "requirements": [
+        "Prints `true` then `Some(900)`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "struct Price(u32);\n\nimpl Price {\n    fn new(cents: u32) -> Option<Price> {\n        if cents == 0 { None } else { Some(Price(cents)) }\n    }\n}\n\nfn main() {\n    println!(\"{}\", Price::new(0).is_none());\n    println!(\"{:?}\", Price::new(900).map(|p| p.0));\n}\n",
+      "uses": [
+        "rs.invariants"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `true` then `Some(900)`",
+          "expect": "true\nSome(900)"
+        }
+      ],
+      "hints": [
+        "A smart constructor."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why encode rules in types?",
+      "back": "Invalid states become impossible to construct, so they need no runtime checks later."
+    }
+  ]
+}

@@ -1,0 +1,225 @@
+{
+  "id": "rs-m20-l03",
+  "course": "rust",
+  "module": "rs-m20",
+  "title": "Property tests and fuzzing",
+  "minutes": 12,
+  "lang": "rust",
+  "teaches": [
+    "rs.property-tests"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Test rules, not examples",
+      "body": "A **property test** checks a rule against hundreds of generated inputs:\n\n```rust\nproptest! {\n    #[test]\n    fn roundtrip(x: u32) { prop_assert_eq!(u32::from_le_bytes(x.to_le_bytes()), x); }\n}\n```\n\nWhen it fails, proptest **shrinks** the input to the smallest failing case. **Fuzzing** (`cargo fuzz`) throws random bytes at parsers to find crashes. Both find bugs humans don't think to test."
+    },
+    {
+      "type": "read",
+      "title": "A hand-rolled property check",
+      "lines": [
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let mut seed: u64 = 42;",
+          "explain": "A tiny deterministic random generator (xorshift)."
+        },
+        {
+          "code": "    let mut fails = 0;",
+          "explain": ""
+        },
+        {
+          "code": "    for _ in 0..1000 { seed ^= seed << 13; seed ^= seed >> 7; seed ^= seed << 17; let x = seed as u32; if u32::from_le_bytes(x.to_le_bytes()) != x { fails += 1; } }",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{fails} failures in 1000 cases\");",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`0 failures in 1000 cases`",
+              "A random number"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "0 failures in 1000 cases"
+    },
+    {
+      "type": "teach",
+      "title": "Good properties",
+      "body": "- Round trips: `decode(encode(x)) == x`.\n- Invariants: \"sorted output is ordered and the same length\".\n- Equivalence: \"fast version == simple version\".\n- Never panics on any input."
+    },
+    {
+      "type": "read",
+      "title": "proptest (reference)",
+      "lines": [
+        {
+          "code": "proptest! {",
+          "explain": ""
+        },
+        {
+          "code": "    #[test]",
+          "explain": ""
+        },
+        {
+          "code": "    fn sort_keeps_len(mut v: Vec<i32>) {",
+          "explain": ""
+        },
+        {
+          "code": "        let n = v.len(); v.sort();",
+          "explain": ""
+        },
+        {
+          "code": "        prop_assert_eq!(v.len(), n);",
+          "explain": ""
+        },
+        {
+          "code": "        prop_assert!(v.windows(2).all(|w| w[0] <= w[1]));",
+          "explain": ""
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "intro": "Read along."
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does shrinking do?",
+          "options": [
+            "Finds the smallest failing input",
+            "Compresses test files"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Good property for an encoder?",
+          "options": [
+            "decode(encode(x)) == x",
+            "encode is fast"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Fast vs simple",
+      "goal": "```\n2000 cases: fast_sum matches simple_sum\n```",
+      "file": "main.rs",
+      "start": "",
+      "uses": [
+        "rs.property-tests",
+        "rs.iterators"
+      ],
+      "steps": [
+        {
+          "goal": "Write `fn simple_sum(n: u64) -> u64` (loop) and `fn fast_sum(n: u64) -> u64` (n(n+1)/2)",
+          "why": "",
+          "hint": "",
+          "line": "fn simple_sum(n: u64) -> u64 {\n    (1..=n).sum()\n}\n\nfn fast_sum(n: u64) -> u64 {\n    n * (n + 1) / 2\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "both",
+              "regex": "fn\\s+simple_sum[\\s\\S]*fn\\s+fast_sum",
+              "say": "Write both."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Check 2000 generated n values (xorshift seed 7, n = seed % 5000) and print the verdict",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let mut seed: u64 = 7;\n    for _ in 0..2000 {\n        seed ^= seed << 13;\n        seed ^= seed >> 7;\n        seed ^= seed << 17;\n        let n = seed % 5000;\n        assert_eq!(fast_sum(n), simple_sum(n), \"n = {n}\");\n    }\n    println!(\"2000 cases: fast_sum matches simple_sum\");\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "prop",
+              "expect": "2000 cases: fast_sum matches simple_sum"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Reverse twice",
+      "prompt": "For 500 generated vectors (length `seed % 20`, values from the seed), assert that reversing twice gives the original. Print `ok`.",
+      "requirements": [
+        "Prints `ok`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "fn main() {\n    let mut seed: u64 = 99;\n    for _ in 0..500 {\n        seed ^= seed << 13;\n        seed ^= seed >> 7;\n        seed ^= seed << 17;\n        let v: Vec<u64> = (0..seed % 20).map(|i| seed.wrapping_mul(i + 1)).collect();\n        let mut w = v.clone();\n        w.reverse();\n        w.reverse();\n        assert_eq!(v, w);\n    }\n    println!(\"ok\");\n}\n",
+      "uses": [
+        "rs.property-tests"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `ok`",
+          "expect": "ok"
+        }
+      ],
+      "hints": [
+        "Clone, reverse twice, compare."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a property test?",
+      "back": "A test that checks a general rule against many generated inputs."
+    }
+  ]
+}

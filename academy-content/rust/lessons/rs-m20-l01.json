@@ -1,0 +1,205 @@
+{
+  "id": "rs-m20-l01",
+  "course": "rust",
+  "module": "rs-m20",
+  "title": "Panics vs errors",
+  "minutes": 12,
+  "lang": "rust",
+  "teaches": [
+    "rs.panic-policy"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Two kinds of failure",
+      "body": "- **Recoverable** (bad input, missing file, network down): return `Result` and let the caller decide.\n- **Bugs** (broken invariants, impossible states): `panic!`, `unreachable!`, `assert!`. A panic unwinds the thread and usually ends the program with a message.\n\nLibraries should almost never panic on user input. `unwrap()` is fine in tests and prototypes; in production prefer `?`, `expect(\"why this can't fail\")` or real handling."
+    },
+    {
+      "type": "read",
+      "title": "catch_unwind (rarely needed)",
+      "lines": [
+        {
+          "code": "use std::panic;",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let r = panic::catch_unwind(|| { let v: Vec<u32> = vec![]; v[0] });",
+          "explain": "Indexing an empty Vec panics."
+        },
+        {
+          "code": "    println!(\"{}\", if r.is_err() { \"caught panic\" } else { \"ok\" });",
+          "explain": "",
+          "predict": {
+            "question": "What is the last line?",
+            "options": [
+              "`caught panic`",
+              "`ok`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "caught panic"
+    },
+    {
+      "type": "teach",
+      "title": "expect messages",
+      "body": "`.expect(\"config validated at startup\")` documents **why** a failure is impossible; if it ever happens, the message points straight at the broken assumption."
+    },
+    {
+      "type": "read",
+      "title": "Result for input",
+      "lines": [
+        {
+          "code": "fn parse(s: &str) -> Result<u32, std::num::ParseIntError> { s.parse() }",
+          "explain": "Bad input is expected: return Result."
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    for s in [\"58\", \"x\"] { match parse(s) { Ok(v) => println!(\"{v}\"), Err(e) => println!(\"rejected: {e}\") } }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "58\nrejected: invalid digit found in string"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Bad user input should cause...",
+          "options": [
+            "an Err returned to the caller",
+            "a panic"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "When is panic appropriate?",
+          "options": [
+            "For bugs and broken invariants",
+            "For a missing file"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Validated config",
+      "goal": "```\nok: rotors 2\nerror: rotors must be 1-4, got 7\n```",
+      "file": "main.rs",
+      "start": "",
+      "uses": [
+        "rs.panic-policy",
+        "rs.result"
+      ],
+      "steps": [
+        {
+          "goal": "Write `fn rotors(s: &str) -> Result<u8, String>` validating the range 1-4",
+          "why": "",
+          "hint": "",
+          "line": "fn rotors(s: &str) -> Result<u8, String> {\n    let n: u8 = s.parse().map_err(|_| format!(\"not a number: {s}\"))?;\n    if !(1..=4).contains(&n) {\n        return Err(format!(\"rotors must be 1-4, got {n}\"));\n    }\n    Ok(n)\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "res",
+              "regex": "->\\s*Result\\s*<\\s*u8\\s*,\\s*String\\s*>",
+              "say": "Return Result<u8, String>."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Check \"2\" and \"7\"",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    for s in [\"2\", \"7\"] {\n        match rotors(s) {\n            Ok(n) => println!(\"ok: rotors {n}\"),\n            Err(e) => println!(\"error: {e}\"),\n        }\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "cfg",
+              "expect": "ok: rotors 2\nerror: rotors must be 1-4, got 7"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Percent",
+      "prompt": "Write `fn percent(part: u32, whole: u32) -> Result<u32, String>` returning `Err(\"whole must be > 0\")` for 0. Print `{:?}` for (45, 60) and (1, 0).",
+      "requirements": [
+        "Prints `Ok(75)` then `Err(\"whole must be > 0\")`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "fn percent(part: u32, whole: u32) -> Result<u32, String> {\n    if whole == 0 {\n        return Err(\"whole must be > 0\".to_string());\n    }\n    Ok(part * 100 / whole)\n}\n\nfn main() {\n    println!(\"{:?}\", percent(45, 60));\n    println!(\"{:?}\", percent(1, 0));\n}\n",
+      "uses": [
+        "rs.panic-policy"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `Ok(75)` then `Err(\"whole must be > 0\")`",
+          "expect": "Ok(75)\nErr(\"whole must be > 0\")"
+        }
+      ],
+      "hints": [
+        "Never divide by zero."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Result or panic for invalid user input?",
+      "back": "Result."
+    }
+  ]
+}

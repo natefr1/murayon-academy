@@ -1,0 +1,209 @@
+{
+  "id": "rs-m21-l02",
+  "course": "rust",
+  "module": "rs-m21",
+  "title": "Observability",
+  "minutes": 12,
+  "lang": "rust",
+  "teaches": [
+    "rs.observability"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "tracing",
+      "body": "The **tracing** crate gives structured, levelled logs and spans:\n\n```rust\ntracing_subscriber::fmt().json().init();\ntracing::info!(driver = \"Ava\", secs = 58, \"lap recorded\");\nlet span = tracing::info_span!(\"request\", id = 42);\nlet _enter = span.enter();       // every log inside carries id=42\n```\n\nJSON output feeds Grafana/Datadog; spans show where time goes. Never log secrets."
+    },
+    {
+      "type": "read",
+      "title": "A structured line by hand",
+      "lines": [
+        {
+          "code": "fn log(level: &str, msg: &str, fields: &[(&str, &str)]) {",
+          "explain": ""
+        },
+        {
+          "code": "    let mut s = format!(\"{{\\\"level\\\":\\\"{level}\\\",\\\"msg\\\":\\\"{msg}\\\"\");",
+          "explain": "`{{` prints a literal brace."
+        },
+        {
+          "code": "    for (k, v) in fields { s.push_str(&format!(\",\\\"{k}\\\":\\\"{v}\\\"\")); }",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{s}}}\");",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    log(\"info\", \"lap recorded\", &[(\"driver\", \"Ava\"), (\"secs\", \"58\")]);",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "{\"level\":\"info\",\"msg\":\"lap recorded\",\"driver\":\"Ava\",\"secs\":\"58\"}"
+    },
+    {
+      "type": "teach",
+      "title": "Levels",
+      "body": "`error! > warn! > info! > debug! > trace!`. Set with `RUST_LOG=info,spintech=debug` to turn on detail for one module without code changes."
+    },
+    {
+      "type": "read",
+      "title": "tracing setup (reference)",
+      "lines": [
+        {
+          "code": "tracing_subscriber::fmt()",
+          "explain": ""
+        },
+        {
+          "code": "    .with_env_filter(EnvFilter::from_default_env())",
+          "explain": "Reads RUST_LOG."
+        },
+        {
+          "code": "    .json()",
+          "explain": ""
+        },
+        {
+          "code": "    .init();",
+          "explain": ""
+        }
+      ],
+      "intro": "Read along."
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What do tracing spans add?",
+          "options": [
+            "Shared context and timing for a block of work",
+            "Colours"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How do you change log levels without recompiling?",
+          "options": [
+            "RUST_LOG environment variable",
+            "Edit the code"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Levelled logger",
+      "goal": "```\n{\"level\":\"INFO\",\"req\":\"r1\",\"msg\":\"GET /laps\"}\n{\"level\":\"ERROR\",\"req\":\"r1\",\"msg\":\"db timeout\"}\n```",
+      "file": "main.rs",
+      "start": "",
+      "uses": [
+        "rs.observability",
+        "rs.enums",
+        "rs.structs"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `#[derive(PartialEq, PartialOrd, Debug, Clone, Copy)] enum Level { Debug, Info, Error }` and `struct Logger { min: Level, req: &'static str }` with `fn log(&self, level: Level, msg: &str)`",
+          "why": "",
+          "hint": "",
+          "line": "#[derive(PartialEq, PartialOrd, Debug, Clone, Copy)]\nenum Level {\n    Debug,\n    Info,\n    Error,\n}\n\nstruct Logger {\n    min: Level,\n    req: &'static str,\n}\n\nimpl Logger {\n    fn log(&self, level: Level, msg: &str) {\n        if level < self.min {\n            return;\n        }\n        let name = format!(\"{:?}\", level).to_uppercase();\n        println!(\"{{\\\"level\\\":\\\"{name}\\\",\\\"req\\\":\\\"{}\\\",\\\"msg\\\":\\\"{msg}\\\"}}\", self.req);\n    }\n}",
+          "explain": "Derived PartialOrd orders variants by declaration.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "logger",
+              "regex": "struct\\s+Logger",
+              "say": "Write Logger."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Log debug (hidden), info and error",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let log = Logger { min: Level::Info, req: \"r1\" };\n    log.log(Level::Debug, \"parsing body\");\n    log.log(Level::Info, \"GET /laps\");\n    log.log(Level::Error, \"db timeout\");\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "log",
+              "expect": "{\"level\":\"INFO\",\"req\":\"r1\",\"msg\":\"GET /laps\"}\n{\"level\":\"ERROR\",\"req\":\"r1\",\"msg\":\"db timeout\"}"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Redact",
+      "prompt": "Write `fn redact(line: &str) -> String` replacing the value after `token=` (up to the next space or end) with `***`. Print it for `auth user=7 token=abc123 ok`.",
+      "requirements": [
+        "Prints `auth user=7 token=*** ok`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "fn redact(line: &str) -> String {\n    line.split(' ')\n        .map(|w| if w.starts_with(\"token=\") { \"token=***\".to_string() } else { w.to_string() })\n        .collect::<Vec<_>>()\n        .join(\" \")\n}\n\nfn main() {\n    println!(\"{}\", redact(\"auth user=7 token=abc123 ok\"));\n}\n",
+      "uses": [
+        "rs.observability"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `auth user=7 token=*** ok`",
+          "expect": "auth user=7 token=*** ok"
+        }
+      ],
+      "hints": [
+        "Split on spaces, map, join."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why structured logs?",
+      "back": "So log tools can filter and aggregate by field."
+    }
+  ]
+}
