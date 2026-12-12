@@ -1,0 +1,219 @@
+{
+  "id": "ts-m03-l01",
+  "course": "typescript",
+  "module": "ts-m03",
+  "title": "Narrowing",
+  "minutes": 15,
+  "lang": "typescript",
+  "teaches": [
+    "ts.narrowing"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Checks refine types",
+      "body": "Inside an `if`, TypeScript **narrows** a union to what the check proves:\n\n- `typeof x === \"string\"` for primitives.\n- `\"prop\" in obj` for object shapes.\n- `x instanceof Date` for classes.\n\nAfter the check, you can safely use that type's properties."
+    },
+    {
+      "type": "read",
+      "title": "in narrowing",
+      "lines": [
+        {
+          "code": "type Car = { wheels: 4; hp: number };",
+          "explain": ""
+        },
+        {
+          "code": "type Bike = { wheels: 2; cc: number };",
+          "explain": ""
+        },
+        {
+          "code": "const spec = (v: Car | Bike): string => (\"hp\" in v ? `${v.hp} hp` : `${v.cc} cc`);",
+          "explain": ""
+        },
+        {
+          "code": "console.log(spec({ wheels: 4, hp: 255 }), spec({ wheels: 2, cc: 600 }));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`255 hp 600 cc`",
+              "A type error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "255 hp 600 cc"
+    },
+    {
+      "type": "teach",
+      "title": "Early returns",
+      "body": "Narrowing works with early returns too:\n\n```ts\nfunction len(x: string | null): number {\n  if (x === null) return 0;\n  return x.length;   // x is string here\n}\n```"
+    },
+    {
+      "type": "read",
+      "title": "instanceof",
+      "lines": [
+        {
+          "code": "function when(x: Date | string): string {",
+          "explain": ""
+        },
+        {
+          "code": "  if (x instanceof Date) return x.toISOString().slice(0, 10);",
+          "explain": "`slice(0, 10)` keeps the YYYY-MM-DD part."
+        },
+        {
+          "code": "  return x;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "console.log(when(new Date(\"2026-12-12T10:00:00Z\")), when(\"today\"));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`2026-12-12 today`",
+              "A type error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "2026-12-12 today"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which check narrows object shapes?",
+          "options": [
+            "`typeof`",
+            "`\"prop\" in obj`"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "After `if (x === null) return;`, x is...",
+          "options": [
+            "still possibly null",
+            "not null"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Mixed readings",
+      "goal": "```\n90\n1.2 bar\nn/a\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.narrowing",
+        "ts.union",
+        "ts.fn-types",
+        "ts.alias"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `type Reading = number | { value: number; unit: string } | null;`",
+          "why": "",
+          "hint": "",
+          "line": "type Reading = number | { value: number; unit: string } | null;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "type",
+              "regex": "type\\s+Reading\\s*=",
+              "say": "Declare the union."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `show(r: Reading): string`: null → `\"n/a\"`, number → its string, object → `` `${r.value} ${r.unit}` ``; log three readings",
+          "why": "",
+          "hint": "",
+          "line": "function show(r: Reading): string {\n  if (r === null) return \"n/a\";\n  if (typeof r === \"number\") return String(r);\n  return `${r.value} ${r.unit}`;\n}\nconsole.log(show(90));\nconsole.log(show({ value: 1.2, unit: \"bar\" }));\nconsole.log(show(null));",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "readings",
+              "expect": "90\n1.2 bar\nn/a"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Vehicle specs",
+      "prompt": "Declare `type Car = { hp: number }` and `type Truck = { tons: number }`. Write `spec(v: Car | Truck): string` using `in` to return `` `${v.hp} hp` `` or `` `${v.tons} t` ``. Log both.",
+      "requirements": [
+        "Shows `255 hp` then `3 t`"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "type Car = { hp: number };\ntype Truck = { tons: number };\nfunction spec(v: Car | Truck): string {\n  return \"hp\" in v ? `${v.hp} hp` : `${v.tons} t`;\n}\nconsole.log(spec({ hp: 255 }));\nconsole.log(spec({ tons: 3 }));\n",
+      "uses": [
+        "ts.narrowing",
+        "ts.union",
+        "ts.fn-types",
+        "ts.alias"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `255 hp` then `3 t`",
+          "expect": "255 hp\n3 t"
+        }
+      ],
+      "hints": [
+        "`\"hp\" in v`"
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is narrowing?",
+      "back": "TypeScript refining a union to a specific type after a check."
+    }
+  ]
+}

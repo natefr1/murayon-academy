@@ -1,0 +1,214 @@
+{
+  "id": "ts-m03-l03",
+  "course": "typescript",
+  "module": "ts-m03",
+  "title": "unknown vs any",
+  "minutes": 12,
+  "lang": "typescript",
+  "teaches": [
+    "ts.unknown"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Two \"could be anything\" types",
+      "body": "- `any` **turns off** checking: anything goes, bugs included.\n- `unknown` is the safe version: you must **check** before using it.\n\n```ts\nconst data: unknown = JSON.parse(text);\ndata.secs;               // error\nif (typeof data === \"number\") data.toFixed(1);   // fine\n```\n\nUse `unknown` for anything from outside your code (JSON, user input, APIs)."
+    },
+    {
+      "type": "read",
+      "title": "unknown forces a check",
+      "lines": [
+        {
+          "code": "const raw: unknown = JSON.parse(\"58\");",
+          "explain": ""
+        },
+        {
+          "code": "if (typeof raw === \"number\") console.log(raw + 1);",
+          "explain": "Narrowed to number inside the if.",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`59`",
+              "A type error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "59"
+    },
+    {
+      "type": "teach",
+      "title": "Avoid any",
+      "body": "`any` spreads: values derived from it are `any` too, silently. Turn on `noImplicitAny` (part of `strict`) and treat every `any` as a bug to fix. The Academy flags `any` as a likely mistake."
+    },
+    {
+      "type": "read",
+      "title": "Checking an object",
+      "lines": [
+        {
+          "code": "const data: unknown = JSON.parse('{\"driver\":\"Ava\",\"secs\":58}');",
+          "explain": ""
+        },
+        {
+          "code": "if (typeof data === \"object\" && data !== null && \"secs\" in data) {",
+          "explain": ""
+        },
+        {
+          "code": "  console.log(\"has secs:\", (data as { secs: unknown }).secs);",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`has secs: 58`",
+              "Nothing"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "has secs: 58"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which is safe?",
+          "options": [
+            "`any`",
+            "`unknown`"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Type for JSON.parse results?",
+          "options": [
+            "`unknown`",
+            "`any`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Parse a lap safely",
+      "goal": "```\nAva 58\ninvalid lap\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.unknown",
+        "ts.guards",
+        "ts.narrowing",
+        "ts.alias",
+        "ts.fn-types"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `type Lap = { driver: string; secs: number };` and `isLap(x: unknown): x is Lap` checking both property types",
+          "why": "",
+          "hint": "",
+          "line": "type Lap = { driver: string; secs: number };\nfunction isLap(x: unknown): x is Lap {\n  if (typeof x !== \"object\" || x === null) return false;\n  const o = x as Record<string, unknown>;\n  return typeof o.driver === \"string\" && typeof o.secs === \"number\";\n}",
+          "explain": "`Record<string, unknown>` = an object with unknown values.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "guard",
+              "regex": "x\\s*:\\s*unknown\\s*\\)\\s*:\\s*x\\s+is\\s+Lap",
+              "say": "Take unknown, return `x is Lap`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `parseLap(text: string): string` that parses to `unknown` and returns `` `${lap.driver} ${lap.secs}` `` or `\"invalid lap\"`; log two inputs",
+          "why": "",
+          "hint": "",
+          "line": "function parseLap(text: string): string {\n  const data: unknown = JSON.parse(text);\n  return isLap(data) ? `${data.driver} ${data.secs}` : \"invalid lap\";\n}\nconsole.log(parseLap('{\"driver\":\"Ava\",\"secs\":58}'));\nconsole.log(parseLap('{\"driver\":\"Ava\",\"secs\":\"fast\"}'));",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "parsed",
+              "expect": "Ava 58\ninvalid lap"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Parse a price",
+      "prompt": "Write `parsePrice(text: string): number | null` that parses JSON into `unknown` and returns it only if it's a number, else `null`. Log `parsePrice(\"24\")` and `parsePrice('\"free\"')`.",
+      "requirements": [
+        "Shows `24` then `null`",
+        "Uses unknown"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "function parsePrice(text: string): number | null {\n  const data: unknown = JSON.parse(text);\n  return typeof data === \"number\" ? data : null;\n}\nconsole.log(parsePrice(\"24\"));\nconsole.log(parsePrice('\"free\"'));\n",
+      "uses": [
+        "ts.unknown",
+        "ts.narrowing",
+        "ts.fn-types"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `24` then `null`",
+          "expect": "24\nnull"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses unknown",
+          "regex": ":\\s*unknown",
+          "say": "Type the parsed value as unknown."
+        }
+      ],
+      "hints": [
+        "typeof check."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "any vs unknown?",
+      "back": "any disables checks; unknown requires them."
+    }
+  ]
+}

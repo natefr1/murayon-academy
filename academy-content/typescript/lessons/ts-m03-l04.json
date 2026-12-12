@@ -1,0 +1,246 @@
+{
+  "id": "ts-m03-l04",
+  "course": "typescript",
+  "module": "ts-m03",
+  "title": "never and exhaustive checks",
+  "minutes": 15,
+  "lang": "typescript",
+  "teaches": [
+    "ts.never"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Handling every case",
+      "body": "`never` is the type with **no** values. If you've handled every member of a union, the leftover type is `never`. Assigning it to a `never` variable proves you covered everything:\n\n```ts\nfunction assertNever(x: never): never {\n  throw new Error(`Unhandled: ${x}`);\n}\n```\n\nAdd a new union member later and the compiler points to every switch that forgot it."
+    },
+    {
+      "type": "read",
+      "title": "Exhaustive switch",
+      "lines": [
+        {
+          "code": "type Flag = \"green\" | \"yellow\" | \"red\";",
+          "explain": ""
+        },
+        {
+          "code": "function action(f: Flag): string {",
+          "explain": ""
+        },
+        {
+          "code": "  switch (f) {",
+          "explain": ""
+        },
+        {
+          "code": "    case \"green\": return \"race\";",
+          "explain": ""
+        },
+        {
+          "code": "    case \"yellow\": return \"slow\";",
+          "explain": ""
+        },
+        {
+          "code": "    case \"red\": return \"stop\";",
+          "explain": ""
+        },
+        {
+          "code": "    default: { const _exhaustive: never = f; return _exhaustive; }",
+          "explain": "Compiles only if every case is handled."
+        },
+        {
+          "code": "  }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "console.log(action(\"yellow\"));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`slow`",
+              "A type error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "slow"
+    },
+    {
+      "type": "teach",
+      "title": "Why this matters",
+      "body": "Real apps grow: a new order status, a new payment method. Exhaustive checks turn \"forgot to handle it\" from a production bug into a compile error. It's one of TypeScript's most valuable patterns."
+    },
+    {
+      "type": "read",
+      "title": "Functions that never return",
+      "lines": [
+        {
+          "code": "function fail(msg: string): never {",
+          "explain": "Always throws, so it never returns."
+        },
+        {
+          "code": "  throw new Error(msg);",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "try { fail(\"boom\"); } catch (e) { console.log((e as Error).message); }",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`boom`",
+              "Nothing"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "boom"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What values does `never` have?",
+          "options": [
+            "None",
+            "null"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What happens if a switch misses a union case with the never check?",
+          "options": [
+            "Run-time error only",
+            "Compile error"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Flag actions",
+      "goal": "```\ngreen: race\nyellow: slow\nred: stop\nchequered: finish\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.never",
+        "ts.union",
+        "ts.alias",
+        "ts.fn-types"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `type Flag = \"green\" | \"yellow\" | \"red\" | \"chequered\";` and `assertNever(x: never): never`",
+          "why": "",
+          "hint": "",
+          "line": "type Flag = \"green\" | \"yellow\" | \"red\" | \"chequered\";\nfunction assertNever(x: never): never {\n  throw new Error(`Unhandled: ${x}`);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "never",
+              "regex": "function\\s+assertNever\\s*\\(\\s*x\\s*:\\s*never\\s*\\)\\s*:\\s*never",
+              "say": "Write assertNever."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `action(f: Flag): string` with a switch over all four and `default: return assertNever(f);`; log all four",
+          "why": "",
+          "hint": "",
+          "line": "function action(f: Flag): string {\n  switch (f) {\n    case \"green\":\n      return \"race\";\n    case \"yellow\":\n      return \"slow\";\n    case \"red\":\n      return \"stop\";\n    case \"chequered\":\n      return \"finish\";\n    default:\n      return assertNever(f);\n  }\n}\nconst flags: Flag[] = [\"green\", \"yellow\", \"red\", \"chequered\"];\nfor (const f of flags) console.log(`${f}: ${action(f)}`);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "flags",
+              "expect": "green: race\nyellow: slow\nred: stop\nchequered: finish"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Order status",
+      "prompt": "Declare `type Status = \"pending\" | \"shipped\" | \"delivered\";`, `assertNever`, and `label(s: Status): string` with an exhaustive switch (Waiting, On the way, Arrived). Log `label(\"shipped\")`.",
+      "requirements": [
+        "Shows `On the way`",
+        "Uses an exhaustive never check"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "type Status = \"pending\" | \"shipped\" | \"delivered\";\nfunction assertNever(x: never): never {\n  throw new Error(`Unhandled: ${x}`);\n}\nfunction label(s: Status): string {\n  switch (s) {\n    case \"pending\":\n      return \"Waiting\";\n    case \"shipped\":\n      return \"On the way\";\n    case \"delivered\":\n      return \"Arrived\";\n    default:\n      return assertNever(s);\n  }\n}\nconsole.log(label(\"shipped\"));\n",
+      "uses": [
+        "ts.never",
+        "ts.union",
+        "ts.alias",
+        "ts.fn-types"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `On the way`",
+          "expect": "On the way"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses an exhaustive never check",
+          "regex": "assertNever\\(\\s*s\\s*\\)",
+          "say": "End the switch with `assertNever(s)`."
+        }
+      ],
+      "hints": [
+        "Same shape as action."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does an exhaustive never check give you?",
+      "back": "A compile error when a union case is not handled."
+    }
+  ]
+}

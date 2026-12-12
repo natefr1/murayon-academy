@@ -1,0 +1,206 @@
+{
+  "id": "ts-m02-l03",
+  "course": "typescript",
+  "module": "ts-m02",
+  "title": "Optional and readonly properties",
+  "minutes": 12,
+  "lang": "typescript",
+  "teaches": [
+    "ts.optional-prop"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Not every property is always there",
+      "body": "`?` makes a property optional; `readonly` prevents changes after creation:\n\n```ts\ninterface Car {\n  readonly vin: string;\n  model: string;\n  nickname?: string;\n}\n```\n\nReading an optional property gives `T | undefined`, so handle the missing case."
+    },
+    {
+      "type": "read",
+      "title": "Optional property",
+      "lines": [
+        {
+          "code": "interface Car { model: string; nickname?: string; }",
+          "explain": ""
+        },
+        {
+          "code": "const a: Car = { model: \"RX-7\", nickname: \"FC\" };",
+          "explain": ""
+        },
+        {
+          "code": "const b: Car = { model: \"S13\" };",
+          "explain": "No nickname: fine."
+        },
+        {
+          "code": "console.log(a.nickname ?? a.model, b.nickname ?? b.model);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`FC S13`",
+              "`FC undefined`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "FC S13"
+    },
+    {
+      "type": "teach",
+      "title": "readonly",
+      "body": "`car.vin = \"X\"` on a `readonly` property is a compile error. `readonly` arrays: `readonly number[]` (no push/pop).\n\nUse them for IDs, config and anything that must not change. It's documentation the compiler enforces."
+    },
+    {
+      "type": "read",
+      "title": "Readonly array",
+      "lines": [
+        {
+          "code": "const LIMITS: readonly number[] = [6000, 7000, 9000];",
+          "explain": ""
+        },
+        {
+          "code": "console.log(Math.max(...LIMITS));",
+          "explain": "Reading is fine; `LIMITS.push(1)` would not compile.",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`9000`",
+              "An error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "9000"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Type of an optional `nickname?: string` when read?",
+          "options": [
+            "`string`",
+            "`string | undefined`"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "What does readonly prevent?",
+          "options": [
+            "Reading",
+            "Reassigning after creation"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Driver profiles",
+      "goal": "```\n#7 Ava (Rocket)\n#12 Sam\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.optional-prop",
+        "ts.interface",
+        "ts.fn-types",
+        "ts.arrays"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `interface Driver { readonly id: number; name: string; nick?: string; }` and two drivers",
+          "why": "",
+          "hint": "",
+          "line": "interface Driver {\n  readonly id: number;\n  name: string;\n  nick?: string;\n}\nconst drivers: Driver[] = [\n  { id: 7, name: \"Ava\", nick: \"Rocket\" },\n  { id: 12, name: \"Sam\" },\n];",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "interface",
+              "regex": "readonly\\s+id\\s*:\\s*number[\\s\\S]*nick\\?\\s*:\\s*string",
+              "say": "Use readonly and ?."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `card(d: Driver): string` adding `` ` (${d.nick})` `` only when nick exists; log both",
+          "why": "",
+          "hint": "",
+          "line": "function card(d: Driver): string {\n  return `#${d.id} ${d.name}${d.nick ? ` (${d.nick})` : \"\"}`;\n}\nfor (const d of drivers) console.log(card(d));",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "cards",
+              "expect": "#7 Ava (Rocket)\n#12 Sam"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Optional unit",
+      "prompt": "Declare `interface Reading { readonly sensor: string; value: number; unit?: string; }`. Write `show(r: Reading): string` returning `` `${r.sensor}: ${r.value}${r.unit ?? \"\"}` ``. Log it for coolant 90 °C (unit `\"°C\"`) and boost 1.2 (no unit).",
+      "requirements": [
+        "Shows `coolant: 90°C` then `boost: 1.2`"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "interface Reading {\n  readonly sensor: string;\n  value: number;\n  unit?: string;\n}\nfunction show(r: Reading): string {\n  return `${r.sensor}: ${r.value}${r.unit ?? \"\"}`;\n}\nconsole.log(show({ sensor: \"coolant\", value: 90, unit: \"°C\" }));\nconsole.log(show({ sensor: \"boost\", value: 1.2 }));\n",
+      "uses": [
+        "ts.optional-prop",
+        "ts.interface",
+        "ts.fn-types"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `coolant: 90°C` then `boost: 1.2`",
+          "expect": "coolant: 90°C\nboost: 1.2"
+        }
+      ],
+      "hints": [
+        "`?? \"\"` for a missing unit."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does `?` on a property mean?",
+      "back": "It may be missing (undefined)."
+    }
+  ]
+}

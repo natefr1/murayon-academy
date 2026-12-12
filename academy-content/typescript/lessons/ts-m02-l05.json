@@ -1,0 +1,219 @@
+{
+  "id": "ts-m02-l05",
+  "course": "typescript",
+  "module": "ts-m02",
+  "title": "Intersection types",
+  "minutes": 12,
+  "lang": "typescript",
+  "teaches": [
+    "ts.intersection"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "All of several types",
+      "body": "An **intersection** `A & B` has **every** property of A **and** B:\n\n```ts\ntype Named = { name: string };\ntype Timed = { secs: number };\ntype Lap = Named & Timed;   // { name; secs }\n```\n\nUseful for composing small reusable pieces."
+    },
+    {
+      "type": "read",
+      "title": "Combining",
+      "lines": [
+        {
+          "code": "type Named = { name: string };",
+          "explain": ""
+        },
+        {
+          "code": "type WithId = { id: number };",
+          "explain": ""
+        },
+        {
+          "code": "const driver: Named & WithId = { name: \"Ava\", id: 7 };",
+          "explain": "Must have both."
+        },
+        {
+          "code": "console.log(driver.name, driver.id);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`Ava 7`",
+              "A type error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "Ava 7"
+    },
+    {
+      "type": "teach",
+      "title": "Union vs intersection",
+      "body": "- `A | B`: **either** shape (fewer guarantees).\n- `A & B`: **both** shapes at once (more guarantees).\n\nA common pattern: `type Saved<T> = T & { id: number; createdAt: string }` adds database fields to any shape (generics come in Module 4)."
+    },
+    {
+      "type": "read",
+      "title": "Adding fields",
+      "lines": [
+        {
+          "code": "type Part = { name: string; price: number };",
+          "explain": ""
+        },
+        {
+          "code": "type SavedPart = Part & { id: number };",
+          "explain": ""
+        },
+        {
+          "code": "const p: SavedPart = { id: 1, name: \"turbo\", price: 900 };",
+          "explain": ""
+        },
+        {
+          "code": "console.log(Object.keys(p).length);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`3`",
+              "`2`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "3"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "`A & B` has...",
+          "options": [
+            "A's or B's properties",
+            "A's and B's properties"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Which gives more guarantees?",
+          "options": [
+            "Union",
+            "Intersection"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Saved records",
+      "goal": "```\n#1 Ava 58 (2026-12-12)\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.intersection",
+        "ts.alias",
+        "ts.fn-types"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `type Lap = { driver: string; secs: number };` and `type Saved = { id: number; createdAt: string };`; then `type SavedLap = Lap & Saved;`",
+          "why": "",
+          "hint": "",
+          "line": "type Lap = { driver: string; secs: number };\ntype Saved = { id: number; createdAt: string };\ntype SavedLap = Lap & Saved;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "intersection",
+              "regex": "type\\s+SavedLap\\s*=\\s*Lap\\s*&\\s*Saved",
+              "say": "Combine with &."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `save(lap: Lap, id: number): SavedLap` adding `createdAt: \"2026-12-12\"`; log a formatted saved lap",
+          "why": "",
+          "hint": "",
+          "line": "function save(lap: Lap, id: number): SavedLap {\n  return { ...lap, id, createdAt: \"2026-12-12\" };\n}\nconst s = save({ driver: \"Ava\", secs: 58 }, 1);\nconsole.log(`#${s.id} ${s.driver} ${s.secs} (${s.createdAt})`);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "saved",
+              "expect": "#1 Ava 58 (2026-12-12)"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Timestamped note",
+      "prompt": "Declare `type Note = { text: string };`, `type Stamp = { at: string };`, and `type StampedNote = Note & Stamp;`. Create one with text `\"oil change\"` and at `\"09:00\"` and log `` `${n.at} ${n.text}` ``.",
+      "requirements": [
+        "Shows `09:00 oil change`",
+        "Uses an intersection"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "type Note = { text: string };\ntype Stamp = { at: string };\ntype StampedNote = Note & Stamp;\nconst n: StampedNote = { text: \"oil change\", at: \"09:00\" };\nconsole.log(`${n.at} ${n.text}`);\n",
+      "uses": [
+        "ts.intersection",
+        "ts.alias"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `09:00 oil change`",
+          "expect": "09:00 oil change"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses an intersection",
+          "regex": "Note\\s*&\\s*Stamp",
+          "say": "Combine with &."
+        }
+      ],
+      "hints": [
+        "Same idea as SavedLap."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is an intersection type?",
+      "back": "A type with all properties of several types."
+    }
+  ]
+}

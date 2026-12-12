@@ -1,0 +1,209 @@
+{
+  "id": "ts-m03-l05",
+  "course": "typescript",
+  "module": "ts-m03",
+  "title": "null and undefined",
+  "minutes": 12,
+  "lang": "typescript",
+  "teaches": [
+    "ts.null"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "The billion-dollar mistake, caught",
+      "body": "With `strict`, `null` and `undefined` are separate types: a `string` can't be null unless you say `string | null`. That means \"might be missing\" is visible in the type, and the compiler forces you to handle it.\n\nTools: `?.` (optional chaining), `??` (fallback), and checks like `if (x != null)`."
+    },
+    {
+      "type": "read",
+      "title": "Optional chaining",
+      "lines": [
+        {
+          "code": "type Driver = { name: string; car?: { model: string } };",
+          "explain": ""
+        },
+        {
+          "code": "const a: Driver = { name: \"Ava\", car: { model: \"RX-7\" } };",
+          "explain": ""
+        },
+        {
+          "code": "const b: Driver = { name: \"Sam\" };",
+          "explain": ""
+        },
+        {
+          "code": "console.log(a.car?.model ?? \"none\", b.car?.model ?? \"none\");",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`RX-7 none`",
+              "A crash"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "RX-7 none"
+    },
+    {
+      "type": "teach",
+      "title": "The ! operator (use sparingly)",
+      "body": "`x!` tells TypeScript \"trust me, this isn't null\". If you're wrong, it crashes at run time. Prefer a real check; use `!` only when you truly know (e.g. an element you just created)."
+    },
+    {
+      "type": "read",
+      "title": "A real check instead of !",
+      "lines": [
+        {
+          "code": "const map = new Map<string, number>([[\"Ava\", 58]]);",
+          "explain": "`Map<string, number>` is a typed Map."
+        },
+        {
+          "code": "const t = map.get(\"Sam\");",
+          "explain": "Type: number | undefined."
+        },
+        {
+          "code": "console.log(t !== undefined ? t + 1 : \"no time\");",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`no time`",
+              "`NaN`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "no time"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `a?.b` do if a is undefined?",
+          "options": [
+            "Throws",
+            "Gives undefined"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Is `x!` checked at run time?",
+          "options": [
+            "Yes",
+            "No: it only silences the compiler"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Lookup with fallbacks",
+      "goal": "```\nAva best 58\nLee has no laps\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.null",
+        "ts.narrowing",
+        "ts.fn-types"
+      ],
+      "steps": [
+        {
+          "goal": "Create `const best = new Map<string, number>([[\"Ava\", 58], [\"Sam\", 57]]);`",
+          "why": "",
+          "hint": "",
+          "line": "const best = new Map<string, number>([[\"Ava\", 58], [\"Sam\", 57]]);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "map",
+              "probe": "console.log(\"@@\" + JSON.stringify(best.size));",
+              "expect": "2",
+              "say": "Create the typed Map."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `report(name: string): string` that returns `` `${name} best ${t}` `` if found, else `` `${name} has no laps` ``; log Ava and Lee",
+          "why": "",
+          "hint": "",
+          "line": "function report(name: string): string {\n  const t = best.get(name);\n  if (t === undefined) return `${name} has no laps`;\n  return `${name} best ${t}`;\n}\nconsole.log(report(\"Ava\"));\nconsole.log(report(\"Lee\"));",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "report",
+              "expect": "Ava best 58\nLee has no laps"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Nickname or name",
+      "prompt": "Declare `type User = { name: string; profile?: { nick?: string } };`. Write `display(u: User): string` returning `u.profile?.nick ?? u.name`. Log it for `{ name: \"Nathan\", profile: { nick: \"Nate\" } }` and `{ name: \"Sam\" }`.",
+      "requirements": [
+        "Shows `Nate` then `Sam`"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "type User = { name: string; profile?: { nick?: string } };\nfunction display(u: User): string {\n  return u.profile?.nick ?? u.name;\n}\nconsole.log(display({ name: \"Nathan\", profile: { nick: \"Nate\" } }));\nconsole.log(display({ name: \"Sam\" }));\n",
+      "uses": [
+        "ts.null",
+        "ts.fn-types"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `Nate` then `Sam`",
+          "expect": "Nate\nSam"
+        }
+      ],
+      "hints": [
+        "`?.` then `??`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How does strict TypeScript treat null?",
+      "back": "As a separate type you must include and handle explicitly."
+    }
+  ]
+}

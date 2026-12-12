@@ -1,0 +1,198 @@
+{
+  "id": "ts-m01-l05",
+  "course": "typescript",
+  "module": "ts-m01",
+  "title": "The compiler and strict mode",
+  "minutes": 12,
+  "lang": "typescript",
+  "teaches": [
+    "ts.compiler"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "tsc and tsconfig.json",
+      "body": "`tsc` compiles `.ts` to `.js`. A project's settings live in **tsconfig.json**:\n\n```json\n{\n  \"compilerOptions\": {\n    \"strict\": true,\n    \"target\": \"es2022\",\n    \"module\": \"nodenext\",\n    \"outDir\": \"dist\"\n  }\n}\n```\n\nAlways use `\"strict\": true`. It turns on the checks that catch real bugs (like possibly-undefined values)."
+    },
+    {
+      "type": "read",
+      "title": "Commands",
+      "lines": [
+        {
+          "code": "npx tsc --init",
+          "explain": "Creates a tsconfig.json."
+        },
+        {
+          "code": "npx tsc",
+          "explain": "Type-checks and compiles the project."
+        },
+        {
+          "code": "npx tsc --noEmit",
+          "explain": "Type-check only (common in CI)."
+        }
+      ],
+      "intro": "Terminal commands: read along."
+    },
+    {
+      "type": "teach",
+      "title": "What strict catches",
+      "body": "With `strict`, TypeScript forces you to handle `undefined`:\n\n```ts\nconst cars = [\"RX-7\"];\nconst found = cars.find((c) => c === \"S13\");   // string | undefined\nfound.length;   // error: 'found' is possibly 'undefined'\n```\n\nFix with a check: `if (found) { ... }` or `found?.length`."
+    },
+    {
+      "type": "read",
+      "title": "Handling possibly-undefined",
+      "lines": [
+        {
+          "code": "const cars: string[] = [\"RX-7\"];",
+          "explain": ""
+        },
+        {
+          "code": "const found = cars.find((c) => c === \"S13\");",
+          "explain": "Type: string | undefined."
+        },
+        {
+          "code": "console.log(found?.length ?? \"not found\");",
+          "explain": "`?.` stops at undefined; `??` gives a fallback.",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`not found`",
+              "A crash"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "not found"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `--noEmit` do?",
+          "options": [
+            "Deletes files",
+            "Type-checks without writing JS"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Should strict be on?",
+          "options": [
+            "Yes",
+            "Only for big projects"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Safe lookup",
+      "goal": "```\n255\nunknown car\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.compiler",
+        "ts.fn-types",
+        "ts.arrays",
+        "ts.annotation"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `cars: [string, number][]` with RX-7 255 and S13 205; write `hpOf(model: string): number | undefined` using `find`",
+          "why": "`number | undefined` says it may be missing.",
+          "hint": "",
+          "line": "const cars: [string, number][] = [[\"RX-7\", 255], [\"S13\", 205]];\nfunction hpOf(model: string): number | undefined {\n  return cars.find(([m]) => m === model)?.[1];\n}",
+          "explain": "`?.[1]` reads index 1 only if find returned something.",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "hpOf",
+              "probe": "console.log(\"@@\" + JSON.stringify([hpOf(\"S13\"), hpOf(\"x\") ?? null]));",
+              "expect": "[205,null]",
+              "say": "Write hpOf."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Log `hpOf(\"RX-7\")` and `hpOf(\"Civic\") ?? \"unknown car\"`",
+          "why": "",
+          "hint": "",
+          "line": "console.log(hpOf(\"RX-7\"));\nconsole.log(hpOf(\"Civic\") ?? \"unknown car\");",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "both",
+              "expect": "255\nunknown car"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Safe first lap",
+      "prompt": "Write `firstLap(laps: number[]): number | undefined` returning `laps[0]`. Log `firstLap([58, 61])` and `firstLap([]) ?? \"no laps\"`.",
+      "requirements": [
+        "Shows `58` then `no laps`"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "function firstLap(laps: number[]): number | undefined {\n  return laps[0];\n}\nconsole.log(firstLap([58, 61]));\nconsole.log(firstLap([]) ?? \"no laps\");\n",
+      "uses": [
+        "ts.compiler",
+        "ts.fn-types",
+        "ts.arrays"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `58` then `no laps`",
+          "expect": "58\nno laps"
+        }
+      ],
+      "hints": [
+        "Return type includes `undefined`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does strict mode force you to handle?",
+      "back": "Values that may be undefined or null."
+    }
+  ]
+}

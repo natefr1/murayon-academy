@@ -1,0 +1,223 @@
+{
+  "id": "ts-m03-l02",
+  "course": "typescript",
+  "module": "ts-m03",
+  "title": "Custom type guards",
+  "minutes": 12,
+  "lang": "typescript",
+  "teaches": [
+    "ts.guards"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Your own checks",
+      "body": "A function returning `value is Type` is a **type guard**: when it returns true, TypeScript narrows:\n\n```ts\nfunction isLap(x: unknown): x is Lap {\n  return typeof x === \"object\" && x !== null && \"secs\" in x;\n}\n```\n\nUse guards to check data from outside (JSON, APIs) before trusting it."
+    },
+    {
+      "type": "read",
+      "title": "A guard in use",
+      "lines": [
+        {
+          "code": "type Lap = { driver: string; secs: number };",
+          "explain": ""
+        },
+        {
+          "code": "const isLap = (x: Lap | string): x is Lap => typeof x !== \"string\";",
+          "explain": ""
+        },
+        {
+          "code": "const items: (Lap | string)[] = [{ driver: \"Ava\", secs: 58 }, \"DNF\"];",
+          "explain": ""
+        },
+        {
+          "code": "console.log(items.filter(isLap).map((l) => l.secs));",
+          "explain": "filter with a guard narrows the array type too.",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`[ 58 ]`",
+              "`[ 58, 'DNF' ]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[ 58 ]"
+    },
+    {
+      "type": "teach",
+      "title": "Guards must be honest",
+      "body": "TypeScript trusts your guard completely. If `isLap` returns true for something that isn't a Lap, you get run-time bugs the compiler can't see. Check every property you rely on."
+    },
+    {
+      "type": "read",
+      "title": "Checking properties",
+      "lines": [
+        {
+          "code": "function isPart(x: object): x is { name: string; price: number } {",
+          "explain": ""
+        },
+        {
+          "code": "  return \"name\" in x && \"price\" in x && typeof (x as { price: unknown }).price === \"number\";",
+          "explain": "`as` tells TS to treat x as that shape for this check."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "console.log(isPart({ name: \"turbo\", price: 900 }), isPart({ name: \"seat\" }));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`true false`",
+              "`true true`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "true false"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `x is Lap` as a return type mean?",
+          "options": [
+            "x becomes a Lap",
+            "If true, TypeScript narrows x to Lap"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Does TS verify your guard's logic?",
+          "options": [
+            "Yes",
+            "No: it trusts you"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Filter valid laps",
+      "goal": "```\n2 valid laps, best 57\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.guards",
+        "ts.narrowing",
+        "ts.alias",
+        "ts.fn-types",
+        "ts.arrays"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `type Lap = { driver: string; secs: number };` and guard `isLap(x: Lap | null | string): x is Lap` (true when x is an object with a number `secs`)",
+          "why": "",
+          "hint": "",
+          "line": "type Lap = { driver: string; secs: number };\nfunction isLap(x: Lap | null | string): x is Lap {\n  return typeof x === \"object\" && x !== null && typeof x.secs === \"number\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "guard",
+              "regex": "x\\s+is\\s+Lap",
+              "say": "Return `x is Lap`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Filter `[{ driver: \"Ava\", secs: 58 }, null, \"DNF\", { driver: \"Sam\", secs: 57 }]` with the guard; log count and best",
+          "why": "",
+          "hint": "",
+          "line": "const raw: (Lap | null | string)[] = [{ driver: \"Ava\", secs: 58 }, null, \"DNF\", { driver: \"Sam\", secs: 57 }];\nconst laps = raw.filter(isLap);\nconsole.log(`${laps.length} valid laps, best ${Math.min(...laps.map((l) => l.secs))}`);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "valid",
+              "expect": "2 valid laps, best 57"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Number guard",
+      "prompt": "Write `isNum(x: number | string): x is number`. Filter `[58, \"x\", 61]` with it and log the sum.",
+      "requirements": [
+        "Shows `119`",
+        "Uses a type guard"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "function isNum(x: number | string): x is number {\n  return typeof x === \"number\";\n}\nconst items: (number | string)[] = [58, \"x\", 61];\nconsole.log(items.filter(isNum).reduce((a, b) => a + b, 0));\n",
+      "uses": [
+        "ts.guards",
+        "ts.narrowing",
+        "ts.fn-types",
+        "ts.arrays"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `119`",
+          "expect": "119"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses a type guard",
+          "regex": "x\\s+is\\s+number",
+          "say": "Return `x is number`."
+        }
+      ],
+      "hints": [
+        "filter(isNum) gives number[]."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a type guard?",
+      "back": "A function returning `x is T` that narrows when true."
+    }
+  ]
+}
