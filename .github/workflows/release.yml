@@ -23,11 +23,13 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       ship: ${{ steps.v.outputs.ship }}
+      version: ${{ steps.v.outputs.version }}
     steps:
       - uses: actions/checkout@v5
       - id: v
         run: |
           v=$(node -p "require('./app/src-tauri/tauri.conf.json').version")
+          echo "version=$v" >> "$GITHUB_OUTPUT"
           if git ls-remote --tags https://github.com/natefr1/murayon-academy-releases "refs/tags/v$v" | grep -q .; then
             echo "v$v is already released"; echo "ship=false" >> "$GITHUB_OUTPUT"
           else echo "ship=true" >> "$GITHUB_OUTPUT"; fi
@@ -77,7 +79,24 @@ jobs:
           releaseCommitish: main
           releaseName: MURAYON Academy v__VERSION__
           releaseBody: Install once, then updates arrive inside the app.
-          releaseDraft: false
+          releaseDraft: true   # published by the publish job once every platform is uploaded
           prerelease: false
           includeUpdaterJson: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
           args: ${{ steps.sign.outputs.args }}
+
+  # The release stays a draft (invisible to /releases/latest) until both builds have uploaded,
+  # so the app never sees a latest.json that is missing the Windows entry.
+  publish:
+    needs: [version, build]
+    if: needs.version.outputs.ship == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Publish the draft release
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          V: ${{ needs.version.outputs.version }}
+        run: |
+          repo=natefr1/murayon-academy-releases
+          id=$(gh api "repos/$repo/releases?per_page=20" --jq ".[] | select(.tag_name == \"v$V\") | .id")
+          test -n "$id" || { echo "::error::no draft release for v$V"; exit 1; }
+          gh api -X PATCH "repos/$repo/releases/$id" -F draft=false -f make_latest=true --jq '.html_url'
