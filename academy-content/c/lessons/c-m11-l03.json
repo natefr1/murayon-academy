@@ -1,0 +1,224 @@
+{
+  "id": "c-m11-l03",
+  "course": "c",
+  "module": "c-m11",
+  "title": "errno and robust errors",
+  "minutes": 12,
+  "lang": "c",
+  "teaches": [
+    "c.errno"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Why did it fail?",
+      "body": "Many library calls set the global `errno` on failure. `perror(\"fopen\")` prints a message like `fopen: No such file or directory`; `strerror(errno)` gives the text.\n\nRobust C checks **every** call that can fail (fopen, malloc, fwrite, fclose…) and cleans up on each error path. Return error codes upward; print near the top."
+    },
+    {
+      "type": "read",
+      "title": "Missing file",
+      "lines": [
+        {
+          "code": "#include <errno.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <string.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    FILE *f = fopen(\"does-not-exist.txt\", \"r\");",
+          "explain": ""
+        },
+        {
+          "code": "    if (!f) printf(\"error: %s\\n\", strerror(errno));",
+          "explain": ""
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "error: No such file or directory"
+    },
+    {
+      "type": "teach",
+      "title": "strtol over atoi",
+      "body": "`atoi(\"12x\")` silently returns 12 and `atoi(\"x\")` 0. `strtol(s, &end, 10)` tells you where parsing stopped and sets `errno = ERANGE` on overflow, so you can reject bad input."
+    },
+    {
+      "type": "read",
+      "title": "strtol validation",
+      "lines": [
+        {
+          "code": "#include <errno.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdlib.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    const char *inputs[] = {\"58\", \"5x8\"};",
+          "explain": ""
+        },
+        {
+          "code": "    for (int i = 0; i < 2; i++) { char *end; errno = 0; long v = strtol(inputs[i], &end, 10); if (errno || *end != '\\0') printf(\"bad: %s\\n\", inputs[i]); else printf(\"%ld\\n\", v); }",
+          "explain": ""
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "58\nbad: 5x8"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does perror print?",
+          "options": [
+            "Your prefix plus the errno message",
+            "A stack trace"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why prefer strtol to atoi?",
+          "options": [
+            "It reports where parsing stopped and overflow",
+            "It is shorter"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Safe number parser",
+      "goal": "```\n58 -> ok 58\n-3 -> out of range\nfast -> not a number\n```",
+      "file": "main.c",
+      "start": "#include <errno.h>\n#include <stdio.h>\n#include <stdlib.h>\n",
+      "uses": [
+        "c.errno",
+        "c.out-params"
+      ],
+      "steps": [
+        {
+          "goal": "Write `int parse_lap(const char *s, int *out)` returning 0 ok, 1 not a number, 2 out of range (valid 1..600)",
+          "why": "",
+          "hint": "",
+          "line": "int parse_lap(const char *s, int *out) {\n    char *end;\n    errno = 0;\n    long v = strtol(s, &end, 10);\n    if (end == s || *end != '\\0') return 1;\n    if (errno == ERANGE || v < 1 || v > 600) return 2;\n    *out = (int)v;\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "strtol",
+              "regex": "strtol\\s*\\(",
+              "say": "Use strtol."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Parse three inputs and print each result",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    const char *inputs[] = {\"58\", \"-3\", \"fast\"};\n    for (int i = 0; i < 3; i++) {\n        int v;\n        int rc = parse_lap(inputs[i], &v);\n        if (rc == 0) printf(\"%s -> ok %d\\n\", inputs[i], v);\n        else if (rc == 2) printf(\"%s -> out of range\\n\", inputs[i]);\n        else printf(\"%s -> not a number\\n\", inputs[i]);\n    }\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "parse",
+              "expect": "58 -> ok 58\n-3 -> out of range\nfast -> not a number"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Open or explain",
+      "prompt": "Try to open `missing.cfg` for reading; on failure print `cannot open missing.cfg: ` followed by `strerror(errno)`.",
+      "requirements": [
+        "Prints `cannot open missing.cfg: No such file or directory`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <errno.h>\n#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    FILE *f = fopen(\"missing.cfg\", \"r\");\n    if (!f) {\n        printf(\"cannot open missing.cfg: %s\\n\", strerror(errno));\n        return 0;\n    }\n    fclose(f);\n    return 0;\n}\n",
+      "uses": [
+        "c.errno"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `cannot open missing.cfg: No such file or directory`",
+          "expect": "cannot open missing.cfg: No such file or directory"
+        }
+      ],
+      "hints": [
+        "strerror(errno)."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Where does C report why a call failed?",
+      "back": "In errno (read via perror/strerror)."
+    }
+  ]
+}

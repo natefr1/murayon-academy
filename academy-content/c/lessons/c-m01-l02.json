@@ -1,0 +1,188 @@
+{
+  "id": "c-m01-l02",
+  "course": "c",
+  "module": "c-m01",
+  "title": "Compiling",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.compile"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "From source to executable",
+      "body": "```text\ngcc -std=c17 -Wall -Wextra -g main.c -o garage\n./garage\n```\n\nStages: **preprocess** (`#include` pastes headers) → **compile** (to machine code, `.o`) → **link** (join objects and libraries like `-lm` for maths). On Windows, use MinGW gcc, clang, or MSVC (`cl main.c`).\n\n`-Wall -Wextra` enable warnings: treat them as bugs."
+    },
+    {
+      "type": "read",
+      "title": "Multi-file build",
+      "lines": [
+        {
+          "code": "gcc -c engine.c -o engine.o",
+          "explain": "Compile only."
+        },
+        {
+          "code": "gcc -c main.c -o main.o",
+          "explain": ""
+        },
+        {
+          "code": "gcc main.o engine.o -o app -lm",
+          "explain": "Link, plus the maths library."
+        }
+      ],
+      "intro": "Terminal commands: read along."
+    },
+    {
+      "type": "teach",
+      "title": "Undefined behaviour",
+      "body": "C trusts you completely. Reading uninitialised variables, overflowing signed ints or going past an array's end is **undefined behaviour**: no error, just wrong results or crashes, sometimes only on other machines. Warnings and sanitizers (`-fsanitize=address,undefined`) catch many of these."
+    },
+    {
+      "type": "read",
+      "title": "Always initialise",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    int laps = 0;",
+          "explain": "Without = 0 the value would be garbage."
+        },
+        {
+          "code": "    laps += 12;",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%d\\n\", laps);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`12`",
+              "Garbage"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "12"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `-lm` add?",
+          "options": [
+            "The maths library at link time",
+            "More warnings"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Reading an uninitialised variable is...",
+          "options": [
+            "undefined behaviour",
+            "always 0"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Lap counter",
+      "goal": "```\nLap 1\nLap 2\nLap 3\nDone\n```",
+      "file": "main.c",
+      "start": "#include <stdio.h>\n",
+      "uses": [
+        "c.compile",
+        "c.main"
+      ],
+      "steps": [
+        {
+          "goal": "Print three lap lines with `%d` and then `Done`",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    printf(\"Lap %d\\n\", 1);\n    printf(\"Lap %d\\n\", 2);\n    printf(\"Lap %d\\n\", 3);\n    printf(\"Done\\n\");\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "laps",
+              "expect": "Lap 1\nLap 2\nLap 3\nDone"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Square root",
+      "prompt": "Include `<math.h>` and print `sqrt(2.0)` with 3 decimals: `1.414`.",
+      "requirements": [
+        "Prints `1.414`",
+        "Uses sqrt"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <math.h>\n#include <stdio.h>\n\nint main(void) {\n    printf(\"%.3f\\n\", sqrt(2.0));\n    return 0;\n}\n",
+      "uses": [
+        "c.compile",
+        "c.main"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `1.414`",
+          "expect": "1.414"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses sqrt",
+          "regex": "sqrt\\s*\\(",
+          "say": "Call sqrt."
+        }
+      ],
+      "hints": [
+        "`%.3f`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Three stages of building a C program?",
+      "back": "Preprocess, compile, link."
+    }
+  ]
+}

@@ -1,0 +1,262 @@
+{
+  "id": "c-m09-l02",
+  "course": "c",
+  "module": "c-m09",
+  "title": "Callbacks and qsort",
+  "minutes": 12,
+  "lang": "c",
+  "teaches": [
+    "c.callbacks"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "qsort",
+      "body": "The standard library's sort takes a **comparison callback**:\n\n```c\nint cmp_int(const void *a, const void *b) {\n    int x = *(const int *)a, y = *(const int *)b;\n    return (x > y) - (x < y);      // -1, 0 or 1 without overflow\n}\nqsort(laps, n, sizeof laps[0], cmp_int);\n```\n\n`void *` is a pointer to \"anything\": the callback casts it to the real type."
+    },
+    {
+      "type": "read",
+      "title": "Sorting ints",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdlib.h>",
+          "explain": ""
+        },
+        {
+          "code": "int cmp_int(const void *a, const void *b) { int x = *(const int *)a, y = *(const int *)b; return (x > y) - (x < y); }",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    int laps[] = {61, 57, 59, 58};",
+          "explain": ""
+        },
+        {
+          "code": "    qsort(laps, 4, sizeof laps[0], cmp_int);",
+          "explain": ""
+        },
+        {
+          "code": "    for (int i = 0; i < 4; i++) printf(\"%d \", laps[i]);",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"\\n\");",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`57 58 59 61`",
+              "`61 59 58 57`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "57 58 59 61"
+    },
+    {
+      "type": "teach",
+      "title": "Sorting structs",
+      "body": "The callback can compare any field: `const Lap *a = pa;` then compare `a->secs`. Ties can fall back to a second field. `bsearch` uses the same callback style to binary-search sorted arrays."
+    },
+    {
+      "type": "read",
+      "title": "bsearch",
+      "lines": [
+        {
+          "code": "#include <stddef.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdlib.h>",
+          "explain": ""
+        },
+        {
+          "code": "int cmp_int(const void *a, const void *b) { int x = *(const int *)a, y = *(const int *)b; return (x > y) - (x < y); }",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    int sorted[] = {57, 58, 59, 61};",
+          "explain": ""
+        },
+        {
+          "code": "    int key = 59;",
+          "explain": ""
+        },
+        {
+          "code": "    int *hit = bsearch(&key, sorted, 4, sizeof sorted[0], cmp_int);",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%td\\n\", hit ? hit - sorted : -1);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`2`",
+              "`-1`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "2"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does qsort's callback return?",
+          "options": [
+            "Negative, zero or positive",
+            "true or false"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why `(x > y) - (x < y)` instead of `x - y`?",
+          "options": [
+            "x - y can overflow",
+            "Style"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Leaderboard",
+      "goal": "```\n1. Sam 57\n2. Ava 58\n3. Lee 60\n```",
+      "file": "main.c",
+      "start": "#include <stdio.h>\n#include <stdlib.h>\n",
+      "uses": [
+        "c.callbacks",
+        "c.structs"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `typedef struct { const char *driver; int secs; } Lap;` and `int cmp_lap(const void *pa, const void *pb)` comparing secs",
+          "why": "",
+          "hint": "",
+          "line": "typedef struct {\n    const char *driver;\n    int secs;\n} Lap;\n\nint cmp_lap(const void *pa, const void *pb) {\n    const Lap *a = pa, *b = pb;\n    return (a->secs > b->secs) - (a->secs < b->secs);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "cmp",
+              "regex": "int\\s+cmp_lap\\s*\\(\\s*const\\s+void\\s*\\*",
+              "say": "Take const void *."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Sort three laps with qsort and print ranked",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    Lap laps[] = {{\"Ava\", 58}, {\"Lee\", 60}, {\"Sam\", 57}};\n    qsort(laps, 3, sizeof laps[0], cmp_lap);\n    for (int i = 0; i < 3; i++) printf(\"%d. %s %d\\n\", i + 1, laps[i].driver, laps[i].secs);\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "board",
+              "expect": "1. Sam 57\n2. Ava 58\n3. Lee 60"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Descending sort",
+      "prompt": "Write `int cmp_desc(const void *a, const void *b)` sorting ints from largest to smallest, sort `{6500, 9000, 7200}`, and print `9000 7200 6500`.",
+      "requirements": [
+        "Prints `9000 7200 6500`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdio.h>\n#include <stdlib.h>\n\nint cmp_desc(const void *a, const void *b) {\n    int x = *(const int *)a, y = *(const int *)b;\n    return (x < y) - (x > y);\n}\n\nint main(void) {\n    int rpm[] = {6500, 9000, 7200};\n    qsort(rpm, 3, sizeof rpm[0], cmp_desc);\n    printf(\"%d %d %d\\n\", rpm[0], rpm[1], rpm[2]);\n    return 0;\n}\n",
+      "uses": [
+        "c.callbacks"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `9000 7200 6500`",
+          "expect": "9000 7200 6500"
+        }
+      ],
+      "hints": [
+        "Swap the comparisons."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How does qsort know how to compare your elements?",
+      "back": "You pass a comparison callback."
+    }
+  ]
+}

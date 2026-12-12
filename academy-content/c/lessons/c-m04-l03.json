@@ -1,0 +1,246 @@
+{
+  "id": "c-m04-l03",
+  "course": "c",
+  "module": "c-m04",
+  "title": "Pointer arithmetic and NULL",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.ptr-arith"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Moving through memory",
+      "body": "`p + 1` moves to the next **element**, not the next byte. Array indexing is pointer arithmetic: `a[i]` is `*(a + i)`.\n\n```c\nfor (const int *p = laps; p != laps + n; p++) total += *p;\n```\n\n`NULL` means \"points nowhere\". Dereferencing NULL crashes (segfault). Functions like `strchr` and `malloc` return NULL to signal \"not found\" / \"failed\": always check."
+    },
+    {
+      "type": "read",
+      "title": "Walking with a pointer",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    int laps[] = {58, 61, 57, 59};",
+          "explain": ""
+        },
+        {
+          "code": "    int total = 0;",
+          "explain": ""
+        },
+        {
+          "code": "    for (const int *p = laps; p != laps + 4; p++) total += *p;",
+          "explain": "`laps + 4` is one past the end: compare, never dereference."
+        },
+        {
+          "code": "    printf(\"%d %d\\n\", total, *(laps + 2));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`235 57`",
+              "`235 61`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "235 57"
+    },
+    {
+      "type": "teach",
+      "title": "Pointer difference",
+      "body": "Subtracting two pointers into the same array gives the number of elements between them (`ptrdiff_t`, printed with `%td`)."
+    },
+    {
+      "type": "read",
+      "title": "Find index",
+      "lines": [
+        {
+          "code": "#include <stddef.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "const int *find(const int *a, size_t n, int x) { for (size_t i = 0; i < n; i++) if (a[i] == x) return a + i; return NULL; }",
+          "explain": "NULL when not found."
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    int laps[] = {58, 61, 57};",
+          "explain": ""
+        },
+        {
+          "code": "    const int *hit = find(laps, 3, 57);",
+          "explain": ""
+        },
+        {
+          "code": "    if (hit) printf(\"at %td\\n\", hit - laps); else printf(\"none\\n\");",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`at 2`",
+              "`none`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "at 2"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "`a[i]` is the same as...",
+          "options": [
+            "`*(a + i)`",
+            "`a + i`"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Dereferencing NULL causes...",
+          "options": [
+            "a crash (undefined behaviour)",
+            "zero"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Search and report",
+      "goal": "```\nSam: 57\nLee: not found\n```",
+      "file": "main.c",
+      "start": "#include <stdio.h>\n#include <string.h>\n",
+      "uses": [
+        "c.ptr-arith",
+        "c.strings"
+      ],
+      "steps": [
+        {
+          "goal": "Write `const int *time_of(const char *names[], const int times[], size_t n, const char *who)` returning a pointer into times or NULL",
+          "why": "",
+          "hint": "",
+          "line": "const int *time_of(const char *names[], const int times[], size_t n, const char *who) {\n    for (size_t i = 0; i < n; i++) {\n        if (strcmp(names[i], who) == 0) return &times[i];\n    }\n    return NULL;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "null",
+              "regex": "return\\s+NULL",
+              "say": "Return NULL when missing."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Look up Sam and Lee, checking for NULL",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    const char *names[] = {\"Ava\", \"Sam\"};\n    int times[] = {58, 57};\n    const char *who[] = {\"Sam\", \"Lee\"};\n    for (size_t i = 0; i < 2; i++) {\n        const int *t = time_of(names, times, 2, who[i]);\n        if (t) printf(\"%s: %d\\n\", who[i], *t);\n        else printf(\"%s: not found\\n\", who[i]);\n    }\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "find",
+              "expect": "Sam: 57\nLee: not found"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Max by pointers",
+      "prompt": "Write `int max_of(const int *first, const int *last)` walking from first to last, and print it for `int rpm[] = {6500, 9000, 7200, 8100};` using `rpm` and `rpm + 4`.",
+      "requirements": [
+        "Prints `9000`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdio.h>\n\nint max_of(const int *first, const int *last) {\n    int m = *first;\n    for (const int *p = first; p != last; p++) {\n        if (*p > m) m = *p;\n    }\n    return m;\n}\n\nint main(void) {\n    int rpm[] = {6500, 9000, 7200, 8100};\n    printf(\"%d\\n\", max_of(rpm, rpm + 4));\n    return 0;\n}\n",
+      "uses": [
+        "c.ptr-arith"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `9000`",
+          "expect": "9000"
+        }
+      ],
+      "hints": [
+        "Loop until p == last."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does `p + 1` do for an int pointer?",
+      "back": "Moves to the next int (sizeof(int) bytes later)."
+    }
+  ]
+}

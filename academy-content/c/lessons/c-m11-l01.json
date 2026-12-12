@@ -1,0 +1,262 @@
+{
+  "id": "c-m11-l01",
+  "course": "c",
+  "module": "c-m11",
+  "title": "Text files",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.fileio"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "FILE *",
+      "body": "```c\nFILE *f = fopen(\"laps.txt\", \"w\");      // \"r\" read, \"w\" write, \"a\" append\nif (!f) { perror(\"fopen\"); return 1; }\nfprintf(f, \"%d\\n\", 58);\nfclose(f);\n\nf = fopen(\"laps.txt\", \"r\");\nchar line[64];\nwhile (fgets(line, sizeof line, f)) { ... }\nfclose(f);\n```\n\nEvery successful `fopen` needs an `fclose` (it also flushes buffered output)."
+    },
+    {
+      "type": "read",
+      "title": "Write then read",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    FILE *f = fopen(\"laps.txt\", \"w\");",
+          "explain": ""
+        },
+        {
+          "code": "    if (!f) return 1;",
+          "explain": ""
+        },
+        {
+          "code": "    fprintf(f, \"58\\n61\\n57\\n\");",
+          "explain": ""
+        },
+        {
+          "code": "    fclose(f);",
+          "explain": ""
+        },
+        {
+          "code": "    f = fopen(\"laps.txt\", \"r\");",
+          "explain": ""
+        },
+        {
+          "code": "    if (!f) return 1;",
+          "explain": ""
+        },
+        {
+          "code": "    int t, sum = 0;",
+          "explain": ""
+        },
+        {
+          "code": "    while (fscanf(f, \"%d\", &t) == 1) sum += t;",
+          "explain": ""
+        },
+        {
+          "code": "    fclose(f);",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%d\\n\", sum);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`176`",
+              "`0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "176"
+    },
+    {
+      "type": "teach",
+      "title": "Line-based parsing",
+      "body": "Read with `fgets`, then parse each line with `sscanf(line, \"%15[^,],%d\", name, &secs)`: `%[^,]` reads up to a comma. Check the count `sscanf` returns to skip bad lines."
+    },
+    {
+      "type": "read",
+      "title": "sscanf a CSV line",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    char name[16]; int secs;",
+          "explain": ""
+        },
+        {
+          "code": "    int n = sscanf(\"Ava,58\", \"%15[^,],%d\", name, &secs);",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%d %s %d\\n\", n, name, secs);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`2 Ava 58`",
+              "`1 Ava,58 0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "2 Ava 58"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Mode to add to the end of a file?",
+          "options": [
+            "\"a\"",
+            "\"w\""
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does fclose also do?",
+          "options": [
+            "Flushes buffered writes",
+            "Deletes the file"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Session file",
+      "goal": "```\nline 3: bad row 'Lee,fast'\n2 laps, best Sam 57\n```",
+      "file": "main.c",
+      "start": "#include <stdio.h>\n#include <string.h>\n",
+      "uses": [
+        "c.fileio",
+        "c.strings"
+      ],
+      "steps": [
+        {
+          "goal": "Write `session.csv` with three rows (one bad)",
+          "why": "",
+          "hint": "",
+          "line": "int write_session(const char *path) {\n    FILE *f = fopen(path, \"w\");\n    if (!f) return -1;\n    fprintf(f, \"Ava,58\\nSam,57\\nLee,fast\\n\");\n    fclose(f);\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "write",
+              "regex": "fopen\\s*\\(\\s*path\\s*,\\s*\"w\"\\s*\\)",
+              "say": "Open for writing."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Read it line by line with fgets + sscanf, report bad rows, track the best",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    if (write_session(\"session.csv\") != 0) return 1;\n    FILE *f = fopen(\"session.csv\", \"r\");\n    if (!f) return 1;\n    char line[64], best_name[16] = \"\";\n    int best = 1 << 30, count = 0, n = 0;\n    while (fgets(line, sizeof line, f)) {\n        n++;\n        line[strcspn(line, \"\\n\")] = '\\0';\n        char name[16];\n        int secs;\n        if (sscanf(line, \"%15[^,],%d\", name, &secs) != 2) {\n            printf(\"line %d: bad row '%s'\\n\", n, line);\n            continue;\n        }\n        count++;\n        if (secs < best) {\n            best = secs;\n            snprintf(best_name, sizeof best_name, \"%s\", name);\n        }\n    }\n    fclose(f);\n    printf(\"%d laps, best %s %d\\n\", count, best_name, best);\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "file",
+              "expect": "line 3: bad row 'Lee,fast'\n2 laps, best Sam 57"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Line counter",
+      "prompt": "Write `\"a\\nb\\nc\\n\"` to `notes.txt`, then count lines with `fgets` and print `3 lines`.",
+      "requirements": [
+        "Prints `3 lines`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdio.h>\n\nint main(void) {\n    FILE *f = fopen(\"notes.txt\", \"w\");\n    if (!f) return 1;\n    fputs(\"a\\nb\\nc\\n\", f);\n    fclose(f);\n    f = fopen(\"notes.txt\", \"r\");\n    if (!f) return 1;\n    char line[32];\n    int n = 0;\n    while (fgets(line, sizeof line, f)) n++;\n    fclose(f);\n    printf(\"%d lines\\n\", n);\n    return 0;\n}\n",
+      "uses": [
+        "c.fileio"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `3 lines`",
+          "expect": "3 lines"
+        }
+      ],
+      "hints": [
+        "Close before reopening."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you read a file line by line in C?",
+      "back": "fgets in a loop until it returns NULL."
+    }
+  ]
+}

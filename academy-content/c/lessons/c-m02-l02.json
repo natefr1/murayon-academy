@@ -1,0 +1,204 @@
+{
+  "id": "c-m02-l02",
+  "course": "c",
+  "module": "c-m02",
+  "title": "Control flow",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.control"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "if, switch, loops",
+      "body": "```c\nif (rpm >= 7000) { ... } else if (rpm < 2000) { ... } else { ... }\n\nswitch (gear) {\n    case 1: printf(\"first\\n\"); break;\n    default: printf(\"other\\n\");\n}\n\nfor (int lap = 1; lap <= 3; lap++) { ... }\nwhile (fuel > 0) { fuel -= 3; }\n```\n\nIn C, any non-zero value is true. Forgetting `break` in a switch falls through to the next case."
+    },
+    {
+      "type": "read",
+      "title": "Fuel loop",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    int fuel = 10, laps = 0;",
+          "explain": ""
+        },
+        {
+          "code": "    while (fuel >= 3) { fuel -= 3; laps++; }",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%d laps, %d L left\\n\", laps, fuel);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`3 laps, 1 L left`",
+              "`4 laps, -2 L left`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "3 laps, 1 L left"
+    },
+    {
+      "type": "teach",
+      "title": "Truthiness traps",
+      "body": "`if (x = 5)` assigns (always true). Compile with `-Wall` to get a warning; some write `if (5 == x)` to make the typo a compile error."
+    },
+    {
+      "type": "read",
+      "title": "switch",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    char flag = 'Y';",
+          "explain": ""
+        },
+        {
+          "code": "    switch (flag) { case 'G': printf(\"race\\n\"); break; case 'Y': printf(\"slow\\n\"); break; default: printf(\"stop\\n\"); }",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`slow`",
+              "`slow` and `stop`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "slow"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What counts as true in C?",
+          "options": [
+            "Any non-zero value",
+            "Only 1"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Missing `break` in a case causes...",
+          "options": [
+            "fall-through",
+            "a compile error"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Best lap",
+      "goal": "Input `4 58 61 57 59`, output:\n\n```\nBest: 57 (lap 3)\n```",
+      "file": "main.c",
+      "start": "#include <stdio.h>\n",
+      "uses": [
+        "c.control",
+        "c.scanf"
+      ],
+      "steps": [
+        {
+          "goal": "Read n, loop reading times, track the smallest and its lap",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    int n;\n    if (scanf(\"%d\", &n) != 1) return 1;\n    int best = 0, best_lap = 0;\n    for (int lap = 1; lap <= n; lap++) {\n        int t;\n        if (scanf(\"%d\", &t) != 1) return 1;\n        if (lap == 1 || t < best) {\n            best = t;\n            best_lap = lap;\n        }\n    }\n    printf(\"Best: %d (lap %d)\\n\", best, best_lap);\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "best",
+              "expect": "Best: 57 (lap 3)",
+              "stdin": "4 58 61 57 59\n"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Speed check",
+      "prompt": "Read a speed and print `ok` (≤ 65), `warning` (≤ 80) or `ticket`. Input `72` prints `warning`.",
+      "requirements": [
+        "Prints `warning` for 72"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdio.h>\n\nint main(void) {\n    int speed;\n    if (scanf(\"%d\", &speed) != 1) return 1;\n    if (speed <= 65) {\n        printf(\"ok\\n\");\n    } else if (speed <= 80) {\n        printf(\"warning\\n\");\n    } else {\n        printf(\"ticket\\n\");\n    }\n    return 0;\n}\n",
+      "uses": [
+        "c.control",
+        "c.scanf"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `warning` for 72",
+          "expect": "warning",
+          "stdin": "72\n"
+        }
+      ],
+      "hints": [
+        "if / else if / else."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does `if (x = 5)` do?",
+      "back": "Assigns 5 and is always true: a classic bug."
+    }
+  ]
+}

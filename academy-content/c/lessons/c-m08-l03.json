@@ -1,0 +1,206 @@
+{
+  "id": "c-m08-l03",
+  "course": "c",
+  "module": "c-m08",
+  "title": "Headers and static inline",
+  "minutes": 12,
+  "lang": "c",
+  "teaches": [
+    "c.headers"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Interfaces in .h files",
+      "body": "A header declares a module's public interface:\n\n```c\n/* telemetry.h */\n#ifndef TELEMETRY_H\n#define TELEMETRY_H\n#include <stdint.h>\ntypedef struct Telemetry Telemetry;     /* opaque: fields hidden */\nTelemetry *telemetry_create(void);\nvoid telemetry_record(Telemetry *t, uint32_t rpm);\nvoid telemetry_destroy(Telemetry *t);\n#endif\n```\n\nThe `.c` file defines the struct and functions. `static` functions in the `.c` file stay private."
+    },
+    {
+      "type": "read",
+      "title": "Opaque struct (reference)",
+      "lines": [
+        {
+          "code": "/* telemetry.c */",
+          "explain": ""
+        },
+        {
+          "code": "struct Telemetry { uint32_t *samples; size_t len, cap; };",
+          "explain": "Only this file knows the fields."
+        },
+        {
+          "code": "static void grow(struct Telemetry *t) { ... }",
+          "explain": "Private helper."
+        }
+      ],
+      "intro": "Read along."
+    },
+    {
+      "type": "teach",
+      "title": "static inline",
+      "body": "Small helpers used in many files go in headers as `static inline` functions: type-checked like functions, as fast as macros."
+    },
+    {
+      "type": "read",
+      "title": "static inline",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "static inline int clamp_rpm(int r) { return r > 9000 ? 9000 : r; }",
+          "explain": "Would live in a header."
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%d %d\\n\", clamp_rpm(9500), clamp_rpm(6000));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`9000 6000`",
+              "`9500 6000`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "9000 6000"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is an opaque struct?",
+          "options": [
+            "A struct whose fields are hidden in the .c file",
+            "An empty struct"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Where do static inline helpers usually live?",
+          "options": [
+            "Headers",
+            "Only main.c"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Opaque counter (one file)",
+      "goal": "```\ncount 3\n```",
+      "file": "main.c",
+      "start": "#include <stdio.h>\n#include <stdlib.h>\n",
+      "uses": [
+        "c.headers",
+        "c.malloc",
+        "c.structs"
+      ],
+      "steps": [
+        {
+          "goal": "\"Header\" part: `typedef struct Counter Counter;` plus prototypes for create, add, get, destroy",
+          "why": "",
+          "hint": "",
+          "line": "typedef struct Counter Counter;\nCounter *counter_create(void);\nvoid counter_add(Counter *c);\nint counter_get(const Counter *c);\nvoid counter_destroy(Counter *c);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "opaque",
+              "regex": "typedef\\s+struct\\s+Counter\\s+Counter\\s*;",
+              "say": "Declare the opaque type."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "\"Source\" part: define `struct Counter { int n; };` and the four functions; use them in main",
+          "why": "",
+          "hint": "",
+          "line": "struct Counter {\n    int n;\n};\n\nCounter *counter_create(void) {\n    return calloc(1, sizeof(Counter));\n}\n\nvoid counter_add(Counter *c) {\n    c->n++;\n}\n\nint counter_get(const Counter *c) {\n    return c->n;\n}\n\nvoid counter_destroy(Counter *c) {\n    free(c);\n}\n\nint main(void) {\n    Counter *c = counter_create();\n    if (!c) return 1;\n    for (int i = 0; i < 3; i++) counter_add(c);\n    printf(\"count %d\\n\", counter_get(c));\n    counter_destroy(c);\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "opaque",
+              "expect": "count 3"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Inline helper",
+      "prompt": "Write `static inline double kmh(double mph) { return mph * 1.609; }` and print `kmh(100)` with `%.1f`.",
+      "requirements": [
+        "Prints `160.9`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdio.h>\n\nstatic inline double kmh(double mph) {\n    return mph * 1.609;\n}\n\nint main(void) {\n    printf(\"%.1f\\n\", kmh(100));\n    return 0;\n}\n",
+      "uses": [
+        "c.headers"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `160.9`",
+          "expect": "160.9"
+        }
+      ],
+      "hints": [
+        "`static inline`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why use opaque structs?",
+      "back": "To hide implementation details so they can change without breaking callers."
+    }
+  ]
+}

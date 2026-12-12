@@ -1,0 +1,237 @@
+{
+  "id": "c-m06-l01",
+  "course": "c",
+  "module": "c-m06",
+  "title": "Structs",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.structs"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Grouping fields",
+      "body": "```c\ntypedef struct {\n    char driver[16];\n    int secs;\n} Lap;\n\nLap l = {\"Ava\", 58};          // or designated: {.driver = \"Ava\", .secs = 58}\nLap *p = &l;\np->secs += 1;                 // -> = (*p).secs\n```\n\nPass big structs by pointer (`const Lap *`) to avoid copying. Arrays of structs are C's tables."
+    },
+    {
+      "type": "read",
+      "title": "Designated initialisers",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "typedef struct { char driver[16]; int secs; } Lap;",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    Lap l = {.driver = \"Sam\", .secs = 57};",
+          "explain": ""
+        },
+        {
+          "code": "    Lap *p = &l;",
+          "explain": ""
+        },
+        {
+          "code": "    p->secs -= 1;",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%s %d\\n\", l.driver, l.secs);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`Sam 56`",
+              "`Sam 57`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "Sam 56"
+    },
+    {
+      "type": "teach",
+      "title": "Functions on structs",
+      "body": "C \"methods\" are functions taking a pointer first: `void lap_print(const Lap *l)`, `void tank_fill(Tank *t, double l)`. Naming them `type_action` keeps code organised."
+    },
+    {
+      "type": "read",
+      "title": "Array of structs",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "typedef struct { char driver[16]; int secs; } Lap;",
+          "explain": ""
+        },
+        {
+          "code": "void lap_print(const Lap *l) { printf(\"%s: %ds\\n\", l->driver, l->secs); }",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    Lap laps[] = {{\"Ava\", 58}, {\"Sam\", 57}};",
+          "explain": ""
+        },
+        {
+          "code": "    for (size_t i = 0; i < 2; i++) lap_print(&laps[i]);",
+          "explain": ""
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "Ava: 58s\nSam: 57s"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "`p->secs` means...",
+          "options": [
+            "`(*p).secs`",
+            "`p.secs`"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why pass `const Lap *` instead of `Lap`?",
+          "options": [
+            "Avoids copying and promises no change",
+            "Required by C"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Fuel tank",
+      "goal": "```\nlevel 45.0 / 60.0\nlevel 60.0 / 60.0\nlevel 52.0 / 60.0\n```",
+      "file": "main.c",
+      "start": "#include <stdio.h>\n",
+      "uses": [
+        "c.structs",
+        "c.functions"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `typedef struct { double capacity, level; } Tank;` and functions `tank_fill`, `tank_burn` (clamped) and `tank_show`",
+          "why": "",
+          "hint": "",
+          "line": "typedef struct {\n    double capacity, level;\n} Tank;\n\nvoid tank_fill(Tank *t, double l) {\n    t->level += l;\n    if (t->level > t->capacity) t->level = t->capacity;\n}\n\nvoid tank_burn(Tank *t, double l) {\n    t->level -= l;\n    if (t->level < 0) t->level = 0;\n}\n\nvoid tank_show(const Tank *t) {\n    printf(\"level %.1f / %.1f\\n\", t->level, t->capacity);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "tank",
+              "regex": "void\\s+tank_fill\\s*\\(\\s*Tank\\s*\\*\\s*t",
+              "say": "Take Tank *."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Fill 45, show; fill 30, show; burn 8, show",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    Tank t = {.capacity = 60};\n    tank_fill(&t, 45);\n    tank_show(&t);\n    tank_fill(&t, 30);\n    tank_show(&t);\n    tank_burn(&t, 8);\n    tank_show(&t);\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "tank",
+              "expect": "level 45.0 / 60.0\nlevel 60.0 / 60.0\nlevel 52.0 / 60.0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Parts table",
+      "prompt": "Declare `typedef struct { const char *name; int price; } Part;`, an array with turbo 900 and seat 300, and print `Total: $1200` with a loop.",
+      "requirements": [
+        "Prints `Total: $1200`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdio.h>\n\ntypedef struct {\n    const char *name;\n    int price;\n} Part;\n\nint main(void) {\n    Part parts[] = {{\"turbo\", 900}, {\"seat\", 300}};\n    int total = 0;\n    for (size_t i = 0; i < 2; i++) total += parts[i].price;\n    printf(\"Total: $%d\\n\", total);\n    return 0;\n}\n",
+      "uses": [
+        "c.structs"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `Total: $1200`",
+          "expect": "Total: $1200"
+        }
+      ],
+      "hints": [
+        "`.price` on each element."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does `->` do?",
+      "back": "Accesses a struct field through a pointer."
+    }
+  ]
+}

@@ -1,0 +1,251 @@
+{
+  "id": "c-m07-l03",
+  "course": "c",
+  "module": "c-m07",
+  "title": "Endianness",
+  "minutes": 12,
+  "lang": "c",
+  "teaches": [
+    "c.endian"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Byte order",
+      "body": "A multi-byte number is stored byte by byte. **Little-endian** (x86, ARM) puts the lowest byte first; **big-endian** (\"network order\") the highest first. Writing raw structs to files or sockets ties the data to one machine's order.\n\nPortable approach: write bytes yourself with shifts:\n\n```c\nout[0] = (uint8_t)(x >> 24); out[1] = (uint8_t)(x >> 16); ...\n```"
+    },
+    {
+      "type": "read",
+      "title": "Inspecting bytes",
+      "lines": [
+        {
+          "code": "#include <stdint.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <string.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    uint32_t x = 0x11223344;",
+          "explain": ""
+        },
+        {
+          "code": "    unsigned char b[4];",
+          "explain": ""
+        },
+        {
+          "code": "    memcpy(b, &x, 4);",
+          "explain": "Copies the bytes as stored in memory."
+        },
+        {
+          "code": "    printf(\"%02x %02x\\n\", b[0], b[3]);",
+          "explain": "",
+          "predict": {
+            "question": "What prints on x86?",
+            "options": [
+              "`44 11`",
+              "`11 44`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "44 11"
+    },
+    {
+      "type": "teach",
+      "title": "Reading back",
+      "body": "`x = (uint32_t)b[0] << 24 | (uint32_t)b[1] << 16 | (uint32_t)b[2] << 8 | b[3];` reconstructs a big-endian value on any machine. Cast before shifting so the maths happens in 32 bits."
+    },
+    {
+      "type": "read",
+      "title": "Big-endian decode",
+      "lines": [
+        {
+          "code": "#include <stdint.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    unsigned char b[4] = {0x00, 0x00, 0x19, 0x64};",
+          "explain": ""
+        },
+        {
+          "code": "    uint32_t x = (uint32_t)b[0] << 24 | (uint32_t)b[1] << 16 | (uint32_t)b[2] << 8 | b[3];",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%u\\n\", x);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`6500`",
+              "`1677721600`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "6500"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "x86 is...",
+          "options": [
+            "little-endian",
+            "big-endian"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Network byte order is...",
+          "options": [
+            "big-endian",
+            "little-endian"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Portable serialiser",
+      "goal": "```\nbytes: 00 00 1C 20\nback: 7200\n```",
+      "file": "main.c",
+      "start": "#include <stdint.h>\n#include <stdio.h>\n",
+      "uses": [
+        "c.endian",
+        "c.bitops",
+        "c.functions"
+      ],
+      "steps": [
+        {
+          "goal": "Write `void put_be32(uint8_t out[4], uint32_t x)` and `uint32_t get_be32(const uint8_t in[4])`",
+          "why": "",
+          "hint": "",
+          "line": "void put_be32(uint8_t out[4], uint32_t x) {\n    out[0] = (uint8_t)(x >> 24);\n    out[1] = (uint8_t)(x >> 16);\n    out[2] = (uint8_t)(x >> 8);\n    out[3] = (uint8_t)x;\n}\n\nuint32_t get_be32(const uint8_t in[4]) {\n    return (uint32_t)in[0] << 24 | (uint32_t)in[1] << 16 | (uint32_t)in[2] << 8 | in[3];\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "be",
+              "regex": "void\\s+put_be32[\\s\\S]*uint32_t\\s+get_be32",
+              "say": "Write both functions."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Round-trip 7200",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    uint8_t buf[4];\n    put_be32(buf, 7200);\n    printf(\"bytes: %02X %02X %02X %02X\\n\", buf[0], buf[1], buf[2], buf[3]);\n    printf(\"back: %u\\n\", get_be32(buf));\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "be",
+              "expect": "bytes: 00 00 1C 20\nback: 7200"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Little-endian write",
+      "prompt": "Write `void put_le16(uint8_t out[2], uint16_t x)` (low byte first) and print the bytes of 0x1234 as `34 12`.",
+      "requirements": [
+        "Prints `34 12`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdint.h>\n#include <stdio.h>\n\nvoid put_le16(uint8_t out[2], uint16_t x) {\n    out[0] = (uint8_t)x;\n    out[1] = (uint8_t)(x >> 8);\n}\n\nint main(void) {\n    uint8_t b[2];\n    put_le16(b, 0x1234);\n    printf(\"%02X %02X\\n\", b[0], b[1]);\n    return 0;\n}\n",
+      "uses": [
+        "c.endian"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `34 12`",
+          "expect": "34 12"
+        }
+      ],
+      "hints": [
+        "Low byte first."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you serialise integers portably?",
+      "back": "Write each byte with shifts in a fixed order."
+    }
+  ]
+}

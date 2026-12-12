@@ -1,0 +1,242 @@
+{
+  "id": "c-m06-l02",
+  "course": "c",
+  "module": "c-m06",
+  "title": "Enums",
+  "minutes": 12,
+  "lang": "c",
+  "teaches": [
+    "c.enums"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Named constants",
+      "body": "```c\ntypedef enum { FLAG_GREEN, FLAG_YELLOW, FLAG_RED } Flag;\nconst char *flag_action(Flag f) {\n    switch (f) {\n        case FLAG_GREEN:  return \"race\";\n        case FLAG_YELLOW: return \"slow\";\n        case FLAG_RED:    return \"stop\";\n    }\n    return \"unknown\";\n}\n```\n\nEnums are just ints with names (0, 1, 2…). `-Wswitch` warns when a switch misses a value. Prefix names (`FLAG_`) since C has no namespaces."
+    },
+    {
+      "type": "read",
+      "title": "Enum values",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "typedef enum { FLAG_GREEN, FLAG_YELLOW, FLAG_RED } Flag;",
+          "explain": ""
+        },
+        {
+          "code": "const char *flag_action(Flag f) { switch (f) { case FLAG_GREEN: return \"race\"; case FLAG_YELLOW: return \"slow\"; case FLAG_RED: return \"stop\"; } return \"unknown\"; }",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    Flag f = FLAG_YELLOW;",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%d %s\\n\", f, flag_action(f));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`1 slow`",
+              "`2 slow`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "1 slow"
+    },
+    {
+      "type": "teach",
+      "title": "Lookup tables",
+      "body": "A string array indexed by the enum is a fast way to name values: `static const char *NAMES[] = {\"green\", \"yellow\", \"red\"};`. Add a `FLAG_COUNT` last member to size arrays."
+    },
+    {
+      "type": "read",
+      "title": "Name table",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "typedef enum { FLAG_GREEN, FLAG_YELLOW, FLAG_RED, FLAG_COUNT } Flag;",
+          "explain": ""
+        },
+        {
+          "code": "static const char *FLAG_NAMES[FLAG_COUNT] = {\"green\", \"yellow\", \"red\"};",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    for (int f = 0; f < FLAG_COUNT; f++) printf(\"%s \", FLAG_NAMES[f]);",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"\\n\");",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`green yellow red`",
+              "`0 1 2`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "green yellow red"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What are C enum values underneath?",
+          "options": [
+            "ints",
+            "strings"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why prefix enum names like FLAG_?",
+          "options": [
+            "C has no namespaces, so names could clash",
+            "Required syntax"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Gear modes",
+      "goal": "```\nP: locked\nD: drive\n```",
+      "file": "main.c",
+      "start": "#include <stdio.h>\n",
+      "uses": [
+        "c.enums",
+        "c.control"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `typedef enum { GEAR_P, GEAR_R, GEAR_N, GEAR_D, GEAR_COUNT } Gear;` and a name table",
+          "why": "",
+          "hint": "",
+          "line": "typedef enum { GEAR_P, GEAR_R, GEAR_N, GEAR_D, GEAR_COUNT } Gear;\nstatic const char *GEAR_NAMES[GEAR_COUNT] = {\"P\", \"R\", \"N\", \"D\"};",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "enum",
+              "regex": "typedef\\s+enum",
+              "say": "Declare the enum."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `const char *describe(Gear g)` with a switch and print P and D",
+          "why": "",
+          "hint": "",
+          "line": "const char *describe(Gear g) {\n    switch (g) {\n        case GEAR_P: return \"locked\";\n        case GEAR_R: return \"reverse\";\n        case GEAR_N: return \"neutral\";\n        case GEAR_D: return \"drive\";\n        default: return \"unknown\";\n    }\n}\n\nint main(void) {\n    Gear show[] = {GEAR_P, GEAR_D};\n    for (size_t i = 0; i < 2; i++) printf(\"%s: %s\\n\", GEAR_NAMES[show[i]], describe(show[i]));\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "gears",
+              "expect": "P: locked\nD: drive"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Tyre grip",
+      "prompt": "Declare `typedef enum { TYRE_SOFT, TYRE_MEDIUM, TYRE_HARD } Tyre;` and `int grip(Tyre t)` returning 3, 2, 1. Print `grip(TYRE_SOFT) + grip(TYRE_HARD)`.",
+      "requirements": [
+        "Prints `4`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdio.h>\n\ntypedef enum { TYRE_SOFT, TYRE_MEDIUM, TYRE_HARD } Tyre;\n\nint grip(Tyre t) {\n    switch (t) {\n        case TYRE_SOFT: return 3;\n        case TYRE_MEDIUM: return 2;\n        case TYRE_HARD: return 1;\n    }\n    return 0;\n}\n\nint main(void) {\n    printf(\"%d\\n\", grip(TYRE_SOFT) + grip(TYRE_HARD));\n    return 0;\n}\n",
+      "uses": [
+        "c.enums"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `4`",
+          "expect": "4"
+        }
+      ],
+      "hints": [
+        "switch on t."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How can you name enum values cheaply?",
+      "back": "A const string array indexed by the enum."
+    }
+  ]
+}

@@ -1,0 +1,271 @@
+{
+  "id": "c-m10-l01",
+  "course": "c",
+  "module": "c-m10",
+  "title": "Linked lists",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.linked-list"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Nodes pointing to nodes",
+      "body": "```c\ntypedef struct Node {\n    int secs;\n    struct Node *next;\n} Node;\n```\n\nEach node is malloc'd and points to the next; the last points to NULL. Insert at the front in O(1); finding an element is O(n). Freeing means walking the list and freeing every node. Arrays usually beat lists for speed (cache), but lists teach pointers and appear in kernels and allocators."
+    },
+    {
+      "type": "read",
+      "title": "Push front and walk",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdlib.h>",
+          "explain": ""
+        },
+        {
+          "code": "typedef struct Node { int secs; struct Node *next; } Node;",
+          "explain": ""
+        },
+        {
+          "code": "Node *push(Node *head, int secs) { Node *n = malloc(sizeof *n); if (!n) exit(1); n->secs = secs; n->next = head; return n; }",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    Node *head = NULL;",
+          "explain": ""
+        },
+        {
+          "code": "    for (int t = 57; t <= 59; t++) head = push(head, t);",
+          "explain": "Each push adds at the front."
+        },
+        {
+          "code": "    for (Node *n = head; n; n = n->next) printf(\"%d \", n->secs);",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"\\n\");",
+          "explain": ""
+        },
+        {
+          "code": "    while (head) { Node *next = head->next; free(head); head = next; }",
+          "explain": "Free every node.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`59 58 57`",
+              "`57 58 59`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "59 58 57"
+    },
+    {
+      "type": "teach",
+      "title": "Pointer to pointer",
+      "body": "To modify the head inside a function, pass `Node **head`. `*head = n;` updates the caller's variable. This also makes removal code simple."
+    },
+    {
+      "type": "read",
+      "title": "Node ** for insertion",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdlib.h>",
+          "explain": ""
+        },
+        {
+          "code": "typedef struct Node { int secs; struct Node *next; } Node;",
+          "explain": ""
+        },
+        {
+          "code": "void push2(Node **head, int secs) { Node *n = malloc(sizeof *n); if (!n) exit(1); n->secs = secs; n->next = *head; *head = n; }",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    Node *head = NULL;",
+          "explain": ""
+        },
+        {
+          "code": "    push2(&head, 58); push2(&head, 61);",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%d\\n\", head->secs);",
+          "explain": ""
+        },
+        {
+          "code": "    while (head) { Node *n = head->next; free(head); head = n; }",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`61`",
+              "`58`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "61"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Cost of inserting at the front of a linked list?",
+          "options": [
+            "O(1)",
+            "O(n)"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why pass `Node **head`?",
+          "options": [
+            "So the function can change the caller's head pointer",
+            "Speed"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Lap list",
+      "goal": "```\n3 laps: 58 61 57\nbest 57\n```",
+      "file": "main.c",
+      "start": "#include <stdio.h>\n#include <stdlib.h>\n",
+      "uses": [
+        "c.linked-list",
+        "c.malloc",
+        "c.pointers"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `Node`, `void append(Node **head, int secs)` (walk to the end) and `void list_free(Node *head)`",
+          "why": "",
+          "hint": "",
+          "line": "typedef struct Node {\n    int secs;\n    struct Node *next;\n} Node;\n\nvoid append(Node **head, int secs) {\n    Node *n = malloc(sizeof *n);\n    if (!n) exit(1);\n    n->secs = secs;\n    n->next = NULL;\n    while (*head) head = &(*head)->next;\n    *head = n;\n}\n\nvoid list_free(Node *head) {\n    while (head) {\n        Node *next = head->next;\n        free(head);\n        head = next;\n    }\n}",
+          "explain": "`head = &(*head)->next` walks to the last next-pointer.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "append",
+              "regex": "void\\s+append\\s*\\(\\s*Node\\s*\\*\\*\\s*head",
+              "say": "Take Node **."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Append three laps, print count, items and best, then free",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    Node *laps = NULL;\n    append(&laps, 58);\n    append(&laps, 61);\n    append(&laps, 57);\n    int count = 0, best = 1 << 30;\n    for (Node *n = laps; n; n = n->next) {\n        count++;\n        if (n->secs < best) best = n->secs;\n    }\n    printf(\"%d laps:\", count);\n    for (Node *n = laps; n; n = n->next) printf(\" %d\", n->secs);\n    printf(\"\\nbest %d\\n\", best);\n    list_free(laps);\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "list",
+              "expect": "3 laps: 58 61 57\nbest 57"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "List length",
+      "prompt": "Using a `Node` type, push 1, 2, 3 at the front, write `size_t list_len(const Node *n)` recursively, print `3`, and free the list.",
+      "requirements": [
+        "Prints `3`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int v;\n    struct Node *next;\n} Node;\n\nsize_t list_len(const Node *n) {\n    return n ? 1 + list_len(n->next) : 0;\n}\n\nint main(void) {\n    Node *head = NULL;\n    for (int i = 1; i <= 3; i++) {\n        Node *n = malloc(sizeof *n);\n        if (!n) return 1;\n        n->v = i;\n        n->next = head;\n        head = n;\n    }\n    printf(\"%zu\\n\", list_len(head));\n    while (head) {\n        Node *next = head->next;\n        free(head);\n        head = next;\n    }\n    return 0;\n}\n",
+      "uses": [
+        "c.linked-list"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `3`",
+          "expect": "3"
+        }
+      ],
+      "hints": [
+        "Base case: NULL is 0."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you free a linked list?",
+      "back": "Walk it, saving next before freeing each node."
+    }
+  ]
+}

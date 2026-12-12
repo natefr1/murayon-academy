@@ -1,0 +1,231 @@
+{
+  "id": "c-m06-l03",
+  "course": "c",
+  "module": "c-m06",
+  "title": "Unions and tagged unions",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.unions"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "One of several types",
+      "body": "A `union` stores different types in the **same** memory; only one is valid at a time. Pair it with an enum **tag** to know which:\n\n```c\ntypedef enum { R_TEMP, R_BOOST } Kind;\ntypedef struct {\n    Kind kind;\n    union { int celsius; double bar; } as;\n} Reading;\n```\n\nThis is how C models variants (Rust enums and TS unions compile to similar layouts). Always check the tag before reading."
+    },
+    {
+      "type": "read",
+      "title": "Tagged union",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "typedef enum { R_TEMP, R_BOOST } Kind;",
+          "explain": ""
+        },
+        {
+          "code": "typedef struct { Kind kind; union { int celsius; double bar; } as; } Reading;",
+          "explain": ""
+        },
+        {
+          "code": "void show(const Reading *r) { if (r->kind == R_TEMP) printf(\"%dC\\n\", r->as.celsius); else printf(\"%.1f bar\\n\", r->as.bar); }",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    Reading rs[] = {{R_TEMP, {.celsius = 90}}, {R_BOOST, {.bar = 1.2}}};",
+          "explain": ""
+        },
+        {
+          "code": "    for (size_t i = 0; i < 2; i++) show(&rs[i]);",
+          "explain": ""
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "90C\n1.2 bar"
+    },
+    {
+      "type": "teach",
+      "title": "Size",
+      "body": "A union is as big as its largest member. Reading a member other than the one last written gives the raw bytes reinterpreted: occasionally useful, usually a bug."
+    },
+    {
+      "type": "read",
+      "title": "sizeof a union",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "typedef union { int i; double d; char c; } Value;",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%zu\\n\", sizeof(Value));",
+          "explain": "As big as the double.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`8`",
+              "`12`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "8"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "How big is a union?",
+          "options": [
+            "As big as its largest member",
+            "The sum of its members"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why add a tag?",
+          "options": [
+            "To know which member is valid",
+            "For alignment"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Payment events",
+      "goal": "```\npaid $24\nrefunded $9\nfailed: card declined\n```",
+      "file": "main.c",
+      "start": "#include <stdio.h>\n",
+      "uses": [
+        "c.unions",
+        "c.enums",
+        "c.structs"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `typedef enum { EV_PAID, EV_REFUNDED, EV_FAILED } EvKind;` and `typedef struct { EvKind kind; union { int amount; const char *reason; } as; } Event;`",
+          "why": "",
+          "hint": "",
+          "line": "typedef enum { EV_PAID, EV_REFUNDED, EV_FAILED } EvKind;\n\ntypedef struct {\n    EvKind kind;\n    union {\n        int amount;\n        const char *reason;\n    } as;\n} Event;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "union",
+              "regex": "union\\s*\\{",
+              "say": "Use a union."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `void describe(const Event *e)` switching on the tag; print three events",
+          "why": "",
+          "hint": "",
+          "line": "void describe(const Event *e) {\n    switch (e->kind) {\n        case EV_PAID: printf(\"paid $%d\\n\", e->as.amount); break;\n        case EV_REFUNDED: printf(\"refunded $%d\\n\", e->as.amount); break;\n        case EV_FAILED: printf(\"failed: %s\\n\", e->as.reason); break;\n    }\n}\n\nint main(void) {\n    Event evs[] = {\n        {EV_PAID, {.amount = 24}},\n        {EV_REFUNDED, {.amount = 9}},\n        {EV_FAILED, {.reason = \"card declined\"}},\n    };\n    for (size_t i = 0; i < 3; i++) describe(&evs[i]);\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "events",
+              "expect": "paid $24\nrefunded $9\nfailed: card declined"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Shape area",
+      "prompt": "Declare a tagged union `Shape` with `SHAPE_CIRCLE` (radius) and `SHAPE_RECT` (w, h in a nested struct). Write `double area(const Shape *s)` and print the total for a circle r=1 and a rect 2×3 with `%.2f`.",
+      "requirements": [
+        "Prints `9.14`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdio.h>\n\ntypedef enum { SHAPE_CIRCLE, SHAPE_RECT } ShapeKind;\n\ntypedef struct {\n    ShapeKind kind;\n    union {\n        double radius;\n        struct { double w, h; } rect;\n    } as;\n} Shape;\n\ndouble area(const Shape *s) {\n    if (s->kind == SHAPE_CIRCLE) return 3.14159265 * s->as.radius * s->as.radius;\n    return s->as.rect.w * s->as.rect.h;\n}\n\nint main(void) {\n    Shape shapes[] = {{SHAPE_CIRCLE, {.radius = 1}}, {SHAPE_RECT, {.rect = {2, 3}}}};\n    double total = 0;\n    for (size_t i = 0; i < 2; i++) total += area(&shapes[i]);\n    printf(\"%.2f\\n\", total);\n    return 0;\n}\n",
+      "uses": [
+        "c.unions",
+        "c.enums"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `9.14`",
+          "expect": "9.14"
+        }
+      ],
+      "hints": [
+        "Check the tag in area()."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a tagged union?",
+      "back": "An enum tag plus a union, so you know which member is valid."
+    }
+  ]
+}

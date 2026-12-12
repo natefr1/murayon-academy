@@ -1,0 +1,248 @@
+{
+  "id": "c-m05-l01",
+  "course": "c",
+  "module": "c-m05",
+  "title": "malloc and free",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.malloc"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Memory you manage",
+      "body": "Locals live on the **stack** and vanish when the function returns. For data whose size is known only at run time, or that must outlive the function, use the **heap**:\n\n```c\nint *laps = malloc(n * sizeof *laps);   // may return NULL\nif (!laps) { /* out of memory */ }\n...\nfree(laps);\nlaps = NULL;                            // avoid a dangling pointer\n```\n\nEvery `malloc` needs exactly one `free`. `calloc(n, size)` also zeroes the memory."
+    },
+    {
+      "type": "read",
+      "title": "Heap array",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdlib.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    size_t n = 4;",
+          "explain": ""
+        },
+        {
+          "code": "    int *laps = malloc(n * sizeof *laps);",
+          "explain": "`sizeof *laps` stays right if the type changes."
+        },
+        {
+          "code": "    if (!laps) return 1;",
+          "explain": ""
+        },
+        {
+          "code": "    for (size_t i = 0; i < n; i++) laps[i] = 57 + (int)i;",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%d %d\\n\", laps[0], laps[3]);",
+          "explain": ""
+        },
+        {
+          "code": "    free(laps);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`57 60`",
+              "`0 0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "57 60"
+    },
+    {
+      "type": "teach",
+      "title": "Classic bugs",
+      "body": "- **Leak**: forgetting `free` (memory grows until the program dies).\n- **Use-after-free**: using a pointer after `free`.\n- **Double free**: freeing twice.\n\nCompile with `-fsanitize=address` during development: it reports each at the exact line."
+    },
+    {
+      "type": "read",
+      "title": "calloc zeroes",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdlib.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    int *counts = calloc(3, sizeof *counts);",
+          "explain": ""
+        },
+        {
+          "code": "    if (!counts) return 1;",
+          "explain": ""
+        },
+        {
+          "code": "    counts[1] += 2;",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%d %d %d\\n\", counts[0], counts[1], counts[2]);",
+          "explain": ""
+        },
+        {
+          "code": "    free(counts);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`0 2 0`",
+              "Garbage"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "0 2 0"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What must you check after malloc?",
+          "options": [
+            "That it did not return NULL",
+            "Nothing"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Using memory after free is...",
+          "options": [
+            "undefined behaviour",
+            "fine until the next malloc"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Lap buffer",
+      "goal": "Input `3 58 61 57`, output:\n\n```\nstored 3 laps, best 57\n```",
+      "file": "main.c",
+      "start": "#include <stdio.h>\n#include <stdlib.h>\n",
+      "uses": [
+        "c.malloc",
+        "c.scanf",
+        "c.arrays"
+      ],
+      "steps": [
+        {
+          "goal": "Read n, malloc an int array, fill it, find the best, free it",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    size_t n;\n    if (scanf(\"%zu\", &n) != 1 || n == 0) return 1;\n    int *laps = malloc(n * sizeof *laps);\n    if (!laps) return 1;\n    for (size_t i = 0; i < n; i++) {\n        if (scanf(\"%d\", &laps[i]) != 1) {\n            free(laps);\n            return 1;\n        }\n    }\n    int best = laps[0];\n    for (size_t i = 1; i < n; i++) {\n        if (laps[i] < best) best = laps[i];\n    }\n    printf(\"stored %zu laps, best %d\\n\", n, best);\n    free(laps);\n    return 0;\n}",
+          "explain": "Even the error path frees the buffer.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "heap",
+              "expect": "stored 3 laps, best 57",
+              "stdin": "3 58 61 57\n"
+            },
+            {
+              "kind": "pattern",
+              "name": "free",
+              "regex": "free\\s*\\(\\s*laps\\s*\\)",
+              "say": "Free the buffer."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Squares on the heap",
+      "prompt": "`malloc` space for 5 ints, store `i * i` for i = 0..4, print them separated by spaces, then `free`.",
+      "requirements": [
+        "Prints `0 1 4 9 16`",
+        "Frees the memory"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int *sq = malloc(5 * sizeof *sq);\n    if (!sq) return 1;\n    for (int i = 0; i < 5; i++) sq[i] = i * i;\n    for (int i = 0; i < 5; i++) printf(i ? \" %d\" : \"%d\", sq[i]);\n    printf(\"\\n\");\n    free(sq);\n    return 0;\n}\n",
+      "uses": [
+        "c.malloc"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0 1 4 9 16`",
+          "expect": "0 1 4 9 16"
+        },
+        {
+          "kind": "pattern",
+          "name": "Frees the memory",
+          "regex": "free\\s*\\(\\s*sq\\s*\\)",
+          "say": "Call free."
+        }
+      ],
+      "hints": [
+        "Check for NULL."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Stack vs heap?",
+      "back": "Stack: automatic, freed on return. Heap: malloc/free, lives until freed."
+    }
+  ]
+}

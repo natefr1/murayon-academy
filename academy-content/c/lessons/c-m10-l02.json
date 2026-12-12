@@ -1,0 +1,236 @@
+{
+  "id": "c-m10-l02",
+  "course": "c",
+  "module": "c-m10",
+  "title": "Hash tables",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.hash-table"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "O(1) lookups",
+      "body": "A hash table maps keys to buckets with a **hash function**:\n\n```c\nunsigned long hash(const char *s) {        // djb2\n    unsigned long h = 5381;\n    for (; *s; s++) h = h * 33 + (unsigned char)*s;\n    return h;\n}\nsize_t bucket = hash(key) % NBUCKETS;\n```\n\nCollisions (two keys, same bucket) are handled with a small linked list per bucket (chaining) or by probing the next slot. Python dicts, C++ unordered_map and Java HashMap all work this way."
+    },
+    {
+      "type": "read",
+      "title": "Hashing",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "unsigned long hash(const char *s) { unsigned long h = 5381; for (; *s; s++) h = h * 33 + (unsigned char)*s; return h; }",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%lu %lu\\n\", hash(\"Ava\") % 8, hash(\"Sam\") % 8);",
+          "explain": "Each key lands in a bucket 0..7.",
+          "predict": {
+            "question": "Are the buckets always different?",
+            "options": [
+              "No: collisions happen",
+              "Yes"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "5 6"
+    },
+    {
+      "type": "teach",
+      "title": "Load factor",
+      "body": "When entries / buckets grows past ~0.75, chains get long; real tables resize (double buckets and rehash). For this lesson a fixed size is enough."
+    },
+    {
+      "type": "read",
+      "title": "Linear probing",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    const char *slots[4] = {0};",
+          "explain": ""
+        },
+        {
+          "code": "    const char *keys[] = {\"a\", \"e\"};",
+          "explain": "\"a\" and \"e\" collide mod 4 here."
+        },
+        {
+          "code": "    for (int k = 0; k < 2; k++) { size_t i = (unsigned char)keys[k][0] % 4; while (slots[i]) i = (i + 1) % 4; slots[i] = keys[k]; }",
+          "explain": "Probe forward to the next free slot."
+        },
+        {
+          "code": "    printf(\"%s %s\\n\", slots[1], slots[2]);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`a e`",
+              "`e a`"
+            ],
+            "answer": 0,
+            "why": "'a' is 97 → slot 1; 'e' is 101 → slot 1, taken → slot 2."
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "a e"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is a collision?",
+          "options": [
+            "Two keys in the same bucket",
+            "A crash"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Two strategies for collisions?",
+          "options": [
+            "Chaining and open addressing (probing)",
+            "Sorting and searching"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Best lap per driver",
+      "goal": "```\nAva 56\nSam 57\nLee 60\n```",
+      "file": "main.c",
+      "start": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n",
+      "uses": [
+        "c.hash-table",
+        "c.strings",
+        "c.linked-list"
+      ],
+      "steps": [
+        {
+          "goal": "Write `hash`, an `Entry { char key[16]; int best; struct Entry *next; }` and a fixed `Entry *table[16]`, plus `void record(const char *who, int secs)` that inserts or keeps the min",
+          "why": "",
+          "hint": "",
+          "line": "#define NB 16\n\ntypedef struct Entry {\n    char key[16];\n    int best;\n    struct Entry *next;\n} Entry;\n\nstatic Entry *table[NB];\n\nunsigned long hash(const char *s) {\n    unsigned long h = 5381;\n    for (; *s; s++) h = h * 33 + (unsigned char)*s;\n    return h;\n}\n\nvoid record(const char *who, int secs) {\n    Entry **slot = &table[hash(who) % NB];\n    for (Entry *e = *slot; e; e = e->next) {\n        if (strcmp(e->key, who) == 0) {\n            if (secs < e->best) e->best = secs;\n            return;\n        }\n    }\n    Entry *e = malloc(sizeof *e);\n    if (!e) exit(1);\n    snprintf(e->key, sizeof e->key, \"%s\", who);\n    e->best = secs;\n    e->next = *slot;\n    *slot = e;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "table",
+              "regex": "void\\s+record\\s*\\(",
+              "say": "Write record()."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Record five laps, then look up and print three drivers (write a `lookup` that returns the best or -1), and free everything",
+          "why": "",
+          "hint": "",
+          "line": "int lookup(const char *who) {\n    for (Entry *e = table[hash(who) % NB]; e; e = e->next) {\n        if (strcmp(e->key, who) == 0) return e->best;\n    }\n    return -1;\n}\n\nint main(void) {\n    record(\"Ava\", 58);\n    record(\"Sam\", 57);\n    record(\"Ava\", 56);\n    record(\"Lee\", 60);\n    record(\"Sam\", 59);\n    const char *who[] = {\"Ava\", \"Sam\", \"Lee\"};\n    for (int i = 0; i < 3; i++) printf(\"%s %d\\n\", who[i], lookup(who[i]));\n    for (int b = 0; b < NB; b++) {\n        Entry *e = table[b];\n        while (e) {\n            Entry *n = e->next;\n            free(e);\n            e = n;\n        }\n    }\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "hash",
+              "expect": "Ava 56\nSam 57\nLee 60"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Count words",
+      "prompt": "Using a fixed array of 8 buckets with chaining, count `\"rx7 s13 rx7 fd rx7\"` (split with `strtok`). Print `rx7 3`.",
+      "requirements": [
+        "Prints `rx7 3`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\ntypedef struct W {\n    char key[8];\n    int count;\n    struct W *next;\n} W;\n\nstatic W *buckets[8];\n\nunsigned long hash(const char *s) {\n    unsigned long h = 5381;\n    for (; *s; s++) h = h * 33 + (unsigned char)*s;\n    return h;\n}\n\nvoid add(const char *k) {\n    W **slot = &buckets[hash(k) % 8];\n    for (W *w = *slot; w; w = w->next) {\n        if (strcmp(w->key, k) == 0) {\n            w->count++;\n            return;\n        }\n    }\n    W *w = calloc(1, sizeof *w);\n    if (!w) exit(1);\n    snprintf(w->key, sizeof w->key, \"%s\", k);\n    w->count = 1;\n    w->next = *slot;\n    *slot = w;\n}\n\nint count(const char *k) {\n    for (W *w = buckets[hash(k) % 8]; w; w = w->next) {\n        if (strcmp(w->key, k) == 0) return w->count;\n    }\n    return 0;\n}\n\nint main(void) {\n    char text[] = \"rx7 s13 rx7 fd rx7\";\n    for (char *t = strtok(text, \" \"); t; t = strtok(NULL, \" \")) add(t);\n    printf(\"rx7 %d\\n\", count(\"rx7\"));\n    for (int b = 0; b < 8; b++) {\n        W *w = buckets[b];\n        while (w) {\n            W *n = w->next;\n            free(w);\n            w = n;\n        }\n    }\n    return 0;\n}\n",
+      "uses": [
+        "c.hash-table",
+        "c.strings"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `rx7 3`",
+          "expect": "rx7 3"
+        }
+      ],
+      "hints": [
+        "Same shape as record()."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How does a hash table find a key quickly?",
+      "back": "It hashes the key to a bucket index."
+    }
+  ]
+}

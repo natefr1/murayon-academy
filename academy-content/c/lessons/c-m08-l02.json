@@ -1,0 +1,253 @@
+{
+  "id": "c-m08-l02",
+  "course": "c",
+  "module": "c-m08",
+  "title": "Conditional compilation",
+  "minutes": 12,
+  "lang": "c",
+  "teaches": [
+    "c.conditional"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Different code per build",
+      "body": "```c\n#ifdef _WIN32\n    #include <windows.h>\n#else\n    #include <unistd.h>\n#endif\n\n#ifndef NDEBUG\n    /* debug-only checks */\n#endif\n```\n\nBuild systems pass `-DNAME` / `-DNAME=value`. `assert` disappears when `NDEBUG` is defined (release builds)."
+    },
+    {
+      "type": "read",
+      "title": "Platform switch",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    #if defined(_WIN32)",
+          "explain": ""
+        },
+        {
+          "code": "        printf(\"windows\\n\");",
+          "explain": ""
+        },
+        {
+          "code": "    #else",
+          "explain": ""
+        },
+        {
+          "code": "        printf(\"not windows\\n\");",
+          "explain": "The checker runs on Linux."
+        },
+        {
+          "code": "    #endif",
+          "explain": "",
+          "predict": {
+            "question": "What prints here?",
+            "options": [
+              "`not windows`",
+              "`windows`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "not windows"
+    },
+    {
+      "type": "teach",
+      "title": "Feature flags",
+      "body": "`#if TELEMETRY_LEVEL >= 2` includes detailed logging only in builds that ask for it, costing nothing otherwise. Keep `#if` blocks small; heavy use makes code hard to test."
+    },
+    {
+      "type": "read",
+      "title": "Default values",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "#ifndef LAPS",
+          "explain": "Use -DLAPS=20 to override at build time."
+        },
+        {
+          "code": "#define LAPS 10",
+          "explain": ""
+        },
+        {
+          "code": "#endif",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%d\\n\", LAPS);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`10`",
+              "A compile error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "10"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What defines NDEBUG usually?",
+          "options": [
+            "Release build flags (-DNDEBUG)",
+            "The OS"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How do you pass a macro from the command line?",
+          "options": [
+            "`-DNAME=value`",
+            "`--macro NAME`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Build banner",
+      "goal": "```\nspintech 1.4.0 (debug checks on)\n```",
+      "file": "main.c",
+      "start": "#include <stdio.h>\n",
+      "uses": [
+        "c.conditional",
+        "c.macros"
+      ],
+      "steps": [
+        {
+          "goal": "Default `APP_VERSION` to \"1.4.0\" with `#ifndef`, and define `CHECKS` as \"on\" unless `NDEBUG` is defined",
+          "why": "",
+          "hint": "",
+          "line": "#ifndef APP_VERSION\n#define APP_VERSION \"1.4.0\"\n#endif\n\n#ifdef NDEBUG\n#define CHECKS \"off\"\n#else\n#define CHECKS \"on\"\n#endif",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "ifndef",
+              "regex": "#ifndef\\s+APP_VERSION",
+              "say": "Default the version."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Print the banner",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    printf(\"spintech %s (debug checks %s)\\n\", APP_VERSION, CHECKS);\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "banner",
+              "expect": "spintech 1.4.0 (debug checks on)"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Feature flag",
+      "prompt": "Define `#define TURBO 0` and in main print `boost on` inside `#if TURBO`, else `boost off`.",
+      "requirements": [
+        "Prints `boost off`",
+        "Uses #if"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdio.h>\n\n#define TURBO 0\n\nint main(void) {\n    #if TURBO\n    printf(\"boost on\\n\");\n    #else\n    printf(\"boost off\\n\");\n    #endif\n    return 0;\n}\n",
+      "uses": [
+        "c.conditional"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `boost off`",
+          "expect": "boost off"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses #if",
+          "regex": "#if\\s+TURBO",
+          "say": "Use #if TURBO."
+        }
+      ],
+      "hints": [
+        "`#if` / `#else` / `#endif`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What happens to assert() when NDEBUG is defined?",
+      "back": "It compiles to nothing."
+    }
+  ]
+}

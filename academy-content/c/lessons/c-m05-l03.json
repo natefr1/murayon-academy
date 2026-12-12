@@ -1,0 +1,255 @@
+{
+  "id": "c-m05-l03",
+  "course": "c",
+  "module": "c-m05",
+  "title": "Ownership conventions",
+  "minutes": 12,
+  "lang": "c",
+  "teaches": [
+    "c.ownership"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Who frees what?",
+      "body": "C has no ownership system, so APIs document it:\n\n- \"Returns a newly allocated string; **caller must free**.\"\n- \"Takes ownership of `buf`\" vs \"borrows `buf` (does not free)\".\n- Pair constructors and destructors: `engine_create()` / `engine_destroy()`.\n\nSingle exit cleanup with `goto` is idiomatic in C for releasing several resources on error."
+    },
+    {
+      "type": "read",
+      "title": "Caller frees",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdlib.h>",
+          "explain": ""
+        },
+        {
+          "code": "/* Returns a new string; the caller must free it. */",
+          "explain": ""
+        },
+        {
+          "code": "char *make_label(const char *name, int n) { char *s = malloc(32); if (s) snprintf(s, 32, \"#%d %s\", n, name); return s; }",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    char *label = make_label(\"Ava\", 7);",
+          "explain": ""
+        },
+        {
+          "code": "    if (!label) return 1;",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%s\\n\", label);",
+          "explain": ""
+        },
+        {
+          "code": "    free(label);",
+          "explain": "The documented contract: caller frees.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`#7 Ava`",
+              "`Ava`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "#7 Ava"
+    },
+    {
+      "type": "teach",
+      "title": "goto cleanup",
+      "body": "```c\nFILE *f = NULL; char *buf = NULL; int rc = -1;\nf = fopen(path, \"r\"); if (!f) goto done;\nbuf = malloc(4096);  if (!buf) goto done;\n... rc = 0;\ndone:\n    free(buf);\n    if (f) fclose(f);\n    return rc;\n```\n\n`free(NULL)` is allowed, which keeps cleanup simple."
+    },
+    {
+      "type": "read",
+      "title": "free(NULL) is safe",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdlib.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    char *p = NULL;",
+          "explain": ""
+        },
+        {
+          "code": "    free(p);",
+          "explain": "Does nothing."
+        },
+        {
+          "code": "    printf(\"ok\\n\");",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`ok`",
+              "A crash"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "ok"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "How does C document memory ownership?",
+          "options": [
+            "In comments/API docs and naming conventions",
+            "The compiler enforces it"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Is `free(NULL)` allowed?",
+          "options": [
+            "Yes, it does nothing",
+            "No, it crashes"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Create / destroy pair",
+      "goal": "```\nGarage RX-7 with 3 slots\nfreed\n```",
+      "file": "main.c",
+      "start": "#include <stdio.h>\n#include <stdlib.h>\n",
+      "uses": [
+        "c.ownership",
+        "c.malloc"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `typedef struct { char name[16]; int *slots; size_t n; } Garage;` with `Garage *garage_create(const char *name, size_t n)` and `void garage_destroy(Garage *g)`",
+          "why": "",
+          "hint": "",
+          "line": "typedef struct {\n    char name[16];\n    int *slots;\n    size_t n;\n} Garage;\n\nGarage *garage_create(const char *name, size_t n) {\n    Garage *g = malloc(sizeof *g);\n    if (!g) return NULL;\n    g->slots = calloc(n, sizeof *g->slots);\n    if (!g->slots) {\n        free(g);\n        return NULL;\n    }\n    snprintf(g->name, sizeof g->name, \"%s\", name);\n    g->n = n;\n    return g;\n}\n\nvoid garage_destroy(Garage *g) {\n    if (!g) return;\n    free(g->slots);\n    free(g);\n}",
+          "explain": "Free inner allocations before the struct itself.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "pair",
+              "regex": "garage_create[\\s\\S]*garage_destroy",
+              "say": "Write both functions."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Create one, print it, destroy it",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    Garage *g = garage_create(\"RX-7\", 3);\n    if (!g) return 1;\n    printf(\"Garage %s with %zu slots\\n\", g->name, g->n);\n    garage_destroy(g);\n    printf(\"freed\\n\");\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "garage",
+              "expect": "Garage RX-7 with 3 slots\nfreed"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Duplicate a string",
+      "prompt": "Write `char *dup(const char *s)` that mallocs `strlen(s) + 1` bytes and copies with `memcpy` (caller frees). Print `dup(\"S13 Silvia\")` and free it.",
+      "requirements": [
+        "Prints `S13 Silvia`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\n/* Returns a copy of s; the caller must free it. */\nchar *dup(const char *s) {\n    size_t n = strlen(s) + 1;\n    char *copy = malloc(n);\n    if (copy) memcpy(copy, s, n);\n    return copy;\n}\n\nint main(void) {\n    char *d = dup(\"S13 Silvia\");\n    if (!d) return 1;\n    printf(\"%s\\n\", d);\n    free(d);\n    return 0;\n}\n",
+      "uses": [
+        "c.ownership",
+        "c.malloc"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `S13 Silvia`",
+          "expect": "S13 Silvia"
+        }
+      ],
+      "hints": [
+        "+1 for the NUL."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a create/destroy pair?",
+      "back": "Matching functions that allocate and free an object, documenting ownership."
+    }
+  ]
+}

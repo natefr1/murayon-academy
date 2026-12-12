@@ -75,7 +75,7 @@ lesson(2, 'Hash tables', 15, ['c.hash-table'], [
     '''),
     cread('Hashing', [
         line('printf("%lu %lu\\n", hash("Ava") % 8, hash("Sam") % 8);', 'Each key lands in a bucket 0..7.', ('Are the buckets always different?', ['No: collisions happen', 'Yes'], 0, '')),
-    ], output='1 2', pre=[line('unsigned long hash(const char *s) { unsigned long h = 5381; for (; *s; s++) h = h * 33 + (unsigned char)*s; return h; }', '')]),
+    ], output='5 6', pre=[line('unsigned long hash(const char *s) { unsigned long h = 5381; for (; *s; s++) h = h * 33 + (unsigned char)*s; return h; }', '')]),
     teach('Load factor', '''
         When entries / buckets grows past ~0.75, chains get long; real tables resize (double buckets and rehash). For this lesson a fixed size is enough.
     '''),

@@ -1,0 +1,223 @@
+{
+  "id": "c-m03-l03",
+  "course": "c",
+  "module": "c-m03",
+  "title": "Safe string handling",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.safe-strings"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Never overflow a buffer",
+      "body": "Buffer overflows are the #1 historic source of security holes. Rules:\n\n- Never use `gets` or `strcpy`/`strcat` into a fixed buffer without checking sizes.\n- Build strings with `snprintf(buf, sizeof buf, ...)`: it never writes past the end and always NUL-terminates.\n- Read lines with `fgets(buf, sizeof buf, stdin)`.\n\n```c\nchar label[16];\nsnprintf(label, sizeof label, \"%s #%d\", name, number);\n```"
+    },
+    {
+      "type": "read",
+      "title": "snprintf truncates safely",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    char buf[8];",
+          "explain": ""
+        },
+        {
+          "code": "    int needed = snprintf(buf, sizeof buf, \"%s\", \"Mazda RX-7 FC\");",
+          "explain": "Returns the length it wanted to write."
+        },
+        {
+          "code": "    printf(\"%s %d\\n\", buf, needed);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`Mazda R 13`",
+              "`Mazda RX-7 FC 13`"
+            ],
+            "answer": 0,
+            "why": "7 chars + NUL fit."
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "Mazda R 13"
+    },
+    {
+      "type": "teach",
+      "title": "fgets",
+      "body": "`fgets` reads a whole line including spaces (and the newline, which you usually strip with `buf[strcspn(buf, \"\\n\")] = '\\0';`)."
+    },
+    {
+      "type": "read",
+      "title": "Reading a line",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <string.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    char line[64];",
+          "explain": ""
+        },
+        {
+          "code": "    if (!fgets(line, sizeof line, stdin)) return 1;",
+          "explain": ""
+        },
+        {
+          "code": "    line[strcspn(line, \"\\n\")] = '\\0';",
+          "explain": "Strip the newline."
+        },
+        {
+          "code": "    printf(\"[%s]\\n\", line);",
+          "explain": "",
+          "predict": {
+            "question": "Input `Circuit of the Americas`: what prints?",
+            "options": [
+              "`[Circuit of the Americas]`",
+              "`[Circuit]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "[Circuit of the Americas]",
+      "stdin": "Circuit of the Americas\n"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Safe way to build a formatted string?",
+          "options": [
+            "`snprintf(buf, sizeof buf, ...)`",
+            "`sprintf(buf, ...)`"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does fgets read?",
+          "options": [
+            "A line, up to the buffer size",
+            "One word"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Plate formatter",
+      "goal": "Input `rx7 fc`, output:\n\n```\nRX7-FC (6 chars)\n```",
+      "file": "main.c",
+      "start": "#include <ctype.h>\n#include <stdio.h>\n#include <string.h>\n",
+      "uses": [
+        "c.safe-strings",
+        "c.strings",
+        "c.scanf"
+      ],
+      "steps": [
+        {
+          "goal": "Read two words, join them with `snprintf` into a 16-byte buffer, upper-case, and print with its length",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    char a[8], b[8], plate[16];\n    if (scanf(\"%7s %7s\", a, b) != 2) return 1;\n    snprintf(plate, sizeof plate, \"%s-%s\", a, b);\n    for (size_t i = 0; plate[i] != '\\0'; i++) plate[i] = (char)toupper((unsigned char)plate[i]);\n    printf(\"%s (%zu chars)\\n\", plate, strlen(plate));\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "plate",
+              "expect": "RX7-FC (6 chars)",
+              "stdin": "rx7 fc\n"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Safe label",
+      "prompt": "Into `char label[12]`, `snprintf` the text `\"#%d %s\"` with 7 and `\"Ava Muraya\"`, then print the label (it will be truncated): `#7 Ava Mura`.",
+      "requirements": [
+        "Prints `#7 Ava Mura`",
+        "Uses snprintf"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdio.h>\n\nint main(void) {\n    char label[12];\n    snprintf(label, sizeof label, \"#%d %s\", 7, \"Ava Muraya\");\n    printf(\"%s\\n\", label);\n    return 0;\n}\n",
+      "uses": [
+        "c.safe-strings"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `#7 Ava Mura`",
+          "expect": "#7 Ava Mura"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses snprintf",
+          "regex": "snprintf\\s*\\(\\s*label\\s*,\\s*sizeof",
+          "say": "Use snprintf with sizeof label."
+        }
+      ],
+      "hints": [
+        "11 characters + NUL."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why prefer snprintf over sprintf?",
+      "back": "It never writes past the buffer and always NUL-terminates."
+    }
+  ]
+}

@@ -1,0 +1,234 @@
+{
+  "id": "c-m05-l02",
+  "course": "c",
+  "module": "c-m05",
+  "title": "Growing with realloc",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.realloc"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "A dynamic array by hand",
+      "body": "C has no vector, so you build one: a pointer, a length and a capacity. When full, double the capacity with `realloc`:\n\n```c\nint *bigger = realloc(v->data, new_cap * sizeof *bigger);\nif (!bigger) return -1;      // the old block is still valid!\nv->data = bigger;\n```\n\nNever write `p = realloc(p, ...)`: on failure you'd lose (leak) the original block."
+    },
+    {
+      "type": "read",
+      "title": "Doubling",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdlib.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    size_t cap = 2, len = 0;",
+          "explain": ""
+        },
+        {
+          "code": "    int *v = malloc(cap * sizeof *v);",
+          "explain": ""
+        },
+        {
+          "code": "    if (!v) return 1;",
+          "explain": ""
+        },
+        {
+          "code": "    for (int x = 1; x <= 5; x++) { if (len == cap) { int *b = realloc(v, 2 * cap * sizeof *b); if (!b) { free(v); return 1; } v = b; cap *= 2; } v[len++] = x; }",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"len %zu cap %zu last %d\\n\", len, cap, v[len - 1]);",
+          "explain": ""
+        },
+        {
+          "code": "    free(v);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`len 5 cap 8 last 5`",
+              "`len 5 cap 5 last 5`"
+            ],
+            "answer": 0,
+            "why": "2 → 4 → 8."
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "len 5 cap 8 last 5"
+    },
+    {
+      "type": "teach",
+      "title": "Amortised cost",
+      "body": "Doubling means each element is copied a small constant number of times on average: pushes are O(1) amortised. Growing by +1 each time would be O(n²)."
+    },
+    {
+      "type": "read",
+      "title": "A vector API (reference)",
+      "lines": [
+        {
+          "code": "typedef struct { int *data; size_t len, cap; } IntVec;",
+          "explain": ""
+        },
+        {
+          "code": "int  vec_push(IntVec *v, int x);   // 0 = ok, -1 = out of memory",
+          "explain": ""
+        },
+        {
+          "code": "void vec_free(IntVec *v);",
+          "explain": ""
+        }
+      ],
+      "intro": "Read along: you will build this in the walkthrough."
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why not `p = realloc(p, n)`?",
+          "options": [
+            "On failure the original block leaks",
+            "It is slower"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why double the capacity?",
+          "options": [
+            "Amortised O(1) pushes",
+            "To waste memory"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "IntVec",
+      "goal": "```\nlen 6 cap 8: 58 61 57 59 60 56\n```",
+      "file": "main.c",
+      "start": "#include <stdio.h>\n#include <stdlib.h>\n",
+      "uses": [
+        "c.realloc",
+        "c.malloc",
+        "c.out-params"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `typedef struct { int *data; size_t len, cap; } IntVec;` and `int vec_push(IntVec *v, int x)` that grows by doubling (start at 4)",
+          "why": "`v->data` accesses a field through a pointer (Module 6).",
+          "hint": "",
+          "line": "typedef struct {\n    int *data;\n    size_t len, cap;\n} IntVec;\n\nint vec_push(IntVec *v, int x) {\n    if (v->len == v->cap) {\n        size_t cap = v->cap ? v->cap * 2 : 4;\n        int *bigger = realloc(v->data, cap * sizeof *bigger);\n        if (!bigger) return -1;\n        v->data = bigger;\n        v->cap = cap;\n    }\n    v->data[v->len++] = x;\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "realloc",
+              "regex": "int\\s*\\*\\s*bigger\\s*=\\s*realloc",
+              "say": "Assign realloc to a temporary."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Push six laps, print, and free",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    IntVec v = {0};\n    int laps[] = {58, 61, 57, 59, 60, 56};\n    for (size_t i = 0; i < 6; i++) {\n        if (vec_push(&v, laps[i]) != 0) return 1;\n    }\n    printf(\"len %zu cap %zu:\", v.len, v.cap);\n    for (size_t i = 0; i < v.len; i++) printf(\" %d\", v.data[i]);\n    printf(\"\\n\");\n    free(v.data);\n    return 0;\n}",
+          "explain": "`{0}` zero-initialises the struct.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "vec",
+              "expect": "len 6 cap 8: 58 61 57 59 60 56"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Grow a string",
+      "prompt": "Start with `char *s = malloc(4); strcpy(s, \"RX\");`, then grow it with a temporary `realloc` to 16 bytes and `strcat(s, \"-7 FC\")`. Print `RX-7 FC` and free.",
+      "requirements": [
+        "Prints `RX-7 FC`",
+        "Uses a temporary for realloc"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nint main(void) {\n    char *s = malloc(4);\n    if (!s) return 1;\n    strcpy(s, \"RX\");\n    char *bigger = realloc(s, 16);\n    if (!bigger) {\n        free(s);\n        return 1;\n    }\n    s = bigger;\n    strcat(s, \"-7 FC\");\n    printf(\"%s\\n\", s);\n    free(s);\n    return 0;\n}\n",
+      "uses": [
+        "c.realloc",
+        "c.malloc"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `RX-7 FC`",
+          "expect": "RX-7 FC"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses a temporary for realloc",
+          "regex": "\\*\\s*bigger\\s*=\\s*realloc",
+          "say": "Assign realloc to a temporary pointer."
+        }
+      ],
+      "hints": [
+        "Check for NULL."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you grow a malloc'd block safely?",
+      "back": "realloc into a temporary, check for NULL, then assign."
+    }
+  ]
+}

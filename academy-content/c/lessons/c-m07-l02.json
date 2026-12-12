@@ -1,0 +1,235 @@
+{
+  "id": "c-m07-l02",
+  "course": "c",
+  "module": "c-m07",
+  "title": "Packing fields",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.bitfields"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Several values in one integer",
+      "body": "CAN bus frames and compact telemetry pack fields into words:\n\n```c\nuint32_t frame = rpm | (gear << 16) | (brake << 20);\nuint32_t gear  = (frame >> 16) & 0xF;\n```\n\nC also has **bit-fields** (`struct { unsigned gear : 4; }`), but their layout is compiler-specific, so explicit shifts and masks are preferred for data that leaves the program."
+    },
+    {
+      "type": "read",
+      "title": "Pack and unpack",
+      "lines": [
+        {
+          "code": "#include <stdint.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    uint32_t frame = 6500u | (3u << 16) | (1u << 20);",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"rpm %u gear %u brake %u\\n\", frame & 0xFFFFu, (frame >> 16) & 0xFu, (frame >> 20) & 1u);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`rpm 6500 gear 3 brake 1`",
+              "`rpm 3 gear 6500 brake 1`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "rpm 6500 gear 3 brake 1"
+    },
+    {
+      "type": "teach",
+      "title": "Helper macros",
+      "body": "```c\n#define FIELD_GET(x, shift, mask) (((x) >> (shift)) & (mask))\n```\n\nOr small `static inline` functions, which are type-checked."
+    },
+    {
+      "type": "read",
+      "title": "Bit-field struct (for internal use)",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "typedef struct { unsigned gear : 4; unsigned brake : 1; } Status;",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    Status st = {.gear = 5, .brake = 1};",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%u %u %zu\\n\", st.gear, st.brake, sizeof st);",
+          "explain": "Packed into one unsigned int.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`5 1 4`",
+              "`5 1 8`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "5 1 4"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why prefer shifts/masks over bit-fields for file formats?",
+          "options": [
+            "Bit-field layout is compiler-specific",
+            "Shifts are shorter"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "`(x >> 16) & 0xF` extracts...",
+          "options": [
+            "4 bits starting at bit 16",
+            "16 bits"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "CAN encoder/decoder",
+      "goal": "```\nframe 0x00141C20 -> rpm 7200 gear 4 brake 1\n```",
+      "file": "main.c",
+      "start": "#include <stdint.h>\n#include <stdio.h>\n",
+      "uses": [
+        "c.bitfields",
+        "c.bitops",
+        "c.out-params"
+      ],
+      "steps": [
+        {
+          "goal": "Write `uint32_t encode(uint32_t rpm, uint32_t gear, uint32_t brake)` and `void decode(uint32_t f, uint32_t *rpm, uint32_t *gear, uint32_t *brake)`",
+          "why": "",
+          "hint": "",
+          "line": "uint32_t encode(uint32_t rpm, uint32_t gear, uint32_t brake) {\n    return (rpm & 0xFFFFu) | ((gear & 0xFu) << 16) | ((brake & 1u) << 20);\n}\n\nvoid decode(uint32_t f, uint32_t *rpm, uint32_t *gear, uint32_t *brake) {\n    *rpm = f & 0xFFFFu;\n    *gear = (f >> 16) & 0xFu;\n    *brake = (f >> 20) & 1u;\n}",
+          "explain": "Masking on encode stops a too-big value spilling into other fields.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "codec",
+              "regex": "uint32_t\\s+encode[\\s\\S]*void\\s+decode",
+              "say": "Write both."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Round-trip 7200 rpm, gear 4, brake 1 and print the frame in hex and the decoded fields",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    uint32_t f = encode(7200, 4, 1);\n    uint32_t rpm, gear, brake;\n    decode(f, &rpm, &gear, &brake);\n    printf(\"frame 0x%08X -> rpm %u gear %u brake %u\\n\", f, rpm, gear, brake);\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "can",
+              "expect": "frame 0x00141C20 -> rpm 7200 gear 4 brake 1"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "RGB565",
+      "prompt": "Pack r=31, g=63, b=0 into a 16-bit RGB565 colour (`(r << 11) | (g << 5) | b`) and print it in hex with `%04X`: `FFE0`.",
+      "requirements": [
+        "Prints `FFE0`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdint.h>\n#include <stdio.h>\n\nint main(void) {\n    uint16_t r = 31, g = 63, b = 0;\n    uint16_t c = (uint16_t)((r << 11) | (g << 5) | b);\n    printf(\"%04X\\n\", c);\n    return 0;\n}\n",
+      "uses": [
+        "c.bitfields"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `FFE0`",
+          "expect": "FFE0"
+        }
+      ],
+      "hints": [
+        "5 + 6 + 5 bits."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you extract a field from a packed integer?",
+      "back": "Shift right to its position, then mask."
+    }
+  ]
+}

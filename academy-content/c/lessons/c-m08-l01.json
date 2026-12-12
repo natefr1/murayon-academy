@@ -1,0 +1,237 @@
+{
+  "id": "c-m08-l01",
+  "course": "c",
+  "module": "c-m08",
+  "title": "Macros",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.macros"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Text substitution",
+      "body": "`#define` replaces text before compilation:\n\n```c\n#define MAX_RPM 9000\n#define SQUARE(x) ((x) * (x))\n```\n\nPitfalls: macros ignore types and scope, and arguments may be evaluated twice: `SQUARE(i++)` increments twice. Always bracket parameters and the whole body. Prefer `enum`/`const` for constants and `static inline` functions for code."
+    },
+    {
+      "type": "read",
+      "title": "Brackets matter",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "#define BAD(x) x * x",
+          "explain": ""
+        },
+        {
+          "code": "#define GOOD(x) ((x) * (x))",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%d %d\\n\", BAD(1 + 2), GOOD(1 + 2));",
+          "explain": "BAD expands to 1 + 2 * 1 + 2.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`5 9`",
+              "`9 9`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "5 9"
+    },
+    {
+      "type": "teach",
+      "title": "Useful macros",
+      "body": "`#define ARRAY_LEN(a) (sizeof(a) / sizeof((a)[0]))` is common. `#x` turns an argument into a string, `a##b` pastes tokens. `__FILE__` and `__LINE__` give the location, perfect for logging."
+    },
+    {
+      "type": "read",
+      "title": "ARRAY_LEN and stringify",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "#define ARRAY_LEN(a) (sizeof(a) / sizeof((a)[0]))",
+          "explain": ""
+        },
+        {
+          "code": "#define NAME(x) #x",
+          "explain": "`#x` makes \"x\"."
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    int laps[] = {58, 61, 57};",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%zu %s\\n\", ARRAY_LEN(laps), NAME(laps));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`3 laps`",
+              "`12 laps`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "3 laps"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why bracket macro parameters?",
+          "options": [
+            "To keep operator precedence correct",
+            "Style only"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Safer alternative to function-like macros?",
+          "options": [
+            "`static inline` functions",
+            "goto"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Debug log macro",
+      "goal": "```\n[main.c] boost=1.2\n[main.c] rpm=7000\n```",
+      "file": "main.c",
+      "start": "#include <stdio.h>\n",
+      "uses": [
+        "c.macros"
+      ],
+      "steps": [
+        {
+          "goal": "Define `#define LOG_INT(v) printf(\"[%s] %s=%d\\n\", __FILE__, #v, (v))` and a `LOG_DBL` twin with `%.1f`",
+          "why": "",
+          "hint": "",
+          "line": "#define LOG_INT(v) printf(\"[%s] %s=%d\\n\", __FILE__, #v, (v))\n#define LOG_DBL(v) printf(\"[%s] %s=%.1f\\n\", __FILE__, #v, (v))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "log",
+              "regex": "#define\\s+LOG_INT\\s*\\(\\s*v\\s*\\)",
+              "say": "Define LOG_INT."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Log a `double boost` and an `int rpm`",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    double boost = 1.2;\n    int rpm = 7000;\n    LOG_DBL(boost);\n    LOG_INT(rpm);\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "log",
+              "expect": "[main.c] boost=1.2\n[main.c] rpm=7000"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Clamp macro",
+      "prompt": "Define `#define CLAMP(x, lo, hi) ((x) < (lo) ? (lo) : (x) > (hi) ? (hi) : (x))` and print `CLAMP(9500, 0, 9000)` and `CLAMP(-3, 0, 9000)`.",
+      "requirements": [
+        "Prints `9000` then `0`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdio.h>\n\n#define CLAMP(x, lo, hi) ((x) < (lo) ? (lo) : (x) > (hi) ? (hi) : (x))\n\nint main(void) {\n    printf(\"%d\\n\", CLAMP(9500, 0, 9000));\n    printf(\"%d\\n\", CLAMP(-3, 0, 9000));\n    return 0;\n}\n",
+      "uses": [
+        "c.macros"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `9000` then `0`",
+          "expect": "9000\n0"
+        }
+      ],
+      "hints": [
+        "Bracket everything."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Biggest risk with function-like macros?",
+      "back": "Arguments evaluated more than once and precedence surprises."
+    }
+  ]
+}

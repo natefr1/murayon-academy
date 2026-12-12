@@ -1,0 +1,263 @@
+{
+  "id": "c-m09-l03",
+  "course": "c",
+  "module": "c-m09",
+  "title": "Dispatch tables",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.dispatch"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Polymorphism in C",
+      "body": "A struct of function pointers is a **vtable**. The Linux kernel uses this everywhere (`struct file_operations`):\n\n```c\ntypedef struct {\n    const char *name;\n    int (*fee)(int amount);\n} PaymentOps;\nstatic const PaymentOps CARD = {\"card\", card_fee};\nstatic const PaymentOps CASH = {\"cash\", cash_fee};\n```\n\nCode calls `ops->fee(900)` without knowing which implementation it has. C++ virtual functions compile to exactly this."
+    },
+    {
+      "type": "read",
+      "title": "A command table",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <string.h>",
+          "explain": ""
+        },
+        {
+          "code": "void cmd_start(void) { printf(\"engine started\\n\"); }",
+          "explain": ""
+        },
+        {
+          "code": "void cmd_pit(void) { printf(\"boxing this lap\\n\"); }",
+          "explain": ""
+        },
+        {
+          "code": "static const struct { const char *name; void (*fn)(void); } CMDS[] = {{\"start\", cmd_start}, {\"pit\", cmd_pit}};",
+          "explain": ""
+        },
+        {
+          "code": "void run(const char *c) { for (size_t i = 0; i < 2; i++) if (strcmp(CMDS[i].name, c) == 0) { CMDS[i].fn(); return; } printf(\"unknown command: %s\\n\", c); }",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    const char *cmds[] = {\"start\", \"pit\", \"boost\"};",
+          "explain": ""
+        },
+        {
+          "code": "    for (size_t i = 0; i < 3; i++) run(cmds[i]);",
+          "explain": ""
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "engine started\nboxing this lap\nunknown command: boost"
+    },
+    {
+      "type": "teach",
+      "title": "State machines",
+      "body": "A table indexed by state → handler function is a clean, fast way to write state machines for embedded controllers and protocol parsers."
+    },
+    {
+      "type": "read",
+      "title": "State table",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "typedef enum { IDLE, RACING, PIT } State;",
+          "explain": ""
+        },
+        {
+          "code": "State on_idle(void) { printf(\"idle -> racing\\n\"); return RACING; }",
+          "explain": ""
+        },
+        {
+          "code": "State on_racing(void) { printf(\"racing -> pit\\n\"); return PIT; }",
+          "explain": ""
+        },
+        {
+          "code": "State on_pit(void) { printf(\"pit -> racing\\n\"); return RACING; }",
+          "explain": ""
+        },
+        {
+          "code": "static State (*const STEP[])(void) = {on_idle, on_racing, on_pit};",
+          "explain": "Indexed by state."
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    State s = IDLE;",
+          "explain": ""
+        },
+        {
+          "code": "    for (int i = 0; i < 3; i++) s = STEP[s]();",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"final %d\\n\", s);",
+          "explain": "",
+          "predict": {
+            "question": "After three steps from IDLE, which state number is final?",
+            "options": [
+              "`1` (RACING)",
+              "`2` (PIT)"
+            ],
+            "answer": 0,
+            "why": "IDLE → RACING → PIT → RACING."
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "idle -> racing\nracing -> pit\npit -> racing\nfinal 1"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is a vtable in C?",
+          "options": [
+            "A struct of function pointers",
+            "A macro"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Advantage of a dispatch table over a long if/else chain?",
+          "options": [
+            "Adding cases is just adding entries",
+            "It is shorter to type"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Payment vtable",
+      "goal": "```\ncard fee on $900: 27\ncash fee on $900: 0\n```",
+      "file": "main.c",
+      "start": "#include <stdio.h>\n",
+      "uses": [
+        "c.dispatch",
+        "c.fnptr",
+        "c.structs"
+      ],
+      "steps": [
+        {
+          "goal": "Write `card_fee`, `cash_fee` and `typedef struct { const char *name; int (*fee)(int); } PaymentOps;` with two const instances",
+          "why": "",
+          "hint": "",
+          "line": "int card_fee(int amount) {\n    return amount * 3 / 100;\n}\n\nint cash_fee(int amount) {\n    (void)amount;\n    return 0;\n}\n\ntypedef struct {\n    const char *name;\n    int (*fee)(int amount);\n} PaymentOps;\n\nstatic const PaymentOps CARD = {\"card\", card_fee};\nstatic const PaymentOps CASH = {\"cash\", cash_fee};",
+          "explain": "`(void)amount;` silences the unused-parameter warning.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "ops",
+              "regex": "int\\s*\\(\\s*\\*\\s*fee\\s*\\)\\s*\\(\\s*int",
+              "say": "Store a fee function pointer."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `void quote(const PaymentOps *p, int amount)` and call it for both",
+          "why": "",
+          "hint": "",
+          "line": "void quote(const PaymentOps *p, int amount) {\n    printf(\"%s fee on $%d: %d\\n\", p->name, amount, p->fee(amount));\n}\n\nint main(void) {\n    quote(&CARD, 900);\n    quote(&CASH, 900);\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "vtable",
+              "expect": "card fee on $900: 27\ncash fee on $900: 0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Shape vtable",
+      "prompt": "Write `typedef struct { const char *name; double (*area)(double); } ShapeOps;` with `circle_area(r)` (π r², use 3.14159265) and `square_area(s)`. Print each name and area for size 2 with `%.2f`: `circle 12.57`, `square 4.00`.",
+      "requirements": [
+        "Prints `circle 12.57` then `square 4.00`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdio.h>\n\ndouble circle_area(double r) {\n    return 3.14159265 * r * r;\n}\n\ndouble square_area(double s) {\n    return s * s;\n}\n\ntypedef struct {\n    const char *name;\n    double (*area)(double);\n} ShapeOps;\n\nint main(void) {\n    ShapeOps shapes[] = {{\"circle\", circle_area}, {\"square\", square_area}};\n    for (size_t i = 0; i < 2; i++) printf(\"%s %.2f\\n\", shapes[i].name, shapes[i].area(2));\n    return 0;\n}\n",
+      "uses": [
+        "c.dispatch",
+        "c.fnptr"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `circle 12.57` then `square 4.00`",
+          "expect": "circle 12.57\nsquare 4.00"
+        }
+      ],
+      "hints": [
+        "Same as PaymentOps."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do C programs get polymorphism?",
+      "back": "Structs of function pointers (vtables)."
+    }
+  ]
+}

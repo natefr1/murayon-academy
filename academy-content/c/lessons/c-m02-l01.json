@@ -1,0 +1,209 @@
+{
+  "id": "c-m02-l01",
+  "course": "c",
+  "module": "c-m02",
+  "title": "Types",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.types"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Sizes matter",
+      "body": "| type | typical size | holds |\n|---|---|---|\n| `char` | 1 byte | a character / small int |\n| `int` | 4 bytes | whole numbers |\n| `long long` | 8 bytes | big whole numbers |\n| `double` | 8 bytes | decimals |\n| `_Bool` / `bool` | 1 | with `<stdbool.h>` |\n\nSizes vary by platform; `<stdint.h>` gives exact ones: `int32_t`, `uint8_t`, `uint64_t`. `const` marks read-only values. Integer division truncates: `7 / 2 == 3`; cast with `(double)x`."
+    },
+    {
+      "type": "read",
+      "title": "sizeof and casts",
+      "lines": [
+        {
+          "code": "#include <stdint.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    int total = 176, laps = 3;",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%d %.2f %zu\\n\", total / laps, (double)total / laps, sizeof(int32_t));",
+          "explain": "`%zu` prints a size_t.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`58 58.67 4`",
+              "`58.67 58.67 4`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "58 58.67 4"
+    },
+    {
+      "type": "teach",
+      "title": "Overflow",
+      "body": "Signed overflow is undefined behaviour; unsigned wraps around (`uint8_t` 255 + 1 = 0). Use a wide enough type (`int64_t` for money in cents) and check before adding near limits."
+    },
+    {
+      "type": "read",
+      "title": "Unsigned wrap",
+      "lines": [
+        {
+          "code": "#include <stdint.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    uint8_t x = 255;",
+          "explain": ""
+        },
+        {
+          "code": "    x = x + 1;",
+          "explain": "Wraps to 0: defined for unsigned types."
+        },
+        {
+          "code": "    printf(\"%d\\n\", x);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`0`",
+              "`256`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "0"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Header for exact-width integers?",
+          "options": [
+            "`<stdint.h>`",
+            "`<stdio.h>`"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "`7 / 2` in C?",
+          "options": [
+            "`3`",
+            "`3.5`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Car stats",
+      "goal": "```\nRX-7 | 255 hp | 1260.5 kg | turbo: 1\n```",
+      "file": "main.c",
+      "start": "#include <stdbool.h>\n#include <stdio.h>\n",
+      "uses": [
+        "c.types",
+        "c.main"
+      ],
+      "steps": [
+        {
+          "goal": "Declare a `const char *model`, `int hp`, `double kg`, `bool turbo` and print them",
+          "why": "`const char *` points to text; `bool` needs <stdbool.h>.",
+          "hint": "",
+          "line": "int main(void) {\n    const char *model = \"RX-7\";\n    int hp = 255;\n    double kg = 1260.5;\n    bool turbo = true;\n    printf(\"%s | %d hp | %.1f kg | turbo: %d\\n\", model, hp, kg, turbo);\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "stats",
+              "expect": "RX-7 | 255 hp | 1260.5 kg | turbo: 1"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Money in cents",
+      "prompt": "Store `int64_t cents = 123456;` and print it as dollars: `$1234.56` (use `/ 100` and `% 100` with `%02lld`).",
+      "requirements": [
+        "Prints `$1234.56`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdint.h>\n#include <stdio.h>\n\nint main(void) {\n    int64_t cents = 123456;\n    printf(\"$%lld.%02lld\\n\", (long long)(cents / 100), (long long)(cents % 100));\n    return 0;\n}\n",
+      "uses": [
+        "c.types"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `$1234.56`",
+          "expect": "$1234.56"
+        }
+      ],
+      "hints": [
+        "Cast to long long for %lld."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why use int64_t for money in cents?",
+      "back": "Exact integers that won't overflow at large amounts."
+    }
+  ]
+}

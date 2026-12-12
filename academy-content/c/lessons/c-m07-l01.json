@@ -1,0 +1,250 @@
+{
+  "id": "c-m07-l01",
+  "course": "c",
+  "module": "c-m07",
+  "title": "Bitwise operators",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.bitops"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Flags in one byte",
+      "body": "`&` and, `|` or, `^` xor, `~` not, `<<` `>>` shift. Use **unsigned** types for bit work.\n\n```c\nuint8_t flags = 0;\nflags |= 1u << 2;              // set bit 2\nif (flags & (1u << 2)) ...     // test\nflags &= ~(1u << 2);           // clear\nflags ^= 1u << 0;              // toggle\n```\n\nMicrocontroller registers, network headers and file formats are all bit fields."
+    },
+    {
+      "type": "read",
+      "title": "Set, test, clear",
+      "lines": [
+        {
+          "code": "#include <stdint.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    uint8_t s = 0;",
+          "explain": ""
+        },
+        {
+          "code": "    s |= 1u << 0;",
+          "explain": ""
+        },
+        {
+          "code": "    s |= 1u << 3;",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%u %d \", s, (s & (1u << 3)) != 0);",
+          "explain": ""
+        },
+        {
+          "code": "    s &= (uint8_t)~(1u << 3);",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%u\\n\", s);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`9 1 1`",
+              "`8 1 0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "9 1 1"
+    },
+    {
+      "type": "teach",
+      "title": "Masks",
+      "body": "A **mask** selects bits: `x & 0x0F` keeps the low 4 bits; `(x >> 4) & 0x0F` the next 4. Hex makes masks readable: each hex digit is 4 bits."
+    },
+    {
+      "type": "read",
+      "title": "Nibbles",
+      "lines": [
+        {
+          "code": "#include <stdint.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    uint8_t b = 0xA5;",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%u %u\\n\", (b >> 4) & 0x0Fu, b & 0x0Fu);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`10 5`",
+              "`5 10`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "10 5"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Clear bit n?",
+          "options": [
+            "`x &= ~(1u << n)`",
+            "`x |= ~(1u << n)`"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why use unsigned types for bits?",
+          "options": [
+            "Shifts and overflow are well defined",
+            "They are bigger"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Status register",
+      "goal": "```\nengine on, turbo on, fault off\nafter fault: 0x0B\n```",
+      "file": "main.c",
+      "start": "#include <stdint.h>\n#include <stdio.h>\n",
+      "uses": [
+        "c.bitops",
+        "c.types"
+      ],
+      "steps": [
+        {
+          "goal": "Define masks `ENGINE = 1u << 0`, `TURBO = 1u << 1`, `FAULT = 1u << 3` as `enum` constants",
+          "why": "",
+          "hint": "",
+          "line": "enum { ENGINE = 1u << 0, TURBO = 1u << 1, FAULT = 1u << 3 };",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "masks",
+              "regex": "FAULT\\s*=\\s*1u\\s*<<\\s*3",
+              "say": "Define the masks."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Set engine and turbo, report, then set fault and print the register in hex (`%02X`)",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    uint8_t reg = 0;\n    reg |= ENGINE | TURBO;\n    printf(\"engine %s, turbo %s, fault %s\\n\", reg & ENGINE ? \"on\" : \"off\", reg & TURBO ? \"on\" : \"off\", reg & FAULT ? \"on\" : \"off\");\n    reg |= FAULT;\n    printf(\"after fault: 0x%02X\\n\", reg);\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "reg",
+              "expect": "engine on, turbo on, fault off\nafter fault: 0x0B"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Count set bits",
+      "prompt": "Write `int popcount(uint32_t x)` using `x & 1u` and `x >>= 1` in a loop. Print `popcount(0xF0F0)`.",
+      "requirements": [
+        "Prints `8`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdint.h>\n#include <stdio.h>\n\nint popcount(uint32_t x) {\n    int n = 0;\n    while (x) {\n        n += (int)(x & 1u);\n        x >>= 1;\n    }\n    return n;\n}\n\nint main(void) {\n    printf(\"%d\\n\", popcount(0xF0F0u));\n    return 0;\n}\n",
+      "uses": [
+        "c.bitops"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `8`",
+          "expect": "8"
+        }
+      ],
+      "hints": [
+        "Check, then shift."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you test whether bit n is set?",
+      "back": "`x & (1u << n)`."
+    }
+  ]
+}

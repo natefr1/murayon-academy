@@ -1,0 +1,254 @@
+{
+  "id": "c-m09-l01",
+  "course": "c",
+  "module": "c-m09",
+  "title": "Function pointers",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.fnptr"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Functions as values",
+      "body": "A function has an address too. Store it in a pointer and call through it:\n\n```c\nint boost(int hp) { return hp + 50; }\nint (*op)(int) = boost;         // pointer to \"function taking int, returning int\"\nop(255);                         // 305\n```\n\nA `typedef` makes the syntax readable: `typedef int (*IntOp)(int);`."
+    },
+    {
+      "type": "read",
+      "title": "Calling through a pointer",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "typedef int (*IntOp)(int);",
+          "explain": ""
+        },
+        {
+          "code": "int boost(int hp) { return hp + 50; }",
+          "explain": ""
+        },
+        {
+          "code": "int halve(int x) { return x / 2; }",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    IntOp ops[] = {boost, halve};",
+          "explain": ""
+        },
+        {
+          "code": "    for (size_t i = 0; i < 2; i++) printf(\"%d \", ops[i](256));",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"\\n\");",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`306 128`",
+              "`256 256`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "306 128"
+    },
+    {
+      "type": "teach",
+      "title": "Passing behaviour",
+      "body": "Functions can take function pointers, letting the caller decide part of the logic: `int count_if(const int *a, size_t n, bool (*pred)(int))`. That's C's version of lambdas (without captures; pass a `void *ctx` for extra data)."
+    },
+    {
+      "type": "read",
+      "title": "A predicate parameter",
+      "lines": [
+        {
+          "code": "#include <stdbool.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "bool is_fast(int t) { return t < 59; }",
+          "explain": ""
+        },
+        {
+          "code": "int count_if(const int *a, size_t n, bool (*pred)(int)) { int c = 0; for (size_t i = 0; i < n; i++) if (pred(a[i])) c++; return c; }",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    int laps[] = {58, 61, 57, 59};",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%d\\n\", count_if(laps, 4, is_fast));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`2`",
+              "`4`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "2"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "`int (*f)(int)` declares...",
+          "options": [
+            "a pointer to a function taking int and returning int",
+            "a function returning a pointer"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How do C callbacks get extra data?",
+          "options": [
+            "A `void *` context parameter",
+            "Captures"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Unit converters",
+      "goal": "```\nkmh: 160.9\nkw: 74.6\n```",
+      "file": "main.c",
+      "start": "#include <stdio.h>\n",
+      "uses": [
+        "c.fnptr",
+        "c.structs"
+      ],
+      "steps": [
+        {
+          "goal": "Write `double to_kmh(double)` and `double to_kw(double)` plus `typedef double (*Conv)(double);`",
+          "why": "",
+          "hint": "",
+          "line": "typedef double (*Conv)(double);\n\ndouble to_kmh(double mph) {\n    return mph * 1.609;\n}\n\ndouble to_kw(double hp) {\n    return hp * 0.7457;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "typedef",
+              "regex": "typedef\\s+double\\s*\\(\\s*\\*\\s*Conv\\s*\\)\\s*\\(\\s*double\\s*\\)",
+              "say": "Typedef the function pointer."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Build a table of `{name, Conv}` structs and apply each to 100",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    struct { const char *name; Conv fn; } table[] = {{\"kmh\", to_kmh}, {\"kw\", to_kw}};\n    for (size_t i = 0; i < 2; i++) printf(\"%s: %.1f\\n\", table[i].name, table[i].fn(100));\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "conv",
+              "expect": "kmh: 160.9\nkw: 74.6"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Apply twice",
+      "prompt": "Write `int apply_twice(int (*f)(int), int x)` and print `apply_twice(add_ten, 5)` where `add_ten` adds 10.",
+      "requirements": [
+        "Prints `25`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdio.h>\n\nint add_ten(int x) {\n    return x + 10;\n}\n\nint apply_twice(int (*f)(int), int x) {\n    return f(f(x));\n}\n\nint main(void) {\n    printf(\"%d\\n\", apply_twice(add_ten, 5));\n    return 0;\n}\n",
+      "uses": [
+        "c.fnptr"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `25`",
+          "expect": "25"
+        }
+      ],
+      "hints": [
+        "Call f on f(x)."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a function pointer?",
+      "back": "A variable holding a function's address so it can be called indirectly."
+    }
+  ]
+}

@@ -1,0 +1,262 @@
+{
+  "id": "c-m11-l02",
+  "course": "c",
+  "module": "c-m11",
+  "title": "Binary files",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.binary-io"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "fread and fwrite",
+      "body": "Binary files store raw bytes: compact and fast to load.\n\n```c\nFILE *f = fopen(\"log.bin\", \"wb\");\nfwrite(samples, sizeof samples[0], n, f);     // returns items written\n...\nsize_t got = fread(buf, sizeof buf[0], n, f);\n```\n\nUse `\"wb\"` / `\"rb\"` (binary mode matters on Windows). For portable formats, write fixed-width fields in a fixed byte order (Module 7) rather than raw structs."
+    },
+    {
+      "type": "read",
+      "title": "Raw array round trip",
+      "lines": [
+        {
+          "code": "#include <stdint.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    uint32_t out[3] = {4000, 6500, 9000}, in[3] = {0};",
+          "explain": ""
+        },
+        {
+          "code": "    FILE *f = fopen(\"rpm.bin\", \"wb\"); if (!f) return 1;",
+          "explain": ""
+        },
+        {
+          "code": "    fwrite(out, sizeof out[0], 3, f); fclose(f);",
+          "explain": ""
+        },
+        {
+          "code": "    f = fopen(\"rpm.bin\", \"rb\"); if (!f) return 1;",
+          "explain": ""
+        },
+        {
+          "code": "    size_t got = fread(in, sizeof in[0], 3, f); fclose(f);",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%zu %u\\n\", got, in[2]);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`3 9000`",
+              "`12 9000`"
+            ],
+            "answer": 0,
+            "why": "fread returns items, not bytes."
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "3 9000"
+    },
+    {
+      "type": "teach",
+      "title": "Headers in formats",
+      "body": "Real binary formats start with a **magic number** and a version (`\"MRYN\"`, version 1) so readers can reject the wrong file and handle old versions."
+    },
+    {
+      "type": "read",
+      "title": "Magic check",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <string.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    FILE *f = fopen(\"x.bin\", \"wb\"); if (!f) return 1;",
+          "explain": ""
+        },
+        {
+          "code": "    fwrite(\"MRYN\", 1, 4, f); fclose(f);",
+          "explain": ""
+        },
+        {
+          "code": "    char magic[4]; f = fopen(\"x.bin\", \"rb\"); if (!f) return 1;",
+          "explain": ""
+        },
+        {
+          "code": "    size_t n = fread(magic, 1, 4, f); fclose(f);",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%s\\n\", n == 4 && memcmp(magic, \"MRYN\", 4) == 0 ? \"valid\" : \"invalid\");",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`valid`",
+              "`invalid`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "valid"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does fread return?",
+          "options": [
+            "The number of items read",
+            "The number of bytes"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why a magic number at the start of a file?",
+          "options": [
+            "To recognise the format",
+            "Encryption"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Telemetry log",
+      "goal": "```\nwrote 3 samples\nread 3: 4000@80 6500@120 9000@180\n```",
+      "file": "main.c",
+      "start": "#include <stdint.h>\n#include <stdio.h>\n#include <string.h>\n",
+      "uses": [
+        "c.binary-io",
+        "c.endian"
+      ],
+      "steps": [
+        {
+          "goal": "Write `put_be32`/`get_be32` and `int save(const char *path, const uint32_t (*s)[2], size_t n)` writing a \"MRYN\" header then big-endian pairs",
+          "why": "",
+          "hint": "",
+          "line": "void put_be32(uint8_t out[4], uint32_t x) {\n    out[0] = (uint8_t)(x >> 24);\n    out[1] = (uint8_t)(x >> 16);\n    out[2] = (uint8_t)(x >> 8);\n    out[3] = (uint8_t)x;\n}\n\nuint32_t get_be32(const uint8_t in[4]) {\n    return (uint32_t)in[0] << 24 | (uint32_t)in[1] << 16 | (uint32_t)in[2] << 8 | in[3];\n}\n\nint save(const char *path, const uint32_t (*s)[2], size_t n) {\n    FILE *f = fopen(path, \"wb\");\n    if (!f) return -1;\n    fwrite(\"MRYN\", 1, 4, f);\n    for (size_t i = 0; i < n; i++) {\n        uint8_t b[8];\n        put_be32(b, s[i][0]);\n        put_be32(b + 4, s[i][1]);\n        fwrite(b, 1, 8, f);\n    }\n    fclose(f);\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "save",
+              "regex": "fopen\\s*\\(\\s*path\\s*,\\s*\"wb\"\\s*\\)",
+              "say": "Open with \"wb\"."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Save three samples, then read the header and records back and print them",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    const uint32_t samples[3][2] = {{4000, 80}, {6500, 120}, {9000, 180}};\n    if (save(\"log.bin\", samples, 3) != 0) return 1;\n    printf(\"wrote 3 samples\\n\");\n    FILE *f = fopen(\"log.bin\", \"rb\");\n    if (!f) return 1;\n    char magic[4];\n    if (fread(magic, 1, 4, f) != 4 || memcmp(magic, \"MRYN\", 4) != 0) {\n        fclose(f);\n        return 1;\n    }\n    uint8_t b[8];\n    int n = 0;\n    char out[128] = \"\";\n    while (fread(b, 1, 8, f) == 8) {\n        char item[32];\n        snprintf(item, sizeof item, \" %u@%u\", get_be32(b), get_be32(b + 4));\n        strncat(out, item, sizeof out - strlen(out) - 1);\n        n++;\n    }\n    fclose(f);\n    printf(\"read %d:%s\\n\", n, out);\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "bin",
+              "expect": "wrote 3 samples\nread 3: 4000@80 6500@120 9000@180"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Count bytes",
+      "prompt": "Write the 5 bytes `{1, 2, 3, 4, 5}` to `b.bin` with fwrite, read them back with `fread(buf, 1, sizeof buf, f)` into a 16-byte buffer, and print how many were read: `5`.",
+      "requirements": [
+        "Prints `5`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdio.h>\n\nint main(void) {\n    unsigned char data[5] = {1, 2, 3, 4, 5}, buf[16];\n    FILE *f = fopen(\"b.bin\", \"wb\");\n    if (!f) return 1;\n    fwrite(data, 1, 5, f);\n    fclose(f);\n    f = fopen(\"b.bin\", \"rb\");\n    if (!f) return 1;\n    size_t n = fread(buf, 1, sizeof buf, f);\n    fclose(f);\n    printf(\"%zu\\n\", n);\n    return 0;\n}\n",
+      "uses": [
+        "c.binary-io"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `5`",
+          "expect": "5"
+        }
+      ],
+      "hints": [
+        "fread stops at end of file."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why use \"wb\" and \"rb\"?",
+      "back": "Binary mode avoids newline translation on Windows."
+    }
+  ]
+}
