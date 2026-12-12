@@ -1,0 +1,234 @@
+{
+  "id": "int-m14-l02",
+  "course": "interview",
+  "module": "int-m14",
+  "title": "Composition and interfaces",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "int.ood-patterns"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Has-a beats is-a",
+      "body": "Prefer **composition** (a Car *has an* Engine) over deep inheritance. Depend on **interfaces** (methods you call) rather than concrete classes, so parts can be swapped.\n\nPatterns worth naming: **Strategy** (swap an algorithm, e.g. pricing rules), **Observer** (notify subscribers), **Factory** (create the right subclass)."
+    },
+    {
+      "type": "read",
+      "title": "Strategy: pricing",
+      "lines": [
+        {
+          "code": "class Hourly:",
+          "explain": ""
+        },
+        {
+          "code": "    def price(self, hours): return 5 * hours",
+          "explain": ""
+        },
+        {
+          "code": "class Daily:",
+          "explain": ""
+        },
+        {
+          "code": "    def price(self, hours): return 30 * ((hours + 23) // 24)",
+          "explain": ""
+        },
+        {
+          "code": "class Ticket:",
+          "explain": ""
+        },
+        {
+          "code": "    def __init__(self, pricing): self.pricing = pricing",
+          "explain": "Composition: the ticket has a pricing strategy."
+        },
+        {
+          "code": "    def cost(self, hours): return self.pricing.price(hours)",
+          "explain": ""
+        },
+        {
+          "code": "print(Ticket(Hourly()).cost(3), Ticket(Daily()).cost(30))",
+          "explain": "",
+          "predict": {
+            "question": "Daily cost for 30 hours?",
+            "options": [
+              "60",
+              "30"
+            ],
+            "answer": 0,
+            "why": "Two days."
+          }
+        }
+      ],
+      "output": "15 60"
+    },
+    {
+      "type": "teach",
+      "title": "Observer",
+      "body": "Subjects keep a list of callbacks and call them on events: UI updates, notifications, logs."
+    },
+    {
+      "type": "read",
+      "title": "Observer",
+      "lines": [
+        {
+          "code": "class Spot:",
+          "explain": ""
+        },
+        {
+          "code": "    def __init__(self): self.watchers = []",
+          "explain": ""
+        },
+        {
+          "code": "    def free(self):",
+          "explain": ""
+        },
+        {
+          "code": "        for w in self.watchers: w(\"spot freed\")",
+          "explain": ""
+        },
+        {
+          "code": "s = Spot(); s.watchers.append(lambda m: print(\"app:\", m)); s.watchers.append(lambda m: print(\"sign:\", m))",
+          "explain": ""
+        },
+        {
+          "code": "s.free()",
+          "explain": "",
+          "predict": {
+            "question": "How many notifications?",
+            "options": [
+              "2",
+              "1"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "app: spot freed\nsign: spot freed"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Composition means?",
+          "options": [
+            "An object holds other objects",
+            "Inheriting from many classes"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Strategy pattern lets you?",
+          "options": [
+            "Swap algorithms at runtime",
+            "Create objects"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Vehicle factory",
+      "goal": "```\nCar needs a compact spot\nTruck needs a large spot\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "int.ood-patterns",
+        "int.ood-entities"
+      ],
+      "steps": [
+        {
+          "goal": "Vehicle types sharing a `spot_size()` interface",
+          "why": "",
+          "hint": "",
+          "line": "class Car:\n    def spot_size(self):\n        return \"compact\"\n\nclass Truck:\n    def spot_size(self):\n        return \"large\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "types",
+              "regex": "class\\s+Truck",
+              "say": "Define both types."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "A factory that builds the right type from a string",
+          "why": "",
+          "hint": "",
+          "line": "def make_vehicle(kind):\n    return {\"car\": Car, \"truck\": Truck}[kind]()\n\nfor kind in [\"car\", \"truck\"]:\n    v = make_vehicle(kind)\n    print(f\"{type(v).__name__} needs a {v.spot_size()} spot\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "factory",
+              "expect": "Car needs a compact spot\nTruck needs a large spot"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Discount strategy",
+      "prompt": "Write `NoDiscount` and `Member` strategies (`apply(price)` returns price, or price × 0.9) and print `Member().apply(200)`: `180.0`.",
+      "requirements": [
+        "Prints `180.0`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "class NoDiscount:\n    def apply(self, price):\n        return price\n\nclass Member:\n    def apply(self, price):\n        return price * 0.9\n\nprint(Member().apply(200))\n",
+      "uses": [
+        "int.ood-patterns"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `180.0`",
+          "expect": "180.0"
+        }
+      ],
+      "hints": [
+        "Same method name in both."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why prefer composition over inheritance?",
+      "back": "Parts can be swapped and classes stay simpler."
+    }
+  ]
+}

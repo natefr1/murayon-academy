@@ -1,0 +1,200 @@
+{
+  "id": "int-m15-l01",
+  "course": "interview",
+  "module": "int-m15",
+  "title": "Estimates",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "int.sd-estimate"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Numbers drive the design",
+      "body": "System design interviews start with requirements, then **estimates**:\n\n- requests per second = daily actions ÷ 86,400 (≈ 100,000 s/day), × peak factor\n- storage = items per day × size × retention\n- bandwidth = requests/s × response size\n\nRound aggressively; the order of magnitude decides whether one server or a cluster is needed."
+    },
+    {
+      "type": "read",
+      "title": "QPS",
+      "lines": [
+        {
+          "code": "daily_users, actions = 10_000_000, 20",
+          "explain": ""
+        },
+        {
+          "code": "avg_qps = daily_users * actions / 86_400",
+          "explain": ""
+        },
+        {
+          "code": "print(round(avg_qps), \"avg QPS,\", round(avg_qps * 3), \"peak\")",
+          "explain": "Peak ≈ 3× average.",
+          "predict": {
+            "question": "Roughly what average?",
+            "options": [
+              "~2300",
+              "~230"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "2315 avg QPS, 6944 peak"
+    },
+    {
+      "type": "teach",
+      "title": "Storage",
+      "body": "Telemetry from 10,000 cars, one 200-byte reading per second each, kept for a year: estimate before choosing a database."
+    },
+    {
+      "type": "read",
+      "title": "Storage per year",
+      "lines": [
+        {
+          "code": "cars, bytes_per_s = 10_000, 200",
+          "explain": ""
+        },
+        {
+          "code": "per_year = cars * bytes_per_s * 86_400 * 365",
+          "explain": ""
+        },
+        {
+          "code": "print(round(per_year / 1e12, 1), \"TB/year\")",
+          "explain": "",
+          "predict": {
+            "question": "Order of magnitude?",
+            "options": [
+              "Tens of TB",
+              "Gigabytes"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "63.1 TB/year"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Seconds in a day (rounded for estimates)?",
+          "options": [
+            "~100,000",
+            "~10,000"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why estimate first?",
+          "options": [
+            "Scale decides the architecture",
+            "Interviewers like maths"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "URL shortener estimates",
+      "goal": "```\nwrites/s: 116\nreads/s: 11574\nstorage 5 years: 9.1 TB\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "int.sd-estimate"
+      ],
+      "steps": [
+        {
+          "goal": "Writes per second for 10M new links a day",
+          "why": "",
+          "hint": "",
+          "line": "new_per_day = 10_000_000\nwrites = new_per_day / 86_400\nprint(\"writes/s:\", round(writes))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "writes",
+              "expect": "writes/s: 116"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Reads at 100:1, and storage at 500 bytes per link for 5 years",
+          "why": "",
+          "hint": "",
+          "line": "print(\"reads/s:\", round(writes * 100))\nstorage = new_per_day * 365 * 5 * 500\nprint(\"storage 5 years:\", round(storage / 1e12, 1), \"TB\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "estimates",
+              "expect": "writes/s: 116\nreads/s: 11574\nstorage 5 years: 9.1 TB"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Bandwidth",
+      "prompt": "5,000 requests/s at 20 KB each: print the outgoing bandwidth in MB/s: `100.0`.",
+      "requirements": [
+        "Prints `100.0`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(5000 * 20 / 1000)\n",
+      "uses": [
+        "int.sd-estimate"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `100.0`",
+          "expect": "100.0"
+        }
+      ],
+      "hints": [
+        "KB/s ÷ 1000."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you estimate average QPS?",
+      "back": "Daily requests divided by ~86,400 seconds."
+    }
+  ]
+}

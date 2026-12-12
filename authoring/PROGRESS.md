@@ -23,7 +23,10 @@ and module files in `authoring/<short>/mNN.py`, included in name order. Verify: 
 - C (`v2_c.py`, `c/`): [x] COMPLETE: M01-M20 (60 lessons). Helpers cread/MAIN/head/prog.
 - Bash (`v2_bash.py`, `sh/`): [x] COMPLETE: M01-M13 (39 lessons). Module ids sh-mNN.
 - Lua (`v2_lua.py`, `lua/`): [x] COMPLETE: M01-M12 (36 lessons).
-- Not started: Foundations, SQL, HTML, CSS, Swift, SVL, Computer Science, Debugging, Interview Prep
+- Foundations (`v2_foundations.py`, `fnd/`): [x] COMPLETE: M01-M12 (36 lessons).
+- Debugging (`v2_debugging.py`, `dbg/`): [x] COMPLETE: M01-M11 (33 lessons).
+- Interview Prep (`v2_interview.py`, `intv/`): [x] COMPLETE: M01-M17 (51 lessons).
+- Not started: SQL, HTML, CSS, Swift, SVL, Computer Science
 - Priority order (Nathan's MK1 list first): JavaScript, TypeScript, C++, Java, Rust, C, Bash, Lua, Swift, SVL, SQL, HTML, CSS, then CS, Debugging, Interviews, Foundations
 
 ## Majors (after coding MK1)

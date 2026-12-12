@@ -1,0 +1,221 @@
+{
+  "id": "int-m11-l03",
+  "course": "interview",
+  "module": "int-m11",
+  "title": "2D DP",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "int.dp2d"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Tables of two indices",
+      "body": "Grids and pairs of strings need 2D states:\n\n- **Unique paths** in a grid: `dp[r][c] = dp[r-1][c] + dp[r][c-1]`\n- **Longest common subsequence**: `dp[i][j]` for prefixes `a[:i]`, `b[:j]`; if the last chars match `1 + dp[i-1][j-1]`, else `max(dp[i-1][j], dp[i][j-1])`\n- **Edit distance**: same shape, with insert/delete/replace costs"
+    },
+    {
+      "type": "read",
+      "title": "Unique paths",
+      "lines": [
+        {
+          "code": "R, C = 3, 7",
+          "explain": ""
+        },
+        {
+          "code": "dp = [[1] * C for _ in range(R)]",
+          "explain": "First row and column: one way each."
+        },
+        {
+          "code": "for r in range(1, R):",
+          "explain": ""
+        },
+        {
+          "code": "    for c in range(1, C): dp[r][c] = dp[r - 1][c] + dp[r][c - 1]",
+          "explain": ""
+        },
+        {
+          "code": "print(dp[-1][-1])",
+          "explain": "",
+          "predict": {
+            "question": "Paths in a 3×7 grid?",
+            "options": [
+              "28",
+              "21"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "28"
+    },
+    {
+      "type": "teach",
+      "title": "LCS",
+      "body": "Fill row by row; the answer is the bottom-right cell. O(n·m) time."
+    },
+    {
+      "type": "read",
+      "title": "Longest common subsequence",
+      "lines": [
+        {
+          "code": "a, b = \"abcde\", \"ace\"",
+          "explain": ""
+        },
+        {
+          "code": "dp = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]",
+          "explain": ""
+        },
+        {
+          "code": "for i in range(1, len(a) + 1):",
+          "explain": ""
+        },
+        {
+          "code": "    for j in range(1, len(b) + 1):",
+          "explain": ""
+        },
+        {
+          "code": "        dp[i][j] = dp[i - 1][j - 1] + 1 if a[i - 1] == b[j - 1] else max(dp[i - 1][j], dp[i][j - 1])",
+          "explain": ""
+        },
+        {
+          "code": "print(dp[-1][-1])",
+          "explain": "",
+          "predict": {
+            "question": "LCS length?",
+            "options": [
+              "3",
+              "2"
+            ],
+            "answer": 0,
+            "why": "\"ace\"."
+          }
+        }
+      ],
+      "output": "3"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Unique-paths transition?",
+          "options": [
+            "from above + from the left",
+            "max of neighbours"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "LCS complexity for lengths n and m?",
+          "options": [
+            "O(n·m)",
+            "O(n + m)"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Edit distance",
+      "goal": "```\nrx7 -> rx8: 1\nkitten -> sitting: 3\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "int.dp2d"
+      ],
+      "steps": [
+        {
+          "goal": "Write `edit(a, b)` with a (len(a)+1) × (len(b)+1) table",
+          "why": "",
+          "hint": "",
+          "line": "def edit(a, b):\n    dp = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]\n    for i in range(len(a) + 1):\n        dp[i][0] = i\n    for j in range(len(b) + 1):\n        dp[0][j] = j\n    for i in range(1, len(a) + 1):\n        for j in range(1, len(b) + 1):\n            if a[i - 1] == b[j - 1]:\n                dp[i][j] = dp[i - 1][j - 1]\n            else:\n                dp[i][j] = 1 + min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1])\n    return dp[-1][-1]",
+          "explain": "Delete, insert, replace.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "edit",
+              "regex": "def\\s+edit",
+              "say": "Define edit."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Test two pairs",
+          "why": "",
+          "hint": "",
+          "line": "print(\"rx7 -> rx8:\", edit(\"rx7\", \"rx8\"))\nprint(\"kitten -> sitting:\", edit(\"kitten\", \"sitting\"))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "edit",
+              "expect": "rx7 -> rx8: 1\nkitten -> sitting: 3"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Min path sum",
+      "prompt": "In the grid `[[1, 3, 1], [1, 5, 1], [4, 2, 1]]`, moving only right or down, print the minimum path sum from top-left to bottom-right: `7`.",
+      "requirements": [
+        "Prints `7`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "g = [[1, 3, 1], [1, 5, 1], [4, 2, 1]]\nR, C = len(g), len(g[0])\ndp = [[0] * C for _ in range(R)]\nfor r in range(R):\n    for c in range(C):\n        if r == 0 and c == 0:\n            dp[r][c] = g[r][c]\n        elif r == 0:\n            dp[r][c] = dp[r][c - 1] + g[r][c]\n        elif c == 0:\n            dp[r][c] = dp[r - 1][c] + g[r][c]\n        else:\n            dp[r][c] = min(dp[r - 1][c], dp[r][c - 1]) + g[r][c]\nprint(dp[-1][-1])\n",
+      "uses": [
+        "int.dp2d"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `7`",
+          "expect": "7"
+        }
+      ],
+      "hints": [
+        "min of above and left, plus the cell."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "LCS transition?",
+      "back": "Match: 1 + diagonal. Otherwise: max of left and above."
+    }
+  ]
+}

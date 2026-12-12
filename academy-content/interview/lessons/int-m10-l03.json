@@ -1,0 +1,250 @@
+{
+  "id": "int-m10-l03",
+  "course": "interview",
+  "module": "int-m10",
+  "title": "Pruning",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "int.pruning"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Cut dead branches early",
+      "body": "Backtracking explodes exponentially, so **prune**: stop exploring a branch as soon as it can't lead to a valid answer (over budget, constraint broken, sum too large in a sorted list).\n\nN-Queens: place one queen per row; skip columns and diagonals already attacked."
+    },
+    {
+      "type": "read",
+      "title": "4-Queens",
+      "lines": [
+        {
+          "code": "n, count = 4, 0",
+          "explain": ""
+        },
+        {
+          "code": "cols, d1, d2 = set(), set(), set()",
+          "explain": "Attacked columns and diagonals."
+        },
+        {
+          "code": "def bt(r):",
+          "explain": ""
+        },
+        {
+          "code": "    global count",
+          "explain": ""
+        },
+        {
+          "code": "    if r == n: count += 1; return",
+          "explain": ""
+        },
+        {
+          "code": "    for c in range(n):",
+          "explain": ""
+        },
+        {
+          "code": "        if c in cols or r - c in d1 or r + c in d2: continue",
+          "explain": "Prune."
+        },
+        {
+          "code": "        cols.add(c); d1.add(r - c); d2.add(r + c)",
+          "explain": ""
+        },
+        {
+          "code": "        bt(r + 1)",
+          "explain": ""
+        },
+        {
+          "code": "        cols.remove(c); d1.remove(r - c); d2.remove(r + c)",
+          "explain": ""
+        },
+        {
+          "code": "bt(0); print(count)",
+          "explain": "",
+          "predict": {
+            "question": "Solutions for 4 queens?",
+            "options": [
+              "2",
+              "0"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "2"
+    },
+    {
+      "type": "teach",
+      "title": "Sort to prune",
+      "body": "For combination sums, sort candidates so you can `break` as soon as one is too big: every later one is bigger too."
+    },
+    {
+      "type": "read",
+      "title": "Combination sum",
+      "lines": [
+        {
+          "code": "cands, target, out = sorted([2, 3, 6, 7]), 7, []",
+          "explain": ""
+        },
+        {
+          "code": "def bt(start, path, rem):",
+          "explain": ""
+        },
+        {
+          "code": "    if rem == 0: out.append(path[:]); return",
+          "explain": ""
+        },
+        {
+          "code": "    for i in range(start, len(cands)):",
+          "explain": ""
+        },
+        {
+          "code": "        if cands[i] > rem: break",
+          "explain": "Sorted, so all later ones are too big."
+        },
+        {
+          "code": "        path.append(cands[i]); bt(i, path, rem - cands[i]); path.pop()",
+          "explain": "i, not i+1: reuse allowed."
+        },
+        {
+          "code": "bt(0, [], target); print(out)",
+          "explain": "",
+          "predict": {
+            "question": "How many ways?",
+            "options": [
+              "2",
+              "3"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[[2, 2, 3], [7]]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is pruning?",
+          "options": [
+            "Abandoning branches that cannot succeed",
+            "Deleting code"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why sort candidates first?",
+          "options": [
+            "So you can break once one is too big",
+            "For printing"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Sudoku row filler",
+      "goal": "```\n[1, 2, 3, 4]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "int.pruning",
+        "int.permutations"
+      ],
+      "steps": [
+        {
+          "goal": "A 4-cell row with fixed cells (0 = empty)",
+          "why": "",
+          "hint": "",
+          "line": "row = [1, 0, 3, 0]\nsolution = []",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "row",
+              "regex": "row\\s*=\\s*\\[1,\\s*0,\\s*3,\\s*0\\]",
+              "say": "Set up the row."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Fill empty cells with digits 1-4 not already used, pruning duplicates",
+          "why": "",
+          "hint": "",
+          "line": "def bt(i):\n    if i == len(row):\n        solution.append(row[:])\n        return True\n    if row[i]:\n        return bt(i + 1)\n    for d in range(1, 5):\n        if d in row:\n            continue\n        row[i] = d\n        if bt(i + 1):\n            return True\n        row[i] = 0\n    return False\n\nbt(0)\nprint(solution[0])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "sudoku",
+              "expect": "[1, 2, 3, 4]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Count 5-queens",
+      "prompt": "Using the same N-Queens code with n = 5, print the number of solutions: `10`.",
+      "requirements": [
+        "Prints `10`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "n, count = 5, 0\ncols, d1, d2 = set(), set(), set()\n\ndef bt(r):\n    global count\n    if r == n:\n        count += 1\n        return\n    for c in range(n):\n        if c in cols or r - c in d1 or r + c in d2:\n            continue\n        cols.add(c)\n        d1.add(r - c)\n        d2.add(r + c)\n        bt(r + 1)\n        cols.remove(c)\n        d1.remove(r - c)\n        d2.remove(r + c)\n\nbt(0)\nprint(count)\n",
+      "uses": [
+        "int.pruning"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `10`",
+          "expect": "10"
+        }
+      ],
+      "hints": [
+        "n = 5."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you speed up backtracking?",
+      "back": "Prune branches that can no longer lead to a solution."
+    }
+  ]
+}

@@ -1,0 +1,246 @@
+{
+  "id": "int-m13-l02",
+  "course": "interview",
+  "module": "int-m13",
+  "title": "Topological sort",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "int.toposort"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Order with prerequisites",
+      "body": "Courses, build steps and deploy pipelines have **dependencies**. A topological order lists every node after all its prerequisites. **Kahn's algorithm**:\n\n1. count each node's in-degree\n2. queue all nodes with in-degree 0\n3. pop one, output it, decrement its neighbours, queue any that hit 0\n\nIf not every node is output, there's a cycle (impossible schedule)."
+    },
+    {
+      "type": "read",
+      "title": "Kahn's algorithm",
+      "lines": [
+        {
+          "code": "from collections import deque",
+          "explain": ""
+        },
+        {
+          "code": "g = {\"wiring\": [\"ecu\"], \"ecu\": [\"tune\"], \"fuel\": [\"tune\"], \"tune\": []}",
+          "explain": "Edges: before → after."
+        },
+        {
+          "code": "indeg = {n: 0 for n in g}",
+          "explain": ""
+        },
+        {
+          "code": "for u in g:",
+          "explain": ""
+        },
+        {
+          "code": "    for v in g[u]: indeg[v] += 1",
+          "explain": ""
+        },
+        {
+          "code": "q = deque(n for n in g if indeg[n] == 0); order = []",
+          "explain": ""
+        },
+        {
+          "code": "while q:",
+          "explain": ""
+        },
+        {
+          "code": "    u = q.popleft(); order.append(u)",
+          "explain": ""
+        },
+        {
+          "code": "    for v in g[u]:",
+          "explain": ""
+        },
+        {
+          "code": "        indeg[v] -= 1",
+          "explain": ""
+        },
+        {
+          "code": "        if indeg[v] == 0: q.append(v)",
+          "explain": ""
+        },
+        {
+          "code": "print(order)",
+          "explain": "",
+          "predict": {
+            "question": "What comes last?",
+            "options": [
+              "tune",
+              "wiring"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "['wiring', 'fuel', 'ecu', 'tune']"
+    },
+    {
+      "type": "teach",
+      "title": "Detecting impossible plans",
+      "body": "If `len(order) < len(g)`, some nodes never reached in-degree 0: they're in a cycle."
+    },
+    {
+      "type": "read",
+      "title": "Cycle check",
+      "lines": [
+        {
+          "code": "from collections import deque",
+          "explain": ""
+        },
+        {
+          "code": "g = {\"a\": [\"b\"], \"b\": [\"a\"]}",
+          "explain": ""
+        },
+        {
+          "code": "indeg = {\"a\": 1, \"b\": 1}",
+          "explain": ""
+        },
+        {
+          "code": "q = deque(n for n in g if indeg[n] == 0)",
+          "explain": ""
+        },
+        {
+          "code": "print(\"possible\" if q else \"cycle: impossible\")",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`cycle: impossible`",
+              "`possible`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "cycle: impossible"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does a topological order guarantee?",
+          "options": [
+            "Each node after all its prerequisites",
+            "Alphabetical order"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How does Kahn detect a cycle?",
+          "options": [
+            "Not all nodes get output",
+            "An exception"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Course schedule",
+      "goal": "```\norder: [0, 1, 2, 3]\npossible: True\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "int.toposort",
+        "int.graphs"
+      ],
+      "steps": [
+        {
+          "goal": "Build the graph from prerequisite pairs (course, prereq)",
+          "why": "",
+          "hint": "",
+          "line": "from collections import defaultdict, deque\nn = 4\npairs = [(1, 0), (2, 1), (3, 2)]\ng = defaultdict(list)\nindeg = [0] * n\nfor course, pre in pairs:\n    g[pre].append(course)\n    indeg[course] += 1",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "build",
+              "regex": "indeg\\[course\\]\\s*\\+=\\s*1",
+              "say": "Count in-degrees."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Run Kahn's algorithm",
+          "why": "",
+          "hint": "",
+          "line": "q = deque(i for i in range(n) if indeg[i] == 0)\norder = []\nwhile q:\n    u = q.popleft()\n    order.append(u)\n    for v in g[u]:\n        indeg[v] -= 1\n        if indeg[v] == 0:\n            q.append(v)\nprint(\"order:\", order)\nprint(\"possible:\", len(order) == n)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "schedule",
+              "expect": "order: [0, 1, 2, 3]\npossible: True"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Build order",
+      "prompt": "Topologically sort `{\"lint\": [\"test\"], \"test\": [\"build\"], \"build\": [\"deploy\"], \"deploy\": []}` and print it joined by ` > `: `lint > test > build > deploy`.",
+      "requirements": [
+        "Prints `lint > test > build > deploy`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "from collections import deque\ng = {\"lint\": [\"test\"], \"test\": [\"build\"], \"build\": [\"deploy\"], \"deploy\": []}\nindeg = {n: 0 for n in g}\nfor u in g:\n    for v in g[u]:\n        indeg[v] += 1\nq = deque(n for n in g if indeg[n] == 0)\norder = []\nwhile q:\n    u = q.popleft()\n    order.append(u)\n    for v in g[u]:\n        indeg[v] -= 1\n        if indeg[v] == 0:\n            q.append(v)\nprint(\" > \".join(order))\n",
+      "uses": [
+        "int.toposort"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `lint > test > build > deploy`",
+          "expect": "lint > test > build > deploy"
+        }
+      ],
+      "hints": [
+        "Kahn's algorithm."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a topological sort?",
+      "back": "An ordering where every node comes after its prerequisites."
+    }
+  ]
+}

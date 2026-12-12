@@ -1,0 +1,206 @@
+{
+  "id": "int-m14-l03",
+  "course": "interview",
+  "module": "int-m14",
+  "title": "Low-level design: LRU cache",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "int.ood-lld"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "A classic LLD question",
+      "body": "\"Design an LRU cache with O(1) get and put.\" The idea: a dict for O(1) lookup plus an ordering that tracks recency; evict the least recently used when full.\n\n`collections.OrderedDict` gives both: `move_to_end(key)` marks it recent, `popitem(last=False)` removes the oldest. (In a strict interview you may need to build the doubly linked list yourself.)"
+    },
+    {
+      "type": "read",
+      "title": "OrderedDict recency",
+      "lines": [
+        {
+          "code": "from collections import OrderedDict",
+          "explain": ""
+        },
+        {
+          "code": "d = OrderedDict(a=1, b=2, c=3)",
+          "explain": ""
+        },
+        {
+          "code": "d.move_to_end(\"a\")",
+          "explain": "\"a\" is now most recent."
+        },
+        {
+          "code": "print(list(d), d.popitem(last=False))",
+          "explain": "",
+          "predict": {
+            "question": "What is evicted?",
+            "options": [
+              "`('b', 2)`",
+              "`('a', 1)`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "['b', 'c', 'a'] ('b', 2)"
+    },
+    {
+      "type": "teach",
+      "title": "API first",
+      "body": "State the API before coding: `get(key) -> value or -1`, `put(key, value)`. Then the invariants: size ≤ capacity, every access refreshes recency."
+    },
+    {
+      "type": "read",
+      "title": "Capacity invariant",
+      "lines": [
+        {
+          "code": "cap, items = 2, [\"a\", \"b\", \"c\"]",
+          "explain": ""
+        },
+        {
+          "code": "kept = items[-cap:]",
+          "explain": "An LRU keeps the most recent `cap` keys."
+        },
+        {
+          "code": "print(kept)",
+          "explain": "",
+          "predict": {
+            "question": "Kept keys?",
+            "options": [
+              "`['b', 'c']`",
+              "`['a', 'b']`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "['b', 'c']"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which key does an LRU cache evict?",
+          "options": [
+            "The least recently used",
+            "The largest"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Two structures behind an O(1) LRU?",
+          "options": [
+            "Hash map + doubly linked list",
+            "Heap + array"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "LRU cache",
+      "goal": "```\n1\n-1\n3\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "int.ood-lld",
+        "int.ood-entities"
+      ],
+      "steps": [
+        {
+          "goal": "LRUCache with get and put on an OrderedDict",
+          "why": "",
+          "hint": "",
+          "line": "from collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity):\n        self.cap = capacity\n        self.data = OrderedDict()\n\n    def get(self, key):\n        if key not in self.data:\n            return -1\n        self.data.move_to_end(key)\n        return self.data[key]\n\n    def put(self, key, value):\n        self.data[key] = value\n        self.data.move_to_end(key)\n        if len(self.data) > self.cap:\n            self.data.popitem(last=False)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "lru",
+              "regex": "class\\s+LRUCache",
+              "say": "Define LRUCache."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Exercise it with capacity 2",
+          "why": "",
+          "hint": "",
+          "line": "c = LRUCache(2)\nc.put(1, 1)\nc.put(2, 2)\nprint(c.get(1))\nc.put(3, 3)\nprint(c.get(2))\nprint(c.get(3))",
+          "explain": "Getting 1 made 2 the least recent, so 3 evicts 2.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "lru",
+              "expect": "1\n-1\n3"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Hit rate",
+      "prompt": "Count hits and misses for gets of `[1, 2, 1, 3, 1]` on an LRU of capacity 2, inserting on a miss. Print `hits 2 misses 3`.",
+      "requirements": [
+        "Prints `hits 2 misses 3`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "from collections import OrderedDict\ncache, cap = OrderedDict(), 2\nhits = misses = 0\nfor k in [1, 2, 1, 3, 1]:\n    if k in cache:\n        hits += 1\n        cache.move_to_end(k)\n    else:\n        misses += 1\n        cache[k] = True\n        if len(cache) > cap:\n            cache.popitem(last=False)\nprint(\"hits\", hits, \"misses\", misses)\n",
+      "uses": [
+        "int.ood-lld"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `hits 2 misses 3`",
+          "expect": "hits 2 misses 3"
+        }
+      ],
+      "hints": [
+        "Refresh on hit, evict on overflow."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you get O(1) LRU operations?",
+      "back": "A hash map for lookup plus a linked order for recency."
+    }
+  ]
+}

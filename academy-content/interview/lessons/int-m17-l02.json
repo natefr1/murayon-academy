@@ -1,0 +1,201 @@
+{
+  "id": "int-m17-l02",
+  "course": "interview",
+  "module": "int-m17",
+  "title": "Defending trade-offs",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "int.tradeoffs"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "\"Why did you choose X?\"",
+      "body": "Every design choice is a trade-off. Answer with: the **options** you considered, the **criteria** that mattered, why the choice won, and what it **costs** (and when you'd switch).\n\n\"I chose Tauri over Electron because the installer is ~10× smaller and the Rust core runs the content checker; the cost is a smaller ecosystem and WebView differences across OSes.\""
+    },
+    {
+      "type": "read",
+      "title": "Weighted decision",
+      "lines": [
+        {
+          "code": "weights = {\"size\": 3, \"ecosystem\": 2, \"rust_core\": 3}",
+          "explain": ""
+        },
+        {
+          "code": "scores = {\"Tauri\": {\"size\": 5, \"ecosystem\": 3, \"rust_core\": 5}, \"Electron\": {\"size\": 2, \"ecosystem\": 5, \"rust_core\": 1}}",
+          "explain": ""
+        },
+        {
+          "code": "totals = {k: sum(weights[c] * v[c] for c in weights) for k, v in scores.items()}",
+          "explain": ""
+        },
+        {
+          "code": "print(totals)",
+          "explain": "",
+          "predict": {
+            "question": "Which wins?",
+            "options": [
+              "Tauri",
+              "Electron"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "{'Tauri': 36, 'Electron': 19}"
+    },
+    {
+      "type": "teach",
+      "title": "Admit the costs",
+      "body": "Naming the downside shows judgement. \"It doesn't matter\" is never a good answer; \"it matters less than X because…\" is."
+    },
+    {
+      "type": "read",
+      "title": "When to switch",
+      "lines": [
+        {
+          "code": "users = 50_000",
+          "explain": ""
+        },
+        {
+          "code": "print(\"revisit SQLite -> Postgres\" if users > 10_000 else \"SQLite is fine\")",
+          "explain": "State the threshold at which your choice stops being right.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "revisit SQLite -> Postgres",
+              "SQLite is fine"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "revisit SQLite -> Postgres"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "A strong trade-off answer includes?",
+          "options": [
+            "Options, criteria, choice and its cost",
+            "Only the choice"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why mention downsides?",
+          "options": [
+            "It shows judgement",
+            "It loses points"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Decision matrix",
+      "goal": "```\nRust: 41\nC++: 33\nchoice: Rust\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "int.tradeoffs"
+      ],
+      "steps": [
+        {
+          "goal": "Criteria weights and option scores for a data node",
+          "why": "",
+          "hint": "",
+          "line": "weights = {\"safety\": 4, \"speed\": 3, \"libraries\": 2}\noptions = {\n    \"Rust\": {\"safety\": 5, \"speed\": 5, \"libraries\": 3},\n    \"C++\": {\"safety\": 2, \"speed\": 5, \"libraries\": 5},\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "matrix",
+              "regex": "weights\\s*=\\s*\\{",
+              "say": "Set the weights."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Score each option and pick the best",
+          "why": "",
+          "hint": "",
+          "line": "totals = {name: sum(weights[c] * s[c] for c in weights) for name, s in options.items()}\nfor name, t in totals.items():\n    print(f\"{name}: {t}\")\nprint(\"choice:\", max(totals, key=totals.get))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "decision",
+              "expect": "Rust: 41\nC++: 33\nchoice: Rust"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Cost note",
+      "prompt": "Write `explain(choice, cost)` returning `Chose CHOICE; the cost is COST.` and print it for `\"SQLite\"` and `\"no concurrent writers\"`.",
+      "requirements": [
+        "Prints `Chose SQLite; the cost is no concurrent writers.`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "def explain(choice, cost):\n    return f\"Chose {choice}; the cost is {cost}.\"\n\nprint(explain(\"SQLite\", \"no concurrent writers\"))\n",
+      "uses": [
+        "int.tradeoffs"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `Chose SQLite; the cost is no concurrent writers.`",
+          "expect": "Chose SQLite; the cost is no concurrent writers."
+        }
+      ],
+      "hints": [
+        "f-string."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you answer \"why X?\"",
+      "back": "Options considered, criteria, why X won, and its cost."
+    }
+  ]
+}

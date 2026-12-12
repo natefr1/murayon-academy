@@ -1,0 +1,230 @@
+{
+  "id": "int-m13-l03",
+  "course": "interview",
+  "module": "int-m13",
+  "title": "Dijkstra",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "int.dijkstra"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Weighted shortest paths",
+      "body": "With non-negative edge weights, **Dijkstra** finds shortest distances from a source: a heap always pops the closest unfinished node, then relaxes its edges. O((V + E) log V).\n\n```python\ndist = {src: 0}; h = [(0, src)]\nwhile h:\n    d, u = heappop(h)\n    if d > dist[u]: continue          # stale entry\n    for v, w in g[u]:\n        if d + w < dist.get(v, inf):\n            dist[v] = d + w; heappush(h, (d + w, v))\n```"
+    },
+    {
+      "type": "read",
+      "title": "Road trip",
+      "lines": [
+        {
+          "code": "import heapq",
+          "explain": ""
+        },
+        {
+          "code": "g = {\"Houston\": [(\"Austin\", 165), (\"Dallas\", 240)], \"Austin\": [(\"Dallas\", 195)], \"Dallas\": []}",
+          "explain": ""
+        },
+        {
+          "code": "dist, h = {\"Houston\": 0}, [(0, \"Houston\")]",
+          "explain": ""
+        },
+        {
+          "code": "while h:",
+          "explain": ""
+        },
+        {
+          "code": "    d, u = heapq.heappop(h)",
+          "explain": ""
+        },
+        {
+          "code": "    if d > dist[u]: continue",
+          "explain": ""
+        },
+        {
+          "code": "    for v, w in g[u]:",
+          "explain": ""
+        },
+        {
+          "code": "        if d + w < dist.get(v, float(\"inf\")): dist[v] = d + w; heapq.heappush(h, (d + w, v))",
+          "explain": ""
+        },
+        {
+          "code": "print(dist)",
+          "explain": "",
+          "predict": {
+            "question": "Shortest to Dallas?",
+            "options": [
+              "240",
+              "360"
+            ],
+            "answer": 0,
+            "why": "Direct beats via Austin."
+          }
+        }
+      ],
+      "output": "{'Houston': 0, 'Austin': 165, 'Dallas': 240}"
+    },
+    {
+      "type": "teach",
+      "title": "Negative weights",
+      "body": "Dijkstra breaks with negative edges; use Bellman-Ford then. For unweighted graphs plain BFS is simpler."
+    },
+    {
+      "type": "read",
+      "title": "Why stale entries",
+      "lines": [
+        {
+          "code": "import heapq",
+          "explain": ""
+        },
+        {
+          "code": "h = [(5, \"B\"), (3, \"B\")]",
+          "explain": "B was pushed twice with different distances."
+        },
+        {
+          "code": "heapq.heapify(h)",
+          "explain": ""
+        },
+        {
+          "code": "print(heapq.heappop(h))",
+          "explain": "The better one comes out first; the 5 is skipped later.",
+          "predict": {
+            "question": "Which pops first?",
+            "options": [
+              "`(3, 'B')`",
+              "`(5, 'B')`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "(3, 'B')"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Dijkstra requires?",
+          "options": [
+            "Non-negative edge weights",
+            "A tree"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why skip when d > dist[u]?",
+          "options": [
+            "The heap entry is stale",
+            "To save memory"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Network delay",
+      "goal": "```\nall nodes reached after 2\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "int.dijkstra",
+        "int.heapq"
+      ],
+      "steps": [
+        {
+          "goal": "Build the weighted graph from (u, v, w) times",
+          "why": "",
+          "hint": "",
+          "line": "import heapq\nfrom collections import defaultdict\ntimes = [(2, 1, 1), (2, 3, 1), (3, 4, 1)]\nn, src = 4, 2\ng = defaultdict(list)\nfor u, v, w in times:\n    g[u].append((v, w))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "graph",
+              "regex": "g\\[u\\]\\.append\\(\\(v,\\s*w\\)\\)",
+              "say": "Build the graph."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Run Dijkstra and report the time for the farthest node",
+          "why": "",
+          "hint": "",
+          "line": "dist = {src: 0}\nh = [(0, src)]\nwhile h:\n    d, u = heapq.heappop(h)\n    if d > dist[u]:\n        continue\n    for v, w in g[u]:\n        if d + w < dist.get(v, float(\"inf\")):\n            dist[v] = d + w\n            heapq.heappush(h, (d + w, v))\nif len(dist) == n:\n    print(\"all nodes reached after\", max(dist.values()))\nelse:\n    print(\"some nodes unreachable\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "delay",
+              "expect": "all nodes reached after 2"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Cheapest route",
+      "prompt": "In `{\"A\": [(\"B\", 4), (\"C\", 1)], \"C\": [(\"B\", 2)], \"B\": []}`, print the shortest distance from A to B with Dijkstra: `3`.",
+      "requirements": [
+        "Prints `3`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import heapq\ng = {\"A\": [(\"B\", 4), (\"C\", 1)], \"C\": [(\"B\", 2)], \"B\": []}\ndist, h = {\"A\": 0}, [(0, \"A\")]\nwhile h:\n    d, u = heapq.heappop(h)\n    if d > dist[u]:\n        continue\n    for v, w in g[u]:\n        if d + w < dist.get(v, float(\"inf\")):\n            dist[v] = d + w\n            heapq.heappush(h, (d + w, v))\nprint(dist[\"B\"])\n",
+      "uses": [
+        "int.dijkstra"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `3`",
+          "expect": "3"
+        }
+      ],
+      "hints": [
+        "A → C → B."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "When do you use Dijkstra vs BFS?",
+      "back": "Dijkstra for non-negative weights; BFS when all edges cost the same."
+    }
+  ]
+}

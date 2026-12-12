@@ -1,0 +1,237 @@
+{
+  "id": "int-m13-l01",
+  "course": "interview",
+  "module": "int-m13",
+  "title": "Union-find",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "int.unionfind"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Who is connected to whom?",
+      "body": "**Union-find** tracks groups that merge over time. Each item points to a parent; the root names the group.\n\n- `find(x)`: follow parents to the root (with **path compression**)\n- `union(a, b)`: attach one root to the other\n\nNearly O(1) per operation. Use it for \"number of connected components\", \"redundant connection\", Kruskal's MST."
+    },
+    {
+      "type": "read",
+      "title": "Basic DSU",
+      "lines": [
+        {
+          "code": "parent = list(range(6))",
+          "explain": "Everyone starts alone."
+        },
+        {
+          "code": "def find(x):",
+          "explain": ""
+        },
+        {
+          "code": "    while parent[x] != x: parent[x] = parent[parent[x]]; x = parent[x]",
+          "explain": "Path halving."
+        },
+        {
+          "code": "    return x",
+          "explain": ""
+        },
+        {
+          "code": "def union(a, b): parent[find(a)] = find(b)",
+          "explain": ""
+        },
+        {
+          "code": "union(0, 1); union(1, 2); union(3, 4)",
+          "explain": ""
+        },
+        {
+          "code": "print(find(0) == find(2), find(0) == find(3), len({find(i) for i in range(6)}))",
+          "explain": "",
+          "predict": {
+            "question": "How many groups?",
+            "options": [
+              "3",
+              "6"
+            ],
+            "answer": 0,
+            "why": "{0,1,2}, {3,4}, {5}."
+          }
+        }
+      ],
+      "output": "True False 3"
+    },
+    {
+      "type": "teach",
+      "title": "Detecting a cycle",
+      "body": "Adding an edge between two nodes already in the same group creates a cycle: the \"redundant connection\"."
+    },
+    {
+      "type": "read",
+      "title": "Redundant edge",
+      "lines": [
+        {
+          "code": "parent = list(range(4))",
+          "explain": ""
+        },
+        {
+          "code": "def find(x):",
+          "explain": ""
+        },
+        {
+          "code": "    while parent[x] != x: x = parent[x]",
+          "explain": ""
+        },
+        {
+          "code": "    return x",
+          "explain": ""
+        },
+        {
+          "code": "for a, b in [(1, 2), (1, 3), (2, 3)]:",
+          "explain": ""
+        },
+        {
+          "code": "    ra, rb = find(a), find(b)",
+          "explain": ""
+        },
+        {
+          "code": "    if ra == rb: print(\"redundant:\", (a, b))",
+          "explain": ""
+        },
+        {
+          "code": "    else: parent[ra] = rb",
+          "explain": "",
+          "predict": {
+            "question": "Which edge?",
+            "options": [
+              "(2, 3)",
+              "(1, 3)"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "redundant: (2, 3)"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does find return?",
+          "options": [
+            "The root of the item's group",
+            "The item's neighbours"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "An edge inside one group means?",
+          "options": [
+            "It creates a cycle",
+            "Nothing"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Provinces",
+      "goal": "```\nprovinces: 2\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "int.unionfind"
+      ],
+      "steps": [
+        {
+          "goal": "A DSU class with find and union",
+          "why": "",
+          "hint": "",
+          "line": "class DSU:\n    def __init__(self, n):\n        self.parent = list(range(n))\n\n    def find(self, x):\n        while self.parent[x] != x:\n            self.parent[x] = self.parent[self.parent[x]]\n            x = self.parent[x]\n        return x\n\n    def union(self, a, b):\n        self.parent[self.find(a)] = self.find(b)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "dsu",
+              "regex": "class\\s+DSU",
+              "say": "Define DSU."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Union every connected pair in the matrix and count roots",
+          "why": "",
+          "hint": "",
+          "line": "M = [[1, 1, 0], [1, 1, 0], [0, 0, 1]]\nd = DSU(len(M))\nfor i in range(len(M)):\n    for j in range(i + 1, len(M)):\n        if M[i][j]:\n            d.union(i, j)\nprint(\"provinces:\", len({d.find(i) for i in range(len(M))}))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "provinces",
+              "expect": "provinces: 2"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Connected?",
+      "prompt": "With 5 nodes and edges `[(0, 1), (2, 3), (1, 4)]`, use union-find to print whether 0 and 4 are connected (`True`) and 0 and 3 (`False`).",
+      "requirements": [
+        "Prints `True` then `False`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "parent = list(range(5))\n\ndef find(x):\n    while parent[x] != x:\n        x = parent[x]\n    return x\n\nfor a, b in [(0, 1), (2, 3), (1, 4)]:\n    parent[find(a)] = find(b)\nprint(find(0) == find(4))\nprint(find(0) == find(3))\n",
+      "uses": [
+        "int.unionfind"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `True` then `False`",
+          "expect": "True\nFalse"
+        }
+      ],
+      "hints": [
+        "Compare roots."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is union-find for?",
+      "back": "Tracking which items are in the same group as groups merge."
+    }
+  ]
+}

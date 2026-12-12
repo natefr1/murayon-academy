@@ -194,6 +194,18 @@ fn ext(f: &str) -> String {
     f.rsplit_once('.').map(|(_, e)| e.to_lowercase()).unwrap_or_default()
 }
 
+/// Helper script the Academy writes next to SQL, HTML and CSS lessons (run with Node).
+const RUNNER_FILE: &str = "academy-runner.mjs";
+
+fn helper_runner(entry: &str) -> Option<&'static str> {
+    match ext(entry).as_str() {
+        "sql" => Some(include_str!("runners/sql.mjs")),
+        "html" | "htm" => Some(include_str!("runners/html.mjs")),
+        "css" => Some(include_str!("runners/css.mjs")),
+        _ => None,
+    }
+}
+
 /// How to build and run `entry` (chosen by its extension).
 pub fn plan(entry: &str, files: &[String], win: bool) -> Option<Vec<Step>> {
     let exe = if win { "prog.exe" } else { "prog" }.to_string();
@@ -226,6 +238,8 @@ pub fn plan(entry: &str, files: &[String], win: bool) -> Option<Vec<Step>> {
         "lua" => vec![Step { tool: "lua", args: s(&[entry]), compile: false }],
         "sh" => vec![Step { tool: "bash", args: s(&[entry]), compile: false }],
         "svl" => vec![Step { tool: "svl", args: s(&["run", entry]), compile: false }],
+        "sql" => vec![Step { tool: "node", args: s(&["--no-warnings", RUNNER_FILE, entry]), compile: false }],
+        "html" | "htm" | "css" => vec![Step { tool: "node", args: s(&[RUNNER_FILE, entry]), compile: false }],
         _ => return None,
     })
 }
@@ -242,6 +256,9 @@ pub fn run_files(tools: &Tools, files: &[(String, String)], entry: &str, stdin: 
             let _ = std::fs::create_dir_all(parent);
         }
         let _ = std::fs::write(&p, code);
+    }
+    if let Some(src) = helper_runner(entry) {
+        let _ = std::fs::write(dir.path().join(RUNNER_FILE), src);
     }
     if entry.ends_with(".ts") {
         let _ = std::fs::write(dir.path().join("package.json"), "{ \"type\": \"module\" }\n");

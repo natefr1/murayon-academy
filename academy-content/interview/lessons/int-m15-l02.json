@@ -1,0 +1,216 @@
+{
+  "id": "int-m15-l02",
+  "course": "interview",
+  "module": "int-m15",
+  "title": "Building blocks",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "int.sd-components"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "The standard toolbox",
+      "body": "| block | solves |\n|---|---|\n| load balancer | spread traffic over servers |\n| cache (Redis) | fast reads of hot data |\n| database (SQL/NoSQL) | durable storage |\n| message queue | decouple slow work, absorb spikes |\n| CDN | serve static files near users |\n| object storage (S3) | images, video, backups |\n\nExplain **why** each box is there and what happens when it fails."
+    },
+    {
+      "type": "read",
+      "title": "Round-robin load balancing",
+      "lines": [
+        {
+          "code": "servers = [\"s1\", \"s2\", \"s3\"]",
+          "explain": ""
+        },
+        {
+          "code": "print([servers[i % len(servers)] for i in range(7)])",
+          "explain": "",
+          "predict": {
+            "question": "Which server gets request 7?",
+            "options": [
+              "s1",
+              "s3"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "['s1', 's2', 's3', 's1', 's2', 's3', 's1']"
+    },
+    {
+      "type": "teach",
+      "title": "Cache-aside",
+      "body": "Read: check the cache; on a miss load from the database and store it in the cache. Write: update the database, then invalidate the cache key."
+    },
+    {
+      "type": "read",
+      "title": "Cache-aside",
+      "lines": [
+        {
+          "code": "db = {\"rx7\": 255}",
+          "explain": ""
+        },
+        {
+          "code": "cache, db_reads = {}, 0",
+          "explain": ""
+        },
+        {
+          "code": "def get(k):",
+          "explain": ""
+        },
+        {
+          "code": "    global db_reads",
+          "explain": ""
+        },
+        {
+          "code": "    if k not in cache: db_reads += 1; cache[k] = db[k]",
+          "explain": ""
+        },
+        {
+          "code": "    return cache[k]",
+          "explain": ""
+        },
+        {
+          "code": "for _ in range(5): get(\"rx7\")",
+          "explain": ""
+        },
+        {
+          "code": "print(\"db reads:\", db_reads)",
+          "explain": "",
+          "predict": {
+            "question": "How many?",
+            "options": [
+              "1",
+              "5"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "db reads: 1"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does a message queue buy you?",
+          "options": [
+            "Decoupling and absorbing spikes",
+            "Faster reads"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Cache-aside on write?",
+          "options": [
+            "Update the DB, invalidate the cache",
+            "Write only the cache"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Queue-based order processing",
+      "goal": "```\naccepted 3 orders instantly\nworker processed A1\nworker processed A2\nworker processed A3\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "int.sd-components"
+      ],
+      "steps": [
+        {
+          "goal": "The web tier only enqueues orders",
+          "why": "",
+          "hint": "",
+          "line": "from collections import deque\nqueue = deque()\nfor order in [\"A1\", \"A2\", \"A3\"]:\n    queue.append(order)\nprint(\"accepted\", len(queue), \"orders instantly\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "enqueue",
+              "expect": "accepted 3 orders instantly"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "A worker drains the queue",
+          "why": "",
+          "hint": "",
+          "line": "while queue:\n    print(\"worker processed\", queue.popleft())",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "worker",
+              "expect": "accepted 3 orders instantly\nworker processed A1\nworker processed A2\nworker processed A3"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Least connections",
+      "prompt": "Route a new request to the server with the fewest active connections in `{\"s1\": 4, \"s2\": 1, \"s3\": 3}` and print it: `s2`.",
+      "requirements": [
+        "Prints `s2`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "active = {\"s1\": 4, \"s2\": 1, \"s3\": 3}\nprint(min(active, key=active.get))\n",
+      "uses": [
+        "int.sd-components"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `s2`",
+          "expect": "s2"
+        }
+      ],
+      "hints": [
+        "min with a key."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why put a cache in front of a database?",
+      "back": "To serve hot reads fast and reduce database load."
+    }
+  ]
+}

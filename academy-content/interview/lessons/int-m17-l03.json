@@ -1,0 +1,205 @@
+{
+  "id": "int-m17-l03",
+  "course": "interview",
+  "module": "int-m17",
+  "title": "Deep dives and metrics",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "int.deepdive"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Going three levels down",
+      "body": "Interviewers probe: \"how does that work?\" → \"what happens when it fails?\" → \"how would it scale?\" Be ready to draw the data flow, explain one tricky bug you fixed, and show how you **measured** success (latency, error rate, test coverage, users).\n\nKeep a short metrics sheet per project."
+    },
+    {
+      "type": "read",
+      "title": "Latency percentiles",
+      "lines": [
+        {
+          "code": "lat = sorted([12, 15, 11, 14, 90, 13, 12, 16, 14, 13])",
+          "explain": "ms per request."
+        },
+        {
+          "code": "p50 = lat[len(lat) // 2]",
+          "explain": ""
+        },
+        {
+          "code": "p90 = lat[int(len(lat) * 0.9)]",
+          "explain": ""
+        },
+        {
+          "code": "print(\"p50\", p50, \"ms, p90\", p90, \"ms\")",
+          "explain": "",
+          "predict": {
+            "question": "Why quote p90, not the average?",
+            "options": [
+              "Tail latency is what users feel",
+              "It is smaller"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "p50 14 ms, p90 90 ms"
+    },
+    {
+      "type": "teach",
+      "title": "The bug story",
+      "body": "Have one bug story ready: symptom, how you found it (method!), root cause, fix, and the test that now prevents it. It shows debugging skill directly."
+    },
+    {
+      "type": "read",
+      "title": "Before/after metrics",
+      "lines": [
+        {
+          "code": "before = {\"p90_ms\": 90, \"errors_pct\": 2.5}",
+          "explain": ""
+        },
+        {
+          "code": "after = {\"p90_ms\": 18, \"errors_pct\": 0.1}",
+          "explain": ""
+        },
+        {
+          "code": "for k in before: print(k, before[k], \"->\", after[k])",
+          "explain": "",
+          "predict": {
+            "question": "Which improved more in relative terms?",
+            "options": [
+              "errors_pct (25×)",
+              "p90_ms (5×)"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "p90_ms 90 -> 18\nerrors_pct 2.5 -> 0.1"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why use percentiles for latency?",
+          "options": [
+            "Averages hide slow tail requests",
+            "They are easier to compute"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What should a bug story include?",
+          "options": [
+            "Symptom, method, root cause, fix, test",
+            "Only the fix"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Metrics sheet",
+      "goal": "```\nproject: SpinTech\ncalculations verified: 2081\np50 render: 8 ms\ncrash-free sessions: 99.6%\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "int.deepdive"
+      ],
+      "steps": [
+        {
+          "goal": "Raw measurements",
+          "why": "",
+          "hint": "",
+          "line": "renders = [7, 8, 9, 8, 30, 8, 7]\nsessions, crashes = 2500, 10",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "data",
+              "regex": "renders\\s*=\\s*\\[",
+              "say": "Record the measurements."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Compute and print the sheet",
+          "why": "",
+          "hint": "",
+          "line": "p50 = sorted(renders)[len(renders) // 2]\nprint(\"project: SpinTech\")\nprint(\"calculations verified:\", 2081)\nprint(\"p50 render:\", p50, \"ms\")\nprint(f\"crash-free sessions: {(sessions - crashes) / sessions:.1%}\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "sheet",
+              "expect": "project: SpinTech\ncalculations verified: 2081\np50 render: 8 ms\ncrash-free sessions: 99.6%"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Speed-up factor",
+      "prompt": "A query went from 840 ms to 35 ms. Print the speed-up as `24x faster`.",
+      "requirements": [
+        "Prints `24x faster`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "before, after = 840, 35\nprint(f\"{before // after}x faster\")\n",
+      "uses": [
+        "int.deepdive"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `24x faster`",
+          "expect": "24x faster"
+        }
+      ],
+      "hints": [
+        "before // after."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What makes a project deep dive convincing?",
+      "back": "Clear data flow, a real bug story, and measured results."
+    }
+  ]
+}

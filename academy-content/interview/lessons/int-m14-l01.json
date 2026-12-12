@@ -1,0 +1,237 @@
+{
+  "id": "int-m14-l01",
+  "course": "interview",
+  "module": "int-m14",
+  "title": "Entities and responsibilities",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "int.ood-entities"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Nouns and verbs",
+      "body": "OOD interviews (\"design a parking lot\", \"design a library system\") grade how you model the problem:\n\n1. clarify the scope and key use cases\n2. find the **nouns** (classes) and **verbs** (methods)\n3. give each class **one responsibility**\n4. define how they interact, then code the core\n\nDon't model everything; model what the use cases need."
+    },
+    {
+      "type": "read",
+      "title": "Nouns to classes",
+      "lines": [
+        {
+          "code": "story = \"a member borrows a book from the library and returns it later\"",
+          "explain": ""
+        },
+        {
+          "code": "nouns = [w for w in [\"member\", \"book\", \"library\"] if w in story]",
+          "explain": ""
+        },
+        {
+          "code": "verbs = [w for w in [\"borrows\", \"returns\"] if w in story]",
+          "explain": ""
+        },
+        {
+          "code": "print(nouns, verbs)",
+          "explain": "",
+          "predict": {
+            "question": "Which become methods?",
+            "options": [
+              "borrows, returns",
+              "member, book"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "['member', 'book', 'library'] ['borrows', 'returns']"
+    },
+    {
+      "type": "teach",
+      "title": "Single responsibility",
+      "body": "A `Book` knows its title and availability; the `Library` decides lending rules. If one class does everything, changes ripple everywhere."
+    },
+    {
+      "type": "read",
+      "title": "A small model",
+      "lines": [
+        {
+          "code": "class Book:",
+          "explain": ""
+        },
+        {
+          "code": "    def __init__(self, title): self.title, self.available = title, True",
+          "explain": ""
+        },
+        {
+          "code": "class Library:",
+          "explain": ""
+        },
+        {
+          "code": "    def __init__(self): self.books = {}",
+          "explain": ""
+        },
+        {
+          "code": "    def add(self, b): self.books[b.title] = b",
+          "explain": ""
+        },
+        {
+          "code": "    def lend(self, title):",
+          "explain": ""
+        },
+        {
+          "code": "        b = self.books.get(title)",
+          "explain": ""
+        },
+        {
+          "code": "        if not b or not b.available: return False",
+          "explain": ""
+        },
+        {
+          "code": "        b.available = False; return True",
+          "explain": ""
+        },
+        {
+          "code": "lib = Library(); lib.add(Book(\"SICP\"))",
+          "explain": ""
+        },
+        {
+          "code": "print(lib.lend(\"SICP\"), lib.lend(\"SICP\"))",
+          "explain": "",
+          "predict": {
+            "question": "Second loan?",
+            "options": [
+              "False",
+              "True"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "True False"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "First step in an OOD interview?",
+          "options": [
+            "Clarify scope and use cases",
+            "Write every class"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Nouns in requirements usually become?",
+          "options": [
+            "Classes",
+            "Methods"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Garage booking",
+      "goal": "```\nbooked RX-7 into bay 1\nbooked S13 into bay 2\nno free bay for AE86\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "int.ood-entities"
+      ],
+      "steps": [
+        {
+          "goal": "Bay and Garage classes",
+          "why": "",
+          "hint": "",
+          "line": "class Bay:\n    def __init__(self, number):\n        self.number = number\n        self.car = None\n\nclass Garage:\n    def __init__(self, n):\n        self.bays = [Bay(i + 1) for i in range(n)]\n\n    def book(self, car):\n        for bay in self.bays:\n            if bay.car is None:\n                bay.car = car\n                return f\"booked {car} into bay {bay.number}\"\n        return f\"no free bay for {car}\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "garage",
+              "regex": "class\\s+Garage",
+              "say": "Define Garage."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Book three cars into two bays",
+          "why": "",
+          "hint": "",
+          "line": "g = Garage(2)\nfor car in [\"RX-7\", \"S13\", \"AE86\"]:\n    print(g.book(car))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "booking",
+              "expect": "booked RX-7 into bay 1\nbooked S13 into bay 2\nno free bay for AE86"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Return a book",
+      "prompt": "Add `give_back(title)` to a minimal Library (dict of title → available bool) that sets availability back to True. Lend `\"SICP\"`, return it, and print its availability: `True`.",
+      "requirements": [
+        "Prints `True`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "class Library:\n    def __init__(self):\n        self.available = {\"SICP\": True}\n\n    def lend(self, title):\n        self.available[title] = False\n\n    def give_back(self, title):\n        self.available[title] = True\n\nlib = Library()\nlib.lend(\"SICP\")\nlib.give_back(\"SICP\")\nprint(lib.available[\"SICP\"])\n",
+      "uses": [
+        "int.ood-entities"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `True`",
+          "expect": "True"
+        }
+      ],
+      "hints": [
+        "One method per verb."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you find classes in an OOD question?",
+      "back": "Pick the nouns the use cases need; verbs become methods."
+    }
+  ]
+}

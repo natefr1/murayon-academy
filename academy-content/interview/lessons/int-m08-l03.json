@@ -1,0 +1,214 @@
+{
+  "id": "int-m08-l03",
+  "course": "interview",
+  "module": "int-m08",
+  "title": "Merging sorted streams",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "int.mergek"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "k-way merge",
+      "body": "Merge k sorted lists: push the first item of each list as `(value, list_index, item_index)`. Pop the smallest, output it, and push the next item from the same list. O(N log k) for N total items.\n\n`heapq.merge(*lists)` does it lazily."
+    },
+    {
+      "type": "read",
+      "title": "heapq.merge",
+      "lines": [
+        {
+          "code": "import heapq",
+          "explain": ""
+        },
+        {
+          "code": "print(list(heapq.merge([1, 4, 7], [2, 5, 8], [3, 6, 9])))",
+          "explain": "",
+          "predict": {
+            "question": "Is the output fully sorted?",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[1, 2, 3, 4, 5, 6, 7, 8, 9]"
+    },
+    {
+      "type": "teach",
+      "title": "Scheduling",
+      "body": "The same pattern handles \"next event time\" problems: meeting rooms, task schedulers, simulations."
+    },
+    {
+      "type": "read",
+      "title": "Meeting rooms",
+      "lines": [
+        {
+          "code": "import heapq",
+          "explain": ""
+        },
+        {
+          "code": "meetings = sorted([(0, 30), (5, 10), (15, 20)])",
+          "explain": ""
+        },
+        {
+          "code": "ends = []",
+          "explain": "End times of rooms in use."
+        },
+        {
+          "code": "for s, e in meetings:",
+          "explain": ""
+        },
+        {
+          "code": "    if ends and ends[0] <= s: heapq.heappop(ends)",
+          "explain": "Reuse a room that has freed up."
+        },
+        {
+          "code": "    heapq.heappush(ends, e)",
+          "explain": ""
+        },
+        {
+          "code": "print(len(ends))",
+          "explain": "",
+          "predict": {
+            "question": "Rooms needed?",
+            "options": [
+              "2",
+              "3"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "2"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What goes in the heap for a k-way merge?",
+          "options": [
+            "The current head of each list",
+            "All items"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Complexity of merging k lists with N items?",
+          "options": [
+            "O(N log k)",
+            "O(N k)"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Merge by hand",
+      "goal": "```\n[1, 1, 2, 3, 4, 4, 5, 6]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "int.mergek",
+        "int.heapq"
+      ],
+      "steps": [
+        {
+          "goal": "Push the first item of each list",
+          "why": "",
+          "hint": "",
+          "line": "import heapq\nlists = [[1, 4, 5], [1, 3, 4], [2, 6]]\nh = [(lst[0], i, 0) for i, lst in enumerate(lists) if lst]\nheapq.heapify(h)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "init",
+              "regex": "heapq\\.heapify\\(h\\)",
+              "say": "Heapify the heads."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Pop the smallest and push its successor",
+          "why": "",
+          "hint": "",
+          "line": "out = []\nwhile h:\n    val, i, j = heapq.heappop(h)\n    out.append(val)\n    if j + 1 < len(lists[i]):\n        heapq.heappush(h, (lists[i][j + 1], i, j + 1))\nprint(out)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "merge",
+              "expect": "[1, 1, 2, 3, 4, 4, 5, 6]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Earliest finish",
+      "prompt": "Three machines become free at times `[5, 2, 8]`. Using a heap, assign 2 jobs of length 3 each to whichever machine is free first (pop, add 3, push). Print the sorted free times: `[5, 8, 8]`.",
+      "requirements": [
+        "Prints `[5, 8, 8]`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import heapq\nfree = [5, 2, 8]\nheapq.heapify(free)\nfor _ in range(2):\n    t = heapq.heappop(free)\n    heapq.heappush(free, t + 3)\nprint(sorted(free))\n",
+      "uses": [
+        "int.mergek"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `[5, 8, 8]`",
+          "expect": "[5, 8, 8]"
+        }
+      ],
+      "hints": [
+        "2 → 5, then 5 → 8."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you merge k sorted lists efficiently?",
+      "back": "A heap of the current heads: O(N log k)."
+    }
+  ]
+}

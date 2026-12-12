@@ -1,0 +1,209 @@
+{
+  "id": "int-m15-l03",
+  "course": "interview",
+  "module": "int-m15",
+  "title": "Scaling data",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "int.sd-scale"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "When one database isn't enough",
+      "body": "- **Replication**: copies of the data; read replicas spread reads; failover if the primary dies.\n- **Sharding**: split data by a key (user id) across databases; each shard holds a slice.\n- **Consistent hashing**: adding a shard moves only a small fraction of keys.\n- **CAP**: during a network partition, choose consistency or availability."
+    },
+    {
+      "type": "read",
+      "title": "Hash sharding",
+      "lines": [
+        {
+          "code": "import zlib",
+          "explain": ""
+        },
+        {
+          "code": "def shard(user, n): return zlib.crc32(user.encode()) % n",
+          "explain": "A stable hash (Python's hash() changes per run)."
+        },
+        {
+          "code": "users = [\"ava\", \"sam\", \"leo\", \"mia\"]",
+          "explain": ""
+        },
+        {
+          "code": "print({u: shard(u, 4) for u in users} == {u: shard(u, 4) for u in users})",
+          "explain": "Same user, same shard every time.",
+          "predict": {
+            "question": "Stable?",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "True"
+    },
+    {
+      "type": "teach",
+      "title": "Resharding pain",
+      "body": "With `hash % n`, changing n moves most keys. Consistent hashing places shards on a ring so only neighbours' keys move."
+    },
+    {
+      "type": "read",
+      "title": "How many keys move",
+      "lines": [
+        {
+          "code": "import zlib",
+          "explain": ""
+        },
+        {
+          "code": "keys = [f\"user{i}\" for i in range(1000)]",
+          "explain": ""
+        },
+        {
+          "code": "moved = sum(zlib.crc32(k.encode()) % 4 != zlib.crc32(k.encode()) % 5 for k in keys)",
+          "explain": ""
+        },
+        {
+          "code": "print(moved > 700)",
+          "explain": "Going from 4 to 5 shards with modulo.",
+          "predict": {
+            "question": "Do most keys move?",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "True"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Read replicas help with?",
+          "options": [
+            "Spreading read load",
+            "Spreading writes"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why consistent hashing?",
+          "options": [
+            "Adding a shard moves few keys",
+            "It encrypts data"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Consistent hash ring",
+      "goal": "```\nkeys moved when adding a 4th shard: under 40%: True\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "int.sd-scale"
+      ],
+      "steps": [
+        {
+          "goal": "A ring of shard positions with virtual nodes, and a lookup",
+          "why": "",
+          "hint": "",
+          "line": "import bisect, zlib\n\ndef h(s):\n    return zlib.crc32(s.encode())\n\ndef ring(shards, vnodes=50):\n    return sorted((h(f\"{s}#{i}\"), s) for s in shards for i in range(vnodes))\n\ndef lookup(r, key):\n    i = bisect.bisect(r, (h(key), \"\"))\n    return r[i % len(r)][1]",
+          "explain": "Each key goes to the next shard clockwise.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "ring",
+              "regex": "def\\s+lookup",
+              "say": "Define lookup."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Measure how many keys move when a shard is added",
+          "why": "",
+          "hint": "",
+          "line": "keys = [f\"user{i}\" for i in range(2000)]\nr3 = ring([\"a\", \"b\", \"c\"])\nr4 = ring([\"a\", \"b\", \"c\", \"d\"])\nmoved = sum(lookup(r3, k) != lookup(r4, k) for k in keys) / len(keys)\nprint(\"keys moved when adding a 4th shard: under 40%:\", moved < 0.4)",
+          "explain": "Ideally about 1/4 of keys move.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "ring",
+              "expect": "keys moved when adding a 4th shard: under 40%: True"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Replica reads",
+      "prompt": "Send 6 reads round-robin across replicas `[\"r1\", \"r2\"]` and print how many each received: `{'r1': 3, 'r2': 3}`.",
+      "requirements": [
+        "Prints `{'r1': 3, 'r2': 3}`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "replicas = [\"r1\", \"r2\"]\ncounts = {r: 0 for r in replicas}\nfor i in range(6):\n    counts[replicas[i % 2]] += 1\nprint(counts)\n",
+      "uses": [
+        "int.sd-scale"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `{'r1': 3, 'r2': 3}`",
+          "expect": "{'r1': 3, 'r2': 3}"
+        }
+      ],
+      "hints": [
+        "i % 2."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Sharding vs replication?",
+      "back": "Sharding splits data across nodes; replication copies it."
+    }
+  ]
+}
