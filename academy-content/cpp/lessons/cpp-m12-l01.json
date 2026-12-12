@@ -1,0 +1,258 @@
+{
+  "id": "cpp-m12-l01",
+  "course": "cpp",
+  "module": "cpp-m12",
+  "title": "Exceptions",
+  "minutes": 15,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.exceptions"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "throw and catch",
+      "body": "```cpp\n#include <stdexcept>\ndouble average(const std::vector<int>& v) {\n    if (v.empty()) throw std::invalid_argument(\"no laps\");\n    ...\n}\ntry {\n    average({});\n} catch (const std::exception& e) {\n    std::cerr << e.what();\n}\n```\n\nThrow standard types (`std::invalid_argument`, `std::runtime_error`, `std::out_of_range`) or your own classes derived from `std::exception`. Catch by `const&`."
+    },
+    {
+      "type": "read",
+      "title": "Catching",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdexcept>",
+          "explain": ""
+        },
+        {
+          "code": "#include <vector>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    try {",
+          "explain": ""
+        },
+        {
+          "code": "        std::vector<int> v{1, 2};",
+          "explain": ""
+        },
+        {
+          "code": "        std::cout << v.at(5);",
+          "explain": "at() throws std::out_of_range."
+        },
+        {
+          "code": "    } catch (const std::out_of_range& e) {",
+          "explain": ""
+        },
+        {
+          "code": "        std::cout << \"out of range\\n\";",
+          "explain": ""
+        },
+        {
+          "code": "    }",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`out of range`",
+              "A crash"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "out of range"
+    },
+    {
+      "type": "teach",
+      "title": "Custom exceptions",
+      "body": "```cpp\nclass PartNotFound : public std::runtime_error {\npublic:\n    explicit PartNotFound(const std::string& p) : std::runtime_error(\"no part: \" + p) {}\n};\n```\n\nCatch the most specific types first. An uncaught exception terminates the program."
+    },
+    {
+      "type": "read",
+      "title": "Most specific first",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdexcept>",
+          "explain": ""
+        },
+        {
+          "code": "#include <string>",
+          "explain": ""
+        },
+        {
+          "code": "struct PartNotFound : std::runtime_error { explicit PartNotFound(const std::string& p) : std::runtime_error(\"no part: \" + p) {} };",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    try { throw PartNotFound(\"wing\"); }",
+          "explain": ""
+        },
+        {
+          "code": "    catch (const PartNotFound& e) { std::cout << \"specific: \" << e.what() << \"\\n\"; }",
+          "explain": ""
+        },
+        {
+          "code": "    catch (const std::exception& e) { std::cout << \"general\\n\"; }",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`specific: no part: wing`",
+              "`general`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "specific: no part: wing"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "How should you catch exceptions?",
+          "options": [
+            "By const reference",
+            "By value"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Which catch block goes first?",
+          "options": [
+            "The most specific type",
+            "std::exception"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Safe average",
+      "goal": "```\n58\nerror: no laps\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n#include <stdexcept>\n#include <vector>\n",
+      "uses": [
+        "cpp.exceptions",
+        "cpp.vector"
+      ],
+      "steps": [
+        {
+          "goal": "Write `double average(const std::vector<int>& v)` throwing `std::invalid_argument(\"no laps\")` when empty",
+          "why": "",
+          "hint": "",
+          "line": "double average(const std::vector<int>& v) {\n    if (v.empty()) throw std::invalid_argument(\"no laps\");\n    double s = 0;\n    for (int x : v) s += x;\n    return s / v.size();\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "throw",
+              "regex": "throw\\s+std::invalid_argument",
+              "say": "Throw std::invalid_argument."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Call it on `{57, 59}` and `{}` inside try/catch, printing the result or `error: …`",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    for (const std::vector<int>& laps : {std::vector<int>{57, 59}, std::vector<int>{}}) {\n        try {\n            std::cout << average(laps) << \"\\n\";\n        } catch (const std::exception& e) {\n            std::cout << \"error: \" << e.what() << \"\\n\";\n        }\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "avg",
+              "expect": "58\nerror: no laps"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Checked withdraw",
+      "prompt": "Write `int withdraw(int balance, int amount)` that throws `std::runtime_error(\"insufficient funds\")` if amount > balance, else returns the new balance. Print `withdraw(100, 30)`, then catch and print the message from `withdraw(100, 300)`.",
+      "requirements": [
+        "Prints `70` then `insufficient funds`"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n#include <stdexcept>\n\nint withdraw(int balance, int amount) {\n    if (amount > balance) throw std::runtime_error(\"insufficient funds\");\n    return balance - amount;\n}\n\nint main() {\n    std::cout << withdraw(100, 30) << \"\\n\";\n    try {\n        withdraw(100, 300);\n    } catch (const std::exception& e) {\n        std::cout << e.what() << \"\\n\";\n    }\n}\n",
+      "uses": [
+        "cpp.exceptions"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `70` then `insufficient funds`",
+          "expect": "70\ninsufficient funds"
+        }
+      ],
+      "hints": [
+        "`e.what()`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does e.what() return?",
+      "back": "The exception's message."
+    }
+  ]
+}

@@ -1,0 +1,283 @@
+{
+  "id": "cpp-m11-l03",
+  "course": "cpp",
+  "module": "cpp-m11",
+  "title": "Concepts",
+  "minutes": 15,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.concepts"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Constraining templates",
+      "body": "Unconstrained templates accept anything and fail with huge errors deep inside. C++20 **concepts** state requirements up front:\n\n```cpp\n#include <concepts>\ntemplate <std::integral T>\nT gcd(T a, T b) { ... }\n\ntemplate <typename T>\nconcept HasHp = requires(T t) { { t.hp } -> std::convertible_to<int>; };\n```\n\nCalling with the wrong type gives one clear error: \"constraints not satisfied\"."
+    },
+    {
+      "type": "read",
+      "title": "A standard concept",
+      "lines": [
+        {
+          "code": "#include <concepts>",
+          "explain": ""
+        },
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "template <typename T>",
+          "explain": ""
+        },
+        {
+          "code": "    requires std::integral<T> || std::floating_point<T>",
+          "explain": "A requires-clause."
+        },
+        {
+          "code": "T twice(T x) { return x * 2; }",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << twice(21) << \" \" << twice(1.5) << \"\\n\";",
+          "explain": "twice accepts only integer and floating-point types.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`42 3`",
+              "An error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "42 3"
+    },
+    {
+      "type": "teach",
+      "title": "Your own concepts",
+      "body": "```cpp\ntemplate <typename T>\nconcept Vehicle = requires(const T& v) {\n    { v.topSpeed() } -> std::convertible_to<int>;\n};\nvoid race(const Vehicle auto& a, const Vehicle auto& b);\n```\n\n`Vehicle auto&` is shorthand for a constrained template parameter. Concepts give compile-time interfaces with zero run-time cost (unlike virtual functions)."
+    },
+    {
+      "type": "read",
+      "title": "requires expression",
+      "lines": [
+        {
+          "code": "#include <concepts>",
+          "explain": ""
+        },
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <string>",
+          "explain": ""
+        },
+        {
+          "code": "template <typename T> concept Fast = requires(const T& v) { { v.top } -> std::convertible_to<int>; };",
+          "explain": ""
+        },
+        {
+          "code": "struct Car { int top; };",
+          "explain": ""
+        },
+        {
+          "code": "std::string describe(const Fast auto& v) { return \"top \" + std::to_string(v.top); }",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << describe(Car{250}) << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`top 250`",
+              "An error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "top 250"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What do concepts improve?",
+          "options": [
+            "Error messages and documented requirements",
+            "Run-time speed"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Run-time cost of concepts?",
+          "options": [
+            "None",
+            "A vtable lookup"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Constrained average",
+      "goal": "```\n58\n1.25\n```",
+      "file": "main.cpp",
+      "start": "#include <concepts>\n#include <iostream>\n#include <vector>\n",
+      "uses": [
+        "cpp.concepts",
+        "cpp.fn-template",
+        "cpp.vector"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `template <typename T> concept Number = std::integral<T> || std::floating_point<T>;`",
+          "why": "",
+          "hint": "",
+          "line": "template <typename T>\nconcept Number = std::integral<T> || std::floating_point<T>;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "concept",
+              "regex": "concept\\s+Number\\s*=",
+              "say": "Declare the concept."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `template <Number T> T average(const std::vector<T>& v)`",
+          "why": "",
+          "hint": "",
+          "line": "template <Number T>\nT average(const std::vector<T>& v) {\n    T s{};\n    for (const T& x : v) s += x;\n    return s / static_cast<T>(v.size());\n}",
+          "explain": "`average(std::vector<std::string>{})` would now give a clear error.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "use",
+              "regex": "template\\s*<\\s*Number\\s+T\\s*>",
+              "say": "Constrain T with Number."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Print the average of `{57, 59}` and `{1.0, 1.5}`",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    std::cout << average(std::vector<int>{57, 59}) << \"\\n\";\n    std::cout << average(std::vector<double>{1.0, 1.5}) << \"\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "avg",
+              "expect": "58\n1.25"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Has a name",
+      "prompt": "Declare `template <typename T> concept Named = requires(const T& x) { { x.name } -> std::convertible_to<std::string>; };` and `std::string hello(const Named auto& x)` returning `Hello, NAME`. Call it with `struct Driver { std::string name; };` for Ava.",
+      "requirements": [
+        "Prints `Hello, Ava`",
+        "Uses a concept"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <concepts>\n#include <iostream>\n#include <string>\n\ntemplate <typename T>\nconcept Named = requires(const T& x) {\n    { x.name } -> std::convertible_to<std::string>;\n};\n\nstruct Driver {\n    std::string name;\n};\n\nstd::string hello(const Named auto& x) {\n    return \"Hello, \" + x.name;\n}\n\nint main() {\n    std::cout << hello(Driver{\"Ava\"}) << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.concepts"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `Hello, Ava`",
+          "expect": "Hello, Ava"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses a concept",
+          "regex": "concept\\s+Named",
+          "say": "Declare the concept."
+        }
+      ],
+      "hints": [
+        "`Named auto&` parameter."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a C++20 concept?",
+      "back": "A named compile-time requirement on template parameters."
+    }
+  ]
+}

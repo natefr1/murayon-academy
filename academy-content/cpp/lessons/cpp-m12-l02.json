@@ -1,0 +1,252 @@
+{
+  "id": "cpp-m12-l02",
+  "course": "cpp",
+  "module": "cpp-m12",
+  "title": "Exception safety",
+  "minutes": 12,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.exception-safety"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "RAII makes it safe",
+      "body": "When an exception is thrown, the stack **unwinds**: destructors of every local object run. With RAII (Module 6) nothing leaks:\n\n```cpp\nvoid save() {\n    auto buf = std::make_unique<char[]>(1024);\n    std::lock_guard lock(m);\n    writeFile();          // throws?  buf freed, lock released\n}\n```\n\nRaw `new`/`delete` and manual `unlock()` are where exception bugs hide."
+    },
+    {
+      "type": "read",
+      "title": "Unwinding",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdexcept>",
+          "explain": ""
+        },
+        {
+          "code": "#include <string>",
+          "explain": ""
+        },
+        {
+          "code": "struct Tracer { std::string n; Tracer(std::string s) : n(s) { std::cout << \"open \" << n << \"\\n\"; } ~Tracer() { std::cout << \"free \" << n << \"\\n\"; } };",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    try {",
+          "explain": ""
+        },
+        {
+          "code": "        Tracer t(\"buffer\");",
+          "explain": ""
+        },
+        {
+          "code": "        throw std::runtime_error(\"disk full\");",
+          "explain": ""
+        },
+        {
+          "code": "    } catch (const std::exception& e) {",
+          "explain": ""
+        },
+        {
+          "code": "        std::cout << \"caught \" << e.what() << \"\\n\";",
+          "explain": ""
+        },
+        {
+          "code": "    }",
+          "explain": "",
+          "predict": {
+            "question": "Which comes first?",
+            "options": [
+              "`free buffer`",
+              "`caught disk full`"
+            ],
+            "answer": 0,
+            "why": "Destructors run before the handler."
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "open buffer\nfree buffer\ncaught disk full"
+    },
+    {
+      "type": "teach",
+      "title": "noexcept",
+      "body": "Mark functions that can't throw `noexcept`: destructors (implicitly), move constructors, swaps. `std::vector` only uses your move constructor when growing if it's `noexcept`; otherwise it copies, which is slower."
+    },
+    {
+      "type": "read",
+      "title": "noexcept query",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "int safe() noexcept { return 1; }",
+          "explain": ""
+        },
+        {
+          "code": "int risky() { return 2; }",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << noexcept(safe()) << noexcept(risky()) << \"\\n\";",
+          "explain": "The noexcept operator checks at compile time.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`10`",
+              "`11`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "10"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What runs during stack unwinding?",
+          "options": [
+            "Destructors of local objects",
+            "Nothing"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why make move constructors noexcept?",
+          "options": [
+            "So containers will use them when growing",
+            "Style"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Transaction rollback",
+      "goal": "```\nbegin\nrollback\nfailed: card declined\nbegin\ncommit\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n#include <stdexcept>\n",
+      "uses": [
+        "cpp.exception-safety",
+        "cpp.exceptions",
+        "cpp.raii"
+      ],
+      "steps": [
+        {
+          "goal": "Write `class Transaction` that prints `begin`, has `commit()`, and prints `rollback` in its destructor if not committed",
+          "why": "An RAII guard.",
+          "hint": "",
+          "line": "class Transaction {\n    bool done = false;\npublic:\n    Transaction() { std::cout << \"begin\\n\"; }\n    void commit() {\n        done = true;\n        std::cout << \"commit\\n\";\n    }\n    ~Transaction() {\n        if (!done) std::cout << \"rollback\\n\";\n    }\n};",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "guard",
+              "regex": "~Transaction\\s*\\(\\s*\\)",
+              "say": "Write the destructor."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `void pay(bool ok)` that opens a Transaction, throws `std::runtime_error(\"card declined\")` if !ok, else commits; call it with false (catch) and true",
+          "why": "",
+          "hint": "",
+          "line": "void pay(bool ok) {\n    Transaction tx;\n    if (!ok) throw std::runtime_error(\"card declined\");\n    tx.commit();\n}\n\nint main() {\n    try {\n        pay(false);\n    } catch (const std::exception& e) {\n        std::cout << \"failed: \" << e.what() << \"\\n\";\n    }\n    pay(true);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "tx",
+              "expect": "begin\nrollback\nfailed: card declined\nbegin\ncommit"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Lock guard",
+      "prompt": "Write `struct Lock { Lock() { std::cout << \"lock\\n\"; } ~Lock() { std::cout << \"unlock\\n\"; } };` and a function `void work()` that creates a Lock then throws `std::runtime_error(\"boom\")`. Call it in try/catch and print `caught boom`.",
+      "requirements": [
+        "Prints `lock`, `unlock`, `caught boom`"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n#include <stdexcept>\n\nstruct Lock {\n    Lock() { std::cout << \"lock\\n\"; }\n    ~Lock() { std::cout << \"unlock\\n\"; }\n};\n\nvoid work() {\n    Lock l;\n    throw std::runtime_error(\"boom\");\n}\n\nint main() {\n    try {\n        work();\n    } catch (const std::exception& e) {\n        std::cout << \"caught \" << e.what() << \"\\n\";\n    }\n}\n",
+      "uses": [
+        "cpp.exception-safety",
+        "cpp.exceptions"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `lock`, `unlock`, `caught boom`",
+          "expect": "lock\nunlock\ncaught boom"
+        }
+      ],
+      "hints": [
+        "The destructor runs during unwinding."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why is RAII essential with exceptions?",
+      "back": "Destructors run during unwinding, so resources are always released."
+    }
+  ]
+}

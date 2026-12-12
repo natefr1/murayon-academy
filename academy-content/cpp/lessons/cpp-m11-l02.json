@@ -1,0 +1,248 @@
+{
+  "id": "cpp-m11-l02",
+  "course": "cpp",
+  "module": "cpp-m11",
+  "title": "Class templates",
+  "minutes": 15,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.class-template"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Generic containers",
+      "body": "```cpp\ntemplate <typename T, std::size_t N>\nclass Ring {\n    std::array<T, N> data{};\n    std::size_t next = 0;\npublic:\n    void push(const T& x) { data[next] = x; next = (next + 1) % N; }\n};\nRing<double, 8> rpmHistory;\n```\n\nTemplate parameters can be types (`T`) or values (`N`). A ring buffer like this is how telemetry keeps the last N samples without allocating."
+    },
+    {
+      "type": "read",
+      "title": "A generic pair",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <string>",
+          "explain": ""
+        },
+        {
+          "code": "template <typename T>",
+          "explain": ""
+        },
+        {
+          "code": "class Box { T value; public: explicit Box(T v) : value(v) {} T get() const { return value; } };",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    Box<int> a{255};",
+          "explain": ""
+        },
+        {
+          "code": "    Box<std::string> b{\"RX-7\"};",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << a.get() + 1 << \" \" << b.get() << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`256 RX-7`",
+              "An error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "256 RX-7"
+    },
+    {
+      "type": "teach",
+      "title": "CTAD",
+      "body": "Since C++17 the compiler can often deduce class template arguments: `std::vector v{1, 2, 3};` is `std::vector<int>`; `std::pair p{\"Ava\", 58};` too."
+    },
+    {
+      "type": "read",
+      "title": "Deduced",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <utility>",
+          "explain": ""
+        },
+        {
+          "code": "#include <vector>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    std::vector v{58, 61, 57};",
+          "explain": "Deduced as std::vector<int>."
+        },
+        {
+          "code": "    std::pair p{\"Ava\", 58};",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << v.size() << \" \" << p.second << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`3 58`",
+              "An error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "3 58"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Can template parameters be values?",
+          "options": [
+            "Yes, like `std::size_t N`",
+            "No"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What is CTAD?",
+          "options": [
+            "Class template argument deduction",
+            "A container"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Telemetry ring buffer",
+      "goal": "```\navg of last 3: 7000\n```",
+      "file": "main.cpp",
+      "start": "#include <array>\n#include <cstddef>\n#include <iostream>\n",
+      "uses": [
+        "cpp.class-template",
+        "cpp.fn-template",
+        "cpp.array"
+      ],
+      "steps": [
+        {
+          "goal": "Write `template <typename T, std::size_t N> class Ring` with `push`, `size` and `average`",
+          "why": "",
+          "hint": "",
+          "line": "template <typename T, std::size_t N>\nclass Ring {\n    std::array<T, N> data{};\n    std::size_t next = 0;\n    std::size_t count = 0;\npublic:\n    void push(const T& x) {\n        data[next] = x;\n        next = (next + 1) % N;\n        if (count < N) ++count;\n    }\n    std::size_t size() const { return count; }\n    T average() const {\n        T s{};\n        for (std::size_t i = 0; i < count; ++i) s += data[i];\n        return s / static_cast<T>(count);\n    }\n};",
+          "explain": "Older samples are overwritten.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "ring",
+              "regex": "template\\s*<\\s*typename\\s+T\\s*,\\s*std::size_t\\s+N\\s*>",
+              "say": "Template on type and size."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Push 5 rpm values into a `Ring<int, 3>` and print the average of the last 3",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    Ring<int, 3> rpm;\n    for (int r : {3000, 4000, 6500, 7000, 7500}) rpm.push(r);\n    std::cout << \"avg of last \" << rpm.size() << \": \" << rpm.average() << \"\\n\";\n}",
+          "explain": "(6500 + 7000 + 7500) / 3.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "ring",
+              "expect": "avg of last 3: 7000"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Generic stack",
+      "prompt": "Write `template <typename T> class Stack` using a `std::vector<T>` with `push`, `pop` (returns the top and removes it) and `empty`. Push 1, 2, 3 then pop everything, printing `3 2 1`.",
+      "requirements": [
+        "Prints `3 2 1`"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n#include <vector>\n\ntemplate <typename T>\nclass Stack {\n    std::vector<T> items;\npublic:\n    void push(const T& x) { items.push_back(x); }\n    T pop() {\n        T top = items.back();\n        items.pop_back();\n        return top;\n    }\n    bool empty() const { return items.empty(); }\n};\n\nint main() {\n    Stack<int> s;\n    for (int i = 1; i <= 3; ++i) s.push(i);\n    bool first = true;\n    while (!s.empty()) {\n        if (!first) std::cout << \" \";\n        std::cout << s.pop();\n        first = false;\n    }\n    std::cout << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.class-template",
+        "cpp.vector"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `3 2 1`",
+          "expect": "3 2 1"
+        }
+      ],
+      "hints": [
+        "Wrap a vector."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Example of a non-type template parameter?",
+      "back": "The size N in std::array<T, N>."
+    }
+  ]
+}

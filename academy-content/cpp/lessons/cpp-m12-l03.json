@@ -1,0 +1,240 @@
+{
+  "id": "cpp-m12-l03",
+  "course": "cpp",
+  "module": "cpp-m12",
+  "title": "Error values and assertions",
+  "minutes": 12,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.error-values"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Not every error is exceptional",
+      "body": "Options:\n\n- **Exceptions**: rare failures far from where they're handled.\n- **std::optional** / a result struct: expected \"no answer\" cases (lookup misses, parse failures).\n- **Error codes**: hot paths, C APIs, games that disable exceptions.\n- **assert(cond)**: programmer bugs; checks in debug builds, removed with `-DNDEBUG`.\n\nNever use assert for user input: it vanishes in release builds."
+    },
+    {
+      "type": "read",
+      "title": "A result struct",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <string>",
+          "explain": ""
+        },
+        {
+          "code": "struct Result { bool ok; int value; std::string error; };",
+          "explain": ""
+        },
+        {
+          "code": "Result parseGear(const std::string& s) { if (s.size() == 1 && s[0] >= '1' && s[0] <= '6') return {true, s[0] - '0', \"\"}; return {false, 0, \"gear must be 1-6\"}; }",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    auto r = parseGear(\"R\");",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << (r.ok ? \"ok\" : r.error) << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`gear must be 1-6`",
+              "`ok`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "gear must be 1-6"
+    },
+    {
+      "type": "teach",
+      "title": "assert",
+      "body": "```cpp\n#include <cassert>\nassert(index < size && \"index out of range\");\n```\n\nA failing assert stops the program and prints the condition and line: perfect for catching your own mistakes early."
+    },
+    {
+      "type": "read",
+      "title": "Assert passes",
+      "lines": [
+        {
+          "code": "#include <cassert>",
+          "explain": ""
+        },
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    int laps = 12;",
+          "explain": ""
+        },
+        {
+          "code": "    assert(laps > 0);",
+          "explain": "True, so nothing happens."
+        },
+        {
+          "code": "    std::cout << \"ok\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`ok`",
+              "An assertion failure"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "ok"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Should assert check user input?",
+          "options": [
+            "No: it disappears in release builds",
+            "Yes"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Good fit for std::optional?",
+          "options": [
+            "A lookup that may find nothing",
+            "Out of memory"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Validate a setup",
+      "goal": "```\nok: 32 psi\nerror: pressure 80 out of range\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n#include <string>\n",
+      "uses": [
+        "cpp.error-values",
+        "cpp.struct",
+        "cpp.string"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `struct Check { bool ok; std::string message; };` and `Check checkPressure(int psi)` (valid 20..45)",
+          "why": "",
+          "hint": "",
+          "line": "struct Check {\n    bool ok;\n    std::string message;\n};\n\nCheck checkPressure(int psi) {\n    if (psi < 20 || psi > 45) return {false, \"pressure \" + std::to_string(psi) + \" out of range\"};\n    return {true, std::to_string(psi) + \" psi\"};\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "check",
+              "regex": "Check\\s+checkPressure\\s*\\(\\s*int\\s+psi\\s*\\)",
+              "say": "Return a Check."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Check 32 and 80, printing `ok: …` or `error: …`",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    for (int p : {32, 80}) {\n        Check c = checkPressure(p);\n        std::cout << (c.ok ? \"ok: \" : \"error: \") << c.message << \"\\n\";\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "psi",
+              "expect": "ok: 32 psi\nerror: pressure 80 out of range"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Safe divide",
+      "prompt": "Write `std::optional<int> safeDiv(int a, int b)` returning nullopt when b is 0. Print `safeDiv(10, 2).value_or(-1)` and `safeDiv(1, 0).value_or(-1)`.",
+      "requirements": [
+        "Prints `5` then `-1`"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n#include <optional>\n\nstd::optional<int> safeDiv(int a, int b) {\n    if (b == 0) return std::nullopt;\n    return a / b;\n}\n\nint main() {\n    std::cout << safeDiv(10, 2).value_or(-1) << \"\\n\" << safeDiv(1, 0).value_or(-1) << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.error-values",
+        "cpp.optional"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `5` then `-1`",
+          "expect": "5\n-1"
+        }
+      ],
+      "hints": [
+        "Same as half() in Module 9."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "When use assert?",
+      "back": "For programmer bugs during development, never for user input."
+    }
+  ]
+}

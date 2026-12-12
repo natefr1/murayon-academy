@@ -1,0 +1,267 @@
+{
+  "id": "cpp-m11-l01",
+  "course": "cpp",
+  "module": "cpp-m11",
+  "title": "Function templates",
+  "minutes": 15,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.fn-template"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Write once, any type",
+      "body": "A **template** is a recipe the compiler fills in per type:\n\n```cpp\ntemplate <typename T>\nT biggest(const T& a, const T& b) {\n    return a > b ? a : b;\n}\nbiggest(3, 7);           // T = int\nbiggest(2.5, 1.5);       // T = double\n```\n\nEach type used generates its own compiled function, so there's no run-time cost. The whole standard library (`vector<T>`, `sort`) is templates."
+    },
+    {
+      "type": "read",
+      "title": "Deduction",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <string>",
+          "explain": ""
+        },
+        {
+          "code": "template <typename T>",
+          "explain": ""
+        },
+        {
+          "code": "T biggest(const T& a, const T& b) { return a > b ? a : b; }",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << biggest(3, 7) << \" \" << biggest(std::string(\"RX-7\"), std::string(\"S13\")) << \"\\n\";",
+          "explain": "Strings compare alphabetically.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`7 S13`",
+              "`7 RX-7`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "7 S13"
+    },
+    {
+      "type": "teach",
+      "title": "Templates live in headers",
+      "body": "The compiler needs the template's full body wherever it's used, so templates are defined in headers, not `.cpp` files. Error messages can be long; read the first error line."
+    },
+    {
+      "type": "read",
+      "title": "Generic sum",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <vector>",
+          "explain": ""
+        },
+        {
+          "code": "template <typename T>",
+          "explain": ""
+        },
+        {
+          "code": "T sum(const std::vector<T>& v) { T s{}; for (const T& x : v) s += x; return s; }",
+          "explain": "`T s{}` starts at zero for numbers."
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    std::vector<double> boost{0.8, 1.2};",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << sum(boost) << \" \" << sum(std::vector<int>{1, 2, 3}) << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`2 6`",
+              "`2.0 6`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "2 6"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "When are templates instantiated?",
+          "options": [
+            "At compile time, per type used",
+            "At run time"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Where do template definitions go?",
+          "options": [
+            "Headers",
+            "Only .cpp files"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Generic helpers",
+      "goal": "```\n7 2.5 S13\n3\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n#include <string>\n#include <vector>\n",
+      "uses": [
+        "cpp.fn-template",
+        "cpp.vector"
+      ],
+      "steps": [
+        {
+          "goal": "Write `template <typename T> T clampTo(T v, T lo, T hi)`",
+          "why": "",
+          "hint": "",
+          "line": "template <typename T>\nT clampTo(T v, T lo, T hi) {\n    if (v < lo) return lo;\n    if (v > hi) return hi;\n    return v;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "tmpl",
+              "regex": "template\\s*<\\s*typename\\s+T\\s*>\\s*T\\s+clampTo",
+              "say": "Declare the template."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `template <typename T> int countEq(const std::vector<T>& v, const T& x)`",
+          "why": "",
+          "hint": "",
+          "line": "template <typename T>\nint countEq(const std::vector<T>& v, const T& x) {\n    int n = 0;\n    for (const T& e : v) {\n        if (e == x) ++n;\n    }\n    return n;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "count",
+              "regex": "int\\s+countEq\\s*\\(\\s*const\\s+std::vector\\s*<\\s*T\\s*>\\s*&",
+              "say": "Take a vector of T."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Use them with int, double and string",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    std::cout << clampTo(9, 0, 7) << \" \" << clampTo(2.5, 0.0, 3.0) << \" \" << clampTo(std::string(\"S13\"), std::string(\"A\"), std::string(\"Z\")) << \"\\n\";\n    std::cout << countEq(std::vector<int>{1, 7, 7, 3, 7}, 7) << \"\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "tmpl",
+              "expect": "7 2.5 S13\n3"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Generic swap-if",
+      "prompt": "Write `template <typename T> void sortTwo(T& a, T& b)` that swaps them if `b < a`. Use it on ints 9, 4 and strings `\"sam\"`, `\"ava\"`, printing `4 9 ava sam`.",
+      "requirements": [
+        "Prints `4 9 ava sam`"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n#include <string>\n\ntemplate <typename T>\nvoid sortTwo(T& a, T& b) {\n    if (b < a) {\n        T t = a;\n        a = b;\n        b = t;\n    }\n}\n\nint main() {\n    int x = 9, y = 4;\n    std::string p = \"sam\", q = \"ava\";\n    sortTwo(x, y);\n    sortTwo(p, q);\n    std::cout << x << \" \" << y << \" \" << p << \" \" << q << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.fn-template"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `4 9 ava sam`",
+          "expect": "4 9 ava sam"
+        }
+      ],
+      "hints": [
+        "Take both by reference."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a function template?",
+      "back": "A recipe the compiler turns into a function for each type used."
+    }
+  ]
+}
