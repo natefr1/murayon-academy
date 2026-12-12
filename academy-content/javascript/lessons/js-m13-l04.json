@@ -1,0 +1,221 @@
+{
+  "id": "js-m13-l04",
+  "course": "javascript",
+  "module": "js-m13",
+  "title": "Collision detection",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.collision"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Do two boxes overlap?",
+      "body": "Most games use **axis-aligned bounding boxes** (AABB): rectangles that never rotate. Two overlap when they overlap on **both** axes:\n\n```js\nconst hit = (a, b) =>\n  a.x < b.x + b.w && a.x + a.w > b.x &&\n  a.y < b.y + b.h && a.y + a.h > b.y;\n```"
+    },
+    {
+      "type": "read",
+      "title": "AABB",
+      "lines": [
+        {
+          "code": "const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;",
+          "explain": ""
+        },
+        {
+          "code": "const car = { x: 0, y: 0, w: 4, h: 2 };",
+          "explain": ""
+        },
+        {
+          "code": "console.log(hit(car, { x: 3, y: 1, w: 2, h: 2 }), hit(car, { x: 5, y: 0, w: 1, h: 1 }));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`true false`",
+              "`true true`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "true false"
+    },
+    {
+      "type": "teach",
+      "title": "Circles",
+      "body": "Circles collide when the distance between centres is less than the sum of radii. Compare **squared** distances to skip the slow square root:\n\n```js\nconst dx = a.x - b.x, dy = a.y - b.y;\nconst hit = dx * dx + dy * dy < (a.r + b.r) ** 2;\n```\n\n`**` is \"to the power of\"."
+    },
+    {
+      "type": "read",
+      "title": "Circle hit",
+      "lines": [
+        {
+          "code": "const a = { x: 0, y: 0, r: 3 }, b = { x: 4, y: 3, r: 2 };",
+          "explain": "Distance 5, radii sum 5."
+        },
+        {
+          "code": "const dx = a.x - b.x, dy = a.y - b.y;",
+          "explain": ""
+        },
+        {
+          "code": "console.log(dx * dx + dy * dy < (a.r + b.r) ** 2);",
+          "explain": "Exactly touching is not overlapping.",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`false`",
+              "`true`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "false"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "AABB overlap needs overlap on...",
+          "options": [
+            "either axis",
+            "both axes"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Why compare squared distances?",
+          "options": [
+            "Accuracy",
+            "Avoids a slow square root"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Cone hits",
+      "goal": "A car drives right through cones; count which ones it hits:\n\n```\nhit cone 2\nhit cone 3\n2 cones hit\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.collision",
+        "js.game-loop",
+        "js.for-of",
+        "js.arrow",
+        "js.array",
+        "js.if",
+        "js.template",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Write `hit(a, b)` (AABB); make `car = { x: 0, y: 5, w: 4, h: 2 }` and cones at `(10,0)`, `(20,5)`, `(30,6)` each `1×1` with `id` 1–3 and `hit: false`",
+          "why": "",
+          "hint": "",
+          "line": "const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;\nconst car = { x: 0, y: 5, w: 4, h: 2 };\nconst cones = [\n  { id: 1, x: 10, y: 0, w: 1, h: 1, hit: false },\n  { id: 2, x: 20, y: 5, w: 1, h: 1, hit: false },\n  { id: 3, x: 30, y: 6, w: 1, h: 1, hit: false },\n];",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "cones",
+              "probe": "console.log(\"@@\" + JSON.stringify(cones.length));",
+              "expect": "3",
+              "say": "Create car and cones."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Move the car 1 unit right per step for 40 steps; when it first hits a cone, mark it and log `` `hit cone ${c.id}` ``; finally log the count",
+          "why": "",
+          "hint": "",
+          "line": "for (let step = 0; step < 40; step++) {\n  car.x += 1;\n  for (const c of cones) {\n    if (!c.hit && hit(car, c)) {\n      c.hit = true;\n      console.log(`hit cone ${c.id}`);\n    }\n  }\n}\nconsole.log(`${cones.filter((c) => c.hit).length} cones hit`);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "hits",
+              "expect": "hit cone 2\nhit cone 3\n2 cones hit"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Circle pickups",
+      "prompt": "A player circle `{ x: 0, y: 0, r: 2 }` and coins `{x:3,y:0,r:1}`, `{x:10,y:0,r:1}`, `{x:0,y:2.5,r:1}`. Count coins overlapping the player (squared distance < (r1+r2)²) and log the count.",
+      "requirements": [
+        "Shows `1`"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "const p = { x: 0, y: 0, r: 2 };\nconst coins = [{ x: 3, y: 0, r: 1 }, { x: 10, y: 0, r: 1 }, { x: 0, y: 2.5, r: 1 }];\nconst touching = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 < (a.r + b.r) ** 2;\nconsole.log(coins.filter((c) => touching(p, c)).length);\n",
+      "uses": [
+        "js.collision",
+        "js.arrow",
+        "js.array",
+        "js.map-filter",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `1`",
+          "expect": "1"
+        }
+      ],
+      "hints": [
+        "(3,0) exactly touches; (0,2.5) overlaps."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "AABB test?",
+      "back": "Overlap on x and overlap on y."
+    }
+  ]
+}

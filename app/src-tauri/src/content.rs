@@ -307,6 +307,8 @@ pub fn validate(b: &Bundle) -> Vec<Issue> {
         let concepts = b.concepts.get(&c.id);
         let mut taught: HashSet<String> = HashSet::new();
         for m in &c.modules {
+            // Concepts from earlier modules are fair game; this module's new ones must be walked through first.
+            let earlier: HashSet<String> = taught.clone();
             for id in &m.lessons {
                 let Some(l) = b.lessons.get(id) else {
                     bad(&m.id, format!("lists lesson '{id}' which does not exist"));
@@ -395,7 +397,7 @@ pub fn validate(b: &Bundle) -> Vec<Issue> {
                 // The assignment may only use what the type-along walked through.
                 let ty_uses: HashSet<&String> = l.steps.iter().filter_map(|s| if let Step::Type { uses, .. } = s { Some(uses) } else { None }).flatten().collect();
                 if let Some(Step::Assignment { uses, .. }) = l.steps.last() {
-                    for u in uses.iter().filter(|u| !ty_uses.contains(u)) {
+                    for u in uses.iter().filter(|u| !ty_uses.contains(u) && !earlier.contains(*u)) {
                         bad(id, format!("assignment uses '{u}' but the type-along never practised it"));
                     }
                 }

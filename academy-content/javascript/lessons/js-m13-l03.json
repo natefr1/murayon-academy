@@ -1,0 +1,263 @@
+{
+  "id": "js-m13-l03",
+  "course": "javascript",
+  "module": "js-m13",
+  "title": "Velocity and gravity",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.physics"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Position, velocity, acceleration",
+      "body": "Each frame:\n\n```js\nvel += accel * dt;   // gravity changes velocity\npos += vel * dt;     // velocity changes position\n```\n\nThis is **Euler integration**, the basis of most game physics. Gravity is a constant downward acceleration (on screens, +y)."
+    },
+    {
+      "type": "read",
+      "title": "A falling ball",
+      "lines": [
+        {
+          "code": "let y = 0, vy = 0;",
+          "explain": ""
+        },
+        {
+          "code": "const g = 980;",
+          "explain": "px/s², about 9.8 m/s² at 100 px per metre."
+        },
+        {
+          "code": "for (let i = 0; i < 30; i++) { vy += g / 60; y += vy / 60; }",
+          "explain": "Half a second at 60 fps."
+        },
+        {
+          "code": "console.log(Math.round(vy), Math.round(y));",
+          "explain": "",
+          "predict": {
+            "question": "Is the ball speeding up?",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "answer": 0,
+            "why": "Velocity grows every frame."
+          }
+        }
+      ],
+      "output": "490 127"
+    },
+    {
+      "type": "teach",
+      "title": "Bouncing",
+      "body": "When the ball hits the floor, put it back on the floor and flip its velocity, losing some energy:\n\n```js\nif (y > floor) { y = floor; vy = -vy * 0.7; }\n```\n\n`0.7` is the **restitution**: 1 bounces forever, 0 doesn't bounce."
+    },
+    {
+      "type": "read",
+      "title": "One bounce",
+      "lines": [
+        {
+          "code": "let y = 99, vy = 200;",
+          "explain": ""
+        },
+        {
+          "code": "y += vy / 60;",
+          "explain": ""
+        },
+        {
+          "code": "if (y > 100) { y = 100; vy = -vy * 0.5; }",
+          "explain": ""
+        },
+        {
+          "code": "console.log(y, vy);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`100 -100`",
+              "`102 200`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "100 -100"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Gravity changes...",
+          "options": [
+            "position directly",
+            "velocity"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Restitution 0 means...",
+          "options": [
+            "no bounce",
+            "perfect bounce"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Jump arc",
+      "goal": "A player jumps with `vy = -400` under gravity 1000 until landing at y = 0:\n\n```\npeak 77\nlanded after 47 frames\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.physics",
+        "js.game-loop",
+        "js.let",
+        "js.while",
+        "js.math",
+        "js.template",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Set `y = 0`, `vy = -400`, `g = 1000`, `minY = 0`, `frames = 0`",
+          "why": "Up is negative on screens.",
+          "hint": "",
+          "line": "let y = 0;\nlet vy = -400;\nconst g = 1000;\nlet minY = 0;\nlet frames = 0;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "setup",
+              "probe": "console.log(\"@@\" + JSON.stringify([y, vy, g]));",
+              "expect": "[0,-400,1000]",
+              "say": "Create the variables."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Loop (do at least one frame) while `y < 0` or `frames === 0`: update vy then y with `dt = 1/60`, track the lowest y, count frames",
+          "why": "",
+          "hint": "",
+          "line": "while (frames === 0 || y < 0) {\n  vy += g / 60;\n  y += vy / 60;\n  minY = Math.min(minY, y);\n  frames++;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "frames",
+              "probe": "console.log(\"@@\" + JSON.stringify(frames));",
+              "expect": "47",
+              "say": "Simulate until landing."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Log `peak` (as a positive rounded height) and the frames",
+          "why": "",
+          "hint": "",
+          "line": "console.log(`peak ${Math.round(-minY)}`);\nconsole.log(`landed after ${frames} frames`);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "arc",
+              "expect": "peak 77\nlanded after 47 frames"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Bounces",
+      "prompt": "A ball starts at `y = 0`, `vy = 0`, gravity 1000, floor at 100, restitution 0.5. Simulate 300 frames of 1/60 s (when it passes the floor, set y to 100 and `vy = -vy * 0.5`), counting bounces. Log the bounce count (tiny bounces at the end count too).",
+      "requirements": [
+        "Shows the bounce count"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "let y = 0;\nlet vy = 0;\nlet bounces = 0;\nfor (let i = 0; i < 300; i++) {\n  vy += 1000 / 60;\n  y += vy / 60;\n  if (y > 100) {\n    y = 100;\n    vy = -vy * 0.5;\n    bounces++;\n  }\n}\nconsole.log(bounces);\n",
+      "uses": [
+        "js.physics",
+        "js.game-loop",
+        "js.let",
+        "js.for",
+        "js.if",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows the bounce count",
+          "expect": "230"
+        }
+      ],
+      "hints": [
+        "Count every time it passes the floor."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Euler integration order?",
+      "back": "velocity += accel·dt, then position += velocity·dt."
+    }
+  ]
+}

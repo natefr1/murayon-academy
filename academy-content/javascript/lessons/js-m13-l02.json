@@ -1,0 +1,229 @@
+{
+  "id": "js-m13-l02",
+  "course": "javascript",
+  "module": "js-m13",
+  "title": "Animation loops",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.game-loop"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Draw, update, repeat",
+      "body": "Animation is many still frames. Browsers call your function before each screen refresh with `requestAnimationFrame(loop)`, ~60 times a second.\n\nEach frame: **update** positions, then **draw**.\n\nFrames aren't perfectly even, so move by **speed × time since the last frame** (`dt`), not a fixed step. Then motion is smooth on any monitor."
+    },
+    {
+      "type": "read",
+      "title": "Delta time",
+      "lines": [
+        {
+          "code": "let x = 0;",
+          "explain": ""
+        },
+        {
+          "code": "const speed = 100;",
+          "explain": "pixels per second"
+        },
+        {
+          "code": "for (const dt of [0.016, 0.017, 0.033]) x += speed * dt;",
+          "explain": "Three uneven frames."
+        },
+        {
+          "code": "console.log(x.toFixed(1));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`6.6`",
+              "`3.0`"
+            ],
+            "answer": 0,
+            "why": "100 × 0.066 s."
+          }
+        }
+      ],
+      "output": "6.6"
+    },
+    {
+      "type": "teach",
+      "title": "Simulating frames",
+      "body": "To test a loop without a browser, call `update(dt)` yourself with fixed `dt` values. Game engines do this too (a **fixed timestep**) for physics that behaves the same everywhere."
+    },
+    {
+      "type": "read",
+      "title": "A fixed-step simulation",
+      "lines": [
+        {
+          "code": "const car = { x: 0, speed: 20 };",
+          "explain": ""
+        },
+        {
+          "code": "const update = (dt) => { car.x += car.speed * dt; };",
+          "explain": ""
+        },
+        {
+          "code": "for (let i = 0; i < 60; i++) update(1 / 60);",
+          "explain": "One second at 60 fps."
+        },
+        {
+          "code": "console.log(Math.round(car.x));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`20`",
+              "`1200`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "20"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why multiply by dt?",
+          "options": [
+            "Speed is the same on any frame rate",
+            "It is required by JS"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "requestAnimationFrame runs about...",
+          "options": [
+            "Once a second",
+            "Once per screen refresh"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Drag race",
+      "goal": "Two cars run for 2 seconds at 60 fps:\n\n```\nA 60 B 50\nA wins\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.game-loop",
+        "js.object",
+        "js.for",
+        "js.arrow",
+        "js.if",
+        "js.else",
+        "js.template",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Make cars `a` (speed 30) and `b` (speed 25) at x 0, and `update(dt)` moving both",
+          "why": "",
+          "hint": "",
+          "line": "const a = { x: 0, speed: 30 };\nconst b = { x: 0, speed: 25 };\nconst update = (dt) => {\n  a.x += a.speed * dt;\n  b.x += b.speed * dt;\n};",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "cars",
+              "probe": "console.log(\"@@\" + JSON.stringify([a.speed, b.speed]));",
+              "expect": "[30,25]",
+              "say": "Create both cars."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Run 120 frames of `1/60`; log rounded positions and the winner",
+          "why": "",
+          "hint": "",
+          "line": "for (let i = 0; i < 120; i++) update(1 / 60);\nconsole.log(`A ${Math.round(a.x)} B ${Math.round(b.x)}`);\nif (a.x > b.x) {\n  console.log(\"A wins\");\n} else {\n  console.log(\"B wins\");\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "race",
+              "expect": "A 60 B 50\nA wins"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Fall timer",
+      "prompt": "A ball at `y = 0` moves down at 50 px/s. Using `update(dt)` with `dt = 1/60`, count frames until `y >= 100` and log the frame count.",
+      "requirements": [
+        "Shows `120`"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "const ball = { y: 0, speed: 50 };\nconst update = (dt) => { ball.y += ball.speed * dt; };\nlet frames = 0;\nwhile (ball.y < 100 - 1e-9) {\n  update(1 / 60);\n  frames++;\n}\nconsole.log(frames);\n",
+      "uses": [
+        "js.game-loop",
+        "js.object",
+        "js.while",
+        "js.arrow",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `120`",
+          "expect": "120"
+        }
+      ],
+      "hints": [
+        "`1e-9` guards against tiny floating-point errors."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is delta time?",
+      "back": "Seconds since the last frame; move by speed × dt."
+    }
+  ]
+}
