@@ -1,0 +1,215 @@
+{
+  "id": "java-m18-l03",
+  "course": "java",
+  "module": "java-m18",
+  "title": "Health, shutdown and containers",
+  "minutes": 15,
+  "lang": "java",
+  "teaches": [
+    "java.deploy"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Running in production",
+      "body": "- **Health checks**: Spring Boot Actuator exposes `/actuator/health`; load balancers and Kubernetes use it to route traffic and restart sick instances.\n- **Graceful shutdown**: on SIGTERM, stop accepting requests, finish in-flight ones, close pools. `Runtime.getRuntime().addShutdownHook(...)` or `server.shutdown=graceful`.\n- **Containers**: package the jar in a small image (`eclipse-temurin:21-jre`), run as non-root, pass config by env vars."
+    },
+    {
+      "type": "read",
+      "title": "Dockerfile (reference)",
+      "lines": [
+        {
+          "code": "FROM eclipse-temurin:21-jre",
+          "explain": ""
+        },
+        {
+          "code": "WORKDIR /app",
+          "explain": ""
+        },
+        {
+          "code": "COPY build/libs/app.jar app.jar",
+          "explain": ""
+        },
+        {
+          "code": "USER 1000",
+          "explain": "Never run as root."
+        },
+        {
+          "code": "ENTRYPOINT [\"java\", \"-XX:MaxRAMPercentage=75\", \"-jar\", \"app.jar\"]",
+          "explain": "Size the heap from the container's memory limit."
+        }
+      ],
+      "intro": "Read along."
+    },
+    {
+      "type": "teach",
+      "title": "Shutdown hooks",
+      "body": "A hook is a thread the JVM runs on normal exit or SIGTERM. Keep hooks short; they're your last chance to flush logs and close connections."
+    },
+    {
+      "type": "read",
+      "title": "A shutdown hook",
+      "lines": [
+        {
+          "code": "public class Main {",
+          "explain": "Every Java program lives in a class; the file is Main.java."
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        Runtime.getRuntime().addShutdownHook(new Thread(() -> System.out.println(\"closing pool\")));",
+          "explain": ""
+        },
+        {
+          "code": "        System.out.println(\"serving\");",
+          "explain": "",
+          "predict": {
+            "question": "What is printed last?",
+            "options": [
+              "`closing pool`",
+              "`serving`"
+            ],
+            "answer": 0,
+            "why": "The hook runs as the JVM exits."
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "serving\nclosing pool"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What uses /actuator/health?",
+          "options": [
+            "Load balancers and Kubernetes probes",
+            "The compiler"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "On SIGTERM a service should...",
+          "options": [
+            "finish in-flight requests, then close resources",
+            "exit instantly"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Health and shutdown",
+      "goal": "```\nhealth: UP (cache ok, db ok)\nhealth: DOWN (db failing)\nshutdown: draining 2 requests\n```",
+      "file": "Main.java",
+      "start": "import java.util.ArrayList;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\n\npublic class Main {",
+      "uses": [
+        "java.deploy",
+        "java.map",
+        "java.lambda"
+      ],
+      "steps": [
+        {
+          "goal": "Write `static String health(Map<String, Boolean> checks)` returning `UP (...)` or `DOWN (x failing)`",
+          "why": "",
+          "hint": "",
+          "line": "    static String health(Map<String, Boolean> checks) {\n        List<String> failing = new ArrayList<>();\n        List<String> ok = new ArrayList<>();\n        for (var e : checks.entrySet()) (e.getValue() ? ok : failing).add(e.getKey() + (e.getValue() ? \" ok\" : \" failing\"));\n        return failing.isEmpty() ? \"UP (\" + String.join(\", \", ok) + \")\" : \"DOWN (\" + String.join(\", \", failing) + \")\";\n    }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "health",
+              "regex": "static\\s+String\\s+health",
+              "say": "Write health()."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "Print health for a healthy and a failing check map (use TreeMap for order), then register a shutdown hook that reports in-flight requests",
+          "why": "",
+          "hint": "",
+          "line": "    public static void main(String[] args) {\n        System.out.println(\"health: \" + health(new TreeMap<>(Map.of(\"db\", true, \"cache\", true))));\n        System.out.println(\"health: \" + health(new TreeMap<>(Map.of(\"db\", false, \"cache\", true))));\n        int inFlight = 2;\n        Runtime.getRuntime().addShutdownHook(new Thread(() -> System.out.println(\"shutdown: draining \" + inFlight + \" requests\")));\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "health",
+              "expect": "health: UP (cache ok, db ok)\nhealth: DOWN (db failing)\nshutdown: draining 2 requests"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Version endpoint",
+      "prompt": "Declare `record BuildInfo(String version, String commit)` and print `version 1.4.0 (abc123)` using its fields, then add a shutdown hook printing `bye`.",
+      "requirements": [
+        "Prints `version 1.4.0 (abc123)` then `bye`"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "public class Main {\n    record BuildInfo(String version, String commit) {}\n\n    public static void main(String[] args) {\n        BuildInfo info = new BuildInfo(\"1.4.0\", \"abc123\");\n        System.out.println(\"version \" + info.version() + \" (\" + info.commit() + \")\");\n        Runtime.getRuntime().addShutdownHook(new Thread(() -> System.out.println(\"bye\")));\n    }\n}\n",
+      "uses": [
+        "java.deploy",
+        "java.record"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `version 1.4.0 (abc123)` then `bye`",
+          "expect": "version 1.4.0 (abc123)\nbye"
+        }
+      ],
+      "hints": [
+        "The hook prints after main ends."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does a health check endpoint let infrastructure do?",
+      "back": "Route traffic away from and restart unhealthy instances."
+    }
+  ]
+}

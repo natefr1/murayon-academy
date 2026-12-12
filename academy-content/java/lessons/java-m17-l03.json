@@ -1,0 +1,242 @@
+{
+  "id": "java-m17-l03",
+  "course": "java",
+  "module": "java-m17",
+  "title": "Measuring performance",
+  "minutes": 15,
+  "lang": "java",
+  "teaches": [
+    "java.benchmark"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Benchmarks lie unless done right",
+      "body": "The JIT optimises code as it warms up, and may delete work whose result is unused. Use **JMH** (Java Microbenchmark Harness) for real numbers:\n\n```java\n@Benchmark\npublic long sum(State s) { return s.data.stream().mapToLong(x -> x).sum(); }\n```\n\nFor whole apps: profilers (async-profiler, JFR + JDK Mission Control). And remember: algorithm choice beats micro-tuning."
+    },
+    {
+      "type": "read",
+      "title": "Counting work",
+      "lines": [
+        {
+          "code": "public class Main {",
+          "explain": "Every Java program lives in a class; the file is Main.java."
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        long ops = 0;",
+          "explain": "Counting operations gives the same answer on every machine."
+        },
+        {
+          "code": "        int n = 1000;",
+          "explain": ""
+        },
+        {
+          "code": "        for (int i = 0; i < n; i++) for (int j = i + 1; j < n; j++) ops++;",
+          "explain": "All pairs: O(n²)."
+        },
+        {
+          "code": "        System.out.println(ops);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`499500`",
+              "`1000`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "499500"
+    },
+    {
+      "type": "teach",
+      "title": "JFR",
+      "body": "`java -XX:StartFlightRecording=duration=30s,filename=app.jfr -jar app.jar` records CPU, allocation and GC events with tiny overhead, even in production."
+    },
+    {
+      "type": "read",
+      "title": "nanoTime",
+      "lines": [
+        {
+          "code": "public class Main {",
+          "explain": "Every Java program lives in a class; the file is Main.java."
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        long t0 = System.nanoTime();",
+          "explain": ""
+        },
+        {
+          "code": "        long s = 0; for (int i = 0; i < 1000; i++) s += i;",
+          "explain": ""
+        },
+        {
+          "code": "        long elapsed = System.nanoTime() - t0;",
+          "explain": "Use nanoTime (monotonic), not currentTimeMillis, for durations."
+        },
+        {
+          "code": "        System.out.println(s + \" \" + (elapsed >= 0));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`499500 true`",
+              "`499500 false`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "499500 true"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why use JMH?",
+          "options": [
+            "It handles JIT warm-up and dead-code elimination",
+            "It is the only timer"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Clock for measuring durations?",
+          "options": [
+            "System.nanoTime()",
+            "System.currentTimeMillis()"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "O(n²) vs O(n)",
+      "goal": "```\nslow: dup=true ops=19900\nfast: dup=true ops=200\n```",
+      "file": "Main.java",
+      "start": "import java.util.HashSet;\nimport java.util.Set;\n\npublic class Main {",
+      "uses": [
+        "java.benchmark",
+        "java.set"
+      ],
+      "steps": [
+        {
+          "goal": "Write `static boolean slowDup(int[] a, long[] ops)` comparing all pairs, counting comparisons",
+          "why": "",
+          "hint": "",
+          "line": "    static boolean slowDup(int[] a, long[] ops) {\n        boolean found = false;\n        for (int i = 0; i < a.length; i++)\n            for (int j = i + 1; j < a.length; j++) {\n                ops[0]++;\n                if (a[i] == a[j]) found = true;\n            }\n        return found;\n    }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "slow",
+              "regex": "static\\s+boolean\\s+slowDup",
+              "say": "Write slowDup."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "Write `static boolean fastDup(int[] a, long[] ops)` with a HashSet; compare on 200 numbers with one duplicate",
+          "why": "",
+          "hint": "",
+          "line": "    static boolean fastDup(int[] a, long[] ops) {\n        Set<Integer> seen = new HashSet<>();\n        boolean found = false;\n        for (int x : a) {\n            ops[0]++;\n            if (!seen.add(x)) found = true;\n        }\n        return found;\n    }\n\n    public static void main(String[] args) {\n        int[] a = new int[200];\n        for (int i = 0; i < 200; i++) a[i] = i;\n        a[199] = 5;\n        long[] s = {0}, f = {0};\n        boolean d1 = slowDup(a, s), d2 = fastDup(a, f);\n        System.out.println(\"slow: dup=\" + d1 + \" ops=\" + s[0]);\n        System.out.println(\"fast: dup=\" + d2 + \" ops=\" + f[0]);\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "ops",
+              "expect": "slow: dup=true ops=19900\nfast: dup=true ops=200"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Binary search steps",
+      "prompt": "Write `static int steps(int[] sorted, int target)` counting iterations of binary search. For `0..1023` and target 1023, print `11`.",
+      "requirements": [
+        "Prints `11`"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "public class Main {\n    static int steps(int[] sorted, int target) {\n        int lo = 0, hi = sorted.length - 1, n = 0;\n        while (lo <= hi) {\n            n++;\n            int mid = (lo + hi) >>> 1;\n            if (sorted[mid] == target) break;\n            if (sorted[mid] < target) lo = mid + 1;\n            else hi = mid - 1;\n        }\n        return n;\n    }\n\n    public static void main(String[] args) {\n        int[] a = new int[1024];\n        for (int i = 0; i < a.length; i++) a[i] = i;\n        System.out.println(steps(a, 1023));\n    }\n}\n",
+      "uses": [
+        "java.benchmark"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `11`",
+          "expect": "11"
+        }
+      ],
+      "hints": [
+        "`(lo + hi) >>> 1` avoids overflow."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "First step to make code faster?",
+      "back": "Measure, then fix the algorithm before micro-tuning."
+    }
+  ]
+}

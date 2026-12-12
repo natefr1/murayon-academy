@@ -1,0 +1,251 @@
+{
+  "id": "java-m18-l02",
+  "course": "java",
+  "module": "java-m18",
+  "title": "Structured logging",
+  "minutes": 12,
+  "lang": "java",
+  "teaches": [
+    "java.logging"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Logs for machines",
+      "body": "Use **SLF4J** with Logback (Spring Boot's default):\n\n```java\nprivate static final Logger log = LoggerFactory.getLogger(LapService.class);\nlog.info(\"lap recorded driver={} secs={}\", driver, secs);\n```\n\nIn production, output **JSON** lines so Datadog/Grafana/ELK can filter by field. Add a request id (MDC) to every line of a request. Never log passwords, tokens or card numbers."
+    },
+    {
+      "type": "read",
+      "title": "A JSON line",
+      "lines": [
+        {
+          "code": "public class Main {",
+          "explain": ""
+        },
+        {
+          "code": "    static String json(String level, String msg, String... kv) {",
+          "explain": "`String...` accepts any number of arguments."
+        },
+        {
+          "code": "        StringBuilder sb = new StringBuilder(\"{\\\"level\\\":\\\"\" + level + \"\\\",\\\"msg\\\":\\\"\" + msg + \"\\\"\");",
+          "explain": ""
+        },
+        {
+          "code": "        for (int i = 0; i + 1 < kv.length; i += 2) sb.append(\",\\\"\").append(kv[i]).append(\"\\\":\\\"\").append(kv[i + 1]).append(\"\\\"\");",
+          "explain": ""
+        },
+        {
+          "code": "        return sb.append(\"}\").toString();",
+          "explain": ""
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        System.out.println(json(\"INFO\", \"lap recorded\", \"driver\", \"Ava\", \"secs\", \"58\"));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`{\"level\":\"INFO\",\"msg\":\"lap recorded\",\"driver\":\"Ava\",\"secs\":\"58\"}`",
+              "`lap recorded`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "{\"level\":\"INFO\",\"msg\":\"lap recorded\",\"driver\":\"Ava\",\"secs\":\"58\"}"
+    },
+    {
+      "type": "teach",
+      "title": "Levels",
+      "body": "TRACE < DEBUG < INFO < WARN < ERROR. Production usually runs at INFO; turn DEBUG on for one package while investigating, without redeploying (Spring Boot Actuator `/loggers`)."
+    },
+    {
+      "type": "read",
+      "title": "Level filter",
+      "lines": [
+        {
+          "code": "import java.util.List;",
+          "explain": ""
+        },
+        {
+          "code": "public class Main {",
+          "explain": "Every Java program lives in a class; the file is Main.java."
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        List<String> levels = List.of(\"DEBUG\", \"INFO\", \"WARN\", \"ERROR\");",
+          "explain": ""
+        },
+        {
+          "code": "        int min = levels.indexOf(\"WARN\");",
+          "explain": ""
+        },
+        {
+          "code": "        System.out.println(levels.stream().filter(l -> levels.indexOf(l) >= min).toList());",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`[WARN, ERROR]`",
+              "`[ERROR]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "[WARN, ERROR]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Typical production log level?",
+          "options": [
+            "INFO",
+            "TRACE"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What must never be logged?",
+          "options": [
+            "Passwords, tokens and card numbers",
+            "Request ids"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Request logger",
+      "goal": "```\n{\"level\":\"INFO\",\"reqId\":\"r1\",\"msg\":\"GET /laps\"}\n{\"level\":\"ERROR\",\"reqId\":\"r1\",\"msg\":\"db timeout\"}\n```",
+      "file": "Main.java",
+      "start": "import java.util.List;\n\npublic class Main {",
+      "uses": [
+        "java.logging",
+        "java.record",
+        "java.list"
+      ],
+      "steps": [
+        {
+          "goal": "Write `record Logger(String minLevel, String reqId)` with `void log(String level, String msg)` that skips levels below the minimum and prints JSON",
+          "why": "",
+          "hint": "",
+          "line": "    static final List<String> LEVELS = List.of(\"DEBUG\", \"INFO\", \"WARN\", \"ERROR\");\n\n    record Logger(String minLevel, String reqId) {\n        void log(String level, String msg) {\n            if (LEVELS.indexOf(level) < LEVELS.indexOf(minLevel)) return;\n            System.out.println(\"{\\\"level\\\":\\\"\" + level + \"\\\",\\\"reqId\\\":\\\"\" + reqId + \"\\\",\\\"msg\\\":\\\"\" + msg + \"\\\"}\");\n        }\n    }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "logger",
+              "regex": "record\\s+Logger",
+              "say": "Write the Logger record."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "Log a debug (hidden), an info and an error for request r1",
+          "why": "",
+          "hint": "",
+          "line": "    public static void main(String[] args) {\n        Logger log = new Logger(\"INFO\", \"r1\");\n        log.log(\"DEBUG\", \"parsing body\");\n        log.log(\"INFO\", \"GET /laps\");\n        log.log(\"ERROR\", \"db timeout\");\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "log",
+              "expect": "{\"level\":\"INFO\",\"reqId\":\"r1\",\"msg\":\"GET /laps\"}\n{\"level\":\"ERROR\",\"reqId\":\"r1\",\"msg\":\"db timeout\"}"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Redact secrets",
+      "prompt": "Write `static String redact(String line)` replacing any `password=...` value up to the next space with `password=***` (use `replaceAll(\"password=\\\\S+\", \"password=***\")`). Print it for `login user=nathan password=hunter2 ok`.",
+      "requirements": [
+        "Prints `login user=nathan password=*** ok`"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "public class Main {\n    static String redact(String line) {\n        return line.replaceAll(\"password=\\\\S+\", \"password=***\");\n    }\n\n    public static void main(String[] args) {\n        System.out.println(redact(\"login user=nathan password=hunter2 ok\"));\n    }\n}\n",
+      "uses": [
+        "java.logging"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `login user=nathan password=*** ok`",
+          "expect": "login user=nathan password=*** ok"
+        }
+      ],
+      "hints": [
+        "`\\\\S+` matches non-space characters."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why JSON logs?",
+      "back": "So log tools can search and filter by field."
+    }
+  ]
+}

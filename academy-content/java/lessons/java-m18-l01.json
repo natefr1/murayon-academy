@@ -1,0 +1,234 @@
+{
+  "id": "java-m18-l01",
+  "course": "java",
+  "module": "java-m18",
+  "title": "Configuration",
+  "minutes": 12,
+  "lang": "java",
+  "teaches": [
+    "java.config"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Same jar, different environments",
+      "body": "One build runs in dev, staging and production; only **configuration** changes. Sources (Spring Boot order): command-line args, environment variables, `application.yml`, defaults.\n\n```java\nString url = System.getenv().getOrDefault(\"DATABASE_URL\", \"jdbc:h2:mem:dev\");\nint port = Integer.parseInt(System.getenv().getOrDefault(\"PORT\", \"8080\"));\n```\n\nLoad once at startup into a typed record and fail immediately if something required is missing. Secrets never go in git."
+    },
+    {
+      "type": "read",
+      "title": "Typed config",
+      "lines": [
+        {
+          "code": "import java.util.Map;",
+          "explain": ""
+        },
+        {
+          "code": "public class Main {",
+          "explain": ""
+        },
+        {
+          "code": "    record Config(int port, String dbUrl) {",
+          "explain": ""
+        },
+        {
+          "code": "        static Config from(Map<String, String> env) { return new Config(Integer.parseInt(env.getOrDefault(\"PORT\", \"8080\")), env.getOrDefault(\"DATABASE_URL\", \"jdbc:h2:mem:dev\")); }",
+          "explain": ""
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        Map<String, String> env = Map.of(\"PORT\", \"9090\");",
+          "explain": "Stands in for System.getenv()."
+        },
+        {
+          "code": "        Config c = Config.from(env);",
+          "explain": ""
+        },
+        {
+          "code": "        System.out.println(c.port() + \" \" + c.dbUrl());",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`9090 jdbc:h2:mem:dev`",
+              "`8080 jdbc:h2:mem:dev`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "9090 jdbc:h2:mem:dev"
+    },
+    {
+      "type": "teach",
+      "title": "Fail fast",
+      "body": "Collect every problem (\"DATABASE_URL missing\", \"PORT must be a number\") and throw at startup. A crash at deploy time beats a confusing failure at 3 a.m."
+    },
+    {
+      "type": "read",
+      "title": "application.yml (reference)",
+      "lines": [
+        {
+          "code": "server:",
+          "explain": ""
+        },
+        {
+          "code": "  port: ${PORT:8080}",
+          "explain": "Env var with a default."
+        },
+        {
+          "code": "spring:",
+          "explain": ""
+        },
+        {
+          "code": "  datasource:",
+          "explain": ""
+        },
+        {
+          "code": "    url: ${DATABASE_URL}",
+          "explain": "Required: no default."
+        }
+      ],
+      "intro": "Read along."
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Where should secrets live?",
+          "options": [
+            "Environment/secret manager, not git",
+            "In application.yml in git"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "When should config be validated?",
+          "options": [
+            "At startup",
+            "When first used"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "loadConfig",
+      "goal": "```\nok: port 8080, prod true\nconfig errors: DATABASE_URL missing; PORT must be a number\n```",
+      "file": "Main.java",
+      "start": "import java.util.ArrayList;\nimport java.util.List;\nimport java.util.Map;\n\npublic class Main {",
+      "uses": [
+        "java.config",
+        "java.record",
+        "java.exceptions"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `record Config(int port, String dbUrl, boolean prod)` with `static Config load(Map<String, String> env)` collecting problems",
+          "why": "",
+          "hint": "",
+          "line": "    record Config(int port, String dbUrl, boolean prod) {\n        static Config load(Map<String, String> env) {\n            List<String> problems = new ArrayList<>();\n            int port = 8080;\n            try {\n                port = Integer.parseInt(env.getOrDefault(\"PORT\", \"8080\"));\n            } catch (NumberFormatException e) {\n                problems.add(\"PORT must be a number\");\n            }\n            String db = env.get(\"DATABASE_URL\");\n            if (db == null) problems.add(0, \"DATABASE_URL missing\");\n            if (!problems.isEmpty()) throw new IllegalStateException(\"config errors: \" + String.join(\"; \", problems));\n            return new Config(port, db, \"production\".equals(env.get(\"APP_ENV\")));\n        }\n    }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "load",
+              "regex": "static\\s+Config\\s+load",
+              "say": "Write load()."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "Load a good and a bad environment",
+          "why": "",
+          "hint": "",
+          "line": "    public static void main(String[] args) {\n        List<Map<String, String>> envs = List.of(\n            Map.of(\"DATABASE_URL\", \"postgres://db\", \"APP_ENV\", \"production\"),\n            Map.of(\"PORT\", \"abc\"));\n        for (Map<String, String> env : envs) {\n            try {\n                Config c = Config.load(env);\n                System.out.println(\"ok: port \" + c.port() + \", prod \" + c.prod());\n            } catch (IllegalStateException e) {\n                System.out.println(e.getMessage());\n            }\n        }\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "config",
+              "expect": "ok: port 8080, prod true\nconfig errors: DATABASE_URL missing; PORT must be a number"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Required key",
+      "prompt": "Write `static String require(Map<String, String> env, String key)` throwing `IllegalStateException(key + \" missing\")` when absent. Print `require(Map.of(\"API_KEY\", \"k\"), \"API_KEY\")`, then catch and print the message for a missing `TOKEN`.",
+      "requirements": [
+        "Prints `k` then `TOKEN missing`"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "import java.util.Map;\n\npublic class Main {\n    static String require(Map<String, String> env, String key) {\n        String v = env.get(key);\n        if (v == null) throw new IllegalStateException(key + \" missing\");\n        return v;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(require(Map.of(\"API_KEY\", \"k\"), \"API_KEY\"));\n        try {\n            require(Map.of(), \"TOKEN\");\n        } catch (IllegalStateException e) {\n            System.out.println(e.getMessage());\n        }\n    }\n}\n",
+      "uses": [
+        "java.config"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `k` then `TOKEN missing`",
+          "expect": "k\nTOKEN missing"
+        }
+      ],
+      "hints": [
+        "get returns null when missing."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why validate configuration at startup?",
+      "back": "So misconfiguration fails loudly at deploy time."
+    }
+  ]
+}

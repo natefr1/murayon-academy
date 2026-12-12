@@ -1,0 +1,246 @@
+{
+  "id": "java-m17-l01",
+  "course": "java",
+  "module": "java-m17",
+  "title": "Memory and GC",
+  "minutes": 15,
+  "lang": "java",
+  "teaches": [
+    "java.memory"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Where objects live",
+      "body": "- **Stack**: each thread's method frames, local primitives and references.\n- **Heap**: every object (`new`). The **garbage collector** frees objects that nothing references.\n\nModern collectors (G1, ZGC) are generational: most objects die young and are cheap to collect. Tune with flags like `-Xmx2g` (max heap) and `-XX:+UseZGC` (low pause times for trading or game servers)."
+    },
+    {
+      "type": "read",
+      "title": "Runtime memory",
+      "lines": [
+        {
+          "code": "public class Main {",
+          "explain": "Every Java program lives in a class; the file is Main.java."
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        Runtime rt = Runtime.getRuntime();",
+          "explain": ""
+        },
+        {
+          "code": "        long max = rt.maxMemory();",
+          "explain": "The -Xmx limit (or a default)."
+        },
+        {
+          "code": "        System.out.println(max > 0 ? \"heap limit known\" : \"unknown\");",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`heap limit known`",
+              "`unknown`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "heap limit known"
+    },
+    {
+      "type": "teach",
+      "title": "Leaks still happen",
+      "body": "GC frees **unreachable** objects. A static `List` that keeps growing, or a cache without eviction, keeps objects reachable forever: a memory leak. Heap dumps (VisualVM, Eclipse MAT) show what's holding memory."
+    },
+    {
+      "type": "read",
+      "title": "Reachability",
+      "lines": [
+        {
+          "code": "import java.util.ArrayList;",
+          "explain": ""
+        },
+        {
+          "code": "import java.util.List;",
+          "explain": ""
+        },
+        {
+          "code": "public class Main {",
+          "explain": "Every Java program lives in a class; the file is Main.java."
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        List<int[]> cache = new ArrayList<>();",
+          "explain": ""
+        },
+        {
+          "code": "        for (int i = 0; i < 3; i++) cache.add(new int[1000]);",
+          "explain": "Still referenced, so never collected."
+        },
+        {
+          "code": "        cache.clear();",
+          "explain": "Now unreachable: eligible for GC."
+        },
+        {
+          "code": "        System.out.println(cache.size());",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`0`",
+              "`3`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "0"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Where do objects created with new live?",
+          "options": [
+            "The heap",
+            "The stack"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Can Java leak memory?",
+          "options": [
+            "Yes, by keeping references alive",
+            "No, never"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Bounded cache",
+      "goal": "```\nsize 3, oldest evicted: lap1\n```",
+      "file": "Main.java",
+      "start": "import java.util.LinkedHashMap;\nimport java.util.Map;\n\npublic class Main {",
+      "uses": [
+        "java.memory",
+        "java.map"
+      ],
+      "steps": [
+        {
+          "goal": "Write `static class BoundedCache<K, V> extends LinkedHashMap<K, V>` overriding `removeEldestEntry` to keep at most N entries",
+          "why": "Prevents an ever-growing cache.",
+          "hint": "",
+          "line": "    static class BoundedCache<K, V> extends LinkedHashMap<K, V> {\n        private final int max;\n\n        BoundedCache(int max) {\n            this.max = max;\n        }\n\n        @Override\n        protected boolean removeEldestEntry(Map.Entry<K, V> eldest) {\n            return size() > max;\n        }\n    }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "evict",
+              "regex": "removeEldestEntry",
+              "say": "Override removeEldestEntry."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "Put four laps into a cache of 3 and print the size and whether lap1 was evicted",
+          "why": "",
+          "hint": "",
+          "line": "    public static void main(String[] args) {\n        BoundedCache<String, Integer> cache = new BoundedCache<>(3);\n        for (int i = 1; i <= 4; i++) cache.put(\"lap\" + i, 55 + i);\n        System.out.println(\"size \" + cache.size() + \", oldest evicted: \" + (cache.containsKey(\"lap1\") ? \"none\" : \"lap1\"));\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "cache",
+              "expect": "size 3, oldest evicted: lap1"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Clear the leak",
+      "prompt": "Add five `new byte[1024]` arrays to a `List<byte[]>`, print its size, then clear it and print the size again.",
+      "requirements": [
+        "Prints `5` then `0`"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    public static void main(String[] args) {\n        List<byte[]> buffers = new ArrayList<>();\n        for (int i = 0; i < 5; i++) buffers.add(new byte[1024]);\n        System.out.println(buffers.size());\n        buffers.clear();\n        System.out.println(buffers.size());\n    }\n}\n",
+      "uses": [
+        "java.memory"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `5` then `0`",
+          "expect": "5\n0"
+        }
+      ],
+      "hints": [
+        "`clear()` drops the references."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does the GC collect?",
+      "back": "Objects no longer reachable from any live reference."
+    }
+  ]
+}

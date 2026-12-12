@@ -1,0 +1,238 @@
+{
+  "id": "java-m17-l02",
+  "course": "java",
+  "module": "java-m17",
+  "title": "Hidden costs",
+  "minutes": 15,
+  "lang": "java",
+  "teaches": [
+    "java.costs"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Small things in hot loops",
+      "body": "- **Boxing**: `List<Integer>` stores objects; summing a million boxes is slower than an `int[]`.\n- **String concatenation in loops** creates many temporary strings; use `StringBuilder`.\n- **Allocations** in tight loops pressure the GC; reuse buffers.\n- Use primitive streams (`IntStream`) and presize collections (`new ArrayList<>(n)`).\n\nOnly optimise code that profiling shows is hot."
+    },
+    {
+      "type": "read",
+      "title": "StringBuilder",
+      "lines": [
+        {
+          "code": "public class Main {",
+          "explain": "Every Java program lives in a class; the file is Main.java."
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        StringBuilder sb = new StringBuilder();",
+          "explain": ""
+        },
+        {
+          "code": "        for (int i = 1; i <= 5; i++) sb.append(i).append(i < 5 ? \",\" : \"\");",
+          "explain": "One growing buffer, not 10 temporary strings."
+        },
+        {
+          "code": "        System.out.println(sb);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`1,2,3,4,5`",
+              "`12345`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "1,2,3,4,5"
+    },
+    {
+      "type": "teach",
+      "title": "Integer caching trap",
+      "body": "`Integer` values -128..127 are cached, so `==` on boxes sometimes \"works\" and sometimes doesn't. Always compare boxed numbers with `.equals` (or unbox)."
+    },
+    {
+      "type": "read",
+      "title": "== on boxes",
+      "lines": [
+        {
+          "code": "public class Main {",
+          "explain": "Every Java program lives in a class; the file is Main.java."
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        Integer a = 127, b = 127, c = 1000, d = 1000;",
+          "explain": ""
+        },
+        {
+          "code": "        System.out.println((a == b) + \" \" + (c == d) + \" \" + c.equals(d));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`true false true`",
+              "`true true true`"
+            ],
+            "answer": 0,
+            "why": "Only small values are cached."
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "true false true"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Faster for summing a million numbers?",
+          "options": [
+            "int[]",
+            "List<Integer>"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Compare two Integer objects with...",
+          "options": [
+            ".equals",
+            "=="
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Counting allocations away",
+      "goal": "```\nboxed sum 499500\nprimitive sum 499500\nsame: true\n```",
+      "file": "Main.java",
+      "start": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {",
+      "uses": [
+        "java.costs",
+        "java.list",
+        "java.streams"
+      ],
+      "steps": [
+        {
+          "goal": "Write `static long boxedSum(int n)` (List<Integer>) and `static long primitiveSum(int n)` (int[] / loop)",
+          "why": "",
+          "hint": "",
+          "line": "    static long boxedSum(int n) {\n        List<Integer> xs = new ArrayList<>(n);\n        for (int i = 0; i < n; i++) xs.add(i);\n        long s = 0;\n        for (Integer x : xs) s += x;\n        return s;\n    }\n\n    static long primitiveSum(int n) {\n        int[] xs = new int[n];\n        for (int i = 0; i < n; i++) xs[i] = i;\n        long s = 0;\n        for (int x : xs) s += x;\n        return s;\n    }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "both",
+              "regex": "boxedSum[\\s\\S]*primitiveSum",
+              "say": "Write both versions."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "Print both for n = 1000 and that they match",
+          "why": "",
+          "hint": "",
+          "line": "    public static void main(String[] args) {\n        long a = boxedSum(1000), b = primitiveSum(1000);\n        System.out.println(\"boxed sum \" + a);\n        System.out.println(\"primitive sum \" + b);\n        System.out.println(\"same: \" + (a == b));\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "sums",
+              "expect": "boxed sum 499500\nprimitive sum 499500\nsame: true"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Join with StringBuilder",
+      "prompt": "Build `A-B-C-D` from the letters A..D with a `StringBuilder` in a loop (no `+` inside the loop) and print it.",
+      "requirements": [
+        "Prints `A-B-C-D`",
+        "Uses StringBuilder"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "public class Main {\n    public static void main(String[] args) {\n        StringBuilder sb = new StringBuilder();\n        for (char c = 'A'; c <= 'D'; c++) {\n            if (sb.length() > 0) sb.append('-');\n            sb.append(c);\n        }\n        System.out.println(sb);\n    }\n}\n",
+      "uses": [
+        "java.costs"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `A-B-C-D`",
+          "expect": "A-B-C-D"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses StringBuilder",
+          "regex": "StringBuilder",
+          "say": "Use a StringBuilder."
+        }
+      ],
+      "hints": [
+        "Append a dash before every letter but the first."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why avoid string + in loops?",
+      "back": "Each + creates a new temporary String."
+    }
+  ]
+}
