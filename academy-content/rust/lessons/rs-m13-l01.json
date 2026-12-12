@@ -1,0 +1,223 @@
+{
+  "id": "rs-m13-l01",
+  "course": "rust",
+  "module": "rs-m13",
+  "title": "Threads",
+  "minutes": 15,
+  "lang": "rust",
+  "teaches": [
+    "rs.threads"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Fearless concurrency",
+      "body": "```rust\nlet handle = std::thread::spawn(move || {\n    heavy_work()\n});\nlet result = handle.join().unwrap();\n```\n\n`move` gives the thread ownership of what it captures, so nothing it uses can be freed early. The compiler rejects sharing non-thread-safe data: data races are compile errors, not 3 a.m. bugs.\n\n**Scoped threads** (`std::thread::scope`) may borrow local data because they're guaranteed to finish before the scope ends."
+    },
+    {
+      "type": "read",
+      "title": "spawn and join",
+      "lines": [
+        {
+          "code": "use std::thread;",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let h = thread::spawn(|| 6 * 7);",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{}\", h.join().unwrap());",
+          "explain": "`join` waits and returns the closure's result.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`42`",
+              "`()`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "42"
+    },
+    {
+      "type": "teach",
+      "title": "Splitting work with scope",
+      "body": "```rust\nthread::scope(|s| {\n    for chunk in data.chunks(1000) {\n        s.spawn(move || chunk.iter().sum::<u64>());\n    }\n});\n```\n\nEach thread borrows its own chunk; no copying, no Arc needed."
+    },
+    {
+      "type": "read",
+      "title": "Scoped threads",
+      "lines": [
+        {
+          "code": "use std::thread;",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let data: Vec<u64> = (1..=100).collect();",
+          "explain": ""
+        },
+        {
+          "code": "    let total: u64 = thread::scope(|s| { let hs: Vec<_> = data.chunks(25).map(|c| s.spawn(move || c.iter().sum::<u64>())).collect(); hs.into_iter().map(|h| h.join().unwrap()).sum() });",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{total}\");",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`5050`",
+              "`0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "5050"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why `move` on a spawned closure?",
+          "options": [
+            "So the thread owns what it captures",
+            "Speed"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What can scoped threads do that spawn can't?",
+          "options": [
+            "Borrow local data",
+            "Run forever"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Parallel sum",
+      "goal": "```\nsum 5000050000 with 4 threads\n```",
+      "file": "main.rs",
+      "start": "use std::thread;\n",
+      "uses": [
+        "rs.threads",
+        "rs.slices",
+        "rs.iterators"
+      ],
+      "steps": [
+        {
+          "goal": "Write `fn parallel_sum(data: &[u64], threads: usize) -> u64` using `thread::scope` and `chunks`",
+          "why": "",
+          "hint": "",
+          "line": "fn parallel_sum(data: &[u64], threads: usize) -> u64 {\n    let size = data.len().div_ceil(threads);\n    thread::scope(|s| {\n        let handles: Vec<_> = data.chunks(size).map(|c| s.spawn(move || c.iter().sum::<u64>())).collect();\n        handles.into_iter().map(|h| h.join().unwrap()).sum()\n    })\n}",
+          "explain": "`div_ceil` rounds the chunk size up.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "scope",
+              "regex": "thread::scope",
+              "say": "Use thread::scope."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Sum 1..=100000 with 4 threads",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let data: Vec<u64> = (1..=100_000).collect();\n    println!(\"sum {} with 4 threads\", parallel_sum(&data, 4));\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "sum",
+              "expect": "sum 5000050000 with 4 threads"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Two workers",
+      "prompt": "Spawn two threads returning `255` and `205`, join both, and print the sum.",
+      "requirements": [
+        "Prints `460`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "use std::thread;\n\nfn main() {\n    let a = thread::spawn(|| 255);\n    let b = thread::spawn(|| 205);\n    println!(\"{}\", a.join().unwrap() + b.join().unwrap());\n}\n",
+      "uses": [
+        "rs.threads"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `460`",
+          "expect": "460"
+        }
+      ],
+      "hints": [
+        "join returns a Result."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why are data races compile errors in Rust?",
+      "back": "The type system forbids sharing non-thread-safe data across threads."
+    }
+  ]
+}

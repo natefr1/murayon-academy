@@ -1,0 +1,254 @@
+{
+  "id": "rs-m14-l02",
+  "course": "rust",
+  "module": "rs-m14",
+  "title": "Tokio",
+  "minutes": 15,
+  "lang": "rust",
+  "teaches": [
+    "rs.tokio"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "The standard server runtime",
+      "body": "```rust\n#[tokio::main]\nasync fn main() {\n    let (a, b) = tokio::join!(fetch(\"RX-7\"), fetch(\"S13\"));   // concurrently\n    let handle = tokio::spawn(async { background_job().await });\n    let r = tokio::time::timeout(Duration::from_secs(2), slow()).await;\n}\n```\n\nTokio runs many tasks on a few OS threads. Use async I/O (`tokio::net`, `reqwest`, `sqlx`); never block a task with `std::thread::sleep` or heavy CPU work (use `spawn_blocking`)."
+    },
+    {
+      "type": "read",
+      "title": "An axum handler (reference)",
+      "lines": [
+        {
+          "code": "async fn get_lap(Path(id): Path<u32>, State(db): State<Db>) -> Json<Lap> {",
+          "explain": ""
+        },
+        {
+          "code": "    Json(db.lap(id).await)",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "let app = Router::new().route(\"/laps/:id\", get(get_lap)).with_state(db);",
+          "explain": "axum: a tokio web framework."
+        }
+      ],
+      "intro": "Read along (needs the tokio and axum crates)."
+    },
+    {
+      "type": "teach",
+      "title": "Concurrency without threads",
+      "body": "`join!` runs futures concurrently on one task; `spawn` creates independent tasks. While one awaits the network, others make progress."
+    },
+    {
+      "type": "read",
+      "title": "join of two futures",
+      "lines": [
+        {
+          "code": "use std::future::Future;",
+          "explain": ""
+        },
+        {
+          "code": "use std::pin::pin;",
+          "explain": ""
+        },
+        {
+          "code": "use std::sync::Arc;",
+          "explain": ""
+        },
+        {
+          "code": "use std::task::{Context, Poll, Wake, Waker};",
+          "explain": ""
+        },
+        {
+          "code": "fn block_on<F: Future>(fut: F) -> F::Output {",
+          "explain": "A minimal executor: real programs use tokio."
+        },
+        {
+          "code": "    struct NoWake;",
+          "explain": ""
+        },
+        {
+          "code": "    impl Wake for NoWake { fn wake(self: Arc<Self>) {} }",
+          "explain": ""
+        },
+        {
+          "code": "    let waker = Waker::from(Arc::new(NoWake));",
+          "explain": ""
+        },
+        {
+          "code": "    let mut cx = Context::from_waker(&waker);",
+          "explain": ""
+        },
+        {
+          "code": "    let mut fut = pin!(fut);",
+          "explain": ""
+        },
+        {
+          "code": "    loop { if let Poll::Ready(v) = fut.as_mut().poll(&mut cx) { return v; } }",
+          "explain": "Poll until the future is ready."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "async fn hp(m: &str) -> u32 { if m == \"RX-7\" { 255 } else { 205 } }",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    let (a, b) = block_on(async { (hp(\"RX-7\").await, hp(\"S13\").await) });",
+          "explain": "Sequential here; tokio::join! would overlap waiting."
+        },
+        {
+          "code": "    println!(\"{a} {b}\");",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`255 205`",
+              "`205 255`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "255 205"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why not call std::thread::sleep in async code?",
+          "options": [
+            "It blocks the runtime thread",
+            "It is slower to type"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "`tokio::join!` does what?",
+          "options": [
+            "Runs futures concurrently and waits for all",
+            "Joins threads"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Async block",
+      "goal": "```\nRX-7 255, S13 205, total 460\n```",
+      "file": "main.rs",
+      "start": "use std::future::Future;\nuse std::pin::pin;\nuse std::sync::Arc;\nuse std::task::{Context, Poll, Wake, Waker};\n",
+      "uses": [
+        "rs.tokio",
+        "rs.futures"
+      ],
+      "steps": [
+        {
+          "goal": "Write `block_on` and `async fn hp(model: &str) -> u32`",
+          "why": "",
+          "hint": "",
+          "line": "fn block_on<F: Future>(fut: F) -> F::Output {\n    struct NoWake;\n    impl Wake for NoWake {\n        fn wake(self: Arc<Self>) {}\n    }\n    let waker = Waker::from(Arc::new(NoWake));\n    let mut cx = Context::from_waker(&waker);\n    let mut fut = pin!(fut);\n    loop {\n        if let Poll::Ready(v) = fut.as_mut().poll(&mut cx) {\n            return v;\n        }\n    }\n}\n\nasync fn hp(model: &str) -> u32 {\n    match model {\n        \"RX-7\" => 255,\n        _ => 205,\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "hp",
+              "regex": "async\\s+fn\\s+hp",
+              "say": "Write async hp."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Use an `async move` block that awaits both and returns a formatted String",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let report = block_on(async {\n        let a = hp(\"RX-7\").await;\n        let b = hp(\"S13\").await;\n        format!(\"RX-7 {a}, S13 {b}, total {}\", a + b)\n    });\n    println!(\"{report}\");\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "block",
+              "expect": "RX-7 255, S13 205, total 460"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Async sum",
+      "prompt": "With `block_on`, write `async fn lap(i: u32) -> u32 { 55 + i }` and sum `lap(1)..=lap(3)` in an async block. Print `171`.",
+      "requirements": [
+        "Prints `171`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "use std::future::Future;\nuse std::pin::pin;\nuse std::sync::Arc;\nuse std::task::{Context, Poll, Wake, Waker};\n\nfn block_on<F: Future>(fut: F) -> F::Output {\n    struct NoWake;\n    impl Wake for NoWake {\n        fn wake(self: Arc<Self>) {}\n    }\n    let waker = Waker::from(Arc::new(NoWake));\n    let mut cx = Context::from_waker(&waker);\n    let mut fut = pin!(fut);\n    loop {\n        if let Poll::Ready(v) = fut.as_mut().poll(&mut cx) {\n            return v;\n        }\n    }\n}\n\nasync fn lap(i: u32) -> u32 {\n    55 + i\n}\n\nfn main() {\n    let total = block_on(async {\n        let mut t = 0;\n        for i in 1..=3 {\n            t += lap(i).await;\n        }\n        t\n    });\n    println!(\"{total}\");\n}\n",
+      "uses": [
+        "rs.tokio",
+        "rs.futures"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `171`",
+          "expect": "171"
+        }
+      ],
+      "hints": [
+        "56 + 57 + 58."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is tokio?",
+      "back": "The most widely used async runtime for Rust."
+    }
+  ]
+}

@@ -1,0 +1,219 @@
+{
+  "id": "rs-m13-l02",
+  "course": "rust",
+  "module": "rs-m13",
+  "title": "Arc and Mutex",
+  "minutes": 15,
+  "lang": "rust",
+  "teaches": [
+    "rs.arc-mutex"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Shared mutable state",
+      "body": "To share data between spawned threads:\n\n- `Arc<T>`: atomic reference counting (the thread-safe `Rc`).\n- `Mutex<T>`: one thread at a time; `lock()` returns a guard that unlocks on drop.\n\n```rust\nlet count = Arc::new(Mutex::new(0));\nlet c = Arc::clone(&count);\nthread::spawn(move || { *c.lock().unwrap() += 1; });\n```\n\nFor simple counters, `AtomicU64` avoids locks. Note: the data lives **inside** the mutex, so you can't forget to lock it."
+    },
+    {
+      "type": "read",
+      "title": "Arc<Mutex>",
+      "lines": [
+        {
+          "code": "use std::sync::{Arc, Mutex};",
+          "explain": ""
+        },
+        {
+          "code": "use std::thread;",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let count = Arc::new(Mutex::new(0));",
+          "explain": ""
+        },
+        {
+          "code": "    let hs: Vec<_> = (0..4).map(|_| { let c = Arc::clone(&count); thread::spawn(move || for _ in 0..1000 { *c.lock().unwrap() += 1; }) }).collect();",
+          "explain": ""
+        },
+        {
+          "code": "    for h in hs { h.join().unwrap(); }",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{}\", *count.lock().unwrap());",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`4000`",
+              "Something random"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "4000"
+    },
+    {
+      "type": "teach",
+      "title": "Atomics",
+      "body": "`AtomicU64::fetch_add(1, Ordering::Relaxed)` increments without a lock. Use `Relaxed` for plain counters; stronger orderings (`SeqCst`, `Acquire/Release`) when atomics guard other data."
+    },
+    {
+      "type": "read",
+      "title": "AtomicU64",
+      "lines": [
+        {
+          "code": "use std::sync::Arc;",
+          "explain": ""
+        },
+        {
+          "code": "use std::sync::atomic::{AtomicU64, Ordering};",
+          "explain": ""
+        },
+        {
+          "code": "use std::thread;",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let hits = Arc::new(AtomicU64::new(0));",
+          "explain": ""
+        },
+        {
+          "code": "    let hs: Vec<_> = (0..4).map(|_| { let h = Arc::clone(&hits); thread::spawn(move || for _ in 0..25_000 { h.fetch_add(1, Ordering::Relaxed); }) }).collect();",
+          "explain": ""
+        },
+        {
+          "code": "    for h in hs { h.join().unwrap(); }",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{}\", hits.load(Ordering::Relaxed));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`100000`",
+              "Something random"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "100000"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Thread-safe version of Rc?",
+          "options": [
+            "Arc",
+            "Box"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "When is a Mutex unlocked?",
+          "options": [
+            "When the guard from lock() is dropped",
+            "Manually only"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Shared lap log",
+      "goal": "```\nentries: 300\n```",
+      "file": "main.rs",
+      "start": "use std::sync::{Arc, Mutex};\nuse std::thread;\n",
+      "uses": [
+        "rs.arc-mutex",
+        "rs.threads",
+        "rs.vec"
+      ],
+      "steps": [
+        {
+          "goal": "Create `Arc<Mutex<Vec<String>>>` and spawn 3 threads each pushing 100 entries; join and print the length",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let log = Arc::new(Mutex::new(Vec::new()));\n    let mut handles = Vec::new();\n    for t in 0..3 {\n        let log = Arc::clone(&log);\n        handles.push(thread::spawn(move || {\n            for i in 0..100 {\n                log.lock().unwrap().push(format!(\"thread {t} lap {i}\"));\n            }\n        }));\n    }\n    for h in handles {\n        h.join().unwrap();\n    }\n    println!(\"entries: {}\", log.lock().unwrap().len());\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "log",
+              "expect": "entries: 300"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Bank account",
+      "prompt": "Share `Arc<Mutex<i64>>` starting at 0 across 4 threads that each add 1, 1000 times. Print the balance `4000`.",
+      "requirements": [
+        "Prints `4000`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "use std::sync::{Arc, Mutex};\nuse std::thread;\n\nfn main() {\n    let balance = Arc::new(Mutex::new(0i64));\n    let mut hs = Vec::new();\n    for _ in 0..4 {\n        let b = Arc::clone(&balance);\n        hs.push(thread::spawn(move || {\n            for _ in 0..1000 {\n                *b.lock().unwrap() += 1;\n            }\n        }));\n    }\n    for h in hs {\n        h.join().unwrap();\n    }\n    println!(\"{}\", *balance.lock().unwrap());\n}\n",
+      "uses": [
+        "rs.arc-mutex",
+        "rs.threads"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `4000`",
+          "expect": "4000"
+        }
+      ],
+      "hints": [
+        "Clone the Arc per thread."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why does Rust put data inside the Mutex?",
+      "back": "So it is impossible to access the data without locking."
+    }
+  ]
+}

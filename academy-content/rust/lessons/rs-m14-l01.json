@@ -1,0 +1,314 @@
+{
+  "id": "rs-m14-l01",
+  "course": "rust",
+  "module": "rs-m14",
+  "title": "Futures",
+  "minutes": 15,
+  "lang": "rust",
+  "teaches": [
+    "rs.futures"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "async fn returns a future",
+      "body": "```rust\nasync fn fetch_hp(model: &str) -> u32 { ... }\nlet fut = fetch_hp(\"RX-7\");   // nothing runs yet!\nlet hp = fut.await;           // inside another async fn\n```\n\nA **future** is a value representing work that will finish later. It does nothing until an **executor** polls it. Rust has no built-in runtime: you pick one (tokio for servers, embassy for embedded). Here a 10-line `block_on` drives the futures so the examples run."
+    },
+    {
+      "type": "read",
+      "title": "Driving a future",
+      "lines": [
+        {
+          "code": "use std::future::Future;",
+          "explain": ""
+        },
+        {
+          "code": "use std::pin::pin;",
+          "explain": ""
+        },
+        {
+          "code": "use std::sync::Arc;",
+          "explain": ""
+        },
+        {
+          "code": "use std::task::{Context, Poll, Wake, Waker};",
+          "explain": ""
+        },
+        {
+          "code": "fn block_on<F: Future>(fut: F) -> F::Output {",
+          "explain": "A minimal executor: real programs use tokio."
+        },
+        {
+          "code": "    struct NoWake;",
+          "explain": ""
+        },
+        {
+          "code": "    impl Wake for NoWake { fn wake(self: Arc<Self>) {} }",
+          "explain": ""
+        },
+        {
+          "code": "    let waker = Waker::from(Arc::new(NoWake));",
+          "explain": ""
+        },
+        {
+          "code": "    let mut cx = Context::from_waker(&waker);",
+          "explain": ""
+        },
+        {
+          "code": "    let mut fut = pin!(fut);",
+          "explain": ""
+        },
+        {
+          "code": "    loop { if let Poll::Ready(v) = fut.as_mut().poll(&mut cx) { return v; } }",
+          "explain": "Poll until the future is ready."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "async fn add_boost(hp: u32) -> u32 { hp + 50 }",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    let fut = add_boost(255);",
+          "explain": "Creating the future runs nothing."
+        },
+        {
+          "code": "    println!(\"{}\", block_on(fut));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`305`",
+              "`Future`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "305"
+    },
+    {
+      "type": "teach",
+      "title": ".await composes",
+      "body": "Inside an `async fn`, `.await` on another future runs it to completion before continuing. Async code reads top to bottom like normal code while the executor juggles thousands of tasks."
+    },
+    {
+      "type": "read",
+      "title": "Awaiting inside async",
+      "lines": [
+        {
+          "code": "use std::future::Future;",
+          "explain": ""
+        },
+        {
+          "code": "use std::pin::pin;",
+          "explain": ""
+        },
+        {
+          "code": "use std::sync::Arc;",
+          "explain": ""
+        },
+        {
+          "code": "use std::task::{Context, Poll, Wake, Waker};",
+          "explain": ""
+        },
+        {
+          "code": "fn block_on<F: Future>(fut: F) -> F::Output {",
+          "explain": "A minimal executor: real programs use tokio."
+        },
+        {
+          "code": "    struct NoWake;",
+          "explain": ""
+        },
+        {
+          "code": "    impl Wake for NoWake { fn wake(self: Arc<Self>) {} }",
+          "explain": ""
+        },
+        {
+          "code": "    let waker = Waker::from(Arc::new(NoWake));",
+          "explain": ""
+        },
+        {
+          "code": "    let mut cx = Context::from_waker(&waker);",
+          "explain": ""
+        },
+        {
+          "code": "    let mut fut = pin!(fut);",
+          "explain": ""
+        },
+        {
+          "code": "    loop { if let Poll::Ready(v) = fut.as_mut().poll(&mut cx) { return v; } }",
+          "explain": "Poll until the future is ready."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "async fn hp(m: &str) -> u32 { if m == \"RX-7\" { 255 } else { 205 } }",
+          "explain": ""
+        },
+        {
+          "code": "async fn total() -> u32 { hp(\"RX-7\").await + hp(\"S13\").await }",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{}\", block_on(total()));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`460`",
+              "`255`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "460"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What happens when you call an async fn?",
+          "options": [
+            "It returns a future; nothing runs yet",
+            "It runs immediately"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Does Rust include an async runtime?",
+          "options": [
+            "No: you choose one, like tokio",
+            "Yes"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Async pipeline",
+      "goal": "```\nloaded 3 laps, best 57\n```",
+      "file": "main.rs",
+      "start": "use std::future::Future;\nuse std::pin::pin;\nuse std::sync::Arc;\nuse std::task::{Context, Poll, Wake, Waker};\n",
+      "uses": [
+        "rs.futures",
+        "rs.option"
+      ],
+      "steps": [
+        {
+          "goal": "Write the `block_on` helper",
+          "why": "Copy it exactly; it is plumbing, not the lesson.",
+          "hint": "",
+          "line": "fn block_on<F: Future>(fut: F) -> F::Output {\n    struct NoWake;\n    impl Wake for NoWake {\n        fn wake(self: Arc<Self>) {}\n    }\n    let waker = Waker::from(Arc::new(NoWake));\n    let mut cx = Context::from_waker(&waker);\n    let mut fut = pin!(fut);\n    loop {\n        if let Poll::Ready(v) = fut.as_mut().poll(&mut cx) {\n            return v;\n        }\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "exec",
+              "regex": "fn\\s+block_on",
+              "say": "Write block_on."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `async fn load() -> Vec<u32>` and `async fn best() -> Option<u32>` that awaits load; print with block_on",
+          "why": "",
+          "hint": "",
+          "line": "async fn load() -> Vec<u32> {\n    vec![58, 57, 61]\n}\n\nasync fn best() -> (usize, Option<u32>) {\n    let laps = load().await;\n    (laps.len(), laps.iter().copied().min())\n}\n\nfn main() {\n    let (n, b) = block_on(best());\n    println!(\"loaded {n} laps, best {}\", b.unwrap_or(0));\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "async",
+              "expect": "loaded 3 laps, best 57"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Async double",
+      "prompt": "With the same `block_on`, write `async fn double(x: u32) -> u32` and `async fn run() -> u32` returning `double(10).await + double(11).await`. Print `block_on(run())`.",
+      "requirements": [
+        "Prints `42`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "use std::future::Future;\nuse std::pin::pin;\nuse std::sync::Arc;\nuse std::task::{Context, Poll, Wake, Waker};\n\nfn block_on<F: Future>(fut: F) -> F::Output {\n    struct NoWake;\n    impl Wake for NoWake {\n        fn wake(self: Arc<Self>) {}\n    }\n    let waker = Waker::from(Arc::new(NoWake));\n    let mut cx = Context::from_waker(&waker);\n    let mut fut = pin!(fut);\n    loop {\n        if let Poll::Ready(v) = fut.as_mut().poll(&mut cx) {\n            return v;\n        }\n    }\n}\n\nasync fn double(x: u32) -> u32 {\n    x * 2\n}\n\nasync fn run() -> u32 {\n    double(10).await + double(11).await\n}\n\nfn main() {\n    println!(\"{}\", block_on(run()));\n}\n",
+      "uses": [
+        "rs.futures"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `42`",
+          "expect": "42"
+        }
+      ],
+      "hints": [
+        "`.await` each call."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What drives a future to completion?",
+      "back": "An executor polling it."
+    }
+  ]
+}

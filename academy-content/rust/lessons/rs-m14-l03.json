@@ -1,0 +1,198 @@
+{
+  "id": "rs-m14-l03",
+  "course": "rust",
+  "module": "rs-m14",
+  "title": "Async or threads?",
+  "minutes": 12,
+  "lang": "rust",
+  "teaches": [
+    "rs.async-design"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Choosing",
+      "body": "- **Many waiting tasks** (web servers, websockets, scrapers): async. 10,000 connections on a few threads.\n- **CPU-heavy work** (simulation, image processing): threads or `rayon` for data parallelism.\n- **Mixed**: async for I/O, `spawn_blocking` / a thread pool for crunching.\n\nAsync adds complexity (pinning, `Send` bounds, colored functions). Don't use it for a CLI that does one thing at a time."
+    },
+    {
+      "type": "read",
+      "title": "CPU work on threads",
+      "lines": [
+        {
+          "code": "use std::thread;",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let total: u64 = thread::scope(|s| { let a = s.spawn(|| (1..=500_000u64).sum::<u64>()); let b = s.spawn(|| (500_001..=1_000_000u64).sum::<u64>()); a.join().unwrap() + b.join().unwrap() });",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{total}\");",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`500000500000`",
+              "`0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "500000500000"
+    },
+    {
+      "type": "teach",
+      "title": "Send and Sync",
+      "body": "`Send`: safe to move to another thread. `Sync`: safe to share references between threads. The compiler checks them automatically: `Rc` isn't Send, so it can't cross into a tokio task or thread."
+    },
+    {
+      "type": "read",
+      "title": "rayon (reference)",
+      "lines": [
+        {
+          "code": "use rayon::prelude::*;",
+          "explain": ""
+        },
+        {
+          "code": "let best = setups.par_iter().map(simulate).min_by(|a, b| a.total_cmp(b));",
+          "explain": "`par_iter` spreads work across all cores."
+        }
+      ],
+      "intro": "Read along."
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Best fit for async?",
+          "options": [
+            "Many concurrent I/O-bound tasks",
+            "Heavy number crunching"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does `Send` mean?",
+          "options": [
+            "Safe to move to another thread",
+            "Can be sent over the network"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "CPU split",
+      "goal": "```\nbest setup 2: 57.5\n```",
+      "file": "main.rs",
+      "start": "use std::thread;\n",
+      "uses": [
+        "rs.async-design",
+        "rs.threads"
+      ],
+      "steps": [
+        {
+          "goal": "Write `fn simulate(setup: f64) -> f64` returning `60.0 - setup * 2.5`",
+          "why": "",
+          "hint": "",
+          "line": "fn simulate(setup: f64) -> f64 {\n    60.0 - setup * 2.5\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "sim",
+              "regex": "fn\\s+simulate",
+              "say": "Write simulate."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Run 3 setups on scoped threads and print the best (1-based index)",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let setups = [0.0, 1.0, 0.4];\n    let results: Vec<f64> = thread::scope(|s| {\n        let hs: Vec<_> = setups.iter().map(|&x| s.spawn(move || simulate(x))).collect();\n        hs.into_iter().map(|h| h.join().unwrap()).collect()\n    });\n    let (i, best) = results.iter().enumerate().min_by(|a, b| a.1.total_cmp(b.1)).unwrap();\n    println!(\"best setup {}: {}\", i + 1, best);\n}",
+          "explain": "`total_cmp` orders f64 safely.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "cpu",
+              "expect": "best setup 2: 57.5"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Send check",
+      "prompt": "Move a `Vec<u32>` (which is Send) into `thread::spawn(move || v.iter().sum::<u32>())`, join, and print `176` for `vec![58, 61, 57]`.",
+      "requirements": [
+        "Prints `176`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "use std::thread;\n\nfn main() {\n    let v = vec![58u32, 61, 57];\n    let h = thread::spawn(move || v.iter().sum::<u32>());\n    println!(\"{}\", h.join().unwrap());\n}\n",
+      "uses": [
+        "rs.async-design",
+        "rs.threads"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `176`",
+          "expect": "176"
+        }
+      ],
+      "hints": [
+        "`move` transfers the Vec."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Async or threads for CPU-heavy work?",
+      "back": "Threads (or rayon); async is for I/O-bound concurrency."
+    }
+  ]
+}

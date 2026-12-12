@@ -1,0 +1,218 @@
+{
+  "id": "rs-m13-l03",
+  "course": "rust",
+  "module": "rs-m13",
+  "title": "Channels",
+  "minutes": 15,
+  "lang": "rust",
+  "teaches": [
+    "rs.channels"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Share by communicating",
+      "body": "A **channel** sends values from producers to a consumer:\n\n```rust\nlet (tx, rx) = std::sync::mpsc::channel();\nthread::spawn(move || { tx.send(6500).unwrap(); });\nlet rpm = rx.recv().unwrap();\n```\n\n`mpsc` = multiple producers, single consumer: clone `tx` for each producer. Iterating `for msg in rx` ends when every sender is dropped. Ownership of each message moves through the channel."
+    },
+    {
+      "type": "read",
+      "title": "Telemetry stream",
+      "lines": [
+        {
+          "code": "use std::sync::mpsc;",
+          "explain": ""
+        },
+        {
+          "code": "use std::thread;",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let (tx, rx) = mpsc::channel();",
+          "explain": ""
+        },
+        {
+          "code": "    thread::spawn(move || for rpm in [4000, 6000, 8000] { tx.send(rpm).unwrap(); });",
+          "explain": "tx is dropped when the thread ends."
+        },
+        {
+          "code": "    let total: u32 = rx.iter().sum();",
+          "explain": "Ends when the sender is gone."
+        },
+        {
+          "code": "    println!(\"{total}\");",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`18000`",
+              "It hangs forever"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "18000"
+    },
+    {
+      "type": "teach",
+      "title": "Pipelines",
+      "body": "Chain stages with channels: sensor thread → filter thread → logger thread. Each stage owns its state; no locks needed. `sync_channel(n)` bounds the queue to apply back-pressure."
+    },
+    {
+      "type": "read",
+      "title": "Several producers",
+      "lines": [
+        {
+          "code": "use std::sync::mpsc;",
+          "explain": ""
+        },
+        {
+          "code": "use std::thread;",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let (tx, rx) = mpsc::channel();",
+          "explain": ""
+        },
+        {
+          "code": "    for id in 0..3 { let tx = tx.clone(); thread::spawn(move || tx.send(id).unwrap()); }",
+          "explain": ""
+        },
+        {
+          "code": "    drop(tx);",
+          "explain": "Drop the original so the loop can end."
+        },
+        {
+          "code": "    let mut got: Vec<i32> = rx.iter().collect(); got.sort();",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{:?}\", got);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`[0, 1, 2]`",
+              "It hangs"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "[0, 1, 2]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "When does `for x in rx` end?",
+          "options": [
+            "When every sender has been dropped",
+            "After one message"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How do you get several producers?",
+          "options": [
+            "Clone the sender",
+            "Clone the receiver"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Sensor pipeline",
+      "goal": "```\nconsumed 5 samples, peak 8000\n```",
+      "file": "main.rs",
+      "start": "use std::sync::mpsc;\nuse std::thread;\n",
+      "uses": [
+        "rs.channels",
+        "rs.threads"
+      ],
+      "steps": [
+        {
+          "goal": "Spawn a producer sending 5 rpm samples, consume them in main tracking count and peak",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let (tx, rx) = mpsc::channel();\n    let producer = thread::spawn(move || {\n        for rpm in [4000u32, 5500, 8000, 7200, 6100] {\n            tx.send(rpm).unwrap();\n        }\n    });\n    let mut count = 0;\n    let mut peak = 0;\n    for rpm in rx {\n        count += 1;\n        peak = peak.max(rpm);\n    }\n    producer.join().unwrap();\n    println!(\"consumed {count} samples, peak {peak}\");\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "pipe",
+              "expect": "consumed 5 samples, peak 8000"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Workers report",
+      "prompt": "Spawn 4 threads that each send `id * 10` through a cloned sender. Drop the original sender, collect results, sort, and print `[0, 10, 20, 30]`.",
+      "requirements": [
+        "Prints `[0, 10, 20, 30]`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "use std::sync::mpsc;\nuse std::thread;\n\nfn main() {\n    let (tx, rx) = mpsc::channel();\n    for id in 0..4 {\n        let tx = tx.clone();\n        thread::spawn(move || tx.send(id * 10).unwrap());\n    }\n    drop(tx);\n    let mut got: Vec<i32> = rx.iter().collect();\n    got.sort();\n    println!(\"{:?}\", got);\n}\n",
+      "uses": [
+        "rs.channels",
+        "rs.threads"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `[0, 10, 20, 30]`",
+          "expect": "[0, 10, 20, 30]"
+        }
+      ],
+      "hints": [
+        "Remember drop(tx)."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does mpsc stand for?",
+      "back": "Multiple producer, single consumer."
+    }
+  ]
+}
