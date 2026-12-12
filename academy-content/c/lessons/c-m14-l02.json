@@ -1,0 +1,234 @@
+{
+  "id": "c-m14-l02",
+  "course": "c",
+  "module": "c-m14",
+  "title": "Mutexes",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.mutex"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Protecting shared data",
+      "body": "`count++` from two threads is a **data race** (read, add, write interleave): undefined behaviour, lost updates.\n\n```c\npthread_mutex_t m = PTHREAD_MUTEX_INITIALIZER;\npthread_mutex_lock(&m);\ncount++;\npthread_mutex_unlock(&m);\n```\n\nKeep critical sections short. Always unlock on every path (C has no RAII; use one exit point). Lock multiple mutexes in a fixed order to avoid **deadlock**. `-fsanitize=thread` finds races."
+    },
+    {
+      "type": "read",
+      "title": "Locked counter",
+      "lines": [
+        {
+          "code": "#include <pthread.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "static long count = 0;",
+          "explain": ""
+        },
+        {
+          "code": "static pthread_mutex_t m = PTHREAD_MUTEX_INITIALIZER;",
+          "explain": ""
+        },
+        {
+          "code": "void *add_many(void *arg) { (void)arg; for (int i = 0; i < 10000; i++) { pthread_mutex_lock(&m); count++; pthread_mutex_unlock(&m); } return NULL; }",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    pthread_t ts[4];",
+          "explain": ""
+        },
+        {
+          "code": "    for (int i = 0; i < 4; i++) pthread_create(&ts[i], NULL, add_many, NULL);",
+          "explain": ""
+        },
+        {
+          "code": "    for (int i = 0; i < 4; i++) pthread_join(ts[i], NULL);",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%ld\\n\", count);",
+          "explain": "Always exactly 40000.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`40000`",
+              "Something random"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "40000"
+    },
+    {
+      "type": "teach",
+      "title": "Condition variables",
+      "body": "`pthread_cond_wait(&cv, &m)` sleeps until another thread calls `pthread_cond_signal(&cv)`: the basis of job queues. Always wait in a `while (!ready)` loop."
+    },
+    {
+      "type": "read",
+      "title": "Producer/consumer (reference)",
+      "lines": [
+        {
+          "code": "pthread_mutex_lock(&m);",
+          "explain": ""
+        },
+        {
+          "code": "while (queue_empty()) pthread_cond_wait(&cv, &m);",
+          "explain": "Releases m while sleeping."
+        },
+        {
+          "code": "job = queue_pop();",
+          "explain": ""
+        },
+        {
+          "code": "pthread_mutex_unlock(&m);",
+          "explain": ""
+        }
+      ],
+      "intro": "Read along."
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is a data race?",
+          "options": [
+            "Unsynchronised access to shared data with a write",
+            "Two fast threads"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How do you avoid deadlock with two mutexes?",
+          "options": [
+            "Always lock them in the same order",
+            "Lock them randomly"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Shared tally",
+      "goal": "```\nturbo sold 3000\n```",
+      "file": "main.c",
+      "start": "#include <pthread.h>\n#include <stdio.h>\n",
+      "uses": [
+        "c.mutex",
+        "c.threads"
+      ],
+      "steps": [
+        {
+          "goal": "Declare a global `int sold` and mutex, and `void *sell(void *arg)` adding 1, 1000 times under the lock",
+          "why": "",
+          "hint": "",
+          "line": "static int sold = 0;\nstatic pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;\n\nvoid *sell(void *arg) {\n    (void)arg;\n    for (int i = 0; i < 1000; i++) {\n        pthread_mutex_lock(&lock);\n        sold++;\n        pthread_mutex_unlock(&lock);\n    }\n    return NULL;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "lock",
+              "regex": "pthread_mutex_lock\\s*\\(\\s*&lock\\s*\\)",
+              "say": "Lock around the update."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Run 3 threads, join, print",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    pthread_t ts[3];\n    for (int i = 0; i < 3; i++) pthread_create(&ts[i], NULL, sell, NULL);\n    for (int i = 0; i < 3; i++) pthread_join(ts[i], NULL);\n    printf(\"turbo sold %d\\n\", sold);\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "tally",
+              "expect": "turbo sold 3000"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Locked balance",
+      "prompt": "With a global `long balance` and a mutex, start 4 threads that each deposit 1, 500 times. Print `2000`.",
+      "requirements": [
+        "Prints `2000`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <pthread.h>\n#include <stdio.h>\n\nstatic long balance = 0;\nstatic pthread_mutex_t m = PTHREAD_MUTEX_INITIALIZER;\n\nvoid *deposit(void *arg) {\n    (void)arg;\n    for (int i = 0; i < 500; i++) {\n        pthread_mutex_lock(&m);\n        balance++;\n        pthread_mutex_unlock(&m);\n    }\n    return NULL;\n}\n\nint main(void) {\n    pthread_t ts[4];\n    for (int i = 0; i < 4; i++) pthread_create(&ts[i], NULL, deposit, NULL);\n    for (int i = 0; i < 4; i++) pthread_join(ts[i], NULL);\n    printf(\"%ld\\n\", balance);\n    return 0;\n}\n",
+      "uses": [
+        "c.mutex",
+        "c.threads"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `2000`",
+          "expect": "2000"
+        }
+      ],
+      "hints": [
+        "Same as sell()."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does a mutex guarantee?",
+      "back": "Only one thread at a time runs the protected section."
+    }
+  ]
+}

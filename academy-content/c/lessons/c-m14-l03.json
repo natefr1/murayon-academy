@@ -1,0 +1,263 @@
+{
+  "id": "c-m14-l03",
+  "course": "c",
+  "module": "c-m14",
+  "title": "Atomics",
+  "minutes": 12,
+  "lang": "c",
+  "teaches": [
+    "c.atomics"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Lock-free counters",
+      "body": "C11 `<stdatomic.h>`:\n\n```c\natomic_long hits = 0;\natomic_fetch_add(&hits, 1);        // or simply hits++ on an atomic\nlong v = atomic_load(&hits);\n```\n\nAtomic operations are indivisible: no lost updates, no lock. Good for counters and flags; anything involving several variables still needs a mutex. Memory orderings (`memory_order_relaxed`, `acquire/release`) control visibility of *other* data."
+    },
+    {
+      "type": "read",
+      "title": "Atomic counter",
+      "lines": [
+        {
+          "code": "#include <pthread.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdatomic.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "static atomic_long hits = 0;",
+          "explain": ""
+        },
+        {
+          "code": "void *hit(void *arg) { (void)arg; for (int i = 0; i < 25000; i++) atomic_fetch_add(&hits, 1); return NULL; }",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    pthread_t ts[4];",
+          "explain": ""
+        },
+        {
+          "code": "    for (int i = 0; i < 4; i++) pthread_create(&ts[i], NULL, hit, NULL);",
+          "explain": ""
+        },
+        {
+          "code": "    for (int i = 0; i < 4; i++) pthread_join(ts[i], NULL);",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%ld\\n\", atomic_load(&hits));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`100000`",
+              "Something random"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "100000"
+    },
+    {
+      "type": "teach",
+      "title": "Flags",
+      "body": "`atomic_bool stop = false;` set by one thread and polled by workers is the standard shutdown signal. `volatile` is **not** a substitute: it doesn't make operations atomic."
+    },
+    {
+      "type": "read",
+      "title": "Compare-and-swap",
+      "lines": [
+        {
+          "code": "#include <stdatomic.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    atomic_int best = 60;",
+          "explain": ""
+        },
+        {
+          "code": "    int seen = atomic_load(&best);",
+          "explain": ""
+        },
+        {
+          "code": "    while (57 < seen && !atomic_compare_exchange_weak(&best, &seen, 57)) {}",
+          "explain": "Retry until we install 57 or someone beat us."
+        },
+        {
+          "code": "    printf(\"%d\\n\", atomic_load(&best));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`57`",
+              "`60`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "57"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Is `volatile` enough for thread safety?",
+          "options": [
+            "No",
+            "Yes"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "When do you still need a mutex?",
+          "options": [
+            "When several variables must change together",
+            "Never"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Atomic work counter",
+      "goal": "```\nprocessed 800 items\n```",
+      "file": "main.c",
+      "start": "#include <pthread.h>\n#include <stdatomic.h>\n#include <stdio.h>\n",
+      "uses": [
+        "c.atomics",
+        "c.threads"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `static atomic_int processed = 0;` and a worker adding 100",
+          "why": "",
+          "hint": "",
+          "line": "static atomic_int processed = 0;\n\nvoid *worker(void *arg) {\n    (void)arg;\n    for (int i = 0; i < 100; i++) atomic_fetch_add(&processed, 1);\n    return NULL;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "atomic",
+              "regex": "atomic_fetch_add",
+              "say": "Use atomic_fetch_add."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Run 8 workers and print",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    pthread_t ts[8];\n    for (int i = 0; i < 8; i++) pthread_create(&ts[i], NULL, worker, NULL);\n    for (int i = 0; i < 8; i++) pthread_join(ts[i], NULL);\n    printf(\"processed %d items\\n\", atomic_load(&processed));\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "atomic",
+              "expect": "processed 800 items"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Atomic sum",
+      "prompt": "Use `static atomic_long total` and two pthreads each adding 1..1000. Print `1001000`.",
+      "requirements": [
+        "Prints `1001000`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <pthread.h>\n#include <stdatomic.h>\n#include <stdio.h>\n\nstatic atomic_long total = 0;\n\nvoid *add_range(void *arg) {\n    (void)arg;\n    for (long i = 1; i <= 1000; i++) atomic_fetch_add(&total, i);\n    return NULL;\n}\n\nint main(void) {\n    pthread_t a, b;\n    pthread_create(&a, NULL, add_range, NULL);\n    pthread_create(&b, NULL, add_range, NULL);\n    pthread_join(a, NULL);\n    pthread_join(b, NULL);\n    printf(\"%ld\\n\", atomic_load(&total));\n    return 0;\n}\n",
+      "uses": [
+        "c.atomics",
+        "c.threads"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `1001000`",
+          "expect": "1001000"
+        }
+      ],
+      "hints": [
+        "2 × 500500."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What makes an atomic operation safe across threads?",
+      "back": "It is indivisible: no other thread sees it half-done."
+    }
+  ]
+}

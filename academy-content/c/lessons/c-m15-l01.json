@@ -1,0 +1,258 @@
+{
+  "id": "c-m15-l01",
+  "course": "c",
+  "module": "c-m15",
+  "title": "Registers and volatile",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.registers"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Talking to hardware",
+      "body": "On a microcontroller (an ECU, a dash display), peripherals appear as **memory-mapped registers** at fixed addresses:\n\n```c\n#define GPIOA_ODR (*(volatile uint32_t *)0x48000014u)\nGPIOA_ODR |= 1u << 5;          // turn on the LED on pin 5\n```\n\n`volatile` tells the compiler every read/write really happens (the hardware may change the value or react to writes), so it must not cache or remove them. Here we simulate registers with a variable."
+    },
+    {
+      "type": "read",
+      "title": "Simulated register",
+      "lines": [
+        {
+          "code": "#include <stdint.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    volatile uint32_t ODR = 0;",
+          "explain": "Stands in for a hardware register."
+        },
+        {
+          "code": "    ODR |= 1u << 5;",
+          "explain": "LED on."
+        },
+        {
+          "code": "    ODR |= 1u << 7;",
+          "explain": "Buzzer on."
+        },
+        {
+          "code": "    ODR &= ~(1u << 5);",
+          "explain": "LED off."
+        },
+        {
+          "code": "    printf(\"0x%02X\\n\", (unsigned)ODR);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`0x80`",
+              "`0xA0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "0x80"
+    },
+    {
+      "type": "teach",
+      "title": "Read-modify-write",
+      "body": "`REG |= mask` reads, modifies and writes. If an interrupt changes the register in between, updates can be lost; many chips offer separate SET/CLEAR registers to avoid this."
+    },
+    {
+      "type": "read",
+      "title": "Register struct",
+      "lines": [
+        {
+          "code": "#include <stdint.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "typedef struct { volatile uint32_t CR, SR, DR; } Uart;",
+          "explain": "Registers laid out as a struct (as vendor headers do)."
+        },
+        {
+          "code": "enum { UART_ENABLE = 1u << 0, UART_TX = 1u << 2 };",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    Uart u = {0};",
+          "explain": ""
+        },
+        {
+          "code": "    u.CR |= UART_ENABLE | UART_TX;",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%u %u\\n\", (unsigned)u.CR, (unsigned)((u.CR & UART_TX) != 0));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`5 1`",
+              "`3 1`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "5 1"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does volatile tell the compiler?",
+          "options": [
+            "Every access must really happen",
+            "The variable is thread-safe"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How are peripherals accessed on microcontrollers?",
+          "options": [
+            "Through memory-mapped registers",
+            "Through files"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Dash warning lights",
+      "goal": "```\nlights 0x05: oil on, temp off, check on\nlights 0x04: oil off, temp off, check on\n```",
+      "file": "main.c",
+      "start": "#include <stdint.h>\n#include <stdio.h>\n",
+      "uses": [
+        "c.registers",
+        "c.bitops"
+      ],
+      "steps": [
+        {
+          "goal": "Define masks OIL (bit 0), TEMP (bit 1), CHECK (bit 2) and `void report(uint8_t r)`",
+          "why": "",
+          "hint": "",
+          "line": "enum { OIL = 1u << 0, TEMP = 1u << 1, CHECK = 1u << 2 };\n\nvoid report(uint8_t r) {\n    printf(\"lights 0x%02X: oil %s, temp %s, check %s\\n\", r, r & OIL ? \"on\" : \"off\", r & TEMP ? \"on\" : \"off\", r & CHECK ? \"on\" : \"off\");\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "masks",
+              "regex": "CHECK\\s*=\\s*1u\\s*<<\\s*2",
+              "say": "Define the masks."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Use a `volatile uint8_t` register: set OIL and CHECK, report; clear OIL, report",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    volatile uint8_t dash = 0;\n    dash |= OIL | CHECK;\n    report(dash);\n    dash &= (uint8_t)~OIL;\n    report(dash);\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "dash",
+              "expect": "lights 0x05: oil on, temp off, check on\nlights 0x04: oil off, temp off, check on"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Toggle a pin",
+      "prompt": "Using `volatile uint8_t port = 0;`, toggle bit 3 three times with `^=` and print the final value in hex (`0x08`).",
+      "requirements": [
+        "Prints `0x08`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdint.h>\n#include <stdio.h>\n\nint main(void) {\n    volatile uint8_t port = 0;\n    for (int i = 0; i < 3; i++) port ^= (uint8_t)(1u << 3);\n    printf(\"0x%02X\\n\", (unsigned)port);\n    return 0;\n}\n",
+      "uses": [
+        "c.registers"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0x08`",
+          "expect": "0x08"
+        }
+      ],
+      "hints": [
+        "An odd number of toggles."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why must hardware registers be volatile?",
+      "back": "So the compiler never caches or removes their reads and writes."
+    }
+  ]
+}

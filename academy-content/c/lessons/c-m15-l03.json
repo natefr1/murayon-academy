@@ -1,0 +1,217 @@
+{
+  "id": "c-m15-l03",
+  "course": "c",
+  "module": "c-m15",
+  "title": "Ring buffers",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.ring-buffer"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "The embedded data structure",
+      "body": "A **ring buffer** (circular queue) has a fixed array and two indexes: an interrupt handler writes at `head`, the main loop reads at `tail`. No malloc, constant memory, O(1) operations: perfect for UART bytes or sensor samples.\n\n```c\n#define N 8                     // power of two: wrap with & (N - 1)\nbuf[head & (N - 1)] = byte; head++;\n```\n\nWith one producer and one consumer each touching only its own index, it can even be lock-free."
+    },
+    {
+      "type": "read",
+      "title": "Wrap-around",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    unsigned head = 0;",
+          "explain": ""
+        },
+        {
+          "code": "    int buf[4] = {0};",
+          "explain": ""
+        },
+        {
+          "code": "    for (int x = 1; x <= 6; x++) buf[head++ & 3] = x;",
+          "explain": "Indexes 0,1,2,3,0,1."
+        },
+        {
+          "code": "    printf(\"%d %d %d %d\\n\", buf[0], buf[1], buf[2], buf[3]);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`5 6 3 4`",
+              "`1 2 3 4`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "5 6 3 4"
+    },
+    {
+      "type": "teach",
+      "title": "Full vs empty",
+      "body": "Using free-running counters: `count = head - tail`. Empty when 0, full when `N`. Unsigned subtraction handles wrap-around of the counters themselves."
+    },
+    {
+      "type": "read",
+      "title": "ISR producer (reference)",
+      "lines": [
+        {
+          "code": "void USART1_IRQHandler(void) {",
+          "explain": "Runs when a byte arrives."
+        },
+        {
+          "code": "    uint8_t b = USART1->DR;",
+          "explain": ""
+        },
+        {
+          "code": "    if (rx_head - rx_tail < N) rx_buf[rx_head++ & (N - 1)] = b;",
+          "explain": "Drop bytes if full."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "intro": "Read along."
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why size ring buffers as a power of two?",
+          "options": [
+            "Wrap with a cheap & mask",
+            "Required by C"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Main advantage in embedded code?",
+          "options": [
+            "Fixed memory and O(1) without malloc",
+            "Unlimited size"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "UART receive buffer",
+      "goal": "```\npushed 10, dropped 2\nread: ABCDEFGH\n```",
+      "file": "main.c",
+      "start": "#include <stdint.h>\n#include <stdio.h>\n",
+      "uses": [
+        "c.ring-buffer",
+        "c.structs"
+      ],
+      "steps": [
+        {
+          "goal": "Write `typedef struct { uint8_t buf[8]; unsigned head, tail; } Ring;` with `int ring_push(Ring *r, uint8_t b)` (0 if full) and `int ring_pop(Ring *r, uint8_t *out)`",
+          "why": "",
+          "hint": "",
+          "line": "#define RN 8u\n\ntypedef struct {\n    uint8_t buf[RN];\n    unsigned head, tail;\n} Ring;\n\nint ring_push(Ring *r, uint8_t b) {\n    if (r->head - r->tail == RN) return 0;\n    r->buf[r->head++ & (RN - 1)] = b;\n    return 1;\n}\n\nint ring_pop(Ring *r, uint8_t *out) {\n    if (r->head == r->tail) return 0;\n    *out = r->buf[r->tail++ & (RN - 1)];\n    return 1;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "ring",
+              "regex": "int\\s+ring_push[\\s\\S]*int\\s+ring_pop",
+              "say": "Write push and pop."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Push \"ABCDEFGHIJ\" (two are dropped), then pop everything",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    Ring r = {0};\n    const char *msg = \"ABCDEFGHIJ\";\n    int pushed = 0, dropped = 0;\n    for (size_t i = 0; msg[i]; i++) {\n        pushed++;\n        if (!ring_push(&r, (uint8_t)msg[i])) dropped++;\n    }\n    printf(\"pushed %d, dropped %d\\nread: \", pushed, dropped);\n    uint8_t b;\n    while (ring_pop(&r, &b)) putchar(b);\n    putchar('\\n');\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "ring",
+              "expect": "pushed 10, dropped 2\nread: ABCDEFGH"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Moving average",
+      "prompt": "Keep the last 4 readings in a ring (`int win[4]`, index `n++ & 3`) and print the average after each of `{10, 20, 30, 40, 50}` once at least 4 are in: `25` then `35`.",
+      "requirements": [
+        "Prints `25` then `35`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdio.h>\n\nint main(void) {\n    int win[4] = {0};\n    unsigned n = 0;\n    int readings[] = {10, 20, 30, 40, 50};\n    for (int i = 0; i < 5; i++) {\n        win[n++ & 3] = readings[i];\n        if (n >= 4) printf(\"%d\\n\", (win[0] + win[1] + win[2] + win[3]) / 4);\n    }\n    return 0;\n}\n",
+      "uses": [
+        "c.ring-buffer"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `25` then `35`",
+          "expect": "25\n35"
+        }
+      ],
+      "hints": [
+        "Average once n >= 4."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a ring buffer?",
+      "back": "A fixed-size circular queue with wrapping head and tail indexes."
+    }
+  ]
+}

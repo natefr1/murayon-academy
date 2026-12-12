@@ -1,0 +1,250 @@
+{
+  "id": "c-m15-l02",
+  "course": "c",
+  "module": "c-m15",
+  "title": "Fixed-point maths",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.fixed-point"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Fractions without floats",
+      "body": "Many microcontrollers have no FPU (or it's slow). **Fixed-point** stores a scaled integer: Q16.16 means value × 65536.\n\n```c\ntypedef int32_t q16;\n#define Q16(x) ((q16)((x) * 65536.0))\nq16 mul(q16 a, q16 b) { return (q16)(((int64_t)a * b) >> 16); }\n```\n\nMultiply in a wider type, then shift back. Precision is fixed: 1/65536 here. Even simpler: store milli-units (1.234 bar = 1234)."
+    },
+    {
+      "type": "read",
+      "title": "Q16.16 multiply",
+      "lines": [
+        {
+          "code": "#include <stdint.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "typedef int32_t q16;",
+          "explain": ""
+        },
+        {
+          "code": "#define Q16(x) ((q16)((x) * 65536.0))",
+          "explain": ""
+        },
+        {
+          "code": "q16 mul(q16 a, q16 b) { return (q16)(((int64_t)a * b) >> 16); }",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    q16 boost = Q16(1.5), gain = Q16(2.25);",
+          "explain": ""
+        },
+        {
+          "code": "    q16 r = mul(boost, gain);",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%.4f\\n\", r / 65536.0);",
+          "explain": "Convert back only for display.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`3.3750`",
+              "`3.0000`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "3.3750"
+    },
+    {
+      "type": "teach",
+      "title": "Milli-units",
+      "body": "Sensors often report integers already: 1234 mbar, 905 = 90.5 °C. Keep integer units through the pipeline and format at the end with `/ 1000` and `% 1000`."
+    },
+    {
+      "type": "read",
+      "title": "Milli-bar to text",
+      "lines": [
+        {
+          "code": "#include <stdint.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    int32_t mbar = 1234;",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%d.%03d bar\\n\", mbar / 1000, mbar % 1000);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`1.234 bar`",
+              "`1234 bar`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "1.234 bar"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why multiply fixed-point values in a wider type?",
+          "options": [
+            "To avoid overflow before shifting back",
+            "Speed"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Q16.16 value 1.0 is stored as...",
+          "options": [
+            "65536",
+            "1"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Boost controller step",
+      "goal": "```\ntarget 1.200 bar, actual 0.950 bar, duty +25.0%\n```",
+      "file": "main.c",
+      "start": "#include <stdint.h>\n#include <stdio.h>\n",
+      "uses": [
+        "c.fixed-point",
+        "c.types"
+      ],
+      "steps": [
+        {
+          "goal": "Write `int32_t pduty(int32_t target_mbar, int32_t actual_mbar, int32_t kp_permille)` returning the duty change in tenths of a percent: `(target - actual) * kp / 1000`",
+          "why": "All integer maths: mbar × gain in ‰.",
+          "hint": "",
+          "line": "int32_t pduty(int32_t target_mbar, int32_t actual_mbar, int32_t kp_permille) {\n    return (target_mbar - actual_mbar) * kp_permille / 1000;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "p",
+              "regex": "int32_t\\s+pduty",
+              "say": "Write pduty."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Compute for target 1200, actual 950, kp 1000 and print with milli/tenth formatting",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    int32_t target = 1200, actual = 950;\n    int32_t d = pduty(target, actual, 1000);\n    printf(\"target %d.%03d bar, actual %d.%03d bar, duty +%d.%d%%\\n\", target / 1000, target % 1000, actual / 1000, actual % 1000, d / 10, d % 10);\n    return 0;\n}",
+          "explain": "`%%` prints a percent sign.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "pid",
+              "expect": "target 1.200 bar, actual 0.950 bar, duty +25.0%"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Celsius tenths",
+      "prompt": "A sensor reports `int16_t raw = 905` (tenths of °C). Print `90.5 C` using integer division and modulo only.",
+      "requirements": [
+        "Prints `90.5 C`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdint.h>\n#include <stdio.h>\n\nint main(void) {\n    int16_t raw = 905;\n    printf(\"%d.%d C\\n\", raw / 10, raw % 10);\n    return 0;\n}\n",
+      "uses": [
+        "c.fixed-point"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `90.5 C`",
+          "expect": "90.5 C"
+        }
+      ],
+      "hints": [
+        "/ 10 and % 10."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is fixed-point arithmetic?",
+      "back": "Representing fractions as scaled integers."
+    }
+  ]
+}

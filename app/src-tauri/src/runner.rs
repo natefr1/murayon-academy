@@ -210,8 +210,8 @@ pub fn plan(entry: &str, files: &[String], win: bool) -> Option<Vec<Step>> {
             a.extend(of("ts"));
             vec![Step { tool: "tsc", args: a, compile: true }, Step { tool: "node", args: vec![format!("out/{base}.js")], compile: false }]
         }
-        "c" => vec![Step { tool: "cc", args: s(&["-std=c17", "-Wall", "-Wextra", "-g", entry, "-o", &exe, "-lm"]), compile: true }, run_prog],
-        "cpp" => vec![Step { tool: "cxx", args: s(&["-std=c++20", "-Wall", "-Wextra", "-g", entry, "-o", &exe]), compile: true }, run_prog],
+        "c" => vec![Step { tool: "cc", args: s(&["-std=c17", "-Wall", "-Wextra", "-g", "-pthread", entry, "-o", &exe, "-lm"]), compile: true }, run_prog],
+        "cpp" => vec![Step { tool: "cxx", args: s(&["-std=c++20", "-Wall", "-Wextra", "-g", "-pthread", entry, "-o", &exe]), compile: true }, run_prog],
         "java" => {
             let mut a = s(&["-encoding", "UTF-8", "-d", "out"]);
             a.extend(of("java"));
