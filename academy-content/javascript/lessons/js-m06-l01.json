@@ -1,0 +1,234 @@
+{
+  "id": "js-m06-l01",
+  "course": "javascript",
+  "module": "js-m06",
+  "title": "The DOM: finding elements",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.dom-select"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Web pages are trees of objects",
+      "body": "In a browser, the page's HTML becomes the **DOM** (Document Object Model): a tree of objects JavaScript can read and change. `document` is the root.\n\n```js\nconst title = document.querySelector(\"#title\");\nconsole.log(title.textContent);\n```\n\n`querySelector` takes a **CSS selector**: `#id`, `.class`, or a tag name like `li`. It returns the first match."
+    },
+    {
+      "type": "read",
+      "title": "Selecting",
+      "lines": [
+        {
+          "code": "// page: <h1 id=\"title\">Garage</h1> <ul><li>RX-7</li><li>S13</li></ul>",
+          "explain": "The HTML we are working with (in lessons it is provided at the top of the file)."
+        },
+        {
+          "code": "const { JSDOM } = require(\"jsdom\");",
+          "explain": "Simulates a browser page in Node."
+        },
+        {
+          "code": "const document = new JSDOM(`<h1 id=\"title\">Garage</h1><ul><li>RX-7</li><li>S13</li></ul>`).window.document;",
+          "explain": ""
+        },
+        {
+          "code": "console.log(document.querySelector(\"#title\").textContent);",
+          "explain": ""
+        },
+        {
+          "code": "console.log(document.querySelectorAll(\"li\").length);",
+          "explain": "`querySelectorAll` returns every match.",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`2`",
+              "`1`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "Garage\n2"
+    },
+    {
+      "type": "teach",
+      "title": "Many matches",
+      "body": "`querySelectorAll` returns a list you can loop with `for...of`:\n\n```js\nfor (const li of document.querySelectorAll(\"li\")) {\n  console.log(li.textContent);\n}\n```\n\nA selector that matches nothing returns `null` (from `querySelector`), so check before using it."
+    },
+    {
+      "type": "read",
+      "title": "Looping matches",
+      "lines": [
+        {
+          "code": "const { JSDOM } = require(\"jsdom\");",
+          "explain": ""
+        },
+        {
+          "code": "const document = new JSDOM(`<li>RX-7</li><li>S13</li>`).window.document;",
+          "explain": ""
+        },
+        {
+          "code": "for (const li of document.querySelectorAll(\"li\")) {",
+          "explain": ""
+        },
+        {
+          "code": "  console.log(li.textContent);",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "console.log(document.querySelector(\"#nope\"));",
+          "explain": "",
+          "predict": {
+            "question": "What shows last?",
+            "options": [
+              "`null`",
+              "An error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "RX-7\nS13\nnull"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which selector matches `id=\"cars\"`?",
+          "options": [
+            "`.cars`",
+            "`#cars`"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "What does `querySelector` return with no match?",
+          "options": [
+            "`null`",
+            "`[]`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Read the garage page",
+      "goal": "The page (provided at the top) has a title, a note and a list of cars. Read them:\n\n```\nGarage\n2 cars\nRX-7\nS13\n```",
+      "file": "main.js",
+      "start": "// --- provided: a browser page, simulated with jsdom so it runs here ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<h1 id=\"title\">Garage</h1><p class=\"note\">2 cars</p><ul id=\"cars\"><li>RX-7</li><li>S13</li></ul><button id=\"add\">Add</button>`, { url: \"https://garage.local/\" });\nconst document = dom.window.document;\n// --- your code below ---\n",
+      "uses": [
+        "js.dom-select",
+        "js.for-of",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Log the text of `#title` and of `.note`",
+          "why": "",
+          "hint": "",
+          "line": "console.log(document.querySelector(\"#title\").textContent);\nconsole.log(document.querySelector(\".note\").textContent);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "title and note",
+              "expect": "Garage\n2 cars"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Log the text of every `#cars li`",
+          "why": "",
+          "hint": "",
+          "line": "for (const li of document.querySelectorAll(\"#cars li\")) {\n  console.log(li.textContent);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "all",
+              "expect": "Garage\n2 cars\nRX-7\nS13"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Count the cars",
+      "prompt": "Using the provided page, log the number of `li` items inside `#cars`, then the text of the button `#add`.",
+      "requirements": [
+        "Shows `2` then `Add`"
+      ],
+      "file": "main.js",
+      "start": "// --- provided: a browser page, simulated with jsdom so it runs here ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<h1 id=\"title\">Garage</h1><p class=\"note\">2 cars</p><ul id=\"cars\"><li>RX-7</li><li>S13</li></ul><button id=\"add\">Add</button>`, { url: \"https://garage.local/\" });\nconst document = dom.window.document;\n// --- your code below ---\n",
+      "solution": "// --- provided: a browser page, simulated with jsdom so it runs here ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<h1 id=\"title\">Garage</h1><p class=\"note\">2 cars</p><ul id=\"cars\"><li>RX-7</li><li>S13</li></ul><button id=\"add\">Add</button>`, { url: \"https://garage.local/\" });\nconst document = dom.window.document;\n// --- your code below ---\nconsole.log(document.querySelectorAll(\"#cars li\").length);\nconsole.log(document.querySelector(\"#add\").textContent);\n",
+      "uses": [
+        "js.dom-select",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `2` then `Add`",
+          "expect": "2\nAdd"
+        }
+      ],
+      "hints": [
+        "`querySelectorAll(...).length`"
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is the DOM?",
+      "back": "The page as a tree of objects JavaScript can read and change."
+    }
+  ],
+  "packages": [
+    "jsdom"
+  ]
+}

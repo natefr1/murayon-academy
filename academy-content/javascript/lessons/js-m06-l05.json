@@ -1,0 +1,285 @@
+{
+  "id": "js-m06-l05",
+  "course": "javascript",
+  "module": "js-m06",
+  "title": "Forms",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.forms"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Reading inputs",
+      "body": "An `<input>`'s current text is `input.value`, always a **string**:\n\n```js\nconst secs = Number(document.querySelector(\"#secs\").value);\n```\n\nValidate it before using it: `Number.isNaN`, empty checks, ranges."
+    },
+    {
+      "type": "read",
+      "title": "Input values",
+      "lines": [
+        {
+          "code": "const { JSDOM } = require(\"jsdom\");",
+          "explain": ""
+        },
+        {
+          "code": "const document = new JSDOM(`<input id=\"a\" value=\"58\">`).window.document;",
+          "explain": ""
+        },
+        {
+          "code": "const input = document.querySelector(\"#a\");",
+          "explain": ""
+        },
+        {
+          "code": "console.log(typeof input.value, Number(input.value) + 1);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`string 59`",
+              "`number 59`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "string 59"
+    },
+    {
+      "type": "teach",
+      "title": "Handling submit",
+      "body": "Listen for the form's `submit` event. Call `event.preventDefault()` so the browser doesn't reload the page, then read and validate:\n\n```js\nform.addEventListener(\"submit\", (e) => {\n  e.preventDefault();\n  ...\n});\n```\n\n`form.requestSubmit()` simulates pressing the submit button."
+    },
+    {
+      "type": "read",
+      "title": "A submit handler",
+      "lines": [
+        {
+          "code": "const { JSDOM } = require(\"jsdom\");",
+          "explain": ""
+        },
+        {
+          "code": "const document = new JSDOM(`<form id=\"f\"><input id=\"n\" value=\"Sam\"></form>`).window.document;",
+          "explain": ""
+        },
+        {
+          "code": "const form = document.querySelector(\"#f\");",
+          "explain": ""
+        },
+        {
+          "code": "form.addEventListener(\"submit\", (e) => {",
+          "explain": ""
+        },
+        {
+          "code": "  e.preventDefault();",
+          "explain": "No page reload."
+        },
+        {
+          "code": "  console.log(\"hi \" + document.querySelector(\"#n\").value);",
+          "explain": ""
+        },
+        {
+          "code": "});",
+          "explain": ""
+        },
+        {
+          "code": "form.requestSubmit();",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`hi Sam`",
+              "Nothing"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "hi Sam"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What type is `input.value`?",
+          "options": [
+            "number",
+            "string"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Why `preventDefault()` on submit?",
+          "options": [
+            "To stop the page reloading",
+            "To clear the form"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Lap entry form",
+      "goal": "The provided form has inputs `#driver` and `#secs`. On submit, show a message in `#out` (or an error):\n\n```\nSaved Ava: 58s\nSeconds must be a number\n```",
+      "file": "main.js",
+      "start": "// --- provided: a browser page, simulated with jsdom so it runs here ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<form id=\"lap\"><input id=\"driver\" value=\"Ava\"><input id=\"secs\" value=\"58\"><button>Save</button></form><p id=\"out\"></p>`, { url: \"https://garage.local/\" });\nconst document = dom.window.document;\n// --- your code below ---\n",
+      "uses": [
+        "js.forms",
+        "js.events",
+        "js.dom-change",
+        "js.dom-select",
+        "js.convert",
+        "js.if",
+        "js.else",
+        "js.const",
+        "js.template",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Get `#lap` as `form` and `#out` as `out`",
+          "why": "",
+          "hint": "",
+          "line": "const form = document.querySelector(\"#lap\");\nconst out = document.querySelector(\"#out\");",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "found",
+              "probe": "console.log(\"@@\" + JSON.stringify(form.id));",
+              "expect": "\"lap\"",
+              "say": "Select the form and output."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "On submit: prevent default; read driver and Number(secs); if NaN set out text to `Seconds must be a number`, else `` `Saved ${driver}: ${secs}s` ``; log out's text",
+          "why": "",
+          "hint": "",
+          "line": "form.addEventListener(\"submit\", (e) => {\n  e.preventDefault();\n  const driver = document.querySelector(\"#driver\").value;\n  const secs = Number(document.querySelector(\"#secs\").value);\n  if (Number.isNaN(secs)) {\n    out.textContent = \"Seconds must be a number\";\n  } else {\n    out.textContent = `Saved ${driver}: ${secs}s`;\n  }\n  console.log(out.textContent);\n});",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "submit",
+              "regex": "addEventListener\\(\\s*\"submit\"[\\s\\S]*preventDefault\\(\\s*\\)",
+              "say": "Listen for submit and prevent default."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Submit once; then set `#secs` value to `\"fast\"` and submit again",
+          "why": "",
+          "hint": "",
+          "line": "form.requestSubmit();\ndocument.querySelector(\"#secs\").value = \"fast\";\nform.requestSubmit();",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "both",
+              "expect": "Saved Ava: 58s\nSeconds must be a number"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Greeting form",
+      "prompt": "Using the provided form, on submit (prevent default) set `#out` text to `` `Welcome, ${driver}` `` using `#driver`'s value, and log it. Set `#driver` to `\"Sam\"` and submit.",
+      "requirements": [
+        "Shows `Welcome, Sam`"
+      ],
+      "file": "main.js",
+      "start": "// --- provided: a browser page, simulated with jsdom so it runs here ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<form id=\"lap\"><input id=\"driver\" value=\"Ava\"><input id=\"secs\" value=\"58\"><button>Save</button></form><p id=\"out\"></p>`, { url: \"https://garage.local/\" });\nconst document = dom.window.document;\n// --- your code below ---\n",
+      "solution": "// --- provided: a browser page, simulated with jsdom so it runs here ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<form id=\"lap\"><input id=\"driver\" value=\"Ava\"><input id=\"secs\" value=\"58\"><button>Save</button></form><p id=\"out\"></p>`, { url: \"https://garage.local/\" });\nconst document = dom.window.document;\n// --- your code below ---\nconst form = document.querySelector(\"#lap\");\nconst out = document.querySelector(\"#out\");\nform.addEventListener(\"submit\", (e) => {\n  e.preventDefault();\n  out.textContent = `Welcome, ${document.querySelector(\"#driver\").value}`;\n  console.log(out.textContent);\n});\ndocument.querySelector(\"#driver\").value = \"Sam\";\nform.requestSubmit();\n",
+      "uses": [
+        "js.forms",
+        "js.events",
+        "js.dom-change",
+        "js.dom-select",
+        "js.const",
+        "js.template",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `Welcome, Sam`",
+          "expect": "Welcome, Sam"
+        }
+      ],
+      "hints": [
+        "Same shape as the lap form."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you handle a form in JS?",
+      "back": "Listen for submit, preventDefault, read .value, validate."
+    }
+  ],
+  "packages": [
+    "jsdom"
+  ]
+}

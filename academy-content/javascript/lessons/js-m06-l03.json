@@ -1,0 +1,258 @@
+{
+  "id": "js-m06-l03",
+  "course": "javascript",
+  "module": "js-m06",
+  "title": "Creating elements",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.dom-create"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Building new HTML from code",
+      "body": "```js\nconst li = document.createElement(\"li\");\nli.textContent = \"AE86\";\ndocument.querySelector(\"#cars\").append(li);\n```\n\n`createElement` makes it, you fill it, `append` puts it on the page (at the end of the parent). `el.remove()` takes an element off."
+    },
+    {
+      "type": "read",
+      "title": "Append",
+      "lines": [
+        {
+          "code": "const { JSDOM } = require(\"jsdom\");",
+          "explain": ""
+        },
+        {
+          "code": "const document = new JSDOM(`<ul id=\"c\"><li>RX-7</li></ul>`).window.document;",
+          "explain": ""
+        },
+        {
+          "code": "const li = document.createElement(\"li\");",
+          "explain": ""
+        },
+        {
+          "code": "li.textContent = \"S13\";",
+          "explain": ""
+        },
+        {
+          "code": "document.querySelector(\"#c\").append(li);",
+          "explain": ""
+        },
+        {
+          "code": "console.log(document.querySelectorAll(\"#c li\").length);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`2`",
+              "`1`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "2"
+    },
+    {
+      "type": "teach",
+      "title": "Rendering a list from data",
+      "body": "The core pattern of every web app: **data → elements**.\n\n```js\nfor (const car of cars) {\n  const li = document.createElement(\"li\");\n  li.textContent = car;\n  list.append(li);\n}\n```\n\n`list.replaceChildren()` clears it first when re-rendering."
+    },
+    {
+      "type": "read",
+      "title": "Data to elements",
+      "lines": [
+        {
+          "code": "const { JSDOM } = require(\"jsdom\");",
+          "explain": ""
+        },
+        {
+          "code": "const document = new JSDOM(`<ul id=\"c\"><li>old</li></ul>`).window.document;",
+          "explain": ""
+        },
+        {
+          "code": "const list = document.querySelector(\"#c\");",
+          "explain": ""
+        },
+        {
+          "code": "list.replaceChildren();",
+          "explain": "Empties the list."
+        },
+        {
+          "code": "for (const name of [\"Ava\", \"Sam\"]) {",
+          "explain": ""
+        },
+        {
+          "code": "  const li = document.createElement(\"li\");",
+          "explain": ""
+        },
+        {
+          "code": "  li.textContent = name;",
+          "explain": ""
+        },
+        {
+          "code": "  list.append(li);",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "console.log(list.textContent);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`AvaSam`",
+              "`oldAvaSam`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "AvaSam"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `createElement` do on its own?",
+          "options": [
+            "Adds to the page",
+            "Makes an element that is not on the page yet"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "How do you empty an element?",
+          "options": [
+            "`el.replaceChildren()`",
+            "`el = \"\"`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Render the garage",
+      "goal": "```\n3\nRX-7,S13,AE86\n```",
+      "file": "main.js",
+      "start": "// --- provided: a browser page, simulated with jsdom so it runs here ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<h1 id=\"title\">Garage</h1><p class=\"note\">2 cars</p><ul id=\"cars\"><li>RX-7</li><li>S13</li></ul><button id=\"add\">Add</button>`, { url: \"https://garage.local/\" });\nconst document = dom.window.document;\n// --- your code below ---\n",
+      "uses": [
+        "js.dom-create",
+        "js.dom-select",
+        "js.for-of",
+        "js.array",
+        "js.const",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Get `#cars` as `list`; `replaceChildren()`; for each of `[\"RX-7\", \"S13\", \"AE86\"]` append an `li` with that text",
+          "why": "",
+          "hint": "",
+          "line": "const list = document.querySelector(\"#cars\");\nlist.replaceChildren();\nfor (const car of [\"RX-7\", \"S13\", \"AE86\"]) {\n  const li = document.createElement(\"li\");\n  li.textContent = car;\n  list.append(li);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "rendered",
+              "probe": "console.log(\"@@\" + JSON.stringify(list.children.length));",
+              "expect": "3",
+              "say": "Render the three items."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Log the number of `li`s, then their texts joined with commas",
+          "why": "`[...nodeList]` turns it into an array.",
+          "hint": "",
+          "line": "const items = [...list.querySelectorAll(\"li\")];\nconsole.log(items.length);\nconsole.log(items.map((li) => li.textContent).join(\",\"));",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "rendered",
+              "expect": "3\nRX-7,S13,AE86"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Add a car",
+      "prompt": "Using the provided page, append a new `li` with text `GT-R` to `#cars` (keep the existing ones). Log the count, then the last `li`'s text.",
+      "requirements": [
+        "Shows `3` then `GT-R`"
+      ],
+      "file": "main.js",
+      "start": "// --- provided: a browser page, simulated with jsdom so it runs here ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<h1 id=\"title\">Garage</h1><p class=\"note\">2 cars</p><ul id=\"cars\"><li>RX-7</li><li>S13</li></ul><button id=\"add\">Add</button>`, { url: \"https://garage.local/\" });\nconst document = dom.window.document;\n// --- your code below ---\n",
+      "solution": "// --- provided: a browser page, simulated with jsdom so it runs here ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<h1 id=\"title\">Garage</h1><p class=\"note\">2 cars</p><ul id=\"cars\"><li>RX-7</li><li>S13</li></ul><button id=\"add\">Add</button>`, { url: \"https://garage.local/\" });\nconst document = dom.window.document;\n// --- your code below ---\nconst li = document.createElement(\"li\");\nli.textContent = \"GT-R\";\ndocument.querySelector(\"#cars\").append(li);\nconst items = document.querySelectorAll(\"#cars li\");\nconsole.log(items.length);\nconsole.log(items[items.length - 1].textContent);\n",
+      "uses": [
+        "js.dom-create",
+        "js.dom-select",
+        "js.const",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `3` then `GT-R`",
+          "expect": "3\nGT-R"
+        }
+      ],
+      "hints": [
+        "createElement, textContent, append."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Data → page pattern?",
+      "back": "Clear the container, create an element per item, append."
+    }
+  ]
+}

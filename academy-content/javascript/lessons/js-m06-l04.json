@@ -1,0 +1,288 @@
+{
+  "id": "js-m06-l04",
+  "course": "javascript",
+  "module": "js-m06",
+  "title": "Events",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.events"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Reacting to the user",
+      "body": "Pages respond to **events**: clicks, typing, scrolling. Attach a callback with `addEventListener`:\n\n```js\nbutton.addEventListener(\"click\", () => {\n  console.log(\"clicked\");\n});\n```\n\nYour function runs every time the event happens. (Here, `button.click()` simulates a click.)"
+    },
+    {
+      "type": "read",
+      "title": "A click handler",
+      "lines": [
+        {
+          "code": "const { JSDOM } = require(\"jsdom\");",
+          "explain": ""
+        },
+        {
+          "code": "const document = new JSDOM(`<button id=\"b\">Go</button>`).window.document;",
+          "explain": ""
+        },
+        {
+          "code": "let clicks = 0;",
+          "explain": ""
+        },
+        {
+          "code": "document.querySelector(\"#b\").addEventListener(\"click\", () => { clicks++; });",
+          "explain": ""
+        },
+        {
+          "code": "document.querySelector(\"#b\").click();",
+          "explain": "Simulated click."
+        },
+        {
+          "code": "document.querySelector(\"#b\").click();",
+          "explain": ""
+        },
+        {
+          "code": "console.log(clicks);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`2`",
+              "`0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "2"
+    },
+    {
+      "type": "teach",
+      "title": "The event object",
+      "body": "The callback receives an **event** object: `event.target` is the element that was clicked, `event.type` is `\"click\"`.\n\n**Delegation**: one listener on a parent handles clicks on all its children, even ones added later, by checking `event.target`."
+    },
+    {
+      "type": "read",
+      "title": "Delegation",
+      "lines": [
+        {
+          "code": "const { JSDOM } = require(\"jsdom\");",
+          "explain": ""
+        },
+        {
+          "code": "const document = new JSDOM(`<ul id=\"u\"><li>RX-7</li><li>S13</li></ul>`).window.document;",
+          "explain": ""
+        },
+        {
+          "code": "document.querySelector(\"#u\").addEventListener(\"click\", (e) => {",
+          "explain": "One listener on the list."
+        },
+        {
+          "code": "  console.log(\"picked \" + e.target.textContent);",
+          "explain": ""
+        },
+        {
+          "code": "});",
+          "explain": ""
+        },
+        {
+          "code": "document.querySelectorAll(\"li\")[1].click();",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`picked S13`",
+              "`picked RX-7`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "picked S13"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `addEventListener` take?",
+          "options": [
+            "An event name and a callback",
+            "Only a callback"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What is `event.target`?",
+          "options": [
+            "The listener",
+            "The element the event happened on"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Add button",
+      "goal": "Clicking **Add** should append a numbered car each time:\n\n```\nCar 3\nCar 4\n4\n```",
+      "file": "main.js",
+      "start": "// --- provided: a browser page, simulated with jsdom so it runs here ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<h1 id=\"title\">Garage</h1><p class=\"note\">2 cars</p><ul id=\"cars\"><li>RX-7</li><li>S13</li></ul><button id=\"add\">Add</button>`, { url: \"https://garage.local/\" });\nconst document = dom.window.document;\n// --- your code below ---\n",
+      "uses": [
+        "js.events",
+        "js.dom-create",
+        "js.dom-select",
+        "js.const",
+        "js.template",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Get `#cars` as `list` and `#add` as `button`",
+          "why": "",
+          "hint": "",
+          "line": "const list = document.querySelector(\"#cars\");\nconst button = document.querySelector(\"#add\");",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "found",
+              "probe": "console.log(\"@@\" + JSON.stringify(button.textContent));",
+              "expect": "\"Add\"",
+              "say": "Select both elements."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "On click: append an `li` with `` `Car ${list.children.length + 1}` `` and log its text",
+          "why": "",
+          "hint": "",
+          "line": "button.addEventListener(\"click\", () => {\n  const li = document.createElement(\"li\");\n  li.textContent = `Car ${list.children.length + 1}`;\n  list.append(li);\n  console.log(li.textContent);\n});",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "listener",
+              "regex": "addEventListener\\(\\s*\"click\"",
+              "say": "Use `addEventListener(\"click\", ...)`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Click the button twice (`button.click()`), then log the number of children",
+          "why": "",
+          "hint": "",
+          "line": "button.click();\nbutton.click();\nconsole.log(list.children.length);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "clicks",
+              "expect": "Car 3\nCar 4\n4"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Pick a car",
+      "prompt": "Using the provided page, add one click listener to `#cars` that logs `` `selected ${e.target.textContent}` ``. Then click the first `li`.",
+      "requirements": [
+        "Shows `selected RX-7`",
+        "Uses one listener on the list"
+      ],
+      "file": "main.js",
+      "start": "// --- provided: a browser page, simulated with jsdom so it runs here ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<h1 id=\"title\">Garage</h1><p class=\"note\">2 cars</p><ul id=\"cars\"><li>RX-7</li><li>S13</li></ul><button id=\"add\">Add</button>`, { url: \"https://garage.local/\" });\nconst document = dom.window.document;\n// --- your code below ---\n",
+      "solution": "// --- provided: a browser page, simulated with jsdom so it runs here ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<h1 id=\"title\">Garage</h1><p class=\"note\">2 cars</p><ul id=\"cars\"><li>RX-7</li><li>S13</li></ul><button id=\"add\">Add</button>`, { url: \"https://garage.local/\" });\nconst document = dom.window.document;\n// --- your code below ---\ndocument.querySelector(\"#cars\").addEventListener(\"click\", (e) => {\n  console.log(`selected ${e.target.textContent}`);\n});\ndocument.querySelector(\"#cars li\").click();\n",
+      "uses": [
+        "js.events",
+        "js.dom-select",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `selected RX-7`",
+          "expect": "selected RX-7"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses one listener on the list",
+          "regex": "querySelector\\(\\s*\"#cars\"\\s*\\)\\.addEventListener",
+          "say": "Listen on `#cars` itself."
+        }
+      ],
+      "hints": [
+        "`e.target` is the clicked li."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is event delegation?",
+      "back": "One listener on a parent handling events from its children."
+    }
+  ],
+  "packages": [
+    "jsdom"
+  ]
+}

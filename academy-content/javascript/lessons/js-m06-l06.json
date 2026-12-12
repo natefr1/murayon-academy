@@ -1,0 +1,230 @@
+{
+  "id": "js-m06-l06",
+  "course": "javascript",
+  "module": "js-m06",
+  "title": "localStorage",
+  "minutes": 12,
+  "lang": "javascript",
+  "teaches": [
+    "js.storage"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Remembering between visits",
+      "body": "`localStorage` saves small strings in the browser, kept after the page closes:\n\n```js\nlocalStorage.setItem(\"theme\", \"dark\");\nlocalStorage.getItem(\"theme\");   // \"dark\"\nlocalStorage.removeItem(\"theme\");\n```\n\nMissing keys give `null`. It only stores **strings**, so use JSON for objects."
+    },
+    {
+      "type": "read",
+      "title": "Saving and loading",
+      "lines": [
+        {
+          "code": "const { JSDOM } = require(\"jsdom\");",
+          "explain": ""
+        },
+        {
+          "code": "const localStorage = new JSDOM(\"\", { url: \"https://a.local/\" }).window.localStorage;",
+          "explain": ""
+        },
+        {
+          "code": "localStorage.setItem(\"laps\", JSON.stringify([58, 61]));",
+          "explain": "Objects go in as JSON."
+        },
+        {
+          "code": "const laps = JSON.parse(localStorage.getItem(\"laps\"));",
+          "explain": ""
+        },
+        {
+          "code": "console.log(laps[1], localStorage.getItem(\"missing\"));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`61 null`",
+              "`61 undefined`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "61 null"
+    },
+    {
+      "type": "teach",
+      "title": "Defaults when empty",
+      "body": "On a first visit nothing is saved. Fall back with `??`:\n\n```js\nconst theme = localStorage.getItem(\"theme\") ?? \"light\";\n```\n\nNever store secrets (passwords, tokens) in localStorage: any script on the page can read it."
+    },
+    {
+      "type": "read",
+      "title": "Fallback",
+      "lines": [
+        {
+          "code": "const { JSDOM } = require(\"jsdom\");",
+          "explain": ""
+        },
+        {
+          "code": "const localStorage = new JSDOM(\"\", { url: \"https://a.local/\" }).window.localStorage;",
+          "explain": ""
+        },
+        {
+          "code": "console.log(localStorage.getItem(\"theme\") ?? \"light\");",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`light`",
+              "`null`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "light"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does localStorage store?",
+          "options": [
+            "Any value",
+            "Strings only"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Safe for a login token?",
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Theme preference",
+      "goal": "```\nlight\ndark\n```",
+      "file": "main.js",
+      "start": "// --- provided: a browser page, simulated with jsdom so it runs here ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<p id=\"theme\"></p>`, { url: \"https://garage.local/\" });\nconst document = dom.window.document;\nconst localStorage = dom.window.localStorage;\n// --- your code below ---\n",
+      "uses": [
+        "js.storage",
+        "js.dom-change",
+        "js.dom-select",
+        "js.function",
+        "js.const",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Define `render()` that sets `#theme` text to the saved `\"theme\"` or `\"light\"`, then logs it",
+          "why": "",
+          "hint": "",
+          "line": "function render() {\n  const el = document.querySelector(\"#theme\");\n  el.textContent = localStorage.getItem(\"theme\") ?? \"light\";\n  console.log(el.textContent);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "render",
+              "regex": "getItem\\(\\s*\"theme\"\\s*\\)\\s*\\?\\?\\s*\"light\"",
+              "say": "Read with a `?? \"light\"` fallback."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Call `render()`, save `\"dark\"` with `setItem`, call `render()` again",
+          "why": "",
+          "hint": "",
+          "line": "render();\nlocalStorage.setItem(\"theme\", \"dark\");\nrender();",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "themes",
+              "expect": "light\ndark"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Units preference",
+      "prompt": "Using the provided page, define `render()` that sets `#theme` text to the saved `\"units\"` value or `\"metric\"` and logs it. Call `render()`, save `\"imperial\"`, call `render()` again.",
+      "requirements": [
+        "Shows `metric` then `imperial`"
+      ],
+      "file": "main.js",
+      "start": "// --- provided: a browser page, simulated with jsdom so it runs here ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<p id=\"theme\"></p>`, { url: \"https://garage.local/\" });\nconst document = dom.window.document;\nconst localStorage = dom.window.localStorage;\n// --- your code below ---\n",
+      "solution": "// --- provided: a browser page, simulated with jsdom so it runs here ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<p id=\"theme\"></p>`, { url: \"https://garage.local/\" });\nconst document = dom.window.document;\nconst localStorage = dom.window.localStorage;\n// --- your code below ---\nfunction render() {\n  const el = document.querySelector(\"#theme\");\n  el.textContent = localStorage.getItem(\"units\") ?? \"metric\";\n  console.log(el.textContent);\n}\nrender();\nlocalStorage.setItem(\"units\", \"imperial\");\nrender();\n",
+      "uses": [
+        "js.storage",
+        "js.dom-change",
+        "js.dom-select",
+        "js.function",
+        "js.const",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `metric` then `imperial`",
+          "expect": "metric\nimperial"
+        }
+      ],
+      "hints": [
+        "Same shape as the theme walkthrough."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you store an object in localStorage?",
+      "back": "JSON.stringify it; JSON.parse when reading."
+    }
+  ],
+  "packages": [
+    "jsdom"
+  ]
+}

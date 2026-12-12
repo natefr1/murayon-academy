@@ -1,0 +1,241 @@
+{
+  "id": "js-m06-l02",
+  "course": "javascript",
+  "module": "js-m06",
+  "title": "Changing the page",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.dom-change"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Text and attributes",
+      "body": "- `el.textContent = \"...\"` replaces an element's text.\n- `el.setAttribute(\"href\", \"/garage\")` sets an attribute; `getAttribute` reads one.\n\nUse `textContent` (not `innerHTML`) for text from users: it can't inject HTML. More on that in the security module."
+    },
+    {
+      "type": "read",
+      "title": "Changing text",
+      "lines": [
+        {
+          "code": "const { JSDOM } = require(\"jsdom\");",
+          "explain": ""
+        },
+        {
+          "code": "const document = new JSDOM(`<h1 id=\"t\">Garage</h1>`).window.document;",
+          "explain": ""
+        },
+        {
+          "code": "const t = document.querySelector(\"#t\");",
+          "explain": ""
+        },
+        {
+          "code": "t.textContent = \"Nathan's Garage\";",
+          "explain": ""
+        },
+        {
+          "code": "t.setAttribute(\"title\", \"home\");",
+          "explain": ""
+        },
+        {
+          "code": "console.log(t.textContent, t.getAttribute(\"title\"));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`Nathan's Garage home`",
+              "`Garage home`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "Nathan's Garage home"
+    },
+    {
+      "type": "teach",
+      "title": "Classes control styling",
+      "body": "CSS styles elements by class. `classList` adds and removes classes:\n\n```js\nel.classList.add(\"active\");\nel.classList.remove(\"hidden\");\nel.classList.toggle(\"dark\");\nel.classList.contains(\"active\");   // true\n```"
+    },
+    {
+      "type": "read",
+      "title": "classList",
+      "lines": [
+        {
+          "code": "const { JSDOM } = require(\"jsdom\");",
+          "explain": ""
+        },
+        {
+          "code": "const document = new JSDOM(`<p id=\"p\" class=\"hidden\">hi</p>`).window.document;",
+          "explain": ""
+        },
+        {
+          "code": "const p = document.querySelector(\"#p\");",
+          "explain": ""
+        },
+        {
+          "code": "p.classList.remove(\"hidden\");",
+          "explain": ""
+        },
+        {
+          "code": "p.classList.add(\"warning\");",
+          "explain": ""
+        },
+        {
+          "code": "console.log(p.className);",
+          "explain": "`className` is all classes as text.",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`warning`",
+              "`hidden warning`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "warning"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Safest way to put user text on the page?",
+          "options": [
+            "`innerHTML`",
+            "`textContent`"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "`classList.toggle(\"x\")` does...",
+          "options": [
+            "Always adds",
+            "Adds if missing, removes if present"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Update the header",
+      "goal": "```\nNathan's Garage\n3 cars\ntrue\n```",
+      "file": "main.js",
+      "start": "// --- provided: a browser page, simulated with jsdom so it runs here ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<h1 id=\"title\">Garage</h1><p class=\"note\">2 cars</p><ul id=\"cars\"><li>RX-7</li><li>S13</li></ul><button id=\"add\">Add</button>`, { url: \"https://garage.local/\" });\nconst document = dom.window.document;\n// --- your code below ---\n",
+      "uses": [
+        "js.dom-change",
+        "js.dom-select",
+        "js.const",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Set `#title` text to `Nathan's Garage` and `.note` text to `3 cars`; log both",
+          "why": "",
+          "hint": "",
+          "line": "const title = document.querySelector(\"#title\");\nconst note = document.querySelector(\".note\");\ntitle.textContent = \"Nathan's Garage\";\nnote.textContent = \"3 cars\";\nconsole.log(title.textContent);\nconsole.log(note.textContent);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "text",
+              "expect": "Nathan's Garage\n3 cars"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Add class `highlight` to `.note` and log whether it has it",
+          "why": "",
+          "hint": "",
+          "line": "note.classList.add(\"highlight\");\nconsole.log(note.classList.contains(\"highlight\"));",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "all",
+              "expect": "Nathan's Garage\n3 cars\ntrue"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Disable the button",
+      "prompt": "Using the provided page, set the button `#add`'s text to `Full`, set its attribute `disabled` to `\"true\"`, add class `muted`, then log its text, `getAttribute(\"disabled\")`, and `className`.",
+      "requirements": [
+        "Shows `Full`, `true`, `muted`"
+      ],
+      "file": "main.js",
+      "start": "// --- provided: a browser page, simulated with jsdom so it runs here ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<h1 id=\"title\">Garage</h1><p class=\"note\">2 cars</p><ul id=\"cars\"><li>RX-7</li><li>S13</li></ul><button id=\"add\">Add</button>`, { url: \"https://garage.local/\" });\nconst document = dom.window.document;\n// --- your code below ---\n",
+      "solution": "// --- provided: a browser page, simulated with jsdom so it runs here ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<h1 id=\"title\">Garage</h1><p class=\"note\">2 cars</p><ul id=\"cars\"><li>RX-7</li><li>S13</li></ul><button id=\"add\">Add</button>`, { url: \"https://garage.local/\" });\nconst document = dom.window.document;\n// --- your code below ---\nconst btn = document.querySelector(\"#add\");\nbtn.textContent = \"Full\";\nbtn.setAttribute(\"disabled\", \"true\");\nbtn.classList.add(\"muted\");\nconsole.log(btn.textContent);\nconsole.log(btn.getAttribute(\"disabled\"));\nconsole.log(btn.className);\n",
+      "uses": [
+        "js.dom-change",
+        "js.dom-select",
+        "js.const",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `Full`, `true`, `muted`",
+          "expect": "Full\ntrue\nmuted"
+        }
+      ],
+      "hints": [
+        "textContent, setAttribute, classList.add."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you change an element's classes?",
+      "back": "`el.classList.add/remove/toggle`"
+    }
+  ],
+  "packages": [
+    "jsdom"
+  ]
+}
