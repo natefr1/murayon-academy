@@ -102,10 +102,9 @@ lesson(2, 'Typing state', 12, ['ts.state-types'], [
     '''),
     read('Nullable state', [
         line('type User = { name: string };', ''),
-        line('let user: User | null = null;', ''),
-        line('console.log(user?.name ?? "signed out");', ''),
-        line('user = { name: "Nathan" };', ''),
-        line('console.log(user?.name ?? "signed out");', '', ('Second line shown?', ['`Nathan`', '`signed out`'], 0, '')),
+        line('const label = (user: User | null): string => user?.name ?? "signed out";', ''),
+        line('console.log(label(null));', ''),
+        line('console.log(label({ name: "Nathan" }));', '', ('Second line shown?', ['`Nathan`', '`signed out`'], 0, '')),
     ], output='signed out\nNathan'),
     quiz(
         ('When do you pass a type to useState?', ['When the initial value can\'t show it (e.g. [] or null)', 'Always'], 0, ''),

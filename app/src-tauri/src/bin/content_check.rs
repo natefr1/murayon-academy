@@ -44,12 +44,17 @@ fn main() {
         let ls = b.ordered(c);
         println!("{}  ({} lessons)", c.short, ls.len());
         for l in ls {
+            // Read-alongs with an output run as a whole program, in the file the lesson's exercises use.
+            let entry: Option<String> = l.steps.iter().find_map(|s| match s {
+                Step::Type { file, .. } | Step::Assignment { file, .. } => Some(file.clone()),
+                _ => None,
+            });
             for (i, s) in l.steps.iter().enumerate() {
                 let at = format!("{} step {}", l.id, i + 1);
                 match s {
                     Step::Read { lines, output: Some(out), stdin, .. } => {
                         let code = lines.iter().map(|x| x.code.as_str()).collect::<Vec<_>>().join("\n");
-                        let file = if l.lang == "python" { "main.py" } else { continue };
+                        let Some(file) = entry.as_deref() else { continue };
                         let r = run_files(&tools, &[(file.into(), code)], file, stdin.as_deref(), DEFAULT_TIMEOUT);
                         if r.phase == "tools" { skipped += 1; if strict { bad(&at, &r.stderr); } continue; }
                         if norm(&r.stdout) != norm(out) { bad(&at, &format!("read-along output is {:?}, lesson says {:?}", norm(&r.stdout), norm(out))); } else { verified += 1; }

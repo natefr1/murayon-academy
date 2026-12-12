@@ -40,7 +40,8 @@ lesson(1, 'API contracts', 15, ['ts.api-types'], [
     '''),
     read('Checking the result', [
         line('type ApiResult<T> = { ok: true; data: T } | { ok: false; error: string; code: number };', ''),
-        line('const r: ApiResult<number[]> = { ok: false, error: "not found", code: 404 };', ''),
+        line('const get = (): ApiResult<number[]> => ({ ok: false, error: "not found", code: 404 });', 'A stand-in for a request.'),
+        line('const r = get();', ''),
         line('console.log(r.ok ? r.data.length : `${r.code} ${r.error}`);', '', ('What shows?', ['`404 not found`', '`0`'], 0, '')),
     ], output='404 not found'),
     quiz(
