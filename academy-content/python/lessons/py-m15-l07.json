@@ -1,0 +1,420 @@
+{
+  "id": "py-m15-l07",
+  "course": "python",
+  "module": "py-m15",
+  "title": "A validated pipeline",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "py.pipeline"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Extract, transform, load",
+      "body": "A data **pipeline** has three stages, often called **ETL**:\n\n1. **Extract**: read raw data (CSV, API, database).\n2. **Transform**: clean, validate, compute.\n3. **Load**: write the result somewhere useful.\n\nWrite each stage as a function. Then each can be tested alone, and a bad input is caught at the stage where it appears."
+    },
+    {
+      "type": "read",
+      "title": "Three small functions",
+      "lines": [
+        {
+          "code": "import pandas as pd, io",
+          "explain": "`io.StringIO` lets text act like a file."
+        },
+        {
+          "code": "def extract(text):",
+          "explain": ""
+        },
+        {
+          "code": "    return pd.read_csv(io.StringIO(text))",
+          "explain": ""
+        },
+        {
+          "code": "def transform(df):",
+          "explain": ""
+        },
+        {
+          "code": "    return df[df[\"secs\"] > 0]",
+          "explain": "Drop impossible laps."
+        },
+        {
+          "code": "def load(df):",
+          "explain": ""
+        },
+        {
+          "code": "    return df.to_dict(\"records\")",
+          "explain": "One dict per row."
+        },
+        {
+          "code": "print(load(transform(extract(\"driver,secs\\nAva,58\\nSam,-1\\n\"))))",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`[{'driver': 'Ava', 'secs': 58}]`",
+              "Both rows"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[{'driver': 'Ava', 'secs': 58}]"
+    },
+    {
+      "type": "teach",
+      "title": "Validate early, loudly",
+      "body": "Before transforming, check the data has the shape you expect, and **raise** if not:\n\n```python\nmissing = {\"driver\", \"secs\"} - set(df.columns)\nif missing:\n    raise ValueError(f\"missing columns: {missing}\")\n```\n\nA pipeline that silently produces wrong numbers is worse than one that stops with a clear error."
+    },
+    {
+      "type": "read",
+      "title": "A schema check",
+      "lines": [
+        {
+          "code": "import pandas as pd",
+          "explain": ""
+        },
+        {
+          "code": "def validate(df):",
+          "explain": ""
+        },
+        {
+          "code": "    missing = {\"driver\", \"secs\"} - set(df.columns)",
+          "explain": "Set difference: what is required but absent."
+        },
+        {
+          "code": "    if missing:",
+          "explain": "An empty set counts as False."
+        },
+        {
+          "code": "        raise ValueError(f\"missing columns: {sorted(missing)}\")",
+          "explain": ""
+        },
+        {
+          "code": "    return df",
+          "explain": ""
+        },
+        {
+          "code": "try:",
+          "explain": ""
+        },
+        {
+          "code": "    validate(pd.DataFrame({\"driver\": [\"Ava\"]}))",
+          "explain": ""
+        },
+        {
+          "code": "except ValueError as e:",
+          "explain": ""
+        },
+        {
+          "code": "    print(e)",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`missing columns: ['secs']`",
+              "Nothing"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "missing columns: ['secs']"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does ETL stand for?",
+          "options": [
+            "Edit, Test, Launch",
+            "Extract, Transform, Load"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Why validate before transforming?",
+          "options": [
+            "Speed",
+            "To fail clearly instead of producing wrong results"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Lap pipeline",
+      "goal": "We'll build an extract → validate → transform → load pipeline that writes each driver's best lap to a CSV:\n\n```\ndriver,best\nAva,58\nSam,57\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.pipeline",
+        "py.groupby",
+        "py.clean",
+        "py.pandas",
+        "py.raise",
+        "py.import",
+        "py.def",
+        "py.return",
+        "py.if",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Import `pandas as pd, io`; define `extract(text)` returning `pd.read_csv(io.StringIO(text))`",
+          "why": "",
+          "hint": "",
+          "line": "import pandas as pd, io\ndef extract(text):\n    return pd.read_csv(io.StringIO(text))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "extract",
+              "probe": "print(\"@@\" + repr(extract(\"a,b\\n1,2\\n\").shape))",
+              "expect": "(1, 2)",
+              "say": "Define `extract`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Define `validate(df)` raising `ValueError` if `driver` or `secs` is missing, else returning `df`",
+          "why": "",
+          "hint": "",
+          "line": "def validate(df):\n    missing = {\"driver\", \"secs\"} - set(df.columns)\n    if missing:\n        raise ValueError(f\"missing columns: {sorted(missing)}\")\n    return df",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "validate",
+              "regex": "def\\s+validate\\(\\s*df\\s*\\)[\\s\\S]*raise\\s+ValueError",
+              "say": "Raise when columns are missing."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Define `transform(df)`: drop rows where `secs` isn't a positive number, then return best lap per driver as a DataFrame with columns `driver`, `best`",
+          "why": "",
+          "hint": "",
+          "line": "def transform(df):\n    df[\"secs\"] = pd.to_numeric(df[\"secs\"], errors=\"coerce\")\n    df = df[df[\"secs\"] > 0]\n    return df.groupby(\"driver\")[\"secs\"].min().astype(int).reset_index(name=\"best\")",
+          "explain": "`reset_index(name=...)` turns the grouped Series back into a two-column table.",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "transform",
+              "probe": "print(\"@@\" + repr(transform(pd.DataFrame({\"driver\": [\"a\", \"a\"], \"secs\": [\"5\", \"x\"]})).to_dict(\"records\")))",
+              "expect": "[{'driver': 'a', 'best': 5}]",
+              "say": "Define `transform` as described."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Run the pipeline on `\"driver,secs\\nAva,58\\nSam,57\\nAva,61\\nSam,oops\\n\"`, save to `best.csv` (no index), and show the file's text",
+          "why": "",
+          "hint": "",
+          "line": "out = transform(validate(extract(\"driver,secs\\nAva,58\\nSam,57\\nAva,61\\nSam,oops\\n\")))\nout.to_csv(\"best.csv\", index=False)\nprint(open(\"best.csv\").read().strip())",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "csv",
+              "expect": "driver,best\nAva,58\nSam,57"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Spend pipeline",
+      "prompt": "Build `extract(text)`, `validate(df)` (require columns `item` and `cost`) and `transform(df)` (coerce `cost` to numbers, drop non-positive/missing, return total cost per item as a DataFrame with columns `item`, `total`). Run it on `\"item,cost\\noil,24\\noil,30\\ntires,400\\ntires,bad\\n\"` and show `out.to_dict(\"records\")`.",
+      "requirements": [
+        "Shows `[{'item': 'oil', 'total': 54}, {'item': 'tires', 'total': 400}]`",
+        "Validates columns"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import pandas as pd, io\ndef extract(text):\n    return pd.read_csv(io.StringIO(text))\ndef validate(df):\n    missing = {\"item\", \"cost\"} - set(df.columns)\n    if missing:\n        raise ValueError(f\"missing columns: {sorted(missing)}\")\n    return df\ndef transform(df):\n    df[\"cost\"] = pd.to_numeric(df[\"cost\"], errors=\"coerce\")\n    df = df[df[\"cost\"] > 0]\n    return df.groupby(\"item\")[\"cost\"].sum().astype(int).reset_index(name=\"total\")\nout = transform(validate(extract(\"item,cost\\noil,24\\noil,30\\ntires,400\\ntires,bad\\n\")))\nprint(out.to_dict(\"records\"))\n",
+      "uses": [
+        "py.pipeline",
+        "py.groupby",
+        "py.clean",
+        "py.pandas",
+        "py.raise",
+        "py.import",
+        "py.def",
+        "py.return",
+        "py.if",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `[{'item': 'oil', 'total': 54}, {'item': 'tires', 'total': 400}]`",
+          "expect": "[{'item': 'oil', 'total': 54}, {'item': 'tires', 'total': 400}]"
+        },
+        {
+          "kind": "pattern",
+          "name": "Validates columns",
+          "regex": "raise\\s+ValueError",
+          "say": "Raise ValueError for missing columns."
+        }
+      ],
+      "hints": [
+        "Same structure as the lap pipeline, with sum instead of min."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why split a pipeline into functions?",
+      "back": "Each stage can be tested alone and fails clearly where the problem is."
+    }
+  ],
+  "packages": [
+    "numpy",
+    "pandas"
+  ]
+}

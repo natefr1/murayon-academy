@@ -1,0 +1,311 @@
+{
+  "id": "py-m15-l05",
+  "course": "python",
+  "module": "py-m15",
+  "title": "groupby",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.groupby"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Summaries per group",
+      "body": "`groupby` splits rows into groups by a column, then summarises each:\n\n```python\ndf.groupby(\"driver\")[\"secs\"].min()\n```\n\n*\"For each driver, the minimum secs\"*: everyone's best lap in one line. Other summaries: `mean`, `max`, `count`, `sum`."
+    },
+    {
+      "type": "read",
+      "title": "Best lap per driver",
+      "lines": [
+        {
+          "code": "import pandas as pd",
+          "explain": ""
+        },
+        {
+          "code": "df = pd.DataFrame({\"driver\": [\"Ava\", \"Sam\", \"Ava\", \"Sam\", \"Lee\"], \"secs\": [58, 57, 60, 59, 63]})",
+          "explain": ""
+        },
+        {
+          "code": "best = df.groupby(\"driver\")[\"secs\"].min()",
+          "explain": "A Series indexed by driver."
+        },
+        {
+          "code": "print(best.to_dict())",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`{'Ava': 58, 'Lee': 63, 'Sam': 57}`",
+              "`{'Ava': 60}`"
+            ],
+            "answer": 0,
+            "why": "Groups come out sorted by name."
+          }
+        }
+      ],
+      "output": "{'Ava': 58, 'Lee': 63, 'Sam': 57}"
+    },
+    {
+      "type": "teach",
+      "title": "Several summaries at once",
+      "body": "`.agg([...])` applies several summaries:\n\n```python\ndf.groupby(\"driver\")[\"secs\"].agg([\"min\", \"mean\", \"count\"])\n```\n\nThe result is a DataFrame with one row per group and one column per summary."
+    },
+    {
+      "type": "read",
+      "title": "agg",
+      "lines": [
+        {
+          "code": "import pandas as pd",
+          "explain": ""
+        },
+        {
+          "code": "df = pd.DataFrame({\"driver\": [\"Ava\", \"Sam\", \"Ava\", \"Sam\", \"Lee\"], \"secs\": [58, 57, 60, 59, 63]})",
+          "explain": ""
+        },
+        {
+          "code": "stats = df.groupby(\"driver\")[\"secs\"].agg([\"min\", \"count\"])",
+          "explain": ""
+        },
+        {
+          "code": "print(int(stats.loc[\"Ava\", \"count\"]))",
+          "explain": "`.loc[row, col]` reads one cell.",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`2`",
+              "`58`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "2"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `df.groupby(\"team\")[\"pts\"].sum()` give?",
+          "options": [
+            "The total points",
+            "Total points per team"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "How do you compute several summaries per group?",
+          "options": [
+            "`.agg([...])`",
+            "Several groupby calls only"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Team standings",
+      "goal": "We'll total points per team and rank them:\n\n```\n{'MMS': 43, 'Rival': 30}\nMMS\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.groupby",
+        "py.pandas-filter",
+        "py.pandas",
+        "py.import",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Build `df` with team `[\"MMS\", \"Rival\", \"MMS\", \"Rival\"]` and pts `[25, 18, 18, 12]`",
+          "why": "",
+          "hint": "",
+          "line": "import pandas as pd\ndf = pd.DataFrame({\"team\": [\"MMS\", \"Rival\", \"MMS\", \"Rival\"], \"pts\": [25, 18, 18, 12]})",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "df",
+              "probe": "print(\"@@\" + repr(df.shape))",
+              "expect": "(4, 2)",
+              "say": "Build the DataFrame."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Store points per team in `totals` and show it as a dict",
+          "why": "",
+          "hint": "",
+          "line": "totals = df.groupby(\"team\")[\"pts\"].sum()\nprint(totals.to_dict())",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "totals",
+              "expect": "{'MMS': 43, 'Rival': 30}"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Show the leading team",
+          "why": "`.idxmax()` gives the label of the biggest value.",
+          "hint": "",
+          "line": "print(totals.idxmax())",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "leader",
+              "expect": "{'MMS': 43, 'Rival': 30}\nMMS"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Spend per category",
+      "prompt": "Import pandas. With category `[\"engine\", \"body\", \"engine\", \"wheels\"]` and cost `[900, 300, 450, 700]`, show the total cost per category as a dict, then the category with the highest total.",
+      "requirements": [
+        "Shows `{'body': 300, 'engine': 1350, 'wheels': 700}` then `engine`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import pandas as pd\ndf = pd.DataFrame({\"category\": [\"engine\", \"body\", \"engine\", \"wheels\"], \"cost\": [900, 300, 450, 700]})\ntotals = df.groupby(\"category\")[\"cost\"].sum()\nprint(totals.to_dict())\nprint(totals.idxmax())\n",
+      "uses": [
+        "py.groupby",
+        "py.pandas",
+        "py.import",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `{'body': 300, 'engine': 1350, 'wheels': 700}` then `engine`",
+          "expect": "{'body': 300, 'engine': 1350, 'wheels': 700}\nengine"
+        }
+      ],
+      "hints": [
+        "groupby, sum, to_dict, idxmax."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does groupby do?",
+      "back": "Splits rows into groups and summarises each."
+    }
+  ],
+  "packages": [
+    "numpy",
+    "pandas"
+  ]
+}
