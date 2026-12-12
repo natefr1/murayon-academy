@@ -9,7 +9,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 CONTENT = os.path.join(ROOT, 'academy-content')
 
 # Courses whose outputs cannot be machine-verified in the authoring environment.
-UNVERIFIED = {'swift': 'Swift outputs are not yet verified against swiftc (no toolchain on the authoring machine).'}
+UNVERIFIED = {'swift': 'validated in CI (the GitHub Linux runner has swiftc; the authoring machine does not)'}
 BLOCKED = {'svl': 'Blocked: needs the SVL 0.8.7 guide and CLI as the source of truth.'}
 
 # The accelerated-mastery specification, by area. Status is "not started" unless a course with that id exists.

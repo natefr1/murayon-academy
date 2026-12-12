@@ -80,7 +80,7 @@
           "explain": ""
         },
         {
-          "code": "let odometer = 120_600",
+          "code": "let odometer = 121_600",
           "explain": ""
         },
         {
@@ -133,10 +133,10 @@
       ],
       "steps": [
         {
-          "goal": "A notification name and two observers",
+          "goal": "A notification name and two observers that record what they received",
           "why": "",
           "hint": "",
-          "line": "import Foundation\n\nlet lapDone = Notification.Name(\"lapDone\")\nlet center = NotificationCenter.default\nlet t1 = center.addObserver(forName: lapDone, object: nil, queue: nil) { note in\n    print(\"dash: lap \\(note.userInfo?[\"s\"] as? Int ?? 0)s\")\n}\nlet t2 = center.addObserver(forName: lapDone, object: nil, queue: nil) { note in\n    print(\"logger: saved lap \\(note.userInfo?[\"s\"] as? Int ?? 0)s\")\n}",
+          "line": "import Foundation\n\nlet lapDone = Notification.Name(\"lapDone\")\nlet center = NotificationCenter.default\nvar received: [String] = []\nlet t1 = center.addObserver(forName: lapDone, object: nil, queue: nil) { note in\n    received.append(\"dash: lap \\(note.userInfo?[\"s\"] as? Int ?? 0)s\")\n}\nlet t2 = center.addObserver(forName: lapDone, object: nil, queue: nil) { note in\n    received.append(\"logger: saved lap \\(note.userInfo?[\"s\"] as? Int ?? 0)s\")\n}",
           "explain": "",
           "checks": [
             {
@@ -162,11 +162,11 @@
           ]
         },
         {
-          "goal": "Post one event",
+          "goal": "Post one event, then print what was received in sorted order",
           "why": "",
           "hint": "",
-          "line": "center.post(name: lapDone, object: nil, userInfo: [\"s\": 58])",
-          "explain": "Observers run in the order they were added.",
+          "line": "center.post(name: lapDone, object: nil, userInfo: [\"s\": 58])\nfor line in received.sorted() {\n    print(line)\n}",
+          "explain": "Every observer runs, but the order is not guaranteed (it differs between macOS and Linux), so never depend on it.",
           "checks": [
             {
               "kind": "output",

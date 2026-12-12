@@ -42,7 +42,7 @@ lesson(1, 'Notifications', 15, ['sw.notify'], [
     sread('Service reminders', [
         line('let lastOilChange = 118_000', ''),
         line('let interval = 3_000', ''),
-        line('let odometer = 120_600', ''),
+        line('let odometer = 121_600', ''),
         line('let due = lastOilChange + interval', ''),
         line('let message = odometer >= due ? "Oil change overdue by \\(odometer - due) mi" : "Oil OK"', ''),
         line('print(message)', ''),
@@ -57,10 +57,10 @@ lesson(1, 'Notifications', 15, ['sw.notify'], [
         logger: saved lap 58s
         ```
     ''', ['sw.notify', 'sw.closures'], [
-        W('A notification name and two observers', 'import Foundation\n\nlet lapDone = Notification.Name("lapDone")\nlet center = NotificationCenter.default\nlet t1 = center.addObserver(forName: lapDone, object: nil, queue: nil) { note in\n    print("dash: lap \\(note.userInfo?["s"] as? Int ?? 0)s")\n}\nlet t2 = center.addObserver(forName: lapDone, object: nil, queue: nil) { note in\n    print("logger: saved lap \\(note.userInfo?["s"] as? Int ?? 0)s")\n}',
+        W('A notification name and two observers that record what they received', 'import Foundation\n\nlet lapDone = Notification.Name("lapDone")\nlet center = NotificationCenter.default\nvar received: [String] = []\nlet t1 = center.addObserver(forName: lapDone, object: nil, queue: nil) { note in\n    received.append("dash: lap \\(note.userInfo?["s"] as? Int ?? 0)s")\n}\nlet t2 = center.addObserver(forName: lapDone, object: nil, queue: nil) { note in\n    received.append("logger: saved lap \\(note.userInfo?["s"] as? Int ?? 0)s")\n}',
           [pattern('obs', r'addObserver\s*\(\s*forName', 'Add observers.')]),
-        W('Post one event', 'center.post(name: lapDone, object: nil, userInfo: ["s": 58])',
-          [out('post', 'dash: lap 58s\nlogger: saved lap 58s')], 'Observers run in the order they were added.'),
+        W('Post one event, then print what was received in sorted order', 'center.post(name: lapDone, object: nil, userInfo: ["s": 58])\nfor line in received.sorted() {\n    print(line)\n}',
+          [out('post', 'dash: lap 58s\nlogger: saved lap 58s')], 'Every observer runs, but the order is not guaranteed (it differs between macOS and Linux), so never depend on it.'),
     ]),
     assignment('Due soon', '''
         Given `let dueAt = 120_000` and `let odometer = 119_700`, print `due in 300 mi` when within 500 miles, else `OK`.

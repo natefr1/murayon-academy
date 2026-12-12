@@ -233,6 +233,10 @@ pub fn plan(entry: &str, files: &[String], win: bool) -> Option<Vec<Step>> {
         "swift" => {
             let mut a = s(&["-o", &exe]);
             a.extend(of("swift"));
+            // On Linux, Double.rounded() and squareRoot() call libm, which swiftc doesn't link without Foundation.
+            if cfg!(target_os = "linux") {
+                a.push("-lm".into());
+            }
             vec![Step { tool: "swiftc", args: a, compile: true }, run_prog]
         }
         "lua" => vec![Step { tool: "lua", args: s(&[entry]), compile: false }],
