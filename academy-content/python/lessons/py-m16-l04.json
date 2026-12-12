@@ -1,0 +1,377 @@
+{
+  "id": "py-m16-l04",
+  "course": "python",
+  "module": "py-m16",
+  "title": "Semantic search",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "py.semantic-search"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Search by meaning",
+      "body": "Semantic search: embed every document once, embed the query, rank documents by cosine similarity, return the top few.\n\nWe'll make a simple embedding ourselves: a **bag of words**, which counts how often each vocabulary word appears. Real embedding models capture meaning far better, but the search code is identical."
+    },
+    {
+      "type": "read",
+      "title": "Bag-of-words vectors",
+      "lines": [
+        {
+          "code": "import numpy as np",
+          "explain": ""
+        },
+        {
+          "code": "vocab = [\"coolant\", \"temp\", \"tire\", \"pressure\"]",
+          "explain": ""
+        },
+        {
+          "code": "def embed(text):",
+          "explain": ""
+        },
+        {
+          "code": "    words = text.lower().split()",
+          "explain": ""
+        },
+        {
+          "code": "    return np.array([words.count(w) for w in vocab], dtype=float)",
+          "explain": "One count per vocabulary word."
+        },
+        {
+          "code": "print(embed(\"Coolant temp high temp warning\").tolist())",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`[1.0, 2.0, 0.0, 0.0]`",
+              "`[1.0, 1.0, 0.0, 0.0]`"
+            ],
+            "answer": 0,
+            "why": "\"temp\" appears twice."
+          }
+        }
+      ],
+      "output": "[1.0, 2.0, 0.0, 0.0]"
+    },
+    {
+      "type": "teach",
+      "title": "Ranking all documents at once",
+      "body": "Stack document vectors into a matrix (one row per doc). After normalising rows, **one matrix multiply** gives every similarity at once:\n\n```python\nscores = docs_norm @ q_norm\norder = np.argsort(-scores)\n```\n\n`argsort` gives the indices that would sort the array; negating sorts highest first."
+    },
+    {
+      "type": "read",
+      "title": "argsort for ranking",
+      "lines": [
+        {
+          "code": "import numpy as np",
+          "explain": ""
+        },
+        {
+          "code": "scores = np.array([0.2, 0.9, 0.5])",
+          "explain": ""
+        },
+        {
+          "code": "print(np.argsort(-scores).tolist())",
+          "explain": "Indices, best first.",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`[1, 2, 0]`",
+              "`[0, 2, 1]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[1, 2, 0]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does semantic search rank by?",
+          "options": [
+            "Exact word match only",
+            "Similarity of embeddings"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "What does `np.argsort(-scores)` give?",
+          "options": [
+            "Sorted scores",
+            "Indices from highest to lowest score"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Search the setup notes",
+      "goal": "We'll index a few garage notes and search them:\n\n```\n['coolant temp spikes on track', 'new coolant and thermostat']\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.semantic-search",
+        "py.embeddings",
+        "py.numpy",
+        "py.comprehension",
+        "py.slice",
+        "py.split",
+        "py.import",
+        "py.def",
+        "py.return",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Import numpy; set `vocab = [\"coolant\", \"temp\", \"tire\", \"pressure\", \"thermostat\", \"track\"]`; define `embed(text)` (bag of words)",
+          "why": "",
+          "hint": "",
+          "line": "import numpy as np\nvocab = [\"coolant\", \"temp\", \"tire\", \"pressure\", \"thermostat\", \"track\"]\ndef embed(text):\n    words = text.lower().split()\n    return np.array([words.count(w) for w in vocab], dtype=float)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "embed",
+              "probe": "print(\"@@\" + repr(embed(\"tire tire\").tolist()))",
+              "expect": "[0.0, 0.0, 2.0, 0.0, 0.0, 0.0]",
+              "say": "Define `embed`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Store notes `[\"coolant temp spikes on track\", \"tire pressure low\", \"new coolant and thermostat\"]`; build matrix `M` of their embeddings, with each row normalised",
+          "why": "`keepdims=True` keeps the shape so division works row by row.",
+          "hint": "",
+          "line": "notes = [\"coolant temp spikes on track\", \"tire pressure low\", \"new coolant and thermostat\"]\nM = np.array([embed(n) for n in notes])\nM = M / np.linalg.norm(M, axis=1, keepdims=True)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "M",
+              "probe": "print(\"@@\" + repr(M.shape))",
+              "expect": "(3, 6)",
+              "say": "Build and normalise M."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Define `search(query, k=2)`: embed and normalise the query, score with `M @ q`, return the top `k` notes",
+          "why": "",
+          "hint": "",
+          "line": "def search(query, k=2):\n    q = embed(query)\n    q = q / np.linalg.norm(q)\n    order = np.argsort(-(M @ q))\n    return [notes[i] for i in order[:k]]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "search",
+              "probe": "print(\"@@\" + repr(search(\"tire\", 1)))",
+              "expect": "['tire pressure low']",
+              "say": "Define `search` as described."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Show `search(\"coolant temp\")`",
+          "why": "",
+          "hint": "",
+          "line": "print(search(\"coolant temp\"))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "results",
+              "expect": "['coolant temp spikes on track', 'new coolant and thermostat']"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Search parts",
+      "prompt": "With `vocab = [\"engine\", \"brake\", \"pad\", \"turbo\"]`, a bag-of-words `embed`, docs `[\"turbo engine kit\", \"brake pad set\", \"engine mount\"]` normalised into `M`, and the same `search(query, k=2)`, show `search(\"brake pad\", 1)`.",
+      "requirements": [
+        "Shows `['brake pad set']`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import numpy as np\nvocab = [\"engine\", \"brake\", \"pad\", \"turbo\"]\ndef embed(text):\n    words = text.lower().split()\n    return np.array([words.count(w) for w in vocab], dtype=float)\ndocs = [\"turbo engine kit\", \"brake pad set\", \"engine mount\"]\nM = np.array([embed(d) for d in docs])\nM = M / np.linalg.norm(M, axis=1, keepdims=True)\ndef search(query, k=2):\n    q = embed(query)\n    q = q / np.linalg.norm(q)\n    order = np.argsort(-(M @ q))\n    return [docs[i] for i in order[:k]]\nprint(search(\"brake pad\", 1))\n",
+      "uses": [
+        "py.semantic-search",
+        "py.embeddings",
+        "py.numpy",
+        "py.comprehension",
+        "py.slice",
+        "py.split",
+        "py.import",
+        "py.def",
+        "py.return",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `['brake pad set']`",
+          "expect": "['brake pad set']"
+        }
+      ],
+      "hints": [
+        "Same pieces as the notes search."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Steps of semantic search?",
+      "back": "Embed docs, embed query, cosine-rank, return top k."
+    }
+  ],
+  "packages": [
+    "numpy"
+  ]
+}

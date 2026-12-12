@@ -1,0 +1,381 @@
+{
+  "id": "py-m16-l07",
+  "course": "python",
+  "module": "py-m16",
+  "title": "Training a small model locally",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "py.local-model"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Learning from data",
+      "body": "Machine learning finds a function from examples. The simplest model is a **line**: `y = w·x + b`. **Training** means finding the `w` and `b` that fit the data best.\n\nNumPy can solve that exactly with **least squares**:\n\n```python\nX = np.column_stack([x, np.ones(len(x))])\nw, b = np.linalg.lstsq(X, y, rcond=None)[0]\n```\n\nThe column of ones lets the model learn `b`."
+    },
+    {
+      "type": "read",
+      "title": "Fitting a line",
+      "lines": [
+        {
+          "code": "import numpy as np",
+          "explain": ""
+        },
+        {
+          "code": "boost = np.array([0.5, 1.0, 1.5, 2.0])",
+          "explain": "Boost in bar."
+        },
+        {
+          "code": "hp = np.array([300, 350, 400, 450])",
+          "explain": "Measured power."
+        },
+        {
+          "code": "X = np.column_stack([boost, np.ones(4)])",
+          "explain": "Inputs plus a column of ones."
+        },
+        {
+          "code": "w, b = np.linalg.lstsq(X, hp, rcond=None)[0]",
+          "explain": "Best-fit slope and intercept."
+        },
+        {
+          "code": "print(round(float(w)), round(float(b)))",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`100 250`",
+              "`350 0`"
+            ],
+            "answer": 0,
+            "why": "Each bar adds 100 hp from a 250 hp base."
+          }
+        }
+      ],
+      "output": "100 250"
+    },
+    {
+      "type": "teach",
+      "title": "Predict and measure error",
+      "body": "Once trained, **predict** new inputs: `w * x + b`.\n\nMeasure quality with **mean absolute error** (MAE): the average distance between predictions and real values. Always measure on data the model **didn't** train on."
+    },
+    {
+      "type": "read",
+      "title": "Prediction and MAE",
+      "lines": [
+        {
+          "code": "import numpy as np",
+          "explain": ""
+        },
+        {
+          "code": "w, b = 100.0, 250.0",
+          "explain": "Trained values."
+        },
+        {
+          "code": "test_x = np.array([1.2, 1.8])",
+          "explain": "Unseen inputs."
+        },
+        {
+          "code": "test_y = np.array([372, 428])",
+          "explain": "Their real values."
+        },
+        {
+          "code": "pred = w * test_x + b",
+          "explain": ""
+        },
+        {
+          "code": "print(float(np.abs(pred - test_y).mean()))",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`2.0`",
+              "`0.0`"
+            ],
+            "answer": 0,
+            "why": "Off by 2 hp on average."
+          }
+        }
+      ],
+      "output": "2.0"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does training a model mean?",
+          "options": [
+            "Writing rules by hand",
+            "Finding parameters that fit example data"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Why measure error on unseen data?",
+          "options": [
+            "It is faster",
+            "To know how well it will do on new inputs"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Fuel model",
+      "goal": "We'll learn fuel use per lap from track-day data, then predict and measure error:\n\n```\nw=2.5 b=1.0\n26.0\n0.5\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.local-model",
+        "py.numpy",
+        "py.import",
+        "py.tuple",
+        "py.fstring",
+        "py.print"
+      ],
+      "steps": [
+        {
+          "goal": "Import numpy; store `laps = np.array([2, 4, 6, 8])` and `litres = np.array([6.0, 11.0, 16.0, 21.0])`",
+          "why": "",
+          "hint": "",
+          "line": "import numpy as np\nlaps = np.array([2, 4, 6, 8])\nlitres = np.array([6.0, 11.0, 16.0, 21.0])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "data",
+              "probe": "print(\"@@\" + repr(litres.tolist()))",
+              "expect": "[6.0, 11.0, 16.0, 21.0]",
+              "say": "Create both arrays."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Fit `w, b` with least squares and show `w=..., b=...` rounded to 1 decimal",
+          "why": "",
+          "hint": "",
+          "line": "X = np.column_stack([laps, np.ones(len(laps))])\nw, b = np.linalg.lstsq(X, litres, rcond=None)[0]\nprint(f\"w={round(float(w), 1)} b={round(float(b), 1)}\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "fit",
+              "expect": "w=2.5 b=1.0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Predict litres for `10` laps (1 decimal)",
+          "why": "",
+          "hint": "",
+          "line": "print(round(float(w * 10 + b), 1))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "predict",
+              "expect": "w=2.5 b=1.0\n26.0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "MAE on unseen `test_x = np.array([3, 5])`, `test_y = np.array([8.0, 14.0])`, 1 decimal",
+          "why": "",
+          "hint": "",
+          "line": "test_x = np.array([3, 5])\ntest_y = np.array([8.0, 14.0])\nprint(round(float(np.abs(w * test_x + b - test_y).mean()), 1))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "mae",
+              "expect": "w=2.5 b=1.0\n26.0\n0.5"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Price model",
+      "prompt": "Fit `price = w * age + b` with least squares on ages `[1, 2, 3, 4]` and prices `[18000.0, 16000.0, 14000.0, 12000.0]`. Show `w` and `b` rounded to whole numbers (as `w b`), then the predicted price for age `6`, rounded.",
+      "requirements": [
+        "Shows `-2000 20000` then `8000`",
+        "Uses least squares"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import numpy as np\nage = np.array([1, 2, 3, 4])\nprice = np.array([18000.0, 16000.0, 14000.0, 12000.0])\nX = np.column_stack([age, np.ones(len(age))])\nw, b = np.linalg.lstsq(X, price, rcond=None)[0]\nprint(round(float(w)), round(float(b)))\nprint(round(float(w * 6 + b)))\n",
+      "uses": [
+        "py.local-model",
+        "py.numpy",
+        "py.import",
+        "py.tuple",
+        "py.print"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `-2000 20000` then `8000`",
+          "expect": "-2000 20000\n8000"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses least squares",
+          "regex": "np\\.linalg\\.lstsq\\(",
+          "say": "Fit with `np.linalg.lstsq`."
+        }
+      ],
+      "hints": [
+        "Same steps as the fuel model."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is MAE?",
+      "back": "Mean absolute error: the average distance between predictions and real values."
+    }
+  ],
+  "packages": [
+    "numpy"
+  ]
+}

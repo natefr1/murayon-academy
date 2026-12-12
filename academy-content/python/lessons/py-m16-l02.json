@@ -1,0 +1,293 @@
+{
+  "id": "py-m16-l02",
+  "course": "python",
+  "module": "py-m16",
+  "title": "Structured output",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.structured"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Asking for JSON",
+      "body": "Programs need data, not prose. Ask the model for **JSON only**, describe the exact shape, then parse and **validate** it:\n\n```python\nprompt = 'Reply with JSON only: {\"car\": str, \"hp\": int}'\ndata = json.loads(reply_text)\n```\n\nModels occasionally break the format, so never trust the reply blindly."
+    },
+    {
+      "type": "read",
+      "title": "Parsing a reply",
+      "lines": [
+        {
+          "code": "import json",
+          "explain": ""
+        },
+        {
+          "code": "reply_text = '{\"car\": \"Supra\", \"hp\": 320}'",
+          "explain": "What the model returned."
+        },
+        {
+          "code": "data = json.loads(reply_text)",
+          "explain": ""
+        },
+        {
+          "code": "print(data[\"hp\"] > 300)",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`True`",
+              "`False`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "True"
+    },
+    {
+      "type": "teach",
+      "title": "Validate and fall back",
+      "body": "Wrap parsing in `try`, check the keys and types, and return a clear failure instead of crashing:\n\n```python\ntry:\n    data = json.loads(text)\nexcept json.JSONDecodeError:\n    return None\n```\n\nA Pydantic model (Module 14) is ideal for this: `Car.model_validate_json(text)` parses and validates in one step."
+    },
+    {
+      "type": "read",
+      "title": "Rejecting bad output",
+      "lines": [
+        {
+          "code": "import json",
+          "explain": ""
+        },
+        {
+          "code": "def parse(text):",
+          "explain": ""
+        },
+        {
+          "code": "    try:",
+          "explain": ""
+        },
+        {
+          "code": "        data = json.loads(text)",
+          "explain": ""
+        },
+        {
+          "code": "    except json.JSONDecodeError:",
+          "explain": ""
+        },
+        {
+          "code": "        return None",
+          "explain": ""
+        },
+        {
+          "code": "    if not isinstance(data.get(\"hp\"), int):",
+          "explain": "`.get` returns None instead of raising if missing."
+        },
+        {
+          "code": "        return None",
+          "explain": ""
+        },
+        {
+          "code": "    return data",
+          "explain": ""
+        },
+        {
+          "code": "print(parse('Sure! {\"hp\": 300}'), parse('{\"hp\": \"lots\"}'))",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`None None`",
+              "`{'hp': 300} None`"
+            ],
+            "answer": 0,
+            "why": "The first isn't pure JSON; the second has the wrong type."
+          }
+        }
+      ],
+      "output": "None None"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why validate a model's JSON?",
+          "options": [
+            "It is always perfect",
+            "Models sometimes break the format or types"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "What does `dict.get(key)` return if the key is missing?",
+          "options": [
+            "An error",
+            "`None`"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Extract car specs",
+      "goal": "We'll write a validating parser for model replies and use it on three replies:\n\n```\n{'car': 'RX-7', 'hp': 255}\nNone\nNone\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.structured",
+        "py.json",
+        "py.try",
+        "py.except-type",
+        "py.isinstance",
+        "py.logic",
+        "py.for-list",
+        "py.def",
+        "py.return",
+        "py.if",
+        "py.print"
+      ],
+      "steps": [
+        {
+          "goal": "Import `json`; define `parse_spec(text)` returning the dict if it is valid JSON with a str `car` and an int `hp`, else `None`",
+          "why": "",
+          "hint": "",
+          "line": "import json\ndef parse_spec(text):\n    try:\n        data = json.loads(text)\n    except json.JSONDecodeError:\n        return None\n    if not isinstance(data.get(\"car\"), str) or not isinstance(data.get(\"hp\"), int):\n        return None\n    return data",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "parse",
+              "probe": "print(\"@@\" + repr((parse_spec('{\"car\": \"a\", \"hp\": 1}'), parse_spec(\"x\"))))",
+              "expect": "({'car': 'a', 'hp': 1}, None)",
+              "say": "Define `parse_spec` as described."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Show `parse_spec` of each reply: `'{\"car\": \"RX-7\", \"hp\": 255}'`, `'{\"car\": \"S13\"}'`, `'Here you go: {}'`",
+          "why": "",
+          "hint": "",
+          "line": "for reply in ['{\"car\": \"RX-7\", \"hp\": 255}', '{\"car\": \"S13\"}', 'Here you go: {}']:\n    print(parse_spec(reply))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "parsed",
+              "expect": "{'car': 'RX-7', 'hp': 255}\nNone\nNone"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Parse a lap report",
+      "prompt": "Import `json`. Define `parse_lap(text)` returning the dict if it is valid JSON with a str `driver` and an int `secs`, else `None`. Show `parse_lap('{\"driver\": \"Ava\", \"secs\": 58}')` and `parse_lap('{\"driver\": \"Ava\", \"secs\": \"fast\"}')`.",
+      "requirements": [
+        "Shows `{'driver': 'Ava', 'secs': 58}` then `None`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import json\ndef parse_lap(text):\n    try:\n        data = json.loads(text)\n    except json.JSONDecodeError:\n        return None\n    if not isinstance(data.get(\"driver\"), str) or not isinstance(data.get(\"secs\"), int):\n        return None\n    return data\nprint(parse_lap('{\"driver\": \"Ava\", \"secs\": 58}'))\nprint(parse_lap('{\"driver\": \"Ava\", \"secs\": \"fast\"}'))\n",
+      "uses": [
+        "py.structured",
+        "py.json",
+        "py.try",
+        "py.except-type",
+        "py.isinstance",
+        "py.logic",
+        "py.def",
+        "py.return",
+        "py.if",
+        "py.print"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `{'driver': 'Ava', 'secs': 58}` then `None`",
+          "expect": "{'driver': 'Ava', 'secs': 58}\nNone"
+        }
+      ],
+      "hints": [
+        "Same shape as `parse_spec`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you safely use JSON from a model?",
+      "back": "Parse in try/except, then validate keys and types."
+    }
+  ]
+}

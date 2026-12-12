@@ -1,0 +1,316 @@
+{
+  "id": "py-m16-l06",
+  "course": "python",
+  "module": "py-m16",
+  "title": "Evaluating AI systems",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.evals"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "You can't improve what you don't measure",
+      "body": "AI outputs vary, so \"it looked right once\" isn't testing. An **eval** runs your system on a fixed **test set** of inputs with known correct answers and scores it:\n\n```python\ncases = [(\"coolant 120C\", \"overheat\"), (\"coolant 90C\", \"ok\")]\ncorrect = sum(classify(x) == want for x, want in cases)\nprint(correct / len(cases))\n```\n\nChange a prompt? Re-run the eval and compare scores."
+    },
+    {
+      "type": "read",
+      "title": "Accuracy",
+      "lines": [
+        {
+          "code": "def classify(text):",
+          "explain": "A simple rule-based \"model\"."
+        },
+        {
+          "code": "    return \"overheat\" if int(text.split()[1].rstrip(\"C\")) > 105 else \"ok\"",
+          "explain": ""
+        },
+        {
+          "code": "cases = [(\"coolant 120C\", \"overheat\"), (\"coolant 90C\", \"ok\"), (\"coolant 106C\", \"overheat\")]",
+          "explain": ""
+        },
+        {
+          "code": "print(sum(classify(x) == y for x, y in cases) / len(cases))",
+          "explain": "True counts as 1.",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`1.0`",
+              "`0.67`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "1.0"
+    },
+    {
+      "type": "teach",
+      "title": "Look at the failures",
+      "body": "A score tells you *how often*; the **failures** tell you *why*. Always print the cases the system got wrong.\n\nKeep the test set **fixed** and separate from the examples you tune on, otherwise you'll overfit and the score will lie."
+    },
+    {
+      "type": "read",
+      "title": "Listing failures",
+      "lines": [
+        {
+          "code": "preds = {\"a\": \"ok\", \"b\": \"ok\"}",
+          "explain": ""
+        },
+        {
+          "code": "truth = {\"a\": \"ok\", \"b\": \"overheat\"}",
+          "explain": ""
+        },
+        {
+          "code": "print([k for k in truth if preds[k] != truth[k]])",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`['b']`",
+              "`[]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "['b']"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is an eval?",
+          "options": [
+            "A model",
+            "Scoring a system on a fixed test set with known answers"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Why keep the test set separate from tuning examples?",
+          "options": [
+            "Speed",
+            "Otherwise the score overstates real performance"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Eval a shift-advice bot",
+      "goal": "We'll evaluate a simple shift-advice function against a labelled test set:\n\n```\naccuracy 0.75\nfailures: [(6900, 'shift')]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.evals",
+        "py.comprehension",
+        "py.genexpr",
+        "py.tuple",
+        "py.list",
+        "py.def",
+        "py.return",
+        "py.if",
+        "py.fstring",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Define `advise(rpm)` returning `\"shift\"` if `rpm >= 7000` else `\"hold\"`",
+          "why": "",
+          "hint": "",
+          "line": "def advise(rpm):\n    if rpm >= 7000:\n        return \"shift\"\n    return \"hold\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "advise",
+              "probe": "print(\"@@\" + repr((advise(7000), advise(10))))",
+              "expect": "('shift', 'hold')",
+              "say": "Define `advise`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Store test set `cases = [(7500, \"shift\"), (5000, \"hold\"), (6900, \"shift\"), (7000, \"shift\")]`",
+          "why": "The 6900 label says the driver wants an early shift; our rule will miss it.",
+          "hint": "",
+          "line": "cases = [(7500, \"shift\"), (5000, \"hold\"), (6900, \"shift\"), (7000, \"shift\")]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "cases",
+              "probe": "print(\"@@\" + repr(len(cases)))",
+              "expect": "4",
+              "say": "Store the four cases."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Show `accuracy` (2 decimals) and the list of failing cases",
+          "why": "",
+          "hint": "",
+          "line": "acc = sum(advise(x) == y for x, y in cases) / len(cases)\nprint(f\"accuracy {acc:.2f}\")\nprint(f\"failures: {[(x, y) for x, y in cases if advise(x) != y]}\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "eval",
+              "expect": "accuracy 0.75\nfailures: [(6900, 'shift')]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Eval a temperature labeller",
+      "prompt": "Define `label(t)` returning `\"hot\"` if `t > 100` else `\"ok\"`. With cases `[(120, \"hot\"), (90, \"ok\"), (100, \"hot\"), (101, \"hot\")]`, show `accuracy` with 2 decimals and the failures list in the same format.",
+      "requirements": [
+        "Shows `accuracy 0.75` then `failures: [(100, 'hot')]`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "def label(t):\n    if t > 100:\n        return \"hot\"\n    return \"ok\"\ncases = [(120, \"hot\"), (90, \"ok\"), (100, \"hot\"), (101, \"hot\")]\nacc = sum(label(x) == y for x, y in cases) / len(cases)\nprint(f\"accuracy {acc:.2f}\")\nprint(f\"failures: {[(x, y) for x, y in cases if label(x) != y]}\")\n",
+      "uses": [
+        "py.evals",
+        "py.comprehension",
+        "py.genexpr",
+        "py.tuple",
+        "py.list",
+        "py.def",
+        "py.return",
+        "py.if",
+        "py.fstring",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `accuracy 0.75` then `failures: [(100, 'hot')]`",
+          "expect": "accuracy 0.75\nfailures: [(100, 'hot')]"
+        }
+      ],
+      "hints": [
+        "Same lines as the walkthrough."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Score or failures: which tells you why?",
+      "back": "The failures."
+    }
+  ]
+}

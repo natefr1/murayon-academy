@@ -1,0 +1,313 @@
+{
+  "id": "py-m16-l05",
+  "course": "python",
+  "module": "py-m16",
+  "title": "RAG: retrieval-augmented generation",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.rag"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Giving the model your data",
+      "body": "Models don't know your private notes. **RAG** fixes that:\n\n1. **Retrieve**: semantic-search your documents for the question.\n2. **Augment**: put the top results into the prompt as context.\n3. **Generate**: ask the model to answer *using only that context*.\n\nThis grounds answers in real data and lets you cite sources."
+    },
+    {
+      "type": "read",
+      "title": "Building the augmented prompt",
+      "lines": [
+        {
+          "code": "context = [\"Car: RX-7 FC\", \"Redline: 7000 rpm\"]",
+          "explain": "What retrieval found."
+        },
+        {
+          "code": "question = \"What is the redline?\"",
+          "explain": ""
+        },
+        {
+          "code": "prompt = \"Use only this context:\\n\" + \"\\n\".join(context) + \"\\n\\nQuestion: \" + question",
+          "explain": ""
+        },
+        {
+          "code": "print(prompt.count(\"\\n\"))",
+          "explain": "Just checking its structure.",
+          "predict": {
+            "question": "How many line breaks?",
+            "options": [
+              "`4`",
+              "`2`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "4"
+    },
+    {
+      "type": "teach",
+      "title": "Say \"I don't know\"",
+      "body": "Tell the model what to do when the context lacks the answer: *\"If the answer isn't in the context, say you don't know.\"* That one instruction cuts made-up answers dramatically.\n\nAlso keep the retrieved chunks short and relevant: more context isn't always better."
+    },
+    {
+      "type": "read",
+      "title": "Prompt template",
+      "lines": [
+        {
+          "code": "TEMPLATE = \"Context:\\n{ctx}\\n\\nIf the answer is not in the context, reply: I don't know.\\nQuestion: {q}\"",
+          "explain": ""
+        },
+        {
+          "code": "print(TEMPLATE.format(ctx=\"Boost: 1.2 bar\", q=\"Boost?\").splitlines()[1])",
+          "explain": "`.format` fills the `{}` slots.",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`Boost: 1.2 bar`",
+              "`Context:`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "Boost: 1.2 bar"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What are the three steps of RAG?",
+          "options": [
+            "Retrieve, augment, generate",
+            "Read, analyse, guess"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why include \"say you don't know\"?",
+          "options": [
+            "Politeness",
+            "To stop the model inventing answers"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Garage assistant",
+      "goal": "A stand-in `fake_api` is provided. We'll retrieve the best matching note, build a grounded prompt and ask:\n\n```\n['RX-7 redline is 7000 rpm']\nTrue\n```",
+      "file": "main.py",
+      "start": "# --- provided: a stand-in for a real model API (works offline) ---\ndef fake_api(request):\n    question = request[\"messages\"][-1][\"content\"]\n    return {\"content\": [{\"type\": \"text\", \"text\": \"Answer: \" + question.upper()}], \"usage\": {\"input_tokens\": len(question.split()), \"output_tokens\": 3}}\n# --- your code below ---\n",
+      "uses": [
+        "py.rag",
+        "py.semantic-search",
+        "py.llm-api",
+        "py.split",
+        "py.in",
+        "py.comprehension",
+        "py.lambda",
+        "py.slice",
+        "py.def",
+        "py.return",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Store notes `[\"RX-7 redline is 7000 rpm\", \"S13 uses an SR20\", \"Oil change every 3000 miles\"]`; define `retrieve(q, k=1)` ranking notes by how many query words they share",
+          "why": "A word-overlap score keeps this lesson simple; swap in embeddings for real use.",
+          "hint": "",
+          "line": "notes = [\"RX-7 redline is 7000 rpm\", \"S13 uses an SR20\", \"Oil change every 3000 miles\"]\ndef retrieve(q, k=1):\n    words = set(q.lower().split())\n    ranked = sorted(notes, key=lambda n: -len(words & set(n.lower().split())))\n    return ranked[:k]",
+          "explain": "`&` on sets gives the shared words.",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "retrieve",
+              "probe": "print(\"@@\" + repr(retrieve(\"sr20 s13\")))",
+              "expect": "['S13 uses an SR20']",
+              "say": "Define `retrieve` as described."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Define `answer(q)`: retrieve context, build a prompt with the context, the \"I don't know\" rule and the question, call `fake_api`, and return `(context, text)`",
+          "why": "",
+          "hint": "",
+          "line": "def answer(q):\n    ctx = retrieve(q)\n    prompt = \"Context:\\n\" + \"\\n\".join(ctx) + \"\\n\\nIf the answer is not in the context, reply: I don't know.\\nQuestion: \" + q\n    reply = fake_api({\"model\": \"claude-sonnet-5-5\", \"max_tokens\": 300, \"messages\": [{\"role\": \"user\", \"content\": prompt}]})\n    return ctx, reply[\"content\"][0][\"text\"]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "answer",
+              "probe": "print(\"@@\" + repr(answer(\"rx-7 redline\")[0]))",
+              "expect": "['RX-7 redline is 7000 rpm']",
+              "say": "Define `answer` as described."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "For `\"what is the rx-7 redline\"`, show the context, then whether `\"7000\"` appears in the reply text",
+          "why": "",
+          "hint": "",
+          "line": "ctx, text = answer(\"what is the rx-7 redline\")\nprint(ctx)\nprint(\"7000\" in text)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "grounded",
+              "expect": "['RX-7 redline is 7000 rpm']\nTrue"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Retrieve the oil note",
+      "prompt": "Using the provided `fake_api` and the same `notes`, `retrieve` and `answer` from the walkthrough, show the context for `\"when to change oil\"`, then whether `\"3000\"` is in the reply text.",
+      "requirements": [
+        "Shows `['Oil change every 3000 miles']` then `True`"
+      ],
+      "file": "main.py",
+      "start": "# --- provided: a stand-in for a real model API (works offline) ---\ndef fake_api(request):\n    question = request[\"messages\"][-1][\"content\"]\n    return {\"content\": [{\"type\": \"text\", \"text\": \"Answer: \" + question.upper()}], \"usage\": {\"input_tokens\": len(question.split()), \"output_tokens\": 3}}\n# --- your code below ---\n",
+      "solution": "# --- provided: a stand-in for a real model API (works offline) ---\ndef fake_api(request):\n    question = request[\"messages\"][-1][\"content\"]\n    return {\"content\": [{\"type\": \"text\", \"text\": \"Answer: \" + question.upper()}], \"usage\": {\"input_tokens\": len(question.split()), \"output_tokens\": 3}}\n# --- your code below ---\nnotes = [\"RX-7 redline is 7000 rpm\", \"S13 uses an SR20\", \"Oil change every 3000 miles\"]\ndef retrieve(q, k=1):\n    words = set(q.lower().split())\n    ranked = sorted(notes, key=lambda n: -len(words & set(n.lower().split())))\n    return ranked[:k]\ndef answer(q):\n    ctx = retrieve(q)\n    prompt = \"Context:\\n\" + \"\\n\".join(ctx) + \"\\n\\nIf the answer is not in the context, reply: I don't know.\\nQuestion: \" + q\n    reply = fake_api({\"model\": \"claude-sonnet-5-5\", \"max_tokens\": 300, \"messages\": [{\"role\": \"user\", \"content\": prompt}]})\n    return ctx, reply[\"content\"][0][\"text\"]\nctx, text = answer(\"when to change oil\")\nprint(ctx)\nprint(\"3000\" in text)\n",
+      "uses": [
+        "py.rag",
+        "py.semantic-search",
+        "py.llm-api",
+        "py.split",
+        "py.in",
+        "py.lambda",
+        "py.slice",
+        "py.def",
+        "py.return",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `['Oil change every 3000 miles']` then `True`",
+          "expect": "['Oil change every 3000 miles']\nTrue"
+        }
+      ],
+      "hints": [
+        "The same functions as the walkthrough."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is RAG?",
+      "back": "Retrieve relevant documents, add them to the prompt, then generate an answer from them."
+    }
+  ]
+}

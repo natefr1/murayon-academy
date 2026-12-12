@@ -1,0 +1,314 @@
+{
+  "id": "py-m16-l01",
+  "course": "python",
+  "module": "py-m16",
+  "title": "Calling a language model",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.llm-api"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Messages in, text out",
+      "body": "LLM APIs (like Claude's) take a list of **messages** and return the model's reply. A request is just JSON:\n\n```python\nrequest = {\n    \"model\": \"claude-sonnet-5-5\",\n    \"max_tokens\": 300,\n    \"messages\": [{\"role\": \"user\", \"content\": \"Explain boost pressure\"}],\n}\n```\n\n`role` is `\"user\"` or `\"assistant\"`; the list is the conversation so far."
+    },
+    {
+      "type": "read",
+      "title": "Reading a reply",
+      "lines": [
+        {
+          "code": "reply = {\"content\": [{\"type\": \"text\", \"text\": \"Boost is extra intake pressure.\"}], \"usage\": {\"input_tokens\": 4, \"output_tokens\": 6}}",
+          "explain": "The shape of a typical response."
+        },
+        {
+          "code": "print(reply[\"content\"][0][\"text\"])",
+          "explain": "The text is inside a list of content blocks."
+        },
+        {
+          "code": "print(reply[\"usage\"][\"output_tokens\"])",
+          "explain": "Tokens ≈ word pieces; you pay per token.",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`6`",
+              "`4`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "Boost is extra intake pressure.\n6"
+    },
+    {
+      "type": "teach",
+      "title": "Using the real SDK",
+      "body": "With the official SDK (`pip install anthropic`) and an API key in the environment variable `ANTHROPIC_API_KEY`:\n\n```python\nimport anthropic\nclient = anthropic.Anthropic()\nmsg = client.messages.create(model=..., max_tokens=300, messages=[...])\nprint(msg.content[0].text)\n```\n\nNever hard-code keys. In these lessons a provided stand-in function plays the API, so everything runs offline."
+    },
+    {
+      "type": "read",
+      "title": "A multi-turn conversation",
+      "lines": [
+        {
+          "code": "history = [{\"role\": \"user\", \"content\": \"Best JDM engine?\"}]",
+          "explain": ""
+        },
+        {
+          "code": "history.append({\"role\": \"assistant\", \"content\": \"Many pick the 2JZ.\"})",
+          "explain": "The model's earlier reply."
+        },
+        {
+          "code": "history.append({\"role\": \"user\", \"content\": \"Why?\"})",
+          "explain": "The follow-up; the model sees everything above."
+        },
+        {
+          "code": "print(len(history), history[-1][\"role\"])",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`3 user`",
+              "`1 user`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "3 user"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What are the two message roles?",
+          "options": [
+            "user and assistant",
+            "input and output"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Where should an API key live?",
+          "options": [
+            "In the code",
+            "In an environment variable"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Ask the model",
+      "goal": "A stand-in `fake_api(request)` is provided at the top. We'll build a proper request, call it, and read the reply:\n\n```\nAnswer: WHAT IS BOOST\ntokens in: 3\n```",
+      "file": "main.py",
+      "start": "# --- provided: a stand-in for a real model API (works offline) ---\ndef fake_api(request):\n    question = request[\"messages\"][-1][\"content\"]\n    return {\"content\": [{\"type\": \"text\", \"text\": \"Answer: \" + question.upper()}], \"usage\": {\"input_tokens\": len(question.split()), \"output_tokens\": 3}}\n# --- your code below ---\n",
+      "uses": [
+        "py.llm-api",
+        "py.dict",
+        "py.list",
+        "py.def",
+        "py.return",
+        "py.fstring",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Define `ask(question)` that builds a request with `model` `\"claude-sonnet-5-5\"`, `max_tokens` `300`, and one user message, then returns `fake_api(request)`",
+          "why": "",
+          "hint": "",
+          "line": "def ask(question):\n    request = {\n        \"model\": \"claude-sonnet-5-5\",\n        \"max_tokens\": 300,\n        \"messages\": [{\"role\": \"user\", \"content\": question}],\n    }\n    return fake_api(request)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "ask",
+              "probe": "print(\"@@\" + repr(ask(\"hi\")[\"content\"][0][\"text\"]))",
+              "expect": "'Answer: HI'",
+              "say": "Build the request and call `fake_api`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Store `ask(\"what is boost\")` in `reply`; show its text",
+          "why": "",
+          "hint": "",
+          "line": "reply = ask(\"what is boost\")\nprint(reply[\"content\"][0][\"text\"])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "text",
+              "expect": "Answer: WHAT IS BOOST"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Show `tokens in: N` from `reply[\"usage\"]`",
+          "why": "",
+          "hint": "",
+          "line": "print(f\"tokens in: {reply['usage']['input_tokens']}\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "both",
+              "expect": "Answer: WHAT IS BOOST\ntokens in: 3"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Second question",
+      "prompt": "Using the provided `fake_api`, define `ask(question)` exactly like the walkthrough. Show the text of `ask(\"rotary or piston\")`.",
+      "requirements": [
+        "Shows `Answer: ROTARY OR PISTON`",
+        "Sends a messages list with a user role"
+      ],
+      "file": "main.py",
+      "start": "# --- provided: a stand-in for a real model API (works offline) ---\ndef fake_api(request):\n    question = request[\"messages\"][-1][\"content\"]\n    return {\"content\": [{\"type\": \"text\", \"text\": \"Answer: \" + question.upper()}], \"usage\": {\"input_tokens\": len(question.split()), \"output_tokens\": 3}}\n# --- your code below ---\n",
+      "solution": "# --- provided: a stand-in for a real model API (works offline) ---\ndef fake_api(request):\n    question = request[\"messages\"][-1][\"content\"]\n    return {\"content\": [{\"type\": \"text\", \"text\": \"Answer: \" + question.upper()}], \"usage\": {\"input_tokens\": len(question.split()), \"output_tokens\": 3}}\n# --- your code below ---\ndef ask(question):\n    request = {\n        \"model\": \"claude-sonnet-5-5\",\n        \"max_tokens\": 300,\n        \"messages\": [{\"role\": \"user\", \"content\": question}],\n    }\n    return fake_api(request)\nprint(ask(\"rotary or piston\")[\"content\"][0][\"text\"])\n",
+      "uses": [
+        "py.llm-api",
+        "py.dict",
+        "py.list",
+        "py.def",
+        "py.return",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `Answer: ROTARY OR PISTON`",
+          "expect": "Answer: ROTARY OR PISTON"
+        },
+        {
+          "kind": "pattern",
+          "name": "Sends a messages list with a user role",
+          "regex": "\"role\"\\s*:\\s*\"user\"",
+          "say": "Include `{\"role\": \"user\", \"content\": question}`."
+        }
+      ],
+      "hints": [
+        "Same `ask` as the walkthrough."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does an LLM API take and return?",
+      "back": "A list of messages in; content blocks of text out."
+    }
+  ]
+}

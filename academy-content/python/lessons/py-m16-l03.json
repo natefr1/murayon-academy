@@ -1,0 +1,339 @@
+{
+  "id": "py-m16-l03",
+  "course": "python",
+  "module": "py-m16",
+  "title": "Embeddings",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.embeddings"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Meaning as numbers",
+      "body": "An **embedding** turns text into a vector (a list of numbers) so that texts with similar **meaning** get similar vectors. Embedding models produce hundreds of dimensions; we'll use tiny 3-number ones to see the idea.\n\nCloseness is measured with **cosine similarity**: 1 means same direction, 0 unrelated.\n\n`cos = (a · b) / (|a| × |b|)`"
+    },
+    {
+      "type": "read",
+      "title": "Cosine with NumPy",
+      "lines": [
+        {
+          "code": "import numpy as np",
+          "explain": ""
+        },
+        {
+          "code": "def cosine(a, b):",
+          "explain": ""
+        },
+        {
+          "code": "    return float(a @ b / (np.linalg.norm(a) * np.linalg.norm(b)))",
+          "explain": "`@` is the dot product; `norm` is the length."
+        },
+        {
+          "code": "turbo = np.array([0.9, 0.1, 0.0])",
+          "explain": "Pretend dimensions: [engine, tires, paint]."
+        },
+        {
+          "code": "boost = np.array([0.8, 0.2, 0.1])",
+          "explain": ""
+        },
+        {
+          "code": "paint = np.array([0.0, 0.1, 0.9])",
+          "explain": ""
+        },
+        {
+          "code": "print(round(cosine(turbo, boost), 2), round(cosine(turbo, paint), 2))",
+          "explain": "",
+          "predict": {
+            "question": "Which pair is closer in meaning?",
+            "options": [
+              "turbo/boost",
+              "turbo/paint"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "0.98 0.01"
+    },
+    {
+      "type": "teach",
+      "title": "Why it matters",
+      "body": "Embeddings power **semantic search** (\"find notes about overheating\" matches \"coolant temp too high\"), recommendations, clustering and RAG.\n\nIn practice you call an embedding API or a local model, store the vectors, and compare them with cosine similarity, exactly the maths you just saw."
+    },
+    {
+      "type": "read",
+      "title": "Normalised vectors",
+      "lines": [
+        {
+          "code": "import numpy as np",
+          "explain": ""
+        },
+        {
+          "code": "v = np.array([3.0, 4.0])",
+          "explain": ""
+        },
+        {
+          "code": "unit = v / np.linalg.norm(v)",
+          "explain": "Length 1: a \"normalised\" vector."
+        },
+        {
+          "code": "print(unit.tolist(), float(np.linalg.norm(unit)))",
+          "explain": "For unit vectors, cosine is just the dot product.",
+          "predict": {
+            "question": "What is the length shown?",
+            "options": [
+              "`1.0`",
+              "`5.0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[0.6, 0.8] 1.0"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does an embedding represent?",
+          "options": [
+            "Spelling",
+            "Meaning as a vector of numbers"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Cosine similarity of 1 means...",
+          "options": [
+            "Opposite",
+            "Same direction (very similar)"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Closest topic",
+      "goal": "We'll find which topic vector is closest to a question vector:\n\n```\ncooling 0.99\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.embeddings",
+        "py.numpy",
+        "py.import",
+        "py.dict",
+        "py.for-list",
+        "py.def",
+        "py.return",
+        "py.if",
+        "py.fstring",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Import numpy; define `cosine(a, b)` as in the read-along",
+          "why": "",
+          "hint": "",
+          "line": "import numpy as np\ndef cosine(a, b):\n    return float(a @ b / (np.linalg.norm(a) * np.linalg.norm(b)))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "cosine",
+              "probe": "print(\"@@\" + repr(round(cosine(np.array([1.0, 0.0]), np.array([1.0, 0.0])), 2)))",
+              "expect": "1.0",
+              "say": "Define `cosine`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Store topics `{\"cooling\": [0.1, 0.9, 0.1], \"tires\": [0.8, 0.1, 0.2], \"paint\": [0.1, 0.1, 0.9]}` as arrays in `topics`, and `q = np.array([0.2, 0.8, 0.1])`",
+          "why": "",
+          "hint": "",
+          "line": "topics = {\"cooling\": np.array([0.1, 0.9, 0.1]), \"tires\": np.array([0.8, 0.1, 0.2]), \"paint\": np.array([0.1, 0.1, 0.9])}\nq = np.array([0.2, 0.8, 0.1])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "topics",
+              "probe": "print(\"@@\" + repr(sorted(topics)))",
+              "expect": "['cooling', 'paint', 'tires']",
+              "say": "Create the topics and q."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Find the topic with the highest cosine to `q`; show its name and score (2 decimals)",
+          "why": "",
+          "hint": "`max(topics, key=lambda t: cosine(topics[t], q))`",
+          "line": "best = max(topics, key=lambda t: cosine(topics[t], q))\nprint(f\"{best} {cosine(topics[best], q):.2f}\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "best",
+              "expect": "cooling 0.99"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Most similar car",
+      "prompt": "Define `cosine`. With `cars = {\"RX-7\": [0.9, 0.2], \"Prius\": [0.1, 0.9]}` (as arrays) and `q = np.array([0.8, 0.3])`, show the name of the most similar car.",
+      "requirements": [
+        "Shows `RX-7`",
+        "Uses cosine similarity"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import numpy as np\ndef cosine(a, b):\n    return float(a @ b / (np.linalg.norm(a) * np.linalg.norm(b)))\ncars = {\"RX-7\": np.array([0.9, 0.2]), \"Prius\": np.array([0.1, 0.9])}\nq = np.array([0.8, 0.3])\nprint(max(cars, key=lambda c: cosine(cars[c], q)))\n",
+      "uses": [
+        "py.embeddings",
+        "py.numpy",
+        "py.import",
+        "py.dict",
+        "py.def",
+        "py.return",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `RX-7`",
+          "expect": "RX-7"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses cosine similarity",
+          "regex": "np\\.linalg\\.norm\\(",
+          "say": "Compute cosine with `np.linalg.norm`."
+        }
+      ],
+      "hints": [
+        "`max(..., key=lambda ...)` picks the best."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How is embedding similarity measured?",
+      "back": "Cosine similarity: dot product over the product of lengths."
+    }
+  ],
+  "packages": [
+    "numpy"
+  ]
+}
