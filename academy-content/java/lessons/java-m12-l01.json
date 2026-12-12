@@ -1,0 +1,218 @@
+{
+  "id": "java-m12-l01",
+  "course": "java",
+  "module": "java-m12",
+  "title": "Unit tests",
+  "minutes": 15,
+  "lang": "java",
+  "teaches": [
+    "java.junit"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "JUnit 5",
+      "body": "```java\nclass LapStatsTest {\n    @Test\n    void bestFindsFastestLap() {\n        assertEquals(57, LapStats.best(List.of(58, 57, 61)));\n    }\n    @Test\n    void emptyListThrows() {\n        assertThrows(IllegalArgumentException.class, () -> LapStats.best(List.of()));\n    }\n}\n```\n\n`./gradlew test` runs every test. Names describe behaviour. Arrange, act, assert. Here you'll build a tiny runner to see what JUnit does underneath."
+    },
+    {
+      "type": "read",
+      "title": "A mini assertEquals",
+      "lines": [
+        {
+          "code": "public class Main {",
+          "explain": ""
+        },
+        {
+          "code": "    static void check(String name, Object got, Object want) {",
+          "explain": ""
+        },
+        {
+          "code": "        if (got.equals(want)) System.out.println(\"✓ \" + name);",
+          "explain": ""
+        },
+        {
+          "code": "        else System.out.println(\"✗ \" + name + \": expected \" + want + \" but was \" + got);",
+          "explain": ""
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        check(\"adds\", 2 + 2, 4);",
+          "explain": ""
+        },
+        {
+          "code": "        check(\"bad maths\", 1 + 1, 3);",
+          "explain": ""
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "✓ adds\n✗ bad maths: expected 3 but was 2"
+    },
+    {
+      "type": "teach",
+      "title": "Good tests",
+      "body": "Fast, independent, deterministic (no real clock, network or random without a seed). One behaviour per test. A failing test name should tell you what broke."
+    },
+    {
+      "type": "read",
+      "title": "JUnit assertions (reference)",
+      "lines": [
+        {
+          "code": "assertEquals(expected, actual);",
+          "explain": ""
+        },
+        {
+          "code": "assertTrue(condition);",
+          "explain": ""
+        },
+        {
+          "code": "assertThrows(IllegalArgumentException.class, () -> code());",
+          "explain": ""
+        },
+        {
+          "code": "assertAll(() -> assertEquals(1, a), () -> assertEquals(2, b));",
+          "explain": "Reports every failure, not just the first."
+        }
+      ],
+      "intro": "Read along."
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which annotation marks a JUnit test?",
+          "options": [
+            "`@Test`",
+            "`@Run`"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "A good unit test is...",
+          "options": [
+            "fast, independent and deterministic",
+            "connected to the real database"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Testing best()",
+      "goal": "```\n✓ finds the fastest lap\n✓ empty list throws\n✗ ignores negatives: expected 57 but was -1\n2/3 passed\n```",
+      "file": "Main.java",
+      "start": "import java.util.Collections;\nimport java.util.List;\n\npublic class Main {",
+      "uses": [
+        "java.junit",
+        "java.exceptions",
+        "java.lambda"
+      ],
+      "steps": [
+        {
+          "goal": "Write a mini runner: `static int passed, total;` and `static void test(String name, Runnable body)` catching `AssertionError`",
+          "why": "",
+          "hint": "",
+          "line": "    static int passed, total;\n\n    static void test(String name, Runnable body) {\n        total++;\n        try {\n            body.run();\n            passed++;\n            System.out.println(\"✓ \" + name);\n        } catch (AssertionError e) {\n            System.out.println(\"✗ \" + name + \": \" + e.getMessage());\n        }\n    }\n\n    static void assertEq(Object want, Object got) {\n        if (!want.equals(got)) throw new AssertionError(\"expected \" + want + \" but was \" + got);\n    }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "runner",
+              "regex": "static\\s+void\\s+test\\s*\\(\\s*String\\s+name\\s*,\\s*Runnable\\s+body\\s*\\)",
+              "say": "Write the runner."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "Write a buggy `best` and three tests; print the summary",
+          "why": "The failing test found a real bug.",
+          "hint": "",
+          "line": "    static int best(List<Integer> laps) {\n        if (laps.isEmpty()) throw new IllegalArgumentException(\"no laps\");\n        return Collections.min(laps);\n    }\n\n    public static void main(String[] args) {\n        test(\"finds the fastest lap\", () -> assertEq(57, best(List.of(58, 57, 61))));\n        test(\"empty list throws\", () -> {\n            try {\n                best(List.of());\n                throw new AssertionError(\"no exception\");\n            } catch (IllegalArgumentException expected) {\n            }\n        });\n        test(\"ignores negatives\", () -> assertEq(57, best(List.of(58, -1, 57))));\n        System.out.println(passed + \"/\" + total + \" passed\");\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "tests",
+              "expect": "✓ finds the fastest lap\n✓ empty list throws\n✗ ignores negatives: expected 57 but was -1\n2/3 passed"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Fix and retest",
+      "prompt": "Copy the runner and `assertEq`. Write a fixed `best` that ignores negative numbers, run the same \"finds the fastest lap\" and \"ignores negatives\" tests, and print `2/2 passed`.",
+      "requirements": [
+        "Both pass and it prints `2/2 passed`"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "import java.util.List;\n\npublic class Main {\n    static int passed, total;\n\n    static void test(String name, Runnable body) {\n        total++;\n        try {\n            body.run();\n            passed++;\n            System.out.println(\"✓ \" + name);\n        } catch (AssertionError e) {\n            System.out.println(\"✗ \" + name + \": \" + e.getMessage());\n        }\n    }\n\n    static void assertEq(Object want, Object got) {\n        if (!want.equals(got)) throw new AssertionError(\"expected \" + want + \" but was \" + got);\n    }\n\n    static int best(List<Integer> laps) {\n        int b = Integer.MAX_VALUE;\n        for (int t : laps) {\n            if (t > 0) b = Math.min(b, t);\n        }\n        return b;\n    }\n\n    public static void main(String[] args) {\n        test(\"finds the fastest lap\", () -> assertEq(57, best(List.of(58, 57, 61))));\n        test(\"ignores negatives\", () -> assertEq(57, best(List.of(58, -1, 57))));\n        System.out.println(passed + \"/\" + total + \" passed\");\n    }\n}\n",
+      "uses": [
+        "java.junit",
+        "java.lambda"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Both pass and it prints `2/2 passed`",
+          "expect": "✓ finds the fastest lap\n✓ ignores negatives\n2/2 passed"
+        }
+      ],
+      "hints": [
+        "Skip t <= 0."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does assertThrows check?",
+      "back": "That the code throws the expected exception type."
+    }
+  ]
+}

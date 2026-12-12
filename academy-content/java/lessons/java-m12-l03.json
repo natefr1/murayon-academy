@@ -1,0 +1,246 @@
+{
+  "id": "java-m12-l03",
+  "course": "java",
+  "module": "java-m12",
+  "title": "Parameterised tests",
+  "minutes": 12,
+  "lang": "java",
+  "teaches": [
+    "java.param-tests"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Many cases, one test",
+      "body": "JUnit's `@ParameterizedTest` runs one test body over many inputs:\n\n```java\n@ParameterizedTest\n@CsvSource({\"0,1\", \"30,2\", \"129,4\", \"200,5\"})\nvoid gearFor(int kmh, int gear) {\n    assertEquals(gear, Gears.forSpeed(kmh));\n}\n```\n\nCover **boundaries**: the last value in a range and the first value of the next. Most bugs live there."
+    },
+    {
+      "type": "read",
+      "title": "Table of cases",
+      "lines": [
+        {
+          "code": "public class Main {",
+          "explain": ""
+        },
+        {
+          "code": "    static int gear(int kmh) { return kmh < 30 ? 1 : kmh < 60 ? 2 : 3; }",
+          "explain": ""
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        int[][] cases = {{0, 1}, {29, 1}, {30, 2}, {60, 3}};",
+          "explain": "speed, expected gear"
+        },
+        {
+          "code": "        int ok = 0;",
+          "explain": ""
+        },
+        {
+          "code": "        for (int[] c : cases) if (gear(c[0]) == c[1]) ok++;",
+          "explain": ""
+        },
+        {
+          "code": "        System.out.println(ok + \"/\" + cases.length);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`4/4`",
+              "`3/4`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "4/4"
+    },
+    {
+      "type": "teach",
+      "title": "Property-style checks",
+      "body": "Some tests check a **rule** over many generated inputs: \"sorting twice equals sorting once\", \"parse(format(x)) == x\". Libraries: jqwik. Use a fixed random seed so failures reproduce."
+    },
+    {
+      "type": "read",
+      "title": "Seeded randomness",
+      "lines": [
+        {
+          "code": "public class Main {",
+          "explain": "Every Java program lives in a class; the file is Main.java."
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        java.util.Random r = new java.util.Random(42);",
+          "explain": "Same seed, same numbers every run."
+        },
+        {
+          "code": "        int fails = 0;",
+          "explain": ""
+        },
+        {
+          "code": "        for (int i = 0; i < 1000; i++) { int x = r.nextInt(1000); if (Math.abs(-x) != x) fails++; }",
+          "explain": ""
+        },
+        {
+          "code": "        System.out.println(fails);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`0`",
+              "`1000`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "0"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Where do bugs cluster?",
+          "options": [
+            "At range boundaries",
+            "In the middle of ranges"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why seed random tests?",
+          "options": [
+            "So failures reproduce",
+            "Speed"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Gear table test",
+      "goal": "```\n6/6 cases passed\n```",
+      "file": "Main.java",
+      "start": "public class Main {",
+      "uses": [
+        "java.param-tests",
+        "java.methods"
+      ],
+      "steps": [
+        {
+          "goal": "Write `static int gearFor(int kmh)` (1 <30, 2 <60, 3 <90, 4 <130, else 5)",
+          "why": "",
+          "hint": "",
+          "line": "    static int gearFor(int kmh) {\n        if (kmh < 30) return 1;\n        if (kmh < 60) return 2;\n        if (kmh < 90) return 3;\n        if (kmh < 130) return 4;\n        return 5;\n    }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "gear",
+              "regex": "static\\s+int\\s+gearFor",
+              "say": "Write gearFor."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "Run a table of 6 boundary cases and print how many passed",
+          "why": "",
+          "hint": "",
+          "line": "    public static void main(String[] args) {\n        int[][] cases = {{0, 1}, {29, 1}, {30, 2}, {89, 3}, {129, 4}, {130, 5}};\n        int ok = 0;\n        for (int[] c : cases) {\n            if (gearFor(c[0]) == c[1]) ok++;\n            else System.out.println(\"FAIL speed \" + c[0]);\n        }\n        System.out.println(ok + \"/\" + cases.length + \" cases passed\");\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "table",
+              "expect": "6/6 cases passed"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Leap year table",
+      "prompt": "Write `static boolean leap(int y)` (divisible by 4, except centuries unless divisible by 400). Test `{2024 true, 2026 false, 1900 false, 2000 true}` in a table and print `4/4`.",
+      "requirements": [
+        "Prints `4/4`"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "public class Main {\n    static boolean leap(int y) {\n        return (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;\n    }\n\n    public static void main(String[] args) {\n        int[] years = {2024, 2026, 1900, 2000};\n        boolean[] want = {true, false, false, true};\n        int ok = 0;\n        for (int i = 0; i < years.length; i++) {\n            if (leap(years[i]) == want[i]) ok++;\n        }\n        System.out.println(ok + \"/\" + years.length);\n    }\n}\n",
+      "uses": [
+        "java.param-tests"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `4/4`",
+          "expect": "4/4"
+        }
+      ],
+      "hints": [
+        "Two parallel arrays."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a parameterised test?",
+      "back": "One test body run over a table of inputs and expected outputs."
+    }
+  ]
+}

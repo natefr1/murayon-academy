@@ -1,0 +1,212 @@
+{
+  "id": "java-m11-l02",
+  "course": "java",
+  "module": "java-m11",
+  "title": "Maven and Gradle",
+  "minutes": 12,
+  "lang": "java",
+  "teaches": [
+    "java.maven"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Builds you can reproduce",
+      "body": "Nobody runs `javac` by hand on real projects. **Maven** (`pom.xml`) and **Gradle** (`build.gradle.kts`) download dependencies, compile, test and package:\n\n```text\nmvn package          # compile + test + build target/app.jar\n./gradlew build      # same with Gradle\njava -jar target/app.jar\n```\n\nBoth use the standard layout: `src/main/java`, `src/test/java`, `src/main/resources`."
+    },
+    {
+      "type": "read",
+      "title": "A minimal pom.xml",
+      "lines": [
+        {
+          "code": "<project>",
+          "explain": ""
+        },
+        {
+          "code": "  <groupId>com.murayon</groupId>",
+          "explain": "Organisation id."
+        },
+        {
+          "code": "  <artifactId>spintech</artifactId>",
+          "explain": "Project name."
+        },
+        {
+          "code": "  <version>1.4.0</version>",
+          "explain": ""
+        },
+        {
+          "code": "  <properties><maven.compiler.release>21</maven.compiler.release></properties>",
+          "explain": "Target Java 21."
+        },
+        {
+          "code": "  <dependencies>",
+          "explain": ""
+        },
+        {
+          "code": "    <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>5.11.0</version><scope>test</scope></dependency>",
+          "explain": "Test-only dependency."
+        },
+        {
+          "code": "  </dependencies>",
+          "explain": ""
+        },
+        {
+          "code": "</project>",
+          "explain": ""
+        }
+      ],
+      "intro": "Read along."
+    },
+    {
+      "type": "teach",
+      "title": "Gradle Kotlin DSL",
+      "body": "```kotlin\nplugins { java; application }\njava { toolchain { languageVersion = JavaLanguageVersion.of(21) } }\ndependencies { testImplementation(\"org.junit.jupiter:junit-jupiter:5.11.0\") }\napplication { mainClass = \"com.murayon.spintech.Main\" }\n```\n\nThe **wrapper** (`gradlew`) pins the Gradle version so every machine builds the same way."
+    },
+    {
+      "type": "read",
+      "title": "Everyday commands",
+      "lines": [
+        {
+          "code": "./gradlew test",
+          "explain": "Run tests."
+        },
+        {
+          "code": "./gradlew run",
+          "explain": "Run the application."
+        },
+        {
+          "code": "./gradlew build",
+          "explain": "Compile, test and package."
+        },
+        {
+          "code": "mvn dependency:tree",
+          "explain": "See every library pulled in."
+        }
+      ],
+      "intro": "Read along."
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Where do main sources live in a Maven/Gradle project?",
+          "options": [
+            "src/main/java",
+            "src/java"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does the Gradle wrapper do?",
+          "options": [
+            "Pins the Gradle version for everyone",
+            "Wraps exceptions"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Reading coordinates",
+      "goal": "```\ngroup: com.murayon\nartifact: spintech\nversion: 1.4.0\n```",
+      "file": "Main.java",
+      "start": "public class Main {",
+      "uses": [
+        "java.maven",
+        "java.csv"
+      ],
+      "steps": [
+        {
+          "goal": "Write `static void describe(String coords)` splitting a `group:artifact:version` string and printing each part",
+          "why": "Maven coordinates identify every library.",
+          "hint": "",
+          "line": "    static void describe(String coords) {\n        String[] p = coords.split(\":\");\n        System.out.println(\"group: \" + p[0]);\n        System.out.println(\"artifact: \" + p[1]);\n        System.out.println(\"version: \" + p[2]);\n    }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "split",
+              "regex": "split\\s*\\(\\s*\":\"\\s*\\)",
+              "say": "Split on colons."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "Describe `com.murayon:spintech:1.4.0`",
+          "why": "",
+          "hint": "",
+          "line": "    public static void main(String[] args) {\n        describe(\"com.murayon:spintech:1.4.0\");\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "coords",
+              "expect": "group: com.murayon\nartifact: spintech\nversion: 1.4.0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Artifact name",
+      "prompt": "Write `static String jarName(String coords)` returning `ARTIFACT-VERSION.jar` from `group:artifact:version`. Print it for `org.junit.jupiter:junit-jupiter:5.11.0`.",
+      "requirements": [
+        "Prints `junit-jupiter-5.11.0.jar`"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "public class Main {\n    static String jarName(String coords) {\n        String[] p = coords.split(\":\");\n        return p[1] + \"-\" + p[2] + \".jar\";\n    }\n\n    public static void main(String[] args) {\n        System.out.println(jarName(\"org.junit.jupiter:junit-jupiter:5.11.0\"));\n    }\n}\n",
+      "uses": [
+        "java.maven"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `junit-jupiter-5.11.0.jar`",
+          "expect": "junit-jupiter-5.11.0.jar"
+        }
+      ],
+      "hints": [
+        "Parts 1 and 2."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What do Maven and Gradle do?",
+      "back": "Fetch dependencies and compile, test and package the project."
+    }
+  ]
+}

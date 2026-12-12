@@ -1,0 +1,260 @@
+{
+  "id": "java-m12-l02",
+  "course": "java",
+  "module": "java-m12",
+  "title": "Test doubles",
+  "minutes": 15,
+  "lang": "java",
+  "teaches": [
+    "java.doubles"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Replacing dependencies",
+      "body": "When code depends on an interface, tests pass a **double**:\n\n- **Fake**: a working lightweight implementation (in-memory repository).\n- **Stub**: returns canned answers (`clock.now()` → 9:00).\n- **Mock/spy**: records calls so you can verify them.\n\n**Mockito** generates mocks: `Mailer m = mock(Mailer.class); verify(m).send(\"ava@x.com\", \"Welcome\");`. Hand-written fakes are often clearer."
+    },
+    {
+      "type": "read",
+      "title": "A spy",
+      "lines": [
+        {
+          "code": "import java.util.ArrayList;",
+          "explain": ""
+        },
+        {
+          "code": "import java.util.List;",
+          "explain": ""
+        },
+        {
+          "code": "public class Main {",
+          "explain": ""
+        },
+        {
+          "code": "    interface Mailer { void send(String to, String subject); }",
+          "explain": ""
+        },
+        {
+          "code": "    static class SpyMailer implements Mailer { final List<String> sent = new ArrayList<>(); public void send(String to, String s) { sent.add(to + \":\" + s); } }",
+          "explain": ""
+        },
+        {
+          "code": "    record Signup(Mailer mailer) { void register(String email) { if (email.contains(\"@\")) mailer.send(email, \"Welcome\"); } }",
+          "explain": ""
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        SpyMailer m = new SpyMailer();",
+          "explain": ""
+        },
+        {
+          "code": "        new Signup(m).register(\"nathan@x.com\");",
+          "explain": ""
+        },
+        {
+          "code": "        System.out.println(m.sent);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`[nathan@x.com:Welcome]`",
+              "`[]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "[nathan@x.com:Welcome]"
+    },
+    {
+      "type": "teach",
+      "title": "Don't over-mock",
+      "body": "Mock the edges (network, clock, email), not your own simple classes. Tests full of `verify(...)` break on every refactor without catching real bugs."
+    },
+    {
+      "type": "read",
+      "title": "Stub clock",
+      "lines": [
+        {
+          "code": "public class Main {",
+          "explain": ""
+        },
+        {
+          "code": "    interface Clock { int hour(); }",
+          "explain": ""
+        },
+        {
+          "code": "    static String greet(Clock c) { return c.hour() < 12 ? \"Morning\" : \"Evening\"; }",
+          "explain": ""
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        Clock nine = () -> 9;",
+          "explain": "A lambda stub."
+        },
+        {
+          "code": "        System.out.println(greet(nine));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`Morning`",
+              "`Evening`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "Morning"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "A spy...",
+          "options": [
+            "records calls for later checks",
+            "speeds up tests"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What should you mock?",
+          "options": [
+            "External edges like network and clock",
+            "Every class"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Testing a service",
+      "goal": "```\n✓ sends welcome email\n✓ rejects invalid address\n```",
+      "file": "Main.java",
+      "start": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {",
+      "uses": [
+        "java.doubles",
+        "java.interface",
+        "java.list"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `interface Mailer`, a `SpyMailer`, and `record Signup(Mailer mailer)` with `boolean register(String email)`",
+          "why": "",
+          "hint": "",
+          "line": "    interface Mailer {\n        void send(String to, String subject);\n    }\n\n    static class SpyMailer implements Mailer {\n        final List<String> sent = new ArrayList<>();\n\n        public void send(String to, String subject) {\n            sent.add(to + \":\" + subject);\n        }\n    }\n\n    record Signup(Mailer mailer) {\n        boolean register(String email) {\n            if (!email.contains(\"@\")) return false;\n            mailer.send(email, \"Welcome\");\n            return true;\n        }\n    }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "spy",
+              "regex": "class\\s+SpyMailer\\s+implements\\s+Mailer",
+              "say": "Write the spy."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "Check both behaviours with spies and print ✓/✗",
+          "why": "",
+          "hint": "",
+          "line": "    public static void main(String[] args) {\n        SpyMailer a = new SpyMailer();\n        new Signup(a).register(\"nathan@x.com\");\n        System.out.println((a.sent.equals(List.of(\"nathan@x.com:Welcome\")) ? \"✓\" : \"✗\") + \" sends welcome email\");\n        SpyMailer b = new SpyMailer();\n        boolean ok = new Signup(b).register(\"nope\");\n        System.out.println((!ok && b.sent.isEmpty() ? \"✓\" : \"✗\") + \" rejects invalid address\");\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "doubles",
+              "expect": "✓ sends welcome email\n✓ rejects invalid address"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Stubbed expiry",
+      "prompt": "Declare `interface Clock { long now(); }` and `static boolean expired(Clock c, long at)` (now > at). Using lambda stubs returning 100 and 300, print `expired` for at=200: `false` then `true`.",
+      "requirements": [
+        "Prints `false` then `true`"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "public class Main {\n    interface Clock {\n        long now();\n    }\n\n    static boolean expired(Clock c, long at) {\n        return c.now() > at;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(expired(() -> 100, 200));\n        System.out.println(expired(() -> 300, 200));\n    }\n}\n",
+      "uses": [
+        "java.doubles",
+        "java.interface"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `false` then `true`",
+          "expect": "false\ntrue"
+        }
+      ],
+      "hints": [
+        "Lambdas as stubs."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Fake vs stub vs spy?",
+      "back": "Fake: working light version. Stub: canned answers. Spy: records calls."
+    }
+  ]
+}

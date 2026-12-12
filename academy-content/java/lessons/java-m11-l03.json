@@ -1,0 +1,213 @@
+{
+  "id": "java-m11-l03",
+  "course": "java",
+  "module": "java-m11",
+  "title": "Dependencies and versions",
+  "minutes": 12,
+  "lang": "java",
+  "teaches": [
+    "java.deps"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Semantic versions",
+      "body": "Libraries use **MAJOR.MINOR.PATCH**: patch = fixes, minor = new features, major = breaking changes. Upgrade patches freely; read release notes for majors.\n\nDependency hygiene:\n\n- Pin versions (no \"latest\").\n- Use a **BOM** to align families of libraries (Spring, Jackson).\n- Scan for vulnerabilities (OWASP Dependency-Check, Dependabot)."
+    },
+    {
+      "type": "read",
+      "title": "Comparing versions",
+      "lines": [
+        {
+          "code": "public class Main {",
+          "explain": ""
+        },
+        {
+          "code": "    static int[] parse(String v) { String[] p = v.split(\"\\\\.\"); return new int[]{Integer.parseInt(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2])}; }",
+          "explain": "`split` takes a regex, so the dot is escaped."
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        int[] a = parse(\"1.10.0\"), b = parse(\"1.9.3\");",
+          "explain": ""
+        },
+        {
+          "code": "        System.out.println(a[1] > b[1]);",
+          "explain": "Compare numbers, not strings (\"10\" < \"9\" as text).",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`true`",
+              "`false`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "true"
+    },
+    {
+      "type": "teach",
+      "title": "Transitive dependencies",
+      "body": "Libraries pull in their own libraries. Two different versions of the same library can conflict; `mvn dependency:tree` / `gradle dependencies` show who brought what."
+    },
+    {
+      "type": "read",
+      "title": "Gradle version catalog (reference)",
+      "lines": [
+        {
+          "code": "[versions]",
+          "explain": ""
+        },
+        {
+          "code": "junit = \"5.11.0\"",
+          "explain": ""
+        },
+        {
+          "code": "[libraries]",
+          "explain": ""
+        },
+        {
+          "code": "junit = { module = \"org.junit.jupiter:junit-jupiter\", version.ref = \"junit\" }",
+          "explain": "One place for every version."
+        }
+      ],
+      "intro": "gradle/libs.versions.toml: read along."
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "A MAJOR version bump means...",
+          "options": [
+            "breaking changes",
+            "bug fixes only"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What are transitive dependencies?",
+          "options": [
+            "Libraries your libraries depend on",
+            "Test libraries"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Upgrade advisor",
+      "goal": "```\n1.4.2 -> 1.4.3: patch (safe)\n1.4.2 -> 1.5.0: minor (new features)\n1.4.2 -> 2.0.0: major (read release notes)\n```",
+      "file": "Main.java",
+      "start": "public class Main {",
+      "uses": [
+        "java.deps",
+        "java.methods"
+      ],
+      "steps": [
+        {
+          "goal": "Write `static String kind(String from, String to)` comparing parts and returning the bump description",
+          "why": "",
+          "hint": "",
+          "line": "    static String kind(String from, String to) {\n        String[] a = from.split(\"\\\\.\"), b = to.split(\"\\\\.\");\n        if (!a[0].equals(b[0])) return \"major (read release notes)\";\n        if (!a[1].equals(b[1])) return \"minor (new features)\";\n        return \"patch (safe)\";\n    }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "kind",
+              "regex": "static\\s+String\\s+kind",
+              "say": "Write kind()."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "Print it for three upgrades",
+          "why": "",
+          "hint": "",
+          "line": "    public static void main(String[] args) {\n        for (String to : new String[]{\"1.4.3\", \"1.5.0\", \"2.0.0\"}) System.out.println(\"1.4.2 -> \" + to + \": \" + kind(\"1.4.2\", to));\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "advisor",
+              "expect": "1.4.2 -> 1.4.3: patch (safe)\n1.4.2 -> 1.5.0: minor (new features)\n1.4.2 -> 2.0.0: major (read release notes)"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Next version",
+      "prompt": "Write `static String next(String v, String kind)` for `major`/`minor`/`patch` (major resets minor and patch). Print `next(\"1.4.2\", \"minor\")` and `next(\"1.4.2\", \"major\")`.",
+      "requirements": [
+        "Prints `1.5.0` then `2.0.0`"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "public class Main {\n    static String next(String v, String kind) {\n        String[] p = v.split(\"\\\\.\");\n        int ma = Integer.parseInt(p[0]), mi = Integer.parseInt(p[1]), pa = Integer.parseInt(p[2]);\n        return switch (kind) {\n            case \"major\" -> (ma + 1) + \".0.0\";\n            case \"minor\" -> ma + \".\" + (mi + 1) + \".0\";\n            default -> ma + \".\" + mi + \".\" + (pa + 1);\n        };\n    }\n\n    public static void main(String[] args) {\n        System.out.println(next(\"1.4.2\", \"minor\"));\n        System.out.println(next(\"1.4.2\", \"major\"));\n    }\n}\n",
+      "uses": [
+        "java.deps"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `1.5.0` then `2.0.0`",
+          "expect": "1.5.0\n2.0.0"
+        }
+      ],
+      "hints": [
+        "Split on `\\\\.`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why pin dependency versions?",
+      "back": "So builds are reproducible and upgrades are deliberate."
+    }
+  ]
+}

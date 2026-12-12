@@ -215,7 +215,7 @@ pub fn plan(entry: &str, files: &[String], win: bool) -> Option<Vec<Step>> {
         "java" => {
             let mut a = s(&["-encoding", "UTF-8", "-d", "out"]);
             a.extend(of("java"));
-            vec![Step { tool: "javac", args: a, compile: true }, Step { tool: "java", args: s(&["-cp", "out", &base]), compile: false }]
+            vec![Step { tool: "javac", args: a, compile: true }, Step { tool: "java", args: s(&["-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8", "-cp", "out", &base]), compile: false }]
         }
         "rs" => vec![Step { tool: "rustc", args: s(&["--edition", "2021", "-g", entry, "-o", &exe]), compile: true }, run_prog],
         "swift" => {
