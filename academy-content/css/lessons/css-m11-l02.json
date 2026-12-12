@@ -1,0 +1,185 @@
+{
+  "id": "css-m11-l02",
+  "course": "css",
+  "module": "css-m11",
+  "title": "Reduced motion",
+  "minutes": 12,
+  "lang": "css",
+  "teaches": [
+    "css.motion"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Respect user settings",
+      "body": "Some people get dizzy or ill from motion. They can turn on \"reduce motion\" in their OS, and CSS can respond:\n\n```css\n@media (prefers-reduced-motion: reduce) {\n  *, *::before, *::after {\n    animation-duration: 0.01ms !important;\n    transition-duration: 0.01ms !important;\n    scroll-behavior: auto !important;\n  }\n}\n```\n\nOr the reverse: only add motion inside `(prefers-reduced-motion: no-preference)`."
+    },
+    {
+      "type": "read",
+      "title": "Motion only when OK",
+      "lines": [
+        {
+          "code": ".card { transition: none; }",
+          "explain": ""
+        },
+        {
+          "code": "@media (prefers-reduced-motion: no-preference) { .card { transition: transform 200ms; } }",
+          "explain": ""
+        },
+        {
+          "code": "/* @test div.card */",
+          "explain": "Base styles have no motion.",
+          "predict": {
+            "question": "Default transition?",
+            "options": [
+              "none",
+              "200ms"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": ".card (0,1,0) { transition: none }\n@media (prefers-reduced-motion: no-preference) .card (0,1,0) { transition: transform 200ms }\n\ndiv.card ->\n  transition: none"
+    },
+    {
+      "type": "teach",
+      "title": "Parallax and autoplay",
+      "body": "Large movement, parallax, and auto-playing carousels are the worst offenders: make them opt-in."
+    },
+    {
+      "type": "read",
+      "title": "Smooth scroll only if allowed",
+      "lines": [
+        {
+          "code": "@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }",
+          "explain": "",
+          "predict": {
+            "question": "When is scrolling smooth?",
+            "options": [
+              "Only when the user has not asked to reduce motion",
+              "Always"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "@media (prefers-reduced-motion: no-preference) html (0,0,1) { scroll-behavior: smooth }"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which media feature detects the setting?",
+          "options": [
+            "prefers-reduced-motion",
+            "prefers-motion"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Safest default?",
+          "options": [
+            "Little or no motion, more when allowed",
+            "Lots of motion"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Safe loader",
+      "goal": "A spinner that becomes a calm pulse for reduced-motion users.",
+      "file": "style.css",
+      "start": "",
+      "uses": [
+        "css.motion",
+        "css.keyframes"
+      ],
+      "steps": [
+        {
+          "goal": "Spinner by default",
+          "why": "",
+          "hint": "",
+          "line": "@keyframes spin { to { transform: rotate(360deg); } }\n.loader { animation: spin 1s linear infinite; }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step1",
+              "expect": "@keyframes spin\n.loader (0,1,0) { animation: spin 1s linear infinite }"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*[a-z-]+\\s*=\\s*",
+              "say": "CSS declarations use a colon: `color: red;`."
+            },
+            {
+              "regex": "print\\(|console\\.log",
+              "say": "CSS has no print: rules describe how elements look."
+            }
+          ]
+        },
+        {
+          "goal": "Slower, gentler version for reduced motion, then test",
+          "why": "",
+          "hint": "",
+          "line": "@media (prefers-reduced-motion: reduce) { .loader { animation-duration: 3s; } }\n/* @test div.loader */",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "@keyframes spin\n.loader (0,1,0) { animation: spin 1s linear infinite }\n@media (prefers-reduced-motion: reduce) .loader (0,1,0) { animation-duration: 3s }\n\ndiv.loader ->\n  animation: spin 1s linear infinite"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*[a-z-]+\\s*=\\s*",
+              "say": "CSS declarations use a colon: `color: red;`."
+            },
+            {
+              "regex": "print\\(|console\\.log",
+              "say": "CSS has no print: rules describe how elements look."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "No smooth scroll",
+      "prompt": "Write `html { scroll-behavior: auto; }` and, inside `@media (prefers-reduced-motion: no-preference)`, `html { scroll-behavior: smooth; }`; test `html`.",
+      "requirements": [
+        "html resolves to auto"
+      ],
+      "file": "style.css",
+      "start": "",
+      "solution": "html { scroll-behavior: auto; }\n@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }\n/* @test html */\n",
+      "uses": [
+        "css.motion"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "html resolves to auto",
+          "expect": "html (0,0,1) { scroll-behavior: auto }\n@media (prefers-reduced-motion: no-preference) html (0,0,1) { scroll-behavior: smooth }\n\nhtml ->\n  scroll-behavior: auto"
+        }
+      ],
+      "hints": [
+        "Base is auto."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you respect reduced-motion users?",
+      "back": "Use the prefers-reduced-motion media query to reduce or remove animation."
+    }
+  ]
+}

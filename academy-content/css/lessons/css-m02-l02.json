@@ -1,0 +1,217 @@
+{
+  "id": "css-m02-l02",
+  "course": "css",
+  "module": "css-m02",
+  "title": "Source order and !important",
+  "minutes": 12,
+  "lang": "css",
+  "teaches": [
+    "css.order"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Ties go to the last rule",
+      "body": "With equal specificity, the rule that appears **later** wins. That's why a theme file loaded after a base file overrides it.\n\n`!important` jumps ahead of normal declarations regardless of specificity. It's a last resort: once you use it, the only way to override is another `!important`."
+    },
+    {
+      "type": "read",
+      "title": "Last one wins",
+      "lines": [
+        {
+          "code": ".price { color: green; }",
+          "explain": ""
+        },
+        {
+          "code": ".price { color: gold; }",
+          "explain": "Same specificity, later."
+        },
+        {
+          "code": "/* @test span.price */",
+          "explain": "",
+          "predict": {
+            "question": "Colour?",
+            "options": [
+              "gold",
+              "green"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": ".price (0,1,0) { color: green }\n.price (0,1,0) { color: gold }\n\nspan.price ->\n  color: gold"
+    },
+    {
+      "type": "teach",
+      "title": "!important",
+      "body": "Legitimate uses are rare: utility classes like `.hidden { display: none !important; }` or overriding third-party styles you can't edit."
+    },
+    {
+      "type": "read",
+      "title": "Important beats specific",
+      "lines": [
+        {
+          "code": "#cart .total { color: black; }",
+          "explain": ""
+        },
+        {
+          "code": ".highlight { color: orange !important; }",
+          "explain": ""
+        },
+        {
+          "code": "/* @test div#cart span.total.highlight */",
+          "explain": "",
+          "predict": {
+            "question": "Colour?",
+            "options": [
+              "orange",
+              "black"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "#cart .total (1,1,0) { color: black }\n.highlight (0,1,0) { color: orange !important }\n\ndiv#cart span.total.highlight ->\n  color: orange"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Equal specificity: which rule wins?",
+          "options": [
+            "The later one",
+            "The first one"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "When is !important reasonable?",
+          "options": [
+            "Rarely: utilities or third-party overrides",
+            "Whenever a style does not apply"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Theme override",
+      "goal": "A base colour, a theme override later in the file, and a utility that must always win.",
+      "file": "style.css",
+      "start": "",
+      "uses": [
+        "css.order",
+        "css.specificity"
+      ],
+      "steps": [
+        {
+          "goal": "Base text colour",
+          "why": "",
+          "hint": "",
+          "line": ".text { color: #222; }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step1",
+              "expect": ".text (0,1,0) { color: #222 }"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*[a-z-]+\\s*=\\s*",
+              "say": "CSS declarations use a colon: `color: red;`."
+            },
+            {
+              "regex": "print\\(|console\\.log",
+              "say": "CSS has no print: rules describe how elements look."
+            }
+          ]
+        },
+        {
+          "goal": "Dark theme override later in the file",
+          "why": "",
+          "hint": "",
+          "line": ".text { color: #eee; }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": ".text (0,1,0) { color: #222 }\n.text (0,1,0) { color: #eee }"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*[a-z-]+\\s*=\\s*",
+              "say": "CSS declarations use a colon: `color: red;`."
+            },
+            {
+              "regex": "print\\(|console\\.log",
+              "say": "CSS has no print: rules describe how elements look."
+            }
+          ]
+        },
+        {
+          "goal": "An important muted utility, then test",
+          "why": "",
+          "hint": "",
+          "line": ".muted { color: #888 !important; }\n/* @test p.text.muted */",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step3",
+              "expect": ".text (0,1,0) { color: #222 }\n.text (0,1,0) { color: #eee }\n.muted (0,1,0) { color: #888 !important }\n\np.text.muted ->\n  color: #888"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*[a-z-]+\\s*=\\s*",
+              "say": "CSS declarations use a colon: `color: red;`."
+            },
+            {
+              "regex": "print\\(|console\\.log",
+              "say": "CSS has no print: rules describe how elements look."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Hidden utility",
+      "prompt": "Write `.panel { display: block; }` and `.hidden { display: none !important; }`, then test `div.panel.hidden`.",
+      "requirements": [
+        "The panel resolves to display: none"
+      ],
+      "file": "style.css",
+      "start": "",
+      "solution": ".panel { display: block; }\n.hidden { display: none !important; }\n/* @test div.panel.hidden */\n",
+      "uses": [
+        "css.order"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "The panel resolves to display: none",
+          "expect": ".panel (0,1,0) { display: block }\n.hidden (0,1,0) { display: none !important }\n\ndiv.panel.hidden ->\n  display: none"
+        }
+      ],
+      "hints": [
+        "!important wins."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does !important do?",
+      "back": "Makes a declaration win over normal ones regardless of specificity."
+    }
+  ]
+}

@@ -1,0 +1,189 @@
+{
+  "id": "css-m12-l03",
+  "course": "css",
+  "module": "css-m12",
+  "title": "Scoping and nesting",
+  "minutes": 15,
+  "lang": "css",
+  "teaches": [
+    "css.scoping"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Avoiding collisions",
+      "body": "- **CSS Modules** / framework scoping rename classes per component so names never clash.\n- **Native nesting** groups related rules:\n\n```css\n.card {\n  padding: 1rem;\n  & h3 { margin: 0; }\n}\n```\n\n- `:where()` adds **zero** specificity, perfect for defaults that are easy to override: `:where(.prose) a { … }`."
+    },
+    {
+      "type": "read",
+      "title": "Zero-specificity defaults",
+      "lines": [
+        {
+          "code": ":where(.prose) p { margin-bottom: 1em; }",
+          "explain": ":where() contributes nothing."
+        },
+        {
+          "code": ".tight { margin-bottom: 0; }",
+          "explain": ""
+        },
+        {
+          "code": "/* @test article.prose p.tight */",
+          "explain": "",
+          "predict": {
+            "question": "Who wins?",
+            "options": [
+              ".tight",
+              "the :where rule"
+            ],
+            "answer": 0,
+            "why": "(0,1,0) beats (0,0,1)."
+          }
+        }
+      ],
+      "output": ":where(.prose) p (0,1,1) { margin-bottom: 1em }\n.tight (0,1,0) { margin-bottom: 0 }\n\narticle.prose p.tight ->\n  margin-bottom: 0"
+    },
+    {
+      "type": "teach",
+      "title": "Naming conventions",
+      "body": "Without tooling, prefix component classes (`.tms-btn`) and follow BEM so names stay unique."
+    },
+    {
+      "type": "read",
+      "title": "Prefixed component",
+      "lines": [
+        {
+          "code": ".tms-card { border-radius: 12px; }",
+          "explain": ""
+        },
+        {
+          "code": ".tms-card__title { font-weight: 700; }",
+          "explain": "",
+          "predict": {
+            "question": "Why the prefix?",
+            "options": [
+              "Avoid clashes with other styles",
+              "Required by browsers"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": ".tms-card (0,1,0) { border-radius: 12px }\n.tms-card__title (0,1,0) { font-weight: 700 }"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Specificity added by :where()?",
+          "options": [
+            "Zero",
+            "Same as its argument"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What do CSS Modules solve?",
+          "options": [
+            "Class name collisions",
+            "Slow selectors"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Overridable prose styles",
+      "goal": "Article defaults wrapped in :where() so components can override them easily.",
+      "file": "style.css",
+      "start": "",
+      "uses": [
+        "css.scoping",
+        "css.specificity"
+      ],
+      "steps": [
+        {
+          "goal": "Low-specificity prose defaults",
+          "why": "",
+          "hint": "",
+          "line": ":where(.prose) a { color: #6cb6ff; text-decoration: underline; }\n:where(.prose) img { border-radius: 8px; }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step1",
+              "expect": ":where(.prose) a (0,1,1) { color: #6cb6ff; text-decoration: underline }\n:where(.prose) img (0,1,1) { border-radius: 8px }"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*[a-z-]+\\s*=\\s*",
+              "say": "CSS declarations use a colon: `color: red;`."
+            },
+            {
+              "regex": "print\\(|console\\.log",
+              "say": "CSS has no print: rules describe how elements look."
+            }
+          ]
+        },
+        {
+          "goal": "A component class overrides, then test",
+          "why": "",
+          "hint": "",
+          "line": ".btn { color: #fff; text-decoration: none; }\n/* @test article.prose a.btn */",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": ":where(.prose) a (0,1,1) { color: #6cb6ff; text-decoration: underline }\n:where(.prose) img (0,1,1) { border-radius: 8px }\n.btn (0,1,0) { color: #fff; text-decoration: none }\n\narticle.prose a.btn ->\n  color: #fff\n  text-decoration: none"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*[a-z-]+\\s*=\\s*",
+              "say": "CSS declarations use a colon: `color: red;`."
+            },
+            {
+              "regex": "print\\(|console\\.log",
+              "say": "CSS has no print: rules describe how elements look."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Where default",
+      "prompt": "Write `:where(.list) li { padding: 4px; }` and `.compact { padding: 0; }`; test `ul.list li.compact`.",
+      "requirements": [
+        "The item resolves to padding 0"
+      ],
+      "file": "style.css",
+      "start": "",
+      "solution": ":where(.list) li { padding: 4px; }\n.compact { padding: 0; }\n/* @test ul.list li.compact */\n",
+      "uses": [
+        "css.scoping"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "The item resolves to padding 0",
+          "expect": ":where(.list) li (0,1,1) { padding: 4px }\n.compact (0,1,0) { padding: 0 }\n\nul.list li.compact ->\n  padding: 0"
+        }
+      ],
+      "hints": [
+        ":where adds no specificity."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is :where() useful for?",
+      "back": "Writing defaults with zero specificity so they are easy to override."
+    }
+  ]
+}

@@ -1,0 +1,197 @@
+{
+  "id": "css-m08-l02",
+  "course": "css",
+  "module": "css-m08",
+  "title": "Tokens and themes",
+  "minutes": 15,
+  "lang": "css",
+  "teaches": [
+    "css.tokens"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Design tokens",
+      "body": "**Tokens** name every design decision: colours, spacing, radii, shadows, type sizes. Two layers work well:\n\n- **primitive** tokens: `--orange-500: #ff6a00`\n- **semantic** tokens: `--color-accent: var(--orange-500)`, `--color-bg`, `--color-text`\n\nComponents use only semantic tokens; themes swap what they point to."
+    },
+    {
+      "type": "read",
+      "title": "Two layers",
+      "lines": [
+        {
+          "code": ":root { --orange-500: #ff6a00; --gray-900: #111; --color-accent: var(--orange-500); --color-bg: var(--gray-900); }",
+          "explain": ""
+        },
+        {
+          "code": ".page { background: var(--color-bg); }",
+          "explain": ""
+        },
+        {
+          "code": "/* @test body.page */",
+          "explain": "",
+          "predict": {
+            "question": "Resolved background?",
+            "options": [
+              "#111",
+              "var(--gray-900)"
+            ],
+            "answer": 0,
+            "why": "Variables resolve through both layers."
+          }
+        }
+      ],
+      "output": ":root (0,1,0) { --orange-500: #ff6a00; --gray-900: #111; --color-accent: var(--orange-500); --color-bg: var(--gray-900) }\n.page (0,1,0) { background: var(--color-bg) }\n\nbody.page ->\n  background: #111"
+    },
+    {
+      "type": "teach",
+      "title": "Themes",
+      "body": "A theme is a different set of semantic tokens, applied by a class or attribute: `[data-theme=\"light\"] { --color-bg: #fff; }`."
+    },
+    {
+      "type": "read",
+      "title": "Light theme class",
+      "lines": [
+        {
+          "code": ":root { --color-bg: #111; }",
+          "explain": ""
+        },
+        {
+          "code": ".light { --color-bg: #fafafa; }",
+          "explain": ""
+        },
+        {
+          "code": ".page { background: var(--color-bg); }",
+          "explain": ""
+        },
+        {
+          "code": "/* @test body.page.light */",
+          "explain": "",
+          "predict": {
+            "question": "Background in the light theme?",
+            "options": [
+              "#fafafa",
+              "#111"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": ":root (0,1,0) { --color-bg: #111 }\n.light (0,1,0) { --color-bg: #fafafa }\n.page (0,1,0) { background: var(--color-bg) }\n\nbody.page.light ->\n  background: #fafafa"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What do components use?",
+          "options": [
+            "Semantic tokens",
+            "Raw hex values"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How does a theme work?",
+          "options": [
+            "It redefines semantic tokens",
+            "It rewrites every component"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Spacing scale",
+      "goal": "Spacing tokens on a 4px grid, used by a card.",
+      "file": "style.css",
+      "start": "",
+      "uses": [
+        "css.tokens",
+        "css.vars"
+      ],
+      "steps": [
+        {
+          "goal": "Spacing tokens",
+          "why": "",
+          "hint": "",
+          "line": ":root { --space-1: 4px; --space-2: 8px; --space-4: 16px; --space-6: 24px; }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step1",
+              "expect": ":root (0,1,0) { --space-1: 4px; --space-2: 8px; --space-4: 16px; --space-6: 24px }"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*[a-z-]+\\s*=\\s*",
+              "say": "CSS declarations use a colon: `color: red;`."
+            },
+            {
+              "regex": "print\\(|console\\.log",
+              "say": "CSS has no print: rules describe how elements look."
+            }
+          ]
+        },
+        {
+          "goal": "A card using them, then test",
+          "why": "",
+          "hint": "",
+          "line": ".card { padding: var(--space-4); margin-bottom: var(--space-6); gap: var(--space-2); }\n/* @test div.card */",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": ":root (0,1,0) { --space-1: 4px; --space-2: 8px; --space-4: 16px; --space-6: 24px }\n.card (0,1,0) { padding: var(--space-4); margin-bottom: var(--space-6); gap: var(--space-2) }\n\ndiv.card ->\n  gap: 8px\n  margin-bottom: 24px\n  padding: 16px"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*[a-z-]+\\s*=\\s*",
+              "say": "CSS declarations use a colon: `color: red;`."
+            },
+            {
+              "regex": "print\\(|console\\.log",
+              "say": "CSS has no print: rules describe how elements look."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Accent theme",
+      "prompt": "Define `:root { --accent: #ff6a00; }`, `.blue { --accent: #0a84ff; }` and `.link { color: var(--accent); }`; test `a.link.blue`.",
+      "requirements": [
+        "The link resolves to #0a84ff"
+      ],
+      "file": "style.css",
+      "start": "",
+      "solution": ":root { --accent: #ff6a00; }\n.blue { --accent: #0a84ff; }\n.link { color: var(--accent); }\n/* @test a.link.blue */\n",
+      "uses": [
+        "css.tokens"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "The link resolves to #0a84ff",
+          "expect": ":root (0,1,0) { --accent: #ff6a00 }\n.blue (0,1,0) { --accent: #0a84ff }\n.link (0,1,0) { color: var(--accent) }\n\na.link.blue ->\n  color: #0a84ff"
+        }
+      ],
+      "hints": [
+        "The class overrides the token."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Primitive vs semantic tokens?",
+      "back": "Primitive: raw values. Semantic: named by purpose and used by components."
+    }
+  ]
+}

@@ -1,0 +1,221 @@
+{
+  "id": "css-m02-l03",
+  "course": "css",
+  "module": "css-m02",
+  "title": "Layers and inheritance",
+  "minutes": 15,
+  "lang": "css",
+  "teaches": [
+    "css.layers"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Cascade layers",
+      "body": "`@layer` groups styles into ordered layers; **later layers win** regardless of specificity, and **unlayered** styles beat all layers:\n\n```css\n@layer reset, base, components;\n@layer base { a { color: blue; } }\n@layer components { .btn { color: white; } }\n```\n\nThis tames specificity wars in big codebases.\n\n**Inheritance**: some properties (`color`, `font-*`, `line-height`) pass down to children automatically; box properties (`margin`, `border`) don't."
+    },
+    {
+      "type": "read",
+      "title": "Layer order",
+      "lines": [
+        {
+          "code": "@layer base, theme;",
+          "explain": "Declare the order first."
+        },
+        {
+          "code": "@layer theme { a { color: blue; } }",
+          "explain": ""
+        },
+        {
+          "code": "@layer base { #nav a { color: black; } }",
+          "explain": "Higher specificity, but an earlier layer."
+        },
+        {
+          "code": "/* @test nav#nav a */",
+          "explain": "",
+          "predict": {
+            "question": "Who wins?",
+            "options": [
+              "theme (blue)",
+              "base (black)"
+            ],
+            "answer": 0,
+            "why": "Layer order beats specificity."
+          }
+        }
+      ],
+      "output": "@layer base, theme;\n@layer theme a (0,0,1) { color: blue }\n@layer base #nav a (1,0,1) { color: black }\n\nnav#nav a ->\n  color: blue"
+    },
+    {
+      "type": "teach",
+      "title": "Unlayered wins",
+      "body": "Styles outside any layer override all layered styles, handy for quick page-specific tweaks."
+    },
+    {
+      "type": "read",
+      "title": "Unlayered",
+      "lines": [
+        {
+          "code": "@layer components { .btn { padding: 8px; } }",
+          "explain": ""
+        },
+        {
+          "code": ".btn { padding: 12px; }",
+          "explain": "Not in a layer."
+        },
+        {
+          "code": "/* @test button.btn */",
+          "explain": "",
+          "predict": {
+            "question": "Padding?",
+            "options": [
+              "12px",
+              "8px"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "@layer components .btn (0,1,0) { padding: 8px }\n.btn (0,1,0) { padding: 12px }\n\nbutton.btn ->\n  padding: 12px"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Later layer vs more specific selector in an earlier layer?",
+          "options": [
+            "Later layer wins",
+            "Specificity wins"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Is `color` inherited?",
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Layered design system",
+      "goal": "Reset, base and components layers, with a test showing the component wins.",
+      "file": "style.css",
+      "start": "",
+      "uses": [
+        "css.layers",
+        "css.specificity"
+      ],
+      "steps": [
+        {
+          "goal": "Declare the layer order",
+          "why": "",
+          "hint": "",
+          "line": "@layer reset, base, components;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step1",
+              "expect": "@layer reset, base, components;"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*[a-z-]+\\s*=\\s*",
+              "say": "CSS declarations use a colon: `color: red;`."
+            },
+            {
+              "regex": "print\\(|console\\.log",
+              "say": "CSS has no print: rules describe how elements look."
+            }
+          ]
+        },
+        {
+          "goal": "Base link styles and a component button",
+          "why": "",
+          "hint": "",
+          "line": "@layer base { a { color: #0a58ca; text-decoration: underline; } }\n@layer components { .btn { color: #fff; text-decoration: none; } }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "@layer reset, base, components;\n@layer base a (0,0,1) { color: #0a58ca; text-decoration: underline }\n@layer components .btn (0,1,0) { color: #fff; text-decoration: none }"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*[a-z-]+\\s*=\\s*",
+              "say": "CSS declarations use a colon: `color: red;`."
+            },
+            {
+              "regex": "print\\(|console\\.log",
+              "say": "CSS has no print: rules describe how elements look."
+            }
+          ]
+        },
+        {
+          "goal": "Test a link styled as a button",
+          "why": "",
+          "hint": "",
+          "line": "/* @test a.btn */",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step3",
+              "expect": "@layer reset, base, components;\n@layer base a (0,0,1) { color: #0a58ca; text-decoration: underline }\n@layer components .btn (0,1,0) { color: #fff; text-decoration: none }\n\na.btn ->\n  color: #fff\n  text-decoration: none"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*[a-z-]+\\s*=\\s*",
+              "say": "CSS declarations use a colon: `color: red;`."
+            },
+            {
+              "regex": "print\\(|console\\.log",
+              "say": "CSS has no print: rules describe how elements look."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Override a layer",
+      "prompt": "Put `.card { border: 1px solid gray; }` in `@layer base`, then write an unlayered `.card { border: 2px solid orange; }` and test `div.card`.",
+      "requirements": [
+        "The card resolves to the orange border"
+      ],
+      "file": "style.css",
+      "start": "",
+      "solution": "@layer base { .card { border: 1px solid gray; } }\n.card { border: 2px solid orange; }\n/* @test div.card */\n",
+      "uses": [
+        "css.layers"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "The card resolves to the orange border",
+          "expect": "@layer base .card (0,1,0) { border: 1px solid gray }\n.card (0,1,0) { border: 2px solid orange }\n\ndiv.card ->\n  border: 2px solid orange"
+        }
+      ],
+      "hints": [
+        "Unlayered beats layered."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do cascade layers decide conflicts?",
+      "back": "Later layers win, and unlayered styles beat all layers."
+    }
+  ]
+}

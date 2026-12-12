@@ -1,0 +1,184 @@
+{
+  "id": "css-m13-l01",
+  "course": "css",
+  "module": "css-m13",
+  "title": "The rendering pipeline",
+  "minutes": 15,
+  "lang": "css",
+  "teaches": [
+    "css.pipeline"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "What the browser does each frame",
+      "body": "1. **Style**: match selectors, compute values\n2. **Layout**: work out sizes and positions\n3. **Paint**: fill pixels (text, colours, shadows)\n4. **Composite**: combine layers on the GPU\n\nChanging `width`, `top` or `font-size` triggers layout → paint → composite. Changing `color` triggers paint. Changing `transform` or `opacity` can skip straight to composite. At 60 fps you have ~16 ms per frame."
+    },
+    {
+      "type": "read",
+      "title": "Expensive vs cheap",
+      "lines": [
+        {
+          "code": ".slow:hover { width: 320px; }",
+          "explain": "Layout + paint every frame of an animation."
+        },
+        {
+          "code": ".fast:hover { transform: scale(1.05); }",
+          "explain": "Composite only."
+        },
+        {
+          "code": "/* @test div.fast */",
+          "explain": "",
+          "predict": {
+            "question": "Which is cheaper to animate?",
+            "options": [
+              "transform",
+              "width"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": ".slow:hover (0,2,0) { width: 320px }\n.fast:hover (0,2,0) { transform: scale(1.05) }\n\ndiv.fast ->"
+    },
+    {
+      "type": "teach",
+      "title": "Containment",
+      "body": "`contain: content` tells the browser a widget's layout doesn't affect the rest of the page; `content-visibility: auto` skips rendering off-screen sections."
+    },
+    {
+      "type": "read",
+      "title": "Skipping off-screen work",
+      "lines": [
+        {
+          "code": ".section { content-visibility: auto; contain-intrinsic-size: auto 800px; }",
+          "explain": "Reserve an estimated height.",
+          "predict": {
+            "question": "What is skipped?",
+            "options": [
+              "Rendering sections that are off screen",
+              "Downloading CSS"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": ".section (0,1,0) { content-visibility: auto; contain-intrinsic-size: auto 800px }"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which change avoids layout?",
+          "options": [
+            "transform",
+            "height"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Time budget per frame at 60 fps?",
+          "options": [
+            "About 16 ms",
+            "About 100 ms"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Long page",
+      "goal": "Lazy rendering for long sections.",
+      "file": "style.css",
+      "start": "",
+      "uses": [
+        "css.pipeline"
+      ],
+      "steps": [
+        {
+          "goal": "Skip rendering off-screen sections",
+          "why": "",
+          "hint": "",
+          "line": ".feed-item { content-visibility: auto; contain-intrinsic-size: auto 400px; }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step1",
+              "expect": ".feed-item (0,1,0) { content-visibility: auto; contain-intrinsic-size: auto 400px }"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*[a-z-]+\\s*=\\s*",
+              "say": "CSS declarations use a colon: `color: red;`."
+            },
+            {
+              "regex": "print\\(|console\\.log",
+              "say": "CSS has no print: rules describe how elements look."
+            }
+          ]
+        },
+        {
+          "goal": "Contain a complex widget, then test",
+          "why": "",
+          "hint": "",
+          "line": ".chart { contain: content; }\n/* @test div.chart */",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": ".feed-item (0,1,0) { content-visibility: auto; contain-intrinsic-size: auto 400px }\n.chart (0,1,0) { contain: content }\n\ndiv.chart ->\n  contain: content"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*[a-z-]+\\s*=\\s*",
+              "say": "CSS declarations use a colon: `color: red;`."
+            },
+            {
+              "regex": "print\\(|console\\.log",
+              "say": "CSS has no print: rules describe how elements look."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Contain the card",
+      "prompt": "Give `.card` `contain: layout paint`; test `article.card`.",
+      "requirements": [
+        "The card resolves to the containment"
+      ],
+      "file": "style.css",
+      "start": "",
+      "solution": ".card { contain: layout paint; }\n/* @test article.card */\n",
+      "uses": [
+        "css.pipeline"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "The card resolves to the containment",
+          "expect": ".card (0,1,0) { contain: layout paint }\n\narticle.card ->\n  contain: layout paint"
+        }
+      ],
+      "hints": [
+        "contain: layout paint."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Four stages of rendering?",
+      "back": "Style, layout, paint, composite."
+    }
+  ]
+}

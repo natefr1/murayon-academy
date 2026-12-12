@@ -1,0 +1,217 @@
+{
+  "id": "css-m12-l01",
+  "course": "css",
+  "module": "css-m12",
+  "title": "Organising CSS",
+  "minutes": 15,
+  "lang": "css",
+  "teaches": [
+    "css.architecture"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "A structure that scales",
+      "body": "Split styles by role and load them in order (or use `@layer`):\n\n1. **reset**: box-sizing, margins\n2. **tokens**: custom properties\n3. **base**: element defaults (body, a, h1)\n4. **layout**: page grids, containers\n5. **components**: buttons, cards\n6. **utilities**: single-purpose helpers\n\nKeep specificity flat and low; rules later in the list should win."
+    },
+    {
+      "type": "read",
+      "title": "Layered architecture",
+      "lines": [
+        {
+          "code": "@layer reset, tokens, base, layout, components, utilities;",
+          "explain": "Order set once, up front."
+        },
+        {
+          "code": "@layer base { a { color: var(--link); } }",
+          "explain": ""
+        },
+        {
+          "code": "@layer components { .btn { color: #fff; } }",
+          "explain": ""
+        },
+        {
+          "code": "/* @test a.btn */",
+          "explain": "",
+          "predict": {
+            "question": "Which layer wins for a.btn?",
+            "options": [
+              "components",
+              "base"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "@layer reset, tokens, base, layout, components, utilities;\n@layer base a (0,0,1) { color: var(--link) }\n@layer components .btn (0,1,0) { color: #fff }\n\na.btn ->\n  color: #fff"
+    },
+    {
+      "type": "teach",
+      "title": "One file per component",
+      "body": "In real projects each component has its own file; a build tool bundles them in layer order."
+    },
+    {
+      "type": "read",
+      "title": "Base element styles",
+      "lines": [
+        {
+          "code": "@layer base { body { margin: 0; font-family: system-ui, sans-serif; } }",
+          "explain": ""
+        },
+        {
+          "code": "@layer base { img { display: block; max-width: 100%; } }",
+          "explain": "",
+          "predict": {
+            "question": "Which layer?",
+            "options": [
+              "base",
+              "reset"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "@layer base body (0,0,1) { margin: 0; font-family: system-ui, sans-serif }\n@layer base img (0,0,1) { display: block; max-width: 100% }"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why order stylesheets by role?",
+          "options": [
+            "Predictable overrides",
+            "Smaller files"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Where do one-purpose helpers go?",
+          "options": [
+            "Utilities, last",
+            "Reset, first"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Starter architecture",
+      "goal": "Layers for a new project with one rule each.",
+      "file": "style.css",
+      "start": "",
+      "uses": [
+        "css.architecture",
+        "css.layers"
+      ],
+      "steps": [
+        {
+          "goal": "Declare the layers",
+          "why": "",
+          "hint": "",
+          "line": "@layer reset, base, components, utilities;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step1",
+              "expect": "@layer reset, base, components, utilities;"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*[a-z-]+\\s*=\\s*",
+              "say": "CSS declarations use a colon: `color: red;`."
+            },
+            {
+              "regex": "print\\(|console\\.log",
+              "say": "CSS has no print: rules describe how elements look."
+            }
+          ]
+        },
+        {
+          "goal": "One rule in each",
+          "why": "",
+          "hint": "",
+          "line": "@layer reset { * { box-sizing: border-box; } }\n@layer base { body { line-height: 1.5; } }\n@layer components { .card { padding: 1rem; } }\n@layer utilities { .p-0 { padding: 0; } }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "@layer reset, base, components, utilities;\n@layer reset * (0,0,0) { box-sizing: border-box }\n@layer base body (0,0,1) { line-height: 1.5 }\n@layer components .card (0,1,0) { padding: 1rem }\n@layer utilities .p-0 (0,1,0) { padding: 0 }"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*[a-z-]+\\s*=\\s*",
+              "say": "CSS declarations use a colon: `color: red;`."
+            },
+            {
+              "regex": "print\\(|console\\.log",
+              "say": "CSS has no print: rules describe how elements look."
+            }
+          ]
+        },
+        {
+          "goal": "Test a card with the p-0 utility",
+          "why": "",
+          "hint": "",
+          "line": "/* @test div.card.p-0 */",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step3",
+              "expect": "@layer reset, base, components, utilities;\n@layer reset * (0,0,0) { box-sizing: border-box }\n@layer base body (0,0,1) { line-height: 1.5 }\n@layer components .card (0,1,0) { padding: 1rem }\n@layer utilities .p-0 (0,1,0) { padding: 0 }\n\ndiv.card.p-0 ->\n  box-sizing: border-box\n  padding: 0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*[a-z-]+\\s*=\\s*",
+              "say": "CSS declarations use a colon: `color: red;`."
+            },
+            {
+              "regex": "print\\(|console\\.log",
+              "say": "CSS has no print: rules describe how elements look."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Utilities win",
+      "prompt": "In `@layer components` set `.btn { margin: 8px; }`; in `@layer utilities` set `.m-0 { margin: 0; }` (declare `@layer components, utilities;` first). Test `button.btn.m-0`.",
+      "requirements": [
+        "The button resolves to margin 0"
+      ],
+      "file": "style.css",
+      "start": "",
+      "solution": "@layer components, utilities;\n@layer components { .btn { margin: 8px; } }\n@layer utilities { .m-0 { margin: 0; } }\n/* @test button.btn.m-0 */\n",
+      "uses": [
+        "css.architecture"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "The button resolves to margin 0",
+          "expect": "@layer components, utilities;\n@layer components .btn (0,1,0) { margin: 8px }\n@layer utilities .m-0 (0,1,0) { margin: 0 }\n\nbutton.btn.m-0 ->\n  margin: 0"
+        }
+      ],
+      "hints": [
+        "Later layer wins."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Typical order of CSS layers?",
+      "back": "Reset, tokens, base, layout, components, utilities."
+    }
+  ]
+}

@@ -1,0 +1,220 @@
+{
+  "id": "css-m02-l01",
+  "course": "css",
+  "module": "css-m02",
+  "title": "Specificity",
+  "minutes": 15,
+  "lang": "css",
+  "teaches": [
+    "css.specificity"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Who wins?",
+      "body": "When rules conflict, the more **specific** selector wins. Specificity is three counts `(ids, classes, elements)`, compared left to right:\n\n| selector | specificity |\n|---|---|\n| `p` | (0,0,1) |\n| `.note` | (0,1,0) |\n| `p.note` | (0,1,1) |\n| `#main .note` | (1,1,0) |\n\nClasses include attributes `[type]` and pseudo-classes `:hover`. The runner prints each rule's specificity."
+    },
+    {
+      "type": "read",
+      "title": "Comparing",
+      "lines": [
+        {
+          "code": "p { color: black; }",
+          "explain": ""
+        },
+        {
+          "code": ".note { color: blue; }",
+          "explain": ""
+        },
+        {
+          "code": "#main .note { color: red; }",
+          "explain": ""
+        },
+        {
+          "code": "/* @test div#main p.note */",
+          "explain": "",
+          "predict": {
+            "question": "Which colour wins?",
+            "options": [
+              "red",
+              "blue"
+            ],
+            "answer": 0,
+            "why": "(1,1,0) beats (0,1,0)."
+          }
+        }
+      ],
+      "output": "p (0,0,1) { color: black }\n.note (0,1,0) { color: blue }\n#main .note (1,1,0) { color: red }\n\ndiv#main p.note ->\n  color: red"
+    },
+    {
+      "type": "teach",
+      "title": "Keep it low",
+      "body": "High specificity (ids, long chains) makes styles hard to override later. Prefer single classes: `.card-title` instead of `#page .main .card h3`."
+    },
+    {
+      "type": "read",
+      "title": "Class beats any number of elements",
+      "lines": [
+        {
+          "code": "body main section article p { color: gray; }",
+          "explain": "(0,0,5)"
+        },
+        {
+          "code": ".lead { color: black; }",
+          "explain": "(0,1,0)"
+        },
+        {
+          "code": "/* @test body main section article p.lead */",
+          "explain": "",
+          "predict": {
+            "question": "Who wins?",
+            "options": [
+              ".lead",
+              "the long chain"
+            ],
+            "answer": 0,
+            "why": "One class outranks any number of elements."
+          }
+        }
+      ],
+      "output": "body main section article p (0,0,5) { color: gray }\n.lead (0,1,0) { color: black }\n\nbody main section article p.lead ->\n  color: black"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Specificity of `.btn.primary`?",
+          "options": [
+            "(0,2,0)",
+            "(0,1,1)"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Does one id beat ten classes?",
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Override a button",
+      "goal": "A base button style and a more specific danger variant.",
+      "file": "style.css",
+      "start": "",
+      "uses": [
+        "css.specificity"
+      ],
+      "steps": [
+        {
+          "goal": "Base button",
+          "why": "",
+          "hint": "",
+          "line": ".btn { background: #333; color: #fff; }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step1",
+              "expect": ".btn (0,1,0) { background: #333; color: #fff }"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*[a-z-]+\\s*=\\s*",
+              "say": "CSS declarations use a colon: `color: red;`."
+            },
+            {
+              "regex": "print\\(|console\\.log",
+              "say": "CSS has no print: rules describe how elements look."
+            }
+          ]
+        },
+        {
+          "goal": "Danger variant with two classes",
+          "why": "",
+          "hint": "",
+          "line": ".btn.danger { background: #c00; }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": ".btn (0,1,0) { background: #333; color: #fff }\n.btn.danger (0,2,0) { background: #c00 }"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*[a-z-]+\\s*=\\s*",
+              "say": "CSS declarations use a colon: `color: red;`."
+            },
+            {
+              "regex": "print\\(|console\\.log",
+              "say": "CSS has no print: rules describe how elements look."
+            }
+          ]
+        },
+        {
+          "goal": "Test a danger button",
+          "why": "",
+          "hint": "",
+          "line": "/* @test button.btn.danger */",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step3",
+              "expect": ".btn (0,1,0) { background: #333; color: #fff }\n.btn.danger (0,2,0) { background: #c00 }\n\nbutton.btn.danger ->\n  background: #c00\n  color: #fff"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*[a-z-]+\\s*=\\s*",
+              "say": "CSS declarations use a colon: `color: red;`."
+            },
+            {
+              "regex": "print\\(|console\\.log",
+              "say": "CSS has no print: rules describe how elements look."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Who wins",
+      "prompt": "Write `a { color: blue; }`, `.nav-link { color: white; }`, and test `a.nav-link`.",
+      "requirements": [
+        "The link resolves to white"
+      ],
+      "file": "style.css",
+      "start": "",
+      "solution": "a { color: blue; }\n.nav-link { color: white; }\n/* @test a.nav-link */\n",
+      "uses": [
+        "css.specificity"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "The link resolves to white",
+          "expect": "a (0,0,1) { color: blue }\n.nav-link (0,1,0) { color: white }\n\na.nav-link ->\n  color: white"
+        }
+      ],
+      "hints": [
+        "Class beats element."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How is specificity compared?",
+      "back": "As (ids, classes, elements), left to right."
+    }
+  ]
+}
