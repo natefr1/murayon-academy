@@ -1,0 +1,253 @@
+{
+  "id": "ts-m09-l05",
+  "course": "typescript",
+  "module": "ts-m09",
+  "title": "Middleware",
+  "minutes": 15,
+  "lang": "typescript",
+  "teaches": [
+    "ts.middleware"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "A pipeline of functions",
+      "body": "Express, Koa and Hono all use **middleware**: functions that run before the handler and can stop the request or add data.\n\n```ts\ntype Middleware = (ctx: Ctx, next: () => Promise<void>) => Promise<void>;\n```\n\nTypical ones: logging, auth, rate limiting, error handling."
+    },
+    {
+      "type": "read",
+      "title": "Compose",
+      "lines": [
+        {
+          "code": "type Ctx = { log: string[] };",
+          "explain": ""
+        },
+        {
+          "code": "type Mw = (ctx: Ctx, next: () => Promise<void>) => Promise<void>;",
+          "explain": ""
+        },
+        {
+          "code": "const run = async (mws: Mw[], ctx: Ctx, i = 0): Promise<void> => { if (i < mws.length) await mws[i](ctx, () => run(mws, ctx, i + 1)); };",
+          "explain": ""
+        },
+        {
+          "code": "const ctx: Ctx = { log: [] };",
+          "explain": ""
+        },
+        {
+          "code": "await run([async (c, n) => { c.log.push(\"a\"); await n(); c.log.push(\"a2\"); }, async (c) => { c.log.push(\"b\"); }], ctx);",
+          "explain": ""
+        },
+        {
+          "code": "console.log(ctx.log.join(\" \"));",
+          "explain": "Code after `next()` runs on the way back out.",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`a b a2`",
+              "`a a2 b`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "a b a2"
+    },
+    {
+      "type": "teach",
+      "title": "Typing context additions",
+      "body": "Auth middleware adds `ctx.user`. Type it as optional on the base context, or (in frameworks like Hono) through generics so later handlers know `user` exists."
+    },
+    {
+      "type": "read",
+      "title": "Stopping early",
+      "lines": [
+        {
+          "code": "type Ctx = { token?: string; status: number };",
+          "explain": ""
+        },
+        {
+          "code": "const auth = async (c: Ctx, next: () => Promise<void>) => { if (!c.token) { c.status = 401; return; } await next(); };",
+          "explain": "Not calling next() stops the chain."
+        },
+        {
+          "code": "const c: Ctx = { status: 200 };",
+          "explain": ""
+        },
+        {
+          "code": "await auth(c, async () => {});",
+          "explain": ""
+        },
+        {
+          "code": "console.log(c.status);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`401`",
+              "`200`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "401"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "How does middleware stop a request?",
+          "options": [
+            "By not calling next()",
+            "By throwing always"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Code after `await next()` runs...",
+          "options": [
+            "after later middleware finishes",
+            "never"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Auth pipeline",
+      "goal": "```\n200 hello Ava (log: GET /me)\n401 (log: GET /me)\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.middleware",
+        "ts.async-types",
+        "ts.alias"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `type Ctx = { path: string; token?: string; user?: string; status: number; body: string; log: string[] };`, `type Mw = ...` and `run`",
+          "why": "",
+          "hint": "",
+          "line": "type Ctx = { path: string; token?: string; user?: string; status: number; body: string; log: string[] };\ntype Mw = (ctx: Ctx, next: () => Promise<void>) => Promise<void>;\nasync function run(mws: Mw[], ctx: Ctx, i = 0): Promise<void> {\n  if (i < mws.length) await mws[i](ctx, () => run(mws, ctx, i + 1));\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "types",
+              "regex": "type\\s+Mw\\s*=",
+              "say": "Declare the middleware type."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `logger`, `auth` (token `\"t-ava\"` → user Ava, else 401) and `handler`",
+          "why": "",
+          "hint": "",
+          "line": "const logger: Mw = async (c, next) => {\n  c.log.push(`GET ${c.path}`);\n  await next();\n};\nconst auth: Mw = async (c, next) => {\n  if (c.token !== \"t-ava\") {\n    c.status = 401;\n    return;\n  }\n  c.user = \"Ava\";\n  await next();\n};\nconst handler: Mw = async (c) => {\n  c.status = 200;\n  c.body = `hello ${c.user}`;\n};",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "mws",
+              "regex": "const\\s+auth\\s*:\\s*Mw",
+              "say": "Type each as Mw."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Run the pipeline with and without the token; log status, body and log",
+          "why": "",
+          "hint": "",
+          "line": "for (const token of [\"t-ava\", undefined]) {\n  const ctx: Ctx = { path: \"/me\", token, status: 0, body: \"\", log: [] };\n  await run([logger, auth, handler], ctx);\n  console.log(`${ctx.status}${ctx.body ? \" \" + ctx.body : \"\"} (log: ${ctx.log.join(\", \")})`);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "pipeline",
+              "expect": "200 hello Ava (log: GET /me)\n401 (log: GET /me)"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Timing middleware",
+      "prompt": "Reuse the walkthrough's `Ctx`-style pattern with `type Ctx = { steps: string[] };` and `type Mw`. Write `timer` that pushes `\"start\"`, awaits next, then pushes `\"end\"`, and `work` that pushes `\"work\"`. Run `[timer, work]` and log the steps joined with `>`.",
+      "requirements": [
+        "Shows `start>work>end`"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "type Ctx = { steps: string[] };\ntype Mw = (ctx: Ctx, next: () => Promise<void>) => Promise<void>;\nasync function run(mws: Mw[], ctx: Ctx, i = 0): Promise<void> {\n  if (i < mws.length) await mws[i](ctx, () => run(mws, ctx, i + 1));\n}\nconst timer: Mw = async (c, next) => {\n  c.steps.push(\"start\");\n  await next();\n  c.steps.push(\"end\");\n};\nconst work: Mw = async (c) => {\n  c.steps.push(\"work\");\n};\nconst ctx: Ctx = { steps: [] };\nawait run([timer, work], ctx);\nconsole.log(ctx.steps.join(\">\"));\n",
+      "uses": [
+        "ts.middleware",
+        "ts.async-types"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `start>work>end`",
+          "expect": "start>work>end"
+        }
+      ],
+      "hints": [
+        "Push after `await next()`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is middleware?",
+      "back": "Functions in a pipeline that run before the handler and may stop or enrich the request."
+    }
+  ]
+}

@@ -1,0 +1,255 @@
+{
+  "id": "ts-m08-l03",
+  "course": "typescript",
+  "module": "ts-m08",
+  "title": "Typed reducers",
+  "minutes": 15,
+  "lang": "typescript",
+  "teaches": [
+    "ts.reducer"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Actions as a discriminated union",
+      "body": "`useReducer` shines with TypeScript:\n\n```ts\ntype Action =\n  | { type: \"add\"; secs: number }\n  | { type: \"clear\" };\nfunction reducer(state: State, action: Action): State { ... }\n```\n\n`dispatch({ type: \"add\" })` without `secs` won't compile, and the switch narrows each action."
+    },
+    {
+      "type": "read",
+      "title": "A reducer",
+      "lines": [
+        {
+          "code": "type State = { laps: number[] };",
+          "explain": ""
+        },
+        {
+          "code": "type Action = { type: \"add\"; secs: number } | { type: \"clear\" };",
+          "explain": ""
+        },
+        {
+          "code": "function reducer(s: State, a: Action): State {",
+          "explain": ""
+        },
+        {
+          "code": "  switch (a.type) { case \"add\": return { laps: [...s.laps, a.secs] }; case \"clear\": return { laps: [] }; }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "let s: State = { laps: [] };",
+          "explain": ""
+        },
+        {
+          "code": "s = reducer(s, { type: \"add\", secs: 58 });",
+          "explain": ""
+        },
+        {
+          "code": "s = reducer(s, { type: \"add\", secs: 61 });",
+          "explain": ""
+        },
+        {
+          "code": "console.log(s.laps);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`[ 58, 61 ]`",
+              "`[]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[ 58, 61 ]"
+    },
+    {
+      "type": "teach",
+      "title": "Reducers are pure",
+      "body": "A reducer never mutates `state`; it returns a new object. That makes them trivial to test: input state + action → output state. No React needed."
+    },
+    {
+      "type": "read",
+      "title": "Replaying actions",
+      "lines": [
+        {
+          "code": "const add = (n: number, a: { by: number }) => n + a.by;",
+          "explain": ""
+        },
+        {
+          "code": "console.log([{ by: 2 }, { by: 3 }].reduce(add, 0));",
+          "explain": "Array.reduce is the same idea.",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`5`",
+              "`6`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "5"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why type actions as a union?",
+          "options": [
+            "Each action's payload is checked and narrowed",
+            "Speed"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Should a reducer mutate state?",
+          "options": [
+            "No: return new state",
+            "Yes"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Cart reducer",
+      "goal": "```\n2 items, $1200\n1 items, $900\n0 items, $0\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.reducer",
+        "ts.discriminated",
+        "ts.alias"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `type Item = { name: string; price: number };`, `type State = { items: Item[] };` and `type Action = { type: \"add\"; item: Item } | { type: \"remove\"; name: string } | { type: \"clear\" };`",
+          "why": "",
+          "hint": "",
+          "line": "type Item = { name: string; price: number };\ntype State = { items: Item[] };\ntype Action = { type: \"add\"; item: Item } | { type: \"remove\"; name: string } | { type: \"clear\" };",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "action",
+              "regex": "type\\s+Action\\s*=[\\s\\S]*\"add\"[\\s\\S]*\"remove\"[\\s\\S]*\"clear\"",
+              "say": "Declare the action union."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `reducer(s: State, a: Action): State` handling all three",
+          "why": "",
+          "hint": "",
+          "line": "function reducer(s: State, a: Action): State {\n  switch (a.type) {\n    case \"add\":\n      return { items: [...s.items, a.item] };\n    case \"remove\":\n      return { items: s.items.filter((i) => i.name !== a.name) };\n    case \"clear\":\n      return { items: [] };\n  }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "reducer",
+              "probe": "console.log(\"@@\" + JSON.stringify(reducer({ items: [] }, { type: \"add\", item: { name: \"x\", price: 1 } }).items.length));",
+              "expect": "1",
+              "say": "Handle add."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Dispatch add turbo 900, add seat 300 (log), remove seat (log), clear (log) using a `summary` helper",
+          "why": "",
+          "hint": "",
+          "line": "const summary = (s: State): string => `${s.items.length} items, $${s.items.reduce((t, i) => t + i.price, 0)}`;\nlet state: State = { items: [] };\nstate = reducer(state, { type: \"add\", item: { name: \"turbo\", price: 900 } });\nstate = reducer(state, { type: \"add\", item: { name: \"seat\", price: 300 } });\nconsole.log(summary(state));\nstate = reducer(state, { type: \"remove\", name: \"seat\" });\nconsole.log(summary(state));\nstate = reducer(state, { type: \"clear\" });\nconsole.log(summary(state));",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "cart",
+              "expect": "2 items, $1200\n1 items, $900\n0 items, $0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Timer reducer",
+      "prompt": "Declare `type State = { running: boolean; secs: number };` and `type Action = { type: \"start\" } | { type: \"tick\" } | { type: \"reset\" };` (tick adds 1 only while running). Start, tick twice, log `secs`; then reset and log `secs`.",
+      "requirements": [
+        "Shows `2` then `0`"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "type State = { running: boolean; secs: number };\ntype Action = { type: \"start\" } | { type: \"tick\" } | { type: \"reset\" };\nfunction reducer(s: State, a: Action): State {\n  switch (a.type) {\n    case \"start\":\n      return { ...s, running: true };\n    case \"tick\":\n      return s.running ? { ...s, secs: s.secs + 1 } : s;\n    case \"reset\":\n      return { running: false, secs: 0 };\n  }\n}\nlet s: State = { running: false, secs: 0 };\nconst actions: Action[] = [{ type: \"start\" }, { type: \"tick\" }, { type: \"tick\" }];\nfor (const a of actions) s = reducer(s, a);\nconsole.log(s.secs);\ns = reducer(s, { type: \"reset\" });\nconsole.log(s.secs);\n",
+      "uses": [
+        "ts.reducer",
+        "ts.discriminated",
+        "ts.alias"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `2` then `0`",
+          "expect": "2\n0"
+        }
+      ],
+      "hints": [
+        "Same shape as the cart reducer."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What makes a reducer type-safe?",
+      "back": "A discriminated union of actions and a switch on `type`."
+    }
+  ]
+}

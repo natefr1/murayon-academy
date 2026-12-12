@@ -1,0 +1,210 @@
+{
+  "id": "ts-m09-l04",
+  "course": "typescript",
+  "module": "ts-m09",
+  "title": "Typed errors",
+  "minutes": 12,
+  "lang": "typescript",
+  "teaches": [
+    "ts.errors"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Error classes with meaning",
+      "body": "```ts\nclass NotFoundError extends Error {\n  readonly status = 404;\n  constructor(what: string) { super(`${what} not found`); this.name = \"NotFoundError\"; }\n}\n```\n\nThe service throws meaningful errors; one place (the handler or an error middleware) maps them to HTTP responses with `instanceof`."
+    },
+    {
+      "type": "read",
+      "title": "Mapping errors",
+      "lines": [
+        {
+          "code": "class NotFound extends Error { readonly status = 404; }",
+          "explain": ""
+        },
+        {
+          "code": "class Invalid extends Error { readonly status = 400; }",
+          "explain": ""
+        },
+        {
+          "code": "const toStatus = (e: unknown): number => (e instanceof NotFound || e instanceof Invalid ? e.status : 500);",
+          "explain": ""
+        },
+        {
+          "code": "console.log(toStatus(new NotFound(\"x\")), toStatus(new Error(\"boom\")));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`404 500`",
+              "`500 500`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "404 500"
+    },
+    {
+      "type": "teach",
+      "title": "A shared base class",
+      "body": "```ts\nabstract class AppError extends Error {\n  abstract readonly status: number;\n}\n```\n\nOne `instanceof AppError` check handles them all; anything else is a real bug → 500, logged."
+    },
+    {
+      "type": "read",
+      "title": "Abstract base",
+      "lines": [
+        {
+          "code": "abstract class AppError extends Error { abstract readonly status: number; }",
+          "explain": ""
+        },
+        {
+          "code": "class Conflict extends AppError { readonly status = 409; }",
+          "explain": ""
+        },
+        {
+          "code": "const e: unknown = new Conflict(\"taken\");",
+          "explain": ""
+        },
+        {
+          "code": "console.log(e instanceof AppError ? `${e.status} ${e.message}` : 500);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`409 taken`",
+              "`500`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "409 taken"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Where are errors mapped to HTTP status?",
+          "options": [
+            "One place: handler/error middleware",
+            "In every repository"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Unknown errors should become...",
+          "options": [
+            "500 and be logged",
+            "200"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Error mapping",
+      "goal": "```\n404 car 9 not found\n400 hp must be positive\n500 internal error\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.errors",
+        "ts.unknown"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `abstract class AppError extends Error { abstract readonly status: number; }` and subclasses `NotFound` (404) and `Invalid` (400)",
+          "why": "",
+          "hint": "",
+          "line": "abstract class AppError extends Error {\n  abstract readonly status: number;\n}\nclass NotFound extends AppError {\n  readonly status = 404;\n}\nclass Invalid extends AppError {\n  readonly status = 400;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "errors",
+              "regex": "abstract\\s+class\\s+AppError\\s+extends\\s+Error",
+              "say": "Declare the base class."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `respond(fn: () => string): string` mapping AppError to `status message` and anything else to `500 internal error`; try three failing calls",
+          "why": "",
+          "hint": "",
+          "line": "function respond(fn: () => string): string {\n  try {\n    return `200 ${fn()}`;\n  } catch (e) {\n    if (e instanceof AppError) return `${e.status} ${e.message}`;\n    return \"500 internal error\";\n  }\n}\nconsole.log(respond(() => { throw new NotFound(\"car 9 not found\"); }));\nconsole.log(respond(() => { throw new Invalid(\"hp must be positive\"); }));\nconsole.log(respond(() => { throw new TypeError(\"oops\"); }));",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "mapping",
+              "expect": "404 car 9 not found\n400 hp must be positive\n500 internal error"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Conflict error",
+      "prompt": "Declare `AppError` as above and `class Conflict extends AppError { readonly status = 409; }`. Write `register(name: string, taken: string[]): string` throwing `new Conflict(`${name} taken`)` if present, else returning `ok`. Wrap two calls (Ava, with taken `[\"Ava\"]`; Sam) in try/catch and log `ok` or `status message`.",
+      "requirements": [
+        "Shows `409 Ava taken` then `ok`"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "abstract class AppError extends Error {\n  abstract readonly status: number;\n}\nclass Conflict extends AppError {\n  readonly status = 409;\n}\nfunction register(name: string, taken: string[]): string {\n  if (taken.includes(name)) throw new Conflict(`${name} taken`);\n  return \"ok\";\n}\nfor (const n of [\"Ava\", \"Sam\"]) {\n  try {\n    console.log(register(n, [\"Ava\"]));\n  } catch (e) {\n    if (e instanceof AppError) console.log(`${e.status} ${e.message}`);\n  }\n}\n",
+      "uses": [
+        "ts.errors"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `409 Ava taken` then `ok`",
+          "expect": "409 Ava taken\nok"
+        }
+      ],
+      "hints": [
+        "Same base class."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why typed error classes?",
+      "back": "Services throw meaning; one place maps them to responses."
+    }
+  ]
+}

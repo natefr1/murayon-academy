@@ -1,0 +1,215 @@
+{
+  "id": "ts-m08-l04",
+  "course": "typescript",
+  "module": "ts-m08",
+  "title": "Typing events",
+  "minutes": 12,
+  "lang": "typescript",
+  "teaches": [
+    "ts.events"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Event handler types",
+      "body": "In `.tsx`:\n\n```tsx\nfunction onChange(e: React.ChangeEvent<HTMLInputElement>) {\n  setName(e.target.value);\n}\nfunction onSubmit(e: React.FormEvent<HTMLFormElement>) {\n  e.preventDefault();\n}\n```\n\nInline handlers infer automatically: `<input onChange={(e) => setName(e.target.value)} />`. You only write the type when the handler is declared separately."
+    },
+    {
+      "type": "read",
+      "title": "Generic event shapes",
+      "lines": [
+        {
+          "code": "type ChangeEvent<T> = { target: T };",
+          "explain": "Simplified stand-in."
+        },
+        {
+          "code": "type Input = { value: string };",
+          "explain": ""
+        },
+        {
+          "code": "const onChange = (e: ChangeEvent<Input>): string => e.target.value.trim();",
+          "explain": ""
+        },
+        {
+          "code": "console.log(onChange({ target: { value: \"  Ava \" } }));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`Ava`",
+              "`  Ava `"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "Ava"
+    },
+    {
+      "type": "teach",
+      "title": "Typed custom events",
+      "body": "For your own components, type the callback with the data the parent needs, not the raw DOM event:\n\n```ts\nonSelect: (car: Car) => void\n```\n\nThe parent never digs through `e.target`."
+    },
+    {
+      "type": "read",
+      "title": "Event maps",
+      "lines": [
+        {
+          "code": "type Events = { lap: { secs: number }; pit: { tyre: string } };",
+          "explain": ""
+        },
+        {
+          "code": "function emit<K extends keyof Events>(name: K, data: Events[K]): string { return `${String(name)} ${JSON.stringify(data)}`; }",
+          "explain": ""
+        },
+        {
+          "code": "console.log(emit(\"pit\", { tyre: \"soft\" }));",
+          "explain": "`emit(\"pit\", { secs: 1 })` would not compile.",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`pit {\"tyre\":\"soft\"}`",
+              "A type error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "pit {\"tyre\":\"soft\"}"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "When must you write an event type?",
+          "options": [
+            "When the handler is declared separately",
+            "Never"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Better callback prop?",
+          "options": [
+            "`onSelect: (car: Car) => void`",
+            "`onSelect: (e: any) => void`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Form handlers",
+      "goal": "```\nname=Nathan\nsubmitted Nathan\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.events",
+        "ts.generic-type",
+        "ts.keyof"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `type ChangeEvent<T> = { target: T };`, `type FormEvent = { preventDefault(): void };` and `let name = \"\";`",
+          "why": "",
+          "hint": "",
+          "line": "type ChangeEvent<T> = { target: T };\ntype FormEvent = { preventDefault(): void };\nlet name = \"\";",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "types",
+              "regex": "type\\s+ChangeEvent\\s*<\\s*T\\s*>",
+              "say": "Declare the event types."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `onChange(e: ChangeEvent<{ value: string }>): void` and `onSubmit(e: FormEvent): void`; fire both with fake events",
+          "why": "",
+          "hint": "",
+          "line": "function onChange(e: ChangeEvent<{ value: string }>): void {\n  name = e.target.value;\n  console.log(`name=${name}`);\n}\nfunction onSubmit(e: FormEvent): void {\n  e.preventDefault();\n  console.log(`submitted ${name}`);\n}\nonChange({ target: { value: \"Nathan\" } });\nonSubmit({ preventDefault: () => {} });",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "form",
+              "expect": "name=Nathan\nsubmitted Nathan"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Typed emitter",
+      "prompt": "Declare `type Events = { shift: { gear: number }; brake: { pct: number } };` and `emit<K extends keyof Events>(name: K, data: Events[K]): string` returning `` `${String(name)}:${JSON.stringify(data)}` ``. Log `emit(\"shift\", { gear: 3 })`.",
+      "requirements": [
+        "Shows `shift:{\"gear\":3}`",
+        "Uses keyof"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "type Events = { shift: { gear: number }; brake: { pct: number } };\nfunction emit<K extends keyof Events>(name: K, data: Events[K]): string {\n  return `${String(name)}:${JSON.stringify(data)}`;\n}\nconsole.log(emit(\"shift\", { gear: 3 }));\n",
+      "uses": [
+        "ts.events",
+        "ts.keyof"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `shift:{\"gear\":3}`",
+          "expect": "shift:{\"gear\":3}"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses keyof",
+          "regex": "K\\s+extends\\s+keyof\\s+Events",
+          "say": "Constrain K."
+        }
+      ],
+      "hints": [
+        "`Events[K]` for the data."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Type for a separately declared input change handler?",
+      "back": "`React.ChangeEvent<HTMLInputElement>`."
+    }
+  ]
+}

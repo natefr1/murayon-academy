@@ -1,0 +1,234 @@
+{
+  "id": "ts-m09-l01",
+  "course": "typescript",
+  "module": "ts-m09",
+  "title": "Layers",
+  "minutes": 15,
+  "lang": "typescript",
+  "teaches": [
+    "ts.layers"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Who does what",
+      "body": "A maintainable backend separates concerns:\n\n```text\nHTTP handler  →  parse/validate input, shape the response\nService       →  business rules (\"price must be positive\")\nRepository    →  storage (SQL, files, memory)\n```\n\nEach layer talks to the next through **types**, so you can swap one (Postgres for memory in tests) without touching the others."
+    },
+    {
+      "type": "read",
+      "title": "Three tiny layers",
+      "lines": [
+        {
+          "code": "const store: number[] = [];",
+          "explain": "Repository: storage."
+        },
+        {
+          "code": "const service = { addLap(secs: number): number { if (secs <= 0) throw new Error(\"bad lap\"); store.push(secs); return store.length; } };",
+          "explain": "Service: rules."
+        },
+        {
+          "code": "const handler = (body: { secs: number }): string => `lap #${service.addLap(body.secs)}`;",
+          "explain": "Handler: HTTP shape."
+        },
+        {
+          "code": "console.log(handler({ secs: 58 }), handler({ secs: 61 }));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`lap #1 lap #2`",
+              "`lap #1 lap #1`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "lap #1 lap #2"
+    },
+    {
+      "type": "teach",
+      "title": "Rules live in the service",
+      "body": "The handler doesn't know about storage; the repository doesn't know about business rules. When a rule changes, you edit one place."
+    },
+    {
+      "type": "read",
+      "title": "Folder layout (reference)",
+      "lines": [
+        {
+          "code": "src/routes/laps.ts        // handlers",
+          "explain": ""
+        },
+        {
+          "code": "src/services/lapService.ts // rules",
+          "explain": ""
+        },
+        {
+          "code": "src/repos/lapRepo.ts       // storage",
+          "explain": ""
+        },
+        {
+          "code": "src/types.ts               // shared contracts",
+          "explain": ""
+        }
+      ],
+      "intro": "A typical layout: read along."
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Where does \"price must be positive\" belong?",
+          "options": [
+            "Service",
+            "Repository"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does the repository know?",
+          "options": [
+            "How to store and load",
+            "HTTP status codes"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Parts backend",
+      "goal": "```\n201 #1 turbo\n400 price must be positive\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.layers",
+        "ts.interface",
+        "ts.api-types"
+      ],
+      "steps": [
+        {
+          "goal": "Write the repository: `interface Part { id: number; name: string; price: number; }` and `const repo` with `insert(p: Omit<Part, \"id\">): Part`",
+          "why": "",
+          "hint": "",
+          "line": "interface Part {\n  id: number;\n  name: string;\n  price: number;\n}\nconst rows: Part[] = [];\nconst repo = {\n  insert(p: Omit<Part, \"id\">): Part {\n    const row = { id: rows.length + 1, ...p };\n    rows.push(row);\n    return row;\n  },\n};",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "repo",
+              "probe": "console.log(\"@@\" + JSON.stringify(repo.insert({ name: \"x\", price: 1 }).id));",
+              "expect": "1",
+              "say": "Write insert."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write the service `create(name: string, price: number): Part` throwing on price ≤ 0",
+          "why": "",
+          "hint": "",
+          "line": "const service = {\n  create(name: string, price: number): Part {\n    if (price <= 0) throw new Error(\"price must be positive\");\n    return repo.insert({ name, price });\n  },\n};",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "service",
+              "regex": "const\\s+service\\s*=",
+              "say": "Write the service."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `handle(body: { name: string; price: number }): string` returning `201 #id name` or `400 message`; call it twice",
+          "why": "",
+          "hint": "",
+          "line": "rows.length = 0;\nfunction handle(body: { name: string; price: number }): string {\n  try {\n    const p = service.create(body.name, body.price);\n    return `201 #${p.id} ${p.name}`;\n  } catch (e) {\n    return `400 ${e instanceof Error ? e.message : \"error\"}`;\n  }\n}\nconsole.log(handle({ name: \"turbo\", price: 900 }));\nconsole.log(handle({ name: \"free\", price: 0 }));",
+          "explain": "`rows.length = 0` clears the probe's test row.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "layers",
+              "expect": "201 #1 turbo\n400 price must be positive"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Laps backend",
+      "prompt": "Build the same three layers for laps: a repository storing `{ id, driver, secs }`, a service rejecting `secs <= 0` with `\"secs must be positive\"`, and a handler returning `201 #id driver` or `400 message`. Log the handler for Ava 58 and Sam -1.",
+      "requirements": [
+        "Shows `201 #1 Ava` then `400 secs must be positive`"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "interface Lap {\n  id: number;\n  driver: string;\n  secs: number;\n}\nconst rows: Lap[] = [];\nconst repo = {\n  insert(l: Omit<Lap, \"id\">): Lap {\n    const row = { id: rows.length + 1, ...l };\n    rows.push(row);\n    return row;\n  },\n};\nconst service = {\n  create(driver: string, secs: number): Lap {\n    if (secs <= 0) throw new Error(\"secs must be positive\");\n    return repo.insert({ driver, secs });\n  },\n};\nfunction handle(body: { driver: string; secs: number }): string {\n  try {\n    const l = service.create(body.driver, body.secs);\n    return `201 #${l.id} ${l.driver}`;\n  } catch (e) {\n    return `400 ${e instanceof Error ? e.message : \"error\"}`;\n  }\n}\nconsole.log(handle({ driver: \"Ava\", secs: 58 }));\nconsole.log(handle({ driver: \"Sam\", secs: -1 }));\n",
+      "uses": [
+        "ts.layers",
+        "ts.interface",
+        "ts.utility"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `201 #1 Ava` then `400 secs must be positive`",
+          "expect": "201 #1 Ava\n400 secs must be positive"
+        }
+      ],
+      "hints": [
+        "Mirror the parts backend."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Name the three backend layers.",
+      "back": "Handler, service, repository."
+    }
+  ]
+}

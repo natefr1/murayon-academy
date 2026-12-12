@@ -1,0 +1,234 @@
+{
+  "id": "ts-m08-l05",
+  "course": "typescript",
+  "module": "ts-m08",
+  "title": "Custom hooks",
+  "minutes": 12,
+  "lang": "typescript",
+  "teaches": [
+    "ts.hooks"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Hooks are typed functions too",
+      "body": "A custom hook returns typed state and actions:\n\n```ts\nfunction useLaps(): { laps: number[]; add(secs: number): void; best: number | null } { ... }\n```\n\nReturn an **object** (named fields) for several values, or `as const` for a tuple:\n\n```ts\nreturn [value, setValue] as const;   // readonly [T, (v: T) => void]\n```"
+    },
+    {
+      "type": "read",
+      "title": "as const tuple return",
+      "lines": [
+        {
+          "code": "function useToggle(initial = false) {",
+          "explain": ""
+        },
+        {
+          "code": "  let on = initial;",
+          "explain": ""
+        },
+        {
+          "code": "  const toggle = () => { on = !on; return on; };",
+          "explain": ""
+        },
+        {
+          "code": "  return [() => on, toggle] as const;",
+          "explain": "Without `as const` the type would be an array of a union."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "const [isOn, toggle] = useToggle();",
+          "explain": ""
+        },
+        {
+          "code": "toggle();",
+          "explain": ""
+        },
+        {
+          "code": "console.log(isOn());",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`true`",
+              "`false`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "true"
+    },
+    {
+      "type": "teach",
+      "title": "Generic hooks",
+      "body": "`useFetch<T>(url)` returning `{ data: T | null; error: string | null; loading: boolean }` is the classic generic hook. Better still: return the discriminated `Load` union from Module 5."
+    },
+    {
+      "type": "read",
+      "title": "Real hook (reference)",
+      "lines": [
+        {
+          "code": "function useLaps() {",
+          "explain": ""
+        },
+        {
+          "code": "  const [laps, setLaps] = useState<number[]>([]);",
+          "explain": ""
+        },
+        {
+          "code": "  const add = (secs: number) => setLaps((l) => [...l, secs]);",
+          "explain": ""
+        },
+        {
+          "code": "  const best = laps.length ? Math.min(...laps) : null;",
+          "explain": ""
+        },
+        {
+          "code": "  return { laps, add, best };",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "intro": "Reference .tsx code: read along."
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why `as const` on a tuple return?",
+          "options": [
+            "Keeps each position's type",
+            "Freezes it"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Good return shape for many values?",
+          "options": [
+            "An object with named fields",
+            "A long tuple"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "useLaps",
+      "goal": "```\nbest 57 of 3\nnone yet\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.hooks",
+        "ts.state-types",
+        "ts.null"
+      ],
+      "steps": [
+        {
+          "goal": "Write `useLaps()` returning `{ laps: () => number[]; add(secs: number): void; best(): number | null }`",
+          "why": "",
+          "hint": "",
+          "line": "function useLaps(): { laps: () => number[]; add(secs: number): void; best(): number | null } {\n  let laps: number[] = [];\n  return {\n    laps: () => laps,\n    add(secs: number) {\n      laps = [...laps, secs];\n    },\n    best: () => (laps.length ? Math.min(...laps) : null),\n  };\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "hook",
+              "regex": "function\\s+useLaps\\s*\\(\\s*\\)\\s*:",
+              "say": "Annotate the return type."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Use it: add 58, 57, 61 and log best; then a fresh one with no laps",
+          "why": "",
+          "hint": "",
+          "line": "const a = useLaps();\nfor (const t of [58, 57, 61]) a.add(t);\nconsole.log(`best ${a.best()} of ${a.laps().length}`);\nconst b = useLaps();\nconsole.log(b.best() === null ? \"none yet\" : `best ${b.best()}`);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "laps",
+              "expect": "best 57 of 3\nnone yet"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "useToggle",
+      "prompt": "Write `useToggle(initial: boolean)` returning `[() => boolean, () => void] as const`. Start false, toggle three times, log the value.",
+      "requirements": [
+        "Shows `true`",
+        "Returns a const tuple"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "function useToggle(initial: boolean) {\n  let on = initial;\n  const toggle = (): void => {\n    on = !on;\n  };\n  return [() => on, toggle] as const;\n}\nconst [isOn, toggle] = useToggle(false);\nfor (let i = 0; i < 3; i++) toggle();\nconsole.log(isOn());\n",
+      "uses": [
+        "ts.hooks",
+        "ts.enum-const"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `true`",
+          "expect": "true"
+        },
+        {
+          "kind": "pattern",
+          "name": "Returns a const tuple",
+          "regex": "as\\s+const",
+          "say": "Return with `as const`."
+        }
+      ],
+      "hints": [
+        "Odd number of toggles."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How should a custom hook return several values?",
+      "back": "A typed object, or a tuple with `as const`."
+    }
+  ]
+}

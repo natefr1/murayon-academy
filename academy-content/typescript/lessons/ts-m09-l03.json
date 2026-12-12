@@ -1,0 +1,209 @@
+{
+  "id": "ts-m09-l03",
+  "course": "typescript",
+  "module": "ts-m09",
+  "title": "Dependency injection",
+  "minutes": 12,
+  "lang": "typescript",
+  "teaches": [
+    "ts.di"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Pass dependencies in",
+      "body": "Instead of a service creating its own database, **pass it in**:\n\n```ts\nclass LapService {\n  constructor(private repo: LapRepo, private clock: () => Date) {}\n}\nnew LapService(new PostgresLapRepo(pool), () => new Date());\nnew LapService(new MemoryLapRepo(), () => fixedDate);   // in tests\n```\n\nNo framework needed: constructors and interfaces are enough. `private repo` in the constructor declares and stores the field."
+    },
+    {
+      "type": "read",
+      "title": "Injecting a clock",
+      "lines": [
+        {
+          "code": "class Greeter {",
+          "explain": ""
+        },
+        {
+          "code": "  constructor(private hour: () => number) {}",
+          "explain": ""
+        },
+        {
+          "code": "  greet(): string { return this.hour() < 12 ? \"Morning\" : \"Afternoon\"; }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "console.log(new Greeter(() => 9).greet(), new Greeter(() => 15).greet());",
+          "explain": "Tests control time.",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`Morning Afternoon`",
+              "`Afternoon Morning`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "Morning Afternoon"
+    },
+    {
+      "type": "teach",
+      "title": "Composition root",
+      "body": "Wire everything in **one place** (often `main.ts`): create the pool, repos, services, then the server. Everything else just receives what it needs."
+    },
+    {
+      "type": "read",
+      "title": "Wiring",
+      "lines": [
+        {
+          "code": "const repo = new PostgresLapRepo(pool);",
+          "explain": ""
+        },
+        {
+          "code": "const service = new LapService(repo, () => new Date());",
+          "explain": ""
+        },
+        {
+          "code": "const app = createServer({ laps: service });",
+          "explain": ""
+        }
+      ],
+      "intro": "A composition root: read along."
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is dependency injection?",
+          "options": [
+            "Passing dependencies in rather than creating them inside",
+            "A library"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Biggest benefit?",
+          "options": [
+            "Easy testing with fakes",
+            "Smaller code"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Service with injected deps",
+      "goal": "```\nAva 58 at 10:00\nrejected: too slow\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.di",
+        "ts.repository",
+        "ts.async-types"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `interface LapRepo { add(s: string): Promise<void>; }` and `class LapService` with injected `repo`, `clock: () => string` and `limit: number`",
+          "why": "",
+          "hint": "",
+          "line": "interface LapRepo {\n  add(s: string): Promise<void>;\n}\nclass LapService {\n  constructor(\n    private repo: LapRepo,\n    private clock: () => string,\n    private limit: number,\n  ) {}\n  async record(driver: string, secs: number): Promise<string> {\n    if (secs > this.limit) return \"rejected: too slow\";\n    const line = `${driver} ${secs} at ${this.clock()}`;\n    await this.repo.add(line);\n    return line;\n  }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "ctor",
+              "regex": "constructor\\s*\\(\\s*private\\s+repo\\s*:\\s*LapRepo",
+              "say": "Inject via the constructor."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Wire it with a fake repo and a fixed clock `\"10:00\"`, limit 90; record Ava 58 and Sam 120",
+          "why": "",
+          "hint": "",
+          "line": "const saved: string[] = [];\nconst fakeRepo: LapRepo = { add: async (s) => void saved.push(s) };\nconst service = new LapService(fakeRepo, () => \"10:00\", 90);\nconsole.log(await service.record(\"Ava\", 58));\nconsole.log(await service.record(\"Sam\", 120));",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "di",
+              "expect": "Ava 58 at 10:00\nrejected: too slow"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Injected pricing",
+      "prompt": "Write `class Pricing { constructor(private taxRate: number, private round: (n: number) => number) {} total(price: number): number { ... } }` returning `round(price * (1 + taxRate))`. Create it with 0.0825 and `Math.round`, and log `total(900)`.",
+      "requirements": [
+        "Shows `974`",
+        "Injects dependencies through the constructor"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "class Pricing {\n  constructor(\n    private taxRate: number,\n    private round: (n: number) => number,\n  ) {}\n  total(price: number): number {\n    return this.round(price * (1 + this.taxRate));\n  }\n}\nconsole.log(new Pricing(0.0825, Math.round).total(900));\n",
+      "uses": [
+        "ts.di"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `974`",
+          "expect": "974"
+        },
+        {
+          "kind": "pattern",
+          "name": "Injects dependencies through the constructor",
+          "regex": "constructor\\s*\\(\\s*private",
+          "say": "Use constructor parameter properties."
+        }
+      ],
+      "hints": [
+        "900 × 1.0825 = 974.25."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a composition root?",
+      "back": "The one place where all dependencies are created and wired."
+    }
+  ]
+}

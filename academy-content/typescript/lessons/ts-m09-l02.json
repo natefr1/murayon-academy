@@ -1,0 +1,268 @@
+{
+  "id": "ts-m09-l02",
+  "course": "typescript",
+  "module": "ts-m09",
+  "title": "Repository interfaces",
+  "minutes": 12,
+  "lang": "typescript",
+  "teaches": [
+    "ts.repository"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Program to an interface",
+      "body": "The service shouldn't care **how** data is stored:\n\n```ts\ninterface LapRepo {\n  add(lap: NewLap): Promise<Lap>;\n  byDriver(driver: string): Promise<Lap[]>;\n}\n```\n\n`PostgresLapRepo` and `MemoryLapRepo` both `implements LapRepo`. Tests use memory; production uses Postgres."
+    },
+    {
+      "type": "read",
+      "title": "implements",
+      "lines": [
+        {
+          "code": "interface Store { get(k: string): number | undefined; set(k: string, v: number): void; }",
+          "explain": ""
+        },
+        {
+          "code": "class MemoryStore implements Store {",
+          "explain": "The compiler checks every method is present and typed right."
+        },
+        {
+          "code": "  private m = new Map<string, number>();",
+          "explain": ""
+        },
+        {
+          "code": "  get(k: string) { return this.m.get(k); }",
+          "explain": ""
+        },
+        {
+          "code": "  set(k: string, v: number) { this.m.set(k, v); }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "const s: Store = new MemoryStore();",
+          "explain": ""
+        },
+        {
+          "code": "s.set(\"hp\", 255);",
+          "explain": ""
+        },
+        {
+          "code": "console.log(s.get(\"hp\"));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`255`",
+              "`undefined`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "255"
+    },
+    {
+      "type": "teach",
+      "title": "Async by default",
+      "body": "Real storage is async, so repository methods return `Promise`. Make the memory version async too: then swapping implementations never changes calling code."
+    },
+    {
+      "type": "read",
+      "title": "Generic repository",
+      "lines": [
+        {
+          "code": "interface Repo<T extends { id: number }> { save(item: T): void; find(id: number): T | undefined; }",
+          "explain": ""
+        },
+        {
+          "code": "const cars: Repo<{ id: number; model: string }> = (() => { const m = new Map<number, { id: number; model: string }>(); return { save: (i) => void m.set(i.id, i), find: (id) => m.get(id) }; })();",
+          "explain": ""
+        },
+        {
+          "code": "cars.save({ id: 1, model: \"RX-7\" });",
+          "explain": ""
+        },
+        {
+          "code": "console.log(cars.find(1)?.model);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`RX-7`",
+              "`undefined`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "RX-7"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `implements` check?",
+          "options": [
+            "The class matches the interface",
+            "Nothing at compile time"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why keep memory repos async too?",
+          "options": [
+            "Swapping implementations doesn't change callers",
+            "Speed"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Lap repository",
+      "goal": "```\nAva: 58, 57\nSam: none\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.repository",
+        "ts.async-types",
+        "ts.interface"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `interface Lap { driver: string; secs: number; }` and `interface LapRepo { add(l: Lap): Promise<void>; byDriver(d: string): Promise<Lap[]>; }`",
+          "why": "",
+          "hint": "",
+          "line": "interface Lap {\n  driver: string;\n  secs: number;\n}\ninterface LapRepo {\n  add(l: Lap): Promise<void>;\n  byDriver(d: string): Promise<Lap[]>;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "repo",
+              "regex": "interface\\s+LapRepo\\s*\\{",
+              "say": "Declare the interface."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `class MemoryLapRepo implements LapRepo`",
+          "why": "",
+          "hint": "",
+          "line": "class MemoryLapRepo implements LapRepo {\n  private laps: Lap[] = [];\n  async add(l: Lap): Promise<void> {\n    this.laps.push(l);\n  }\n  async byDriver(d: string): Promise<Lap[]> {\n    return this.laps.filter((l) => l.driver === d);\n  }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "class",
+              "regex": "class\\s+MemoryLapRepo\\s+implements\\s+LapRepo",
+              "say": "Implement the interface."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `report(repo: LapRepo, d: string): Promise<string>`; add two Ava laps and log Ava and Sam",
+          "why": "",
+          "hint": "",
+          "line": "async function report(repo: LapRepo, d: string): Promise<string> {\n  const laps = await repo.byDriver(d);\n  return `${d}: ${laps.length ? laps.map((l) => l.secs).join(\", \") : \"none\"}`;\n}\nconst repo: LapRepo = new MemoryLapRepo();\nawait repo.add({ driver: \"Ava\", secs: 58 });\nawait repo.add({ driver: \"Ava\", secs: 57 });\nconsole.log(await report(repo, \"Ava\"));\nconsole.log(await report(repo, \"Sam\"));",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "report",
+              "expect": "Ava: 58, 57\nSam: none"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Car repository",
+      "prompt": "Declare `interface CarRepo { save(model: string): Promise<number>; count(): Promise<number>; }` and `class MemoryCarRepo implements CarRepo` (save returns the new count). Save RX-7 and S13 then log `count()`.",
+      "requirements": [
+        "Shows `2`",
+        "Implements the interface"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "interface CarRepo {\n  save(model: string): Promise<number>;\n  count(): Promise<number>;\n}\nclass MemoryCarRepo implements CarRepo {\n  private cars: string[] = [];\n  async save(model: string): Promise<number> {\n    this.cars.push(model);\n    return this.cars.length;\n  }\n  async count(): Promise<number> {\n    return this.cars.length;\n  }\n}\nconst repo: CarRepo = new MemoryCarRepo();\nawait repo.save(\"RX-7\");\nawait repo.save(\"S13\");\nconsole.log(await repo.count());\n",
+      "uses": [
+        "ts.repository",
+        "ts.async-types"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `2`",
+          "expect": "2"
+        },
+        {
+          "kind": "pattern",
+          "name": "Implements the interface",
+          "regex": "implements\\s+CarRepo",
+          "say": "Use `implements`."
+        }
+      ],
+      "hints": [
+        "Same as MemoryLapRepo."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why put a repository behind an interface?",
+      "back": "So storage can be swapped (memory in tests, a DB in production)."
+    }
+  ]
+}

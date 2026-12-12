@@ -1,0 +1,227 @@
+{
+  "id": "ts-m08-l02",
+  "course": "typescript",
+  "module": "ts-m08",
+  "title": "Typing state",
+  "minutes": 12,
+  "lang": "typescript",
+  "teaches": [
+    "ts.state-types"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "useState<T>",
+      "body": "`useState` infers from the initial value. When it can't (empty array, null), give the type:\n\n```tsx\nconst [laps, setLaps] = useState<number[]>([]);\nconst [user, setUser] = useState<User | null>(null);\n```\n\nThen `setLaps(\"x\")` won't compile, and `user` must be null-checked before use."
+    },
+    {
+      "type": "read",
+      "title": "A typed state container",
+      "lines": [
+        {
+          "code": "function useState<T>(initial: T): [() => T, (next: T) => void] {",
+          "explain": "A tiny stand-in for React's hook."
+        },
+        {
+          "code": "  let value = initial;",
+          "explain": ""
+        },
+        {
+          "code": "  return [() => value, (next) => { value = next; }];",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "const [laps, setLaps] = useState<number[]>([]);",
+          "explain": ""
+        },
+        {
+          "code": "setLaps([...laps(), 58]);",
+          "explain": ""
+        },
+        {
+          "code": "console.log(laps());",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`[ 58 ]`",
+              "`[]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[ 58 ]"
+    },
+    {
+      "type": "teach",
+      "title": "Functional updates",
+      "body": "`setCount((c) => c + 1)` receives the previous value typed as `T`. Prefer it when the new state depends on the old."
+    },
+    {
+      "type": "read",
+      "title": "Nullable state",
+      "lines": [
+        {
+          "code": "type User = { name: string };",
+          "explain": ""
+        },
+        {
+          "code": "let user: User | null = null;",
+          "explain": ""
+        },
+        {
+          "code": "console.log(user?.name ?? \"signed out\");",
+          "explain": ""
+        },
+        {
+          "code": "user = { name: \"Nathan\" };",
+          "explain": ""
+        },
+        {
+          "code": "console.log(user?.name ?? \"signed out\");",
+          "explain": "",
+          "predict": {
+            "question": "Second line shown?",
+            "options": [
+              "`Nathan`",
+              "`signed out`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "signed out\nNathan"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "When do you pass a type to useState?",
+          "options": [
+            "When the initial value can't show it (e.g. [] or null)",
+            "Always"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "`useState<User | null>(null)` means...",
+          "options": [
+            "user may be null and must be checked",
+            "user is always a User"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Counter hook",
+      "goal": "```\n0\n3\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.state-types",
+        "ts.generic-fn"
+      ],
+      "steps": [
+        {
+          "goal": "Write `useState<T>(initial: T)` returning `[get, set]` where `set` accepts `T | ((prev: T) => T)`",
+          "why": "",
+          "hint": "",
+          "line": "function useState<T>(initial: T): [() => T, (next: T | ((prev: T) => T)) => void] {\n  let value = initial;\n  const get = (): T => value;\n  const set = (next: T | ((prev: T) => T)): void => {\n    value = typeof next === \"function\" ? (next as (prev: T) => T)(value) : next;\n  };\n  return [get, set];\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "hook",
+              "regex": "function\\s+useState\\s*<\\s*T\\s*>",
+              "say": "Write the generic hook."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Create a number counter, log it, increment three times with functional updates, log again",
+          "why": "",
+          "hint": "",
+          "line": "const [count, setCount] = useState(0);\nconsole.log(count());\nfor (let i = 0; i < 3; i++) setCount((c) => c + 1);\nconsole.log(count());",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "count",
+              "expect": "0\n3"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Cart state",
+      "prompt": "Copy the walkthrough's `useState`. Create `useState<string[]>([])` for a cart, add `\"turbo\"` then `\"seat\"` with functional updates, and log the cart joined with `, `.",
+      "requirements": [
+        "Shows `turbo, seat`"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "function useState<T>(initial: T): [() => T, (next: T | ((prev: T) => T)) => void] {\n  let value = initial;\n  const get = (): T => value;\n  const set = (next: T | ((prev: T) => T)): void => {\n    value = typeof next === \"function\" ? (next as (prev: T) => T)(value) : next;\n  };\n  return [get, set];\n}\nconst [cart, setCart] = useState<string[]>([]);\nsetCart((c) => [...c, \"turbo\"]);\nsetCart((c) => [...c, \"seat\"]);\nconsole.log(cart().join(\", \"));\n",
+      "uses": [
+        "ts.state-types",
+        "ts.generic-fn"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `turbo, seat`",
+          "expect": "turbo, seat"
+        }
+      ],
+      "hints": [
+        "`useState<string[]>([])`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why annotate `useState<number[]>([])`?",
+      "back": "An empty array alone can't tell TS the element type."
+    }
+  ]
+}

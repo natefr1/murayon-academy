@@ -1,0 +1,220 @@
+{
+  "id": "ts-m08-l01",
+  "course": "typescript",
+  "module": "ts-m08",
+  "title": "Typing props",
+  "minutes": 15,
+  "lang": "typescript",
+  "teaches": [
+    "ts.props"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Components are typed functions",
+      "body": "A React component is a function from **props** to UI. In a `.tsx` file:\n\n```tsx\ninterface LapRowProps {\n  driver: string;\n  secs: number;\n  best?: boolean;\n}\nfunction LapRow({ driver, secs, best = false }: LapRowProps) {\n  return <li className={best ? \"best\" : \"\"}>{driver}: {secs}s</li>;\n}\n```\n\nForget a required prop or pass the wrong type and the parent won't compile. In these lessons, components return strings so they run without React installed; the typing is identical."
+    },
+    {
+      "type": "read",
+      "title": "A string component",
+      "lines": [
+        {
+          "code": "interface BadgeProps { label: string; tone?: \"info\" | \"warn\"; }",
+          "explain": ""
+        },
+        {
+          "code": "function Badge({ label, tone = \"info\" }: BadgeProps): string {",
+          "explain": ""
+        },
+        {
+          "code": "  return `[${tone}] ${label}`;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "console.log(Badge({ label: \"Pit open\" }), Badge({ label: \"Rain\", tone: \"warn\" }));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`[info] Pit open [warn] Rain`",
+              "A type error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[info] Pit open [warn] Rain"
+    },
+    {
+      "type": "teach",
+      "title": "children and callbacks",
+      "body": "```tsx\ninterface CardProps {\n  title: string;\n  children: React.ReactNode;\n  onClose?: () => void;\n}\n```\n\nCallback props are function types. `React.ReactNode` is anything renderable."
+    },
+    {
+      "type": "read",
+      "title": "Callback props",
+      "lines": [
+        {
+          "code": "interface ButtonProps { label: string; onPress: (label: string) => void; }",
+          "explain": ""
+        },
+        {
+          "code": "function Button({ label, onPress }: ButtonProps): string { onPress(label); return `<${label}>`; }",
+          "explain": ""
+        },
+        {
+          "code": "console.log(Button({ label: \"Start\", onPress: (l) => console.log(\"pressed\", l) }));",
+          "explain": "",
+          "predict": {
+            "question": "What prints first?",
+            "options": [
+              "`pressed Start`",
+              "`<Start>`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "pressed Start\n<Start>"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "How do you type props?",
+          "options": [
+            "An interface for the props object",
+            "With `any`"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Optional prop syntax?",
+          "options": [
+            "`best?: boolean`",
+            "`best: optional`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Lap list component",
+      "goal": "```\n* Sam: 57s\n  Ava: 58s\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.props",
+        "ts.interface",
+        "ts.fn-types"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `interface LapRowProps { driver: string; secs: number; best?: boolean; }` and `LapRow` returning `\"* \"` or `\"  \"` + text",
+          "why": "",
+          "hint": "",
+          "line": "interface LapRowProps {\n  driver: string;\n  secs: number;\n  best?: boolean;\n}\nfunction LapRow({ driver, secs, best = false }: LapRowProps): string {\n  return `${best ? \"*\" : \" \"} ${driver}: ${secs}s`;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "props",
+              "regex": "interface\\s+LapRowProps",
+              "say": "Declare the props interface."
+            },
+            {
+              "kind": "probe",
+              "name": "row",
+              "probe": "console.log(\"@@\" + JSON.stringify(LapRow({ driver: \"A\", secs: 1 })));",
+              "expect": "\"  A: 1s\"",
+              "say": "Write LapRow."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `LapList({ laps }: { laps: { driver: string; secs: number }[] }): string` sorting and marking the best; log it",
+          "why": "",
+          "hint": "",
+          "line": "function LapList({ laps }: { laps: { driver: string; secs: number }[] }): string {\n  const sorted = [...laps].sort((a, b) => a.secs - b.secs);\n  return sorted.map((l, i) => LapRow({ ...l, best: i === 0 })).join(\"\\n\");\n}\nconsole.log(LapList({ laps: [{ driver: \"Ava\", secs: 58 }, { driver: \"Sam\", secs: 57 }] }));",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "list",
+              "expect": "* Sam: 57s\n  Ava: 58s"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Price tag",
+      "prompt": "Declare `interface PriceTagProps { name: string; price: number; sale?: number; }` and `PriceTag(props): string` returning `` `${name} $${price}` `` or, with a sale price, `` `${name} $${sale} (was $${price})` ``. Log one of each (turbo 900; seat 300 on sale 250).",
+      "requirements": [
+        "Shows `turbo $900` then `seat $250 (was $300)`"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "interface PriceTagProps {\n  name: string;\n  price: number;\n  sale?: number;\n}\nfunction PriceTag({ name, price, sale }: PriceTagProps): string {\n  return sale === undefined ? `${name} $${price}` : `${name} $${sale} (was $${price})`;\n}\nconsole.log(PriceTag({ name: \"turbo\", price: 900 }));\nconsole.log(PriceTag({ name: \"seat\", price: 300, sale: 250 }));\n",
+      "uses": [
+        "ts.props",
+        "ts.interface",
+        "ts.optional-prop"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `turbo $900` then `seat $250 (was $300)`",
+          "expect": "turbo $900\nseat $250 (was $300)"
+        }
+      ],
+      "hints": [
+        "Check `sale === undefined`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How are React props typed?",
+      "back": "With an interface describing the props object."
+    }
+  ]
+}
