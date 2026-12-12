@@ -1,0 +1,240 @@
+{
+  "id": "cpp-m06-l01",
+  "course": "cpp",
+  "module": "cpp-m06",
+  "title": "Stack and heap",
+  "minutes": 15,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.stack-heap"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Two places for data",
+      "body": "- **Stack**: local variables. Fast, automatic: freed when the function returns. Limited size.\n- **Heap** (free store): memory you request at run time with `new` and must return with `delete`.\n\n```cpp\nint* big = new int[1'000'000];   // heap\n...\ndelete[] big;                    // you must free it\n```\n\nForget `delete` → **memory leak**. Delete twice → crash. Use after delete → **dangling pointer**. These bugs are why modern C++ avoids raw `new`/`delete` (next lessons)."
+    },
+    {
+      "type": "read",
+      "title": "new and delete",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    int* hp = new int(255);",
+          "explain": "One int on the heap."
+        },
+        {
+          "code": "    *hp += 50;",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << *hp << \"\\n\";",
+          "explain": ""
+        },
+        {
+          "code": "    delete hp;",
+          "explain": "Give it back. hp now dangles: never use it again."
+        },
+        {
+          "code": "    hp = nullptr;",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`305`",
+              "`255`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "305"
+    },
+    {
+      "type": "teach",
+      "title": "Lifetimes",
+      "body": "A stack object dies at the end of its scope `{ }`. Returning a pointer or reference to a local is a dangling-pointer bug:\n\n```cpp\nint* bad() { int x = 5; return &x; }   // x is gone after return\n```"
+    },
+    {
+      "type": "read",
+      "title": "Scope ends lifetime",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    int total = 0;",
+          "explain": ""
+        },
+        {
+          "code": "    {",
+          "explain": ""
+        },
+        {
+          "code": "        int lap = 58;",
+          "explain": "lap lives only inside these braces."
+        },
+        {
+          "code": "        total += lap;",
+          "explain": ""
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << total << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`58`",
+              "An error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "58"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Who frees stack variables?",
+          "options": [
+            "The compiler, automatically at scope end",
+            "You, with delete"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "`new` without `delete` causes...",
+          "options": [
+            "a memory leak",
+            "a compile error"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Returning `&local` gives...",
+          "options": [
+            "a dangling pointer",
+            "a safe copy"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Heap buffer",
+      "goal": "```\nBuffer of 5: 0 2 4 6 8\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n",
+      "uses": [
+        "cpp.stack-heap",
+        "cpp.ptr-arith"
+      ],
+      "steps": [
+        {
+          "goal": "In main, allocate `new int[5]`, fill with `i * 2`, print, then `delete[]` it",
+          "why": "Arrays from `new[]` need `delete[]`.",
+          "hint": "",
+          "line": "int main() {\n    int n = 5;\n    int* buf = new int[n];\n    for (int i = 0; i < n; ++i) buf[i] = i * 2;\n    std::cout << \"Buffer of \" << n << \":\";\n    for (int i = 0; i < n; ++i) std::cout << \" \" << buf[i];\n    std::cout << \"\\n\";\n    delete[] buf;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "buf",
+              "expect": "Buffer of 5: 0 2 4 6 8"
+            },
+            {
+              "kind": "pattern",
+              "name": "freed",
+              "regex": "delete\\s*\\[\\s*\\]\\s*buf",
+              "say": "Free it with `delete[] buf;`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Heap counter",
+      "prompt": "Allocate one `int` on the heap with `new int(0)`, add 1 to it three times through the pointer, print it, then `delete` it.",
+      "requirements": [
+        "Prints `3`",
+        "Deletes the int"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n\nint main() {\n    int* count = new int(0);\n    for (int i = 0; i < 3; ++i) ++*count;\n    std::cout << *count << \"\\n\";\n    delete count;\n}\n",
+      "uses": [
+        "cpp.stack-heap",
+        "cpp.pointers"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `3`",
+          "expect": "3"
+        },
+        {
+          "kind": "pattern",
+          "name": "Deletes the int",
+          "regex": "delete\\s+count",
+          "say": "Free it with `delete count;`."
+        }
+      ],
+      "hints": [
+        "`++*count`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Stack vs heap?",
+      "back": "Stack: automatic, scoped. Heap: manual new/delete, lives until freed."
+    }
+  ]
+}

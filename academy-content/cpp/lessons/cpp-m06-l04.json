@@ -1,0 +1,233 @@
+{
+  "id": "cpp-m06-l04",
+  "course": "cpp",
+  "module": "cpp-m06",
+  "title": "shared_ptr and weak_ptr",
+  "minutes": 12,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.shared-ptr"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Shared ownership",
+      "body": "`std::shared_ptr<T>` keeps a **reference count**; the object is deleted when the last owner goes away:\n\n```cpp\nauto track = std::make_shared<Track>(\"COTA\");\nauto copy = track;           // count = 2\ntrack.use_count();           // 2\n```\n\nCosts more than unique_ptr (atomic counting). Use it only when ownership is genuinely shared. Two objects holding shared_ptrs to each other **never** get freed (a cycle); break cycles with `std::weak_ptr`, a non-owning observer."
+    },
+    {
+      "type": "read",
+      "title": "Counting",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <memory>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    auto a = std::make_shared<int>(58);",
+          "explain": ""
+        },
+        {
+          "code": "    {",
+          "explain": ""
+        },
+        {
+          "code": "        auto b = a;",
+          "explain": ""
+        },
+        {
+          "code": "        std::cout << a.use_count() << \" \";",
+          "explain": ""
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << a.use_count() << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`2 1`",
+              "`1 1`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "2 1"
+    },
+    {
+      "type": "teach",
+      "title": "weak_ptr",
+      "body": "```cpp\nstd::weak_ptr<Car> watcher = car;\nif (auto c = watcher.lock()) { ... }   // still alive?\n```\n\n`lock()` gives a shared_ptr if the object still exists, or null if it's gone."
+    },
+    {
+      "type": "read",
+      "title": "Expired",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <memory>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    std::weak_ptr<int> w;",
+          "explain": ""
+        },
+        {
+          "code": "    {",
+          "explain": ""
+        },
+        {
+          "code": "        auto s = std::make_shared<int>(7);",
+          "explain": ""
+        },
+        {
+          "code": "        w = s;",
+          "explain": ""
+        },
+        {
+          "code": "        std::cout << (w.lock() ? \"alive \" : \"gone \");",
+          "explain": ""
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << (w.lock() ? \"alive\" : \"gone\") << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`alive gone`",
+              "`alive alive`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "alive gone"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "When is a shared_ptr object deleted?",
+          "options": [
+            "When the last owner is gone",
+            "Immediately"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What breaks reference cycles?",
+          "options": [
+            "`std::weak_ptr`",
+            "More shared_ptrs"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Shared track",
+      "goal": "```\nowners: 3\nowners: 1\nCOTA still open\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n#include <memory>\n#include <string>\n#include <vector>\n",
+      "uses": [
+        "cpp.shared-ptr",
+        "cpp.string"
+      ],
+      "steps": [
+        {
+          "goal": "In main, make a shared `std::string` \"COTA\", copy it into two `std::shared_ptr` held in a vector, print the count, clear the vector, print again, then a weak_ptr check",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    auto track = std::make_shared<std::string>(\"COTA\");\n    std::vector<std::shared_ptr<std::string>> sessions{track, track};\n    std::cout << \"owners: \" << track.use_count() << \"\\n\";\n    sessions.clear();\n    std::cout << \"owners: \" << track.use_count() << \"\\n\";\n    std::weak_ptr<std::string> watch = track;\n    if (auto t = watch.lock()) std::cout << *t << \" still open\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "shared",
+              "expect": "owners: 3\nowners: 1\nCOTA still open"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Watcher",
+      "prompt": "Create `std::weak_ptr<int> w;`. Inside braces make `auto s = std::make_shared<int>(255);`, assign it to `w`, and print `*w.lock()`. After the braces print `expired` if `w.expired()`.",
+      "requirements": [
+        "Prints `255` then `expired`"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n#include <memory>\n\nint main() {\n    std::weak_ptr<int> w;\n    {\n        auto s = std::make_shared<int>(255);\n        w = s;\n        std::cout << *w.lock() << \"\\n\";\n    }\n    if (w.expired()) std::cout << \"expired\\n\";\n}\n",
+      "uses": [
+        "cpp.shared-ptr"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `255` then `expired`",
+          "expect": "255\nexpired"
+        }
+      ],
+      "hints": [
+        "`w.expired()`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "unique_ptr or shared_ptr by default?",
+      "back": "unique_ptr; shared_ptr only for genuinely shared ownership."
+    }
+  ]
+}

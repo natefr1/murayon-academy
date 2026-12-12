@@ -1,0 +1,246 @@
+{
+  "id": "cpp-m05-l02",
+  "course": "cpp",
+  "module": "cpp-m05",
+  "title": "nullptr",
+  "minutes": 12,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.nullptr"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Pointing at nothing",
+      "body": "A pointer can be `nullptr`: it points at nothing. Dereferencing it **crashes** (segmentation fault). Always check when null is possible:\n\n```cpp\nCar* found = findCar(\"RX-7\");\nif (found) { ... }      // same as found != nullptr\n```\n\nAn **uninitialised** pointer is worse: it holds garbage. Always initialise pointers, to `nullptr` if nothing else."
+    },
+    {
+      "type": "read",
+      "title": "Optional result",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <array>",
+          "explain": ""
+        },
+        {
+          "code": "int* find(std::array<int, 3>& a, int limit) {",
+          "explain": ""
+        },
+        {
+          "code": "    for (int& x : a) if (x < limit) return &x;",
+          "explain": ""
+        },
+        {
+          "code": "    return nullptr;",
+          "explain": "Nothing matched."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    std::array<int, 3> laps{58, 61, 57};",
+          "explain": ""
+        },
+        {
+          "code": "    int* under = find(laps, 50);",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << (under ? \"found\" : \"none\") << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`none`",
+              "`found`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "none"
+    },
+    {
+      "type": "teach",
+      "title": "Modern alternative",
+      "body": "`std::optional<int>` (Module 9) expresses \"maybe a value\" without pointers. Use pointers for \"maybe an object that lives elsewhere\"."
+    },
+    {
+      "type": "read",
+      "title": "Safe deref helper",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    int* p = nullptr;",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << (p ? *p : -1) << \"\\n\";",
+          "explain": "Check before dereferencing.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`-1`",
+              "A crash"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "-1"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Dereferencing nullptr causes...",
+          "options": [
+            "a crash (undefined behaviour)",
+            "zero"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How should you initialise a pointer with no target yet?",
+          "options": [
+            "`nullptr`",
+            "Leave it"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Find a driver",
+      "goal": "```\nSam: 57\nLee: not found\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n#include <string>\n#include <vector>\n",
+      "uses": [
+        "cpp.nullptr",
+        "cpp.pointers",
+        "cpp.vector",
+        "cpp.string"
+      ],
+      "steps": [
+        {
+          "goal": "Write `const int* timeOf(const std::vector<std::string>& names, const std::vector<int>& times, const std::string& who)` returning a pointer into `times` or `nullptr`",
+          "why": "",
+          "hint": "",
+          "line": "const int* timeOf(const std::vector<std::string>& names, const std::vector<int>& times, const std::string& who) {\n    for (std::size_t i = 0; i < names.size(); ++i) {\n        if (names[i] == who) return &times[i];\n    }\n    return nullptr;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "nullptr",
+              "regex": "return\\s+nullptr",
+              "say": "Return nullptr when missing."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "In main, look up Sam and Lee and print the time or `not found`",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    std::vector<std::string> names{\"Ava\", \"Sam\"};\n    std::vector<int> times{58, 57};\n    for (std::string who : {\"Sam\", \"Lee\"}) {\n        const int* t = timeOf(names, times, who);\n        if (t) std::cout << who << \": \" << *t << \"\\n\";\n        else std::cout << who << \": not found\\n\";\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "find",
+              "expect": "Sam: 57\nLee: not found"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "First negative",
+      "prompt": "Write `int* firstNegative(std::vector<int>& v)` returning a pointer to the first negative value or `nullptr`. In main, set the first negative in `{3, -2, 5}` to 0 through the pointer and print the vector separated by spaces; then print `none` for `{1, 2}`.",
+      "requirements": [
+        "Prints `3 0 5` then `none`"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n#include <vector>\n\nint* firstNegative(std::vector<int>& v) {\n    for (int& x : v) {\n        if (x < 0) return &x;\n    }\n    return nullptr;\n}\n\nint main() {\n    std::vector<int> a{3, -2, 5};\n    if (int* p = firstNegative(a)) *p = 0;\n    std::cout << a[0] << \" \" << a[1] << \" \" << a[2] << \"\\n\";\n    std::vector<int> b{1, 2};\n    if (!firstNegative(b)) std::cout << \"none\\n\";\n}\n",
+      "uses": [
+        "cpp.nullptr",
+        "cpp.pointers",
+        "cpp.vector"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `3 0 5` then `none`",
+          "expect": "3 0 5\nnone"
+        }
+      ],
+      "hints": [
+        "`if (int* p = ...)` declares and checks."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is nullptr?",
+      "back": "A pointer value meaning \"points at nothing\"."
+    }
+  ]
+}

@@ -1,0 +1,242 @@
+{
+  "id": "cpp-m06-l03",
+  "course": "cpp",
+  "module": "cpp-m06",
+  "title": "unique_ptr",
+  "minutes": 15,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.unique-ptr"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "One owner",
+      "body": "`std::unique_ptr<T>` (in `<memory>`) owns a heap object and deletes it automatically. It can't be copied, only **moved**, so there's always exactly one owner:\n\n```cpp\nauto engine = std::make_unique<Engine>(255);\nengine->start();                    // -> calls through a pointer\nauto other = std::move(engine);     // ownership transferred; engine is now null\n```\n\nDefault choice for heap objects. Never write `new` yourself; use `make_unique`."
+    },
+    {
+      "type": "read",
+      "title": "Automatic delete",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <memory>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    auto hp = std::make_unique<int>(255);",
+          "explain": ""
+        },
+        {
+          "code": "    *hp += 50;",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << *hp << \"\\n\";",
+          "explain": "No delete needed.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`305`",
+              "`255`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "305"
+    },
+    {
+      "type": "teach",
+      "title": "Ownership in signatures",
+      "body": "- `void use(const Engine& e)`: borrow, no ownership.\n- `void take(std::unique_ptr<Engine> e)`: the function takes ownership (caller must `std::move`).\n- `std::unique_ptr<Engine> build()`: the caller receives ownership.\n\nTypes now say who frees what."
+    },
+    {
+      "type": "read",
+      "title": "Moving ownership",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <memory>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    auto a = std::make_unique<int>(7);",
+          "explain": ""
+        },
+        {
+          "code": "    auto b = std::move(a);",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << (a == nullptr) << \" \" << *b << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`1 7`",
+              "`0 7`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "1 7"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Can you copy a unique_ptr?",
+          "options": [
+            "No, only move it",
+            "Yes"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How should you create one?",
+          "options": [
+            "`std::make_unique<T>(...)`",
+            "`new`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Garage of engines",
+      "goal": "```\nbuilt 255\nbuilt 205\ntotal 460\nscrap 255\nscrap 205\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n#include <memory>\n#include <vector>\n",
+      "uses": [
+        "cpp.unique-ptr",
+        "cpp.raii",
+        "cpp.vector"
+      ],
+      "steps": [
+        {
+          "goal": "Write `struct Engine { int hp; Engine(int h); ~Engine(); }` printing `built hp` and `scrap hp`",
+          "why": "",
+          "hint": "",
+          "line": "struct Engine {\n    int hp;\n    explicit Engine(int h) : hp(h) { std::cout << \"built \" << hp << \"\\n\"; }\n    ~Engine() { std::cout << \"scrap \" << hp << \"\\n\"; }\n};",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "engine",
+              "regex": "struct\\s+Engine",
+              "say": "Write the struct."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "In main, keep `std::vector<std::unique_ptr<Engine>>`, add two with `make_unique`, print the total hp",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    std::vector<std::unique_ptr<Engine>> garage;\n    garage.push_back(std::make_unique<Engine>(255));\n    garage.push_back(std::make_unique<Engine>(205));\n    int total = 0;\n    for (const auto& e : garage) total += e->hp;\n    std::cout << \"total \" << total << \"\\n\";\n}",
+          "explain": "When the vector dies it destroys its elements (front to back here), and each unique_ptr frees its engine.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "garage",
+              "expect": "built 255\nbuilt 205\ntotal 460\nscrap 255\nscrap 205"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Factory",
+      "prompt": "Write `std::unique_ptr<int> makeTank(int litres)` returning `std::make_unique<int>(litres)`. In main take ownership, add 10 through it, and print the value.",
+      "requirements": [
+        "Prints `60` for makeTank(50)",
+        "Uses make_unique"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n#include <memory>\n\nstd::unique_ptr<int> makeTank(int litres) {\n    return std::make_unique<int>(litres);\n}\n\nint main() {\n    auto tank = makeTank(50);\n    *tank += 10;\n    std::cout << *tank << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.unique-ptr"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `60` for makeTank(50)",
+          "expect": "60"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses make_unique",
+          "regex": "make_unique",
+          "say": "Use std::make_unique."
+        }
+      ],
+      "hints": [
+        "Return by value."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does unique_ptr guarantee?",
+      "back": "Exactly one owner, which deletes the object automatically."
+    }
+  ]
+}

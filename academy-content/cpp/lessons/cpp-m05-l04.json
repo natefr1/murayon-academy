@@ -1,0 +1,271 @@
+{
+  "id": "cpp-m05-l04",
+  "course": "cpp",
+  "module": "cpp-m05",
+  "title": "const and pointers",
+  "minutes": 12,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.const-ptr"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Two kinds of const",
+      "body": "Read right to left:\n\n```cpp\nconst int* p;        // pointer to const int: can't change *p\nint* const q = &x;   // const pointer: can't re-point q\nconst int* const r;  // neither\n```\n\nParameters you only read should be `const T*` or `const T&`. The compiler then stops accidental writes, and callers know their data is safe."
+    },
+    {
+      "type": "read",
+      "title": "Read-only view",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    int hp = 255;",
+          "explain": ""
+        },
+        {
+          "code": "    const int* view = &hp;",
+          "explain": ""
+        },
+        {
+          "code": "    hp = 300;",
+          "explain": "The variable can still change; only the view is read-only."
+        },
+        {
+          "code": "    std::cout << *view << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`300`",
+              "`255`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "300"
+    },
+    {
+      "type": "teach",
+      "title": "const correctness",
+      "body": "Mark everything `const` that doesn't change: variables, parameters, member functions (Module 7). It documents intent and lets the compiler catch bugs. It's one of the strongest habits in professional C++."
+    },
+    {
+      "type": "read",
+      "title": "const pointer",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    int a = 1, b = 2;",
+          "explain": ""
+        },
+        {
+          "code": "    int* const fixed = &a;",
+          "explain": "Can modify *fixed, cannot re-point it."
+        },
+        {
+          "code": "    *fixed = 10;",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << a + b << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`12`",
+              "`3`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "12"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "`const int* p` forbids...",
+          "options": [
+            "changing *p",
+            "re-pointing p"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "`int* const p` forbids...",
+          "options": [
+            "re-pointing p",
+            "changing *p"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Const-correct helpers",
+      "goal": "```\nTotal 176\nCleared 0\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n",
+      "uses": [
+        "cpp.const-ptr",
+        "cpp.ptr-arith"
+      ],
+      "steps": [
+        {
+          "goal": "Write `int sum(const int* data, int n)` (reads only)",
+          "why": "",
+          "hint": "",
+          "line": "int sum(const int* data, int n) {\n    int s = 0;\n    for (int i = 0; i < n; ++i) s += data[i];\n    return s;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "sum",
+              "regex": "int\\s+sum\\s*\\(\\s*const\\s+int\\s*\\*\\s*data",
+              "say": "Take `const int*`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `void clear(int* data, int n)` setting all to 0",
+          "why": "",
+          "hint": "",
+          "line": "void clear(int* data, int n) {\n    for (int i = 0; i < n; ++i) data[i] = 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "clear",
+              "regex": "void\\s+clear\\s*\\(\\s*int\\s*\\*\\s*data",
+              "say": "Take `int*` (it writes)."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "In main, use both on `int laps[3] = {58, 61, 57};`",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    int laps[3] = {58, 61, 57};\n    std::cout << \"Total \" << sum(laps, 3) << \"\\n\";\n    clear(laps, 3);\n    std::cout << \"Cleared \" << sum(laps, 3) << \"\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "const",
+              "expect": "Total 176\nCleared 0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Count above",
+      "prompt": "Write `int countAbove(const double* data, int n, double limit)` and print it for `double boost[4] = {0.8, 1.2, 1.5, 0.9};` with limit 1.0.",
+      "requirements": [
+        "Prints `2`",
+        "Uses a pointer-to-const parameter"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n\nint countAbove(const double* data, int n, double limit) {\n    int c = 0;\n    for (int i = 0; i < n; ++i) {\n        if (data[i] > limit) ++c;\n    }\n    return c;\n}\n\nint main() {\n    double boost[4] = {0.8, 1.2, 1.5, 0.9};\n    std::cout << countAbove(boost, 4, 1.0) << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.const-ptr",
+        "cpp.ptr-arith"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `2`",
+          "expect": "2"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses a pointer-to-const parameter",
+          "regex": "const\\s+double\\s*\\*\\s*data",
+          "say": "Take `const double*`."
+        }
+      ],
+      "hints": [
+        "Read-only, so const."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you read `const int* p`?",
+      "back": "p is a pointer to a const int: you can't change *p."
+    }
+  ]
+}

@@ -1,0 +1,269 @@
+{
+  "id": "cpp-m06-l02",
+  "course": "cpp",
+  "module": "cpp-m06",
+  "title": "RAII",
+  "minutes": 15,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.raii"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Tie resources to object lifetime",
+      "body": "**RAII** (Resource Acquisition Is Initialisation) is the core idea of C++: a class acquires a resource in its **constructor** and releases it in its **destructor** (`~Name()`), which runs automatically when the object goes out of scope, even if an exception is thrown.\n\n```cpp\nclass Buffer {\n    int* data;\npublic:\n    Buffer(int n) : data(new int[n]) {}\n    ~Buffer() { delete[] data; }\n};\n```\n\n`std::vector`, `std::string`, files and locks all work this way. You never write `delete` yourself."
+    },
+    {
+      "type": "read",
+      "title": "Destructor runs at scope end",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <string>",
+          "explain": ""
+        },
+        {
+          "code": "struct Tracer {",
+          "explain": ""
+        },
+        {
+          "code": "    std::string name;",
+          "explain": ""
+        },
+        {
+          "code": "    Tracer(std::string n) : name(n) { std::cout << \"open \" << name << \"\\n\"; }",
+          "explain": "Constructor."
+        },
+        {
+          "code": "    ~Tracer() { std::cout << \"free \" << name << \"\\n\"; }",
+          "explain": "Destructor."
+        },
+        {
+          "code": "};",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    {",
+          "explain": ""
+        },
+        {
+          "code": "        Tracer t(\"engine\");",
+          "explain": ""
+        },
+        {
+          "code": "        std::cout << \"working\\n\";",
+          "explain": ""
+        },
+        {
+          "code": "    }",
+          "explain": "Here t is destroyed."
+        },
+        {
+          "code": "    std::cout << \"after\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What is the third line?",
+            "options": [
+              "`free engine`",
+              "`after`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "open engine\nworking\nfree engine\nafter"
+    },
+    {
+      "type": "teach",
+      "title": "Reverse order",
+      "body": "Objects are destroyed in **reverse** order of creation. That's exactly right for dependent resources: a file closes before the lock protecting it is released."
+    },
+    {
+      "type": "read",
+      "title": "Order",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <string>",
+          "explain": ""
+        },
+        {
+          "code": "struct Tracer {",
+          "explain": ""
+        },
+        {
+          "code": "    std::string name;",
+          "explain": ""
+        },
+        {
+          "code": "    Tracer(std::string n) : name(n) { std::cout << \"open \" << name << \"\\n\"; }",
+          "explain": ""
+        },
+        {
+          "code": "    ~Tracer() { std::cout << \"free \" << name << \"\\n\"; }",
+          "explain": ""
+        },
+        {
+          "code": "};",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    Tracer a(\"first\");",
+          "explain": ""
+        },
+        {
+          "code": "    Tracer b(\"second\");",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "open first\nopen second\nfree second\nfree first"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "When does a destructor run?",
+          "options": [
+            "When the object goes out of scope",
+            "Only if you call it"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Destruction order?",
+          "options": [
+            "Reverse of creation",
+            "Same as creation"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "RAII buffer",
+      "goal": "```\nalloc 3\nsum 6\nrelease 3\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n",
+      "uses": [
+        "cpp.raii",
+        "cpp.stack-heap"
+      ],
+      "steps": [
+        {
+          "goal": "Write `class Buffer` owning `int* data` and `int n`: constructor allocates and prints `alloc n`; destructor prints `release n` and frees; `int& at(int i)`",
+          "why": "",
+          "hint": "",
+          "line": "class Buffer {\n    int* data;\n    int n;\npublic:\n    explicit Buffer(int size) : data(new int[size]{}), n(size) {\n        std::cout << \"alloc \" << n << \"\\n\";\n    }\n    ~Buffer() {\n        std::cout << \"release \" << n << \"\\n\";\n        delete[] data;\n    }\n    int& at(int i) { return data[i]; }\n    int size() const { return n; }\n};",
+          "explain": "`new int[size]{}` zero-fills.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "dtor",
+              "regex": "~Buffer\\s*\\(\\s*\\)",
+              "say": "Write the destructor."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "In main, create `Buffer b(3)`, fill with 1, 2, 3, and print the sum (no delete!)",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    Buffer b(3);\n    for (int i = 0; i < b.size(); ++i) b.at(i) = i + 1;\n    int s = 0;\n    for (int i = 0; i < b.size(); ++i) s += b.at(i);\n    std::cout << \"sum \" << s << \"\\n\";\n}",
+          "explain": "The destructor frees memory when main ends.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "raii",
+              "expect": "alloc 3\nsum 6\nrelease 3"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Scope guard",
+      "prompt": "Write `struct Guard { std::string name; Guard(std::string n); ~Guard(); }` that prints `enter NAME` and `leave NAME`. In main, create `Guard g(\"pit\")` inside braces, print `inside`, then print `outside` after the braces.",
+      "requirements": [
+        "Prints `enter pit`, `inside`, `leave pit`, `outside`"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n#include <string>\n\nstruct Guard {\n    std::string name;\n    Guard(std::string n) : name(n) { std::cout << \"enter \" << name << \"\\n\"; }\n    ~Guard() { std::cout << \"leave \" << name << \"\\n\"; }\n};\n\nint main() {\n    {\n        Guard g(\"pit\");\n        std::cout << \"inside\\n\";\n    }\n    std::cout << \"outside\\n\";\n}\n",
+      "uses": [
+        "cpp.raii"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `enter pit`, `inside`, `leave pit`, `outside`",
+          "expect": "enter pit\ninside\nleave pit\noutside"
+        }
+      ],
+      "hints": [
+        "Same as Tracer."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is RAII?",
+      "back": "Acquiring resources in constructors and releasing them in destructors."
+    }
+  ]
+}
