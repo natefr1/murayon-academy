@@ -5,10 +5,16 @@ export interface Course {
     id: string; code: string; title: string; short: string; track: string; major: string; lang?: string; hours: number; summary: string;
     requires: string[]; modules: Module[]; capstone?: string; projects: string[]; labs: string[]; note?: string;
 }
-export interface LessonMeta { id: string; course: string; module: string; title: string; minutes: number; steps: number }
+export interface LessonMeta { id: string; course: string; module: string; title: string; minutes: number; steps: number; teaches: string[] }
 export interface Catalog {
     version: string; courses: Course[]; lessons: LessonMeta[];
-    concepts: Record<string, Record<string, string>>; error?: string;
+    concepts: Record<string, Record<string, string>>; competencies: Competency[]; error?: string;
+}
+export interface Competency { id: string; name: string; subject: string; requires: string[]; concepts: string[]; supports: string[] }
+export interface DrillProblem { q: string; answer: number; tol: number; unit?: string; method: string }
+export interface SkillStats {
+    skill: string; level: number; attempts: number; recentCorrect: number; recentTotal: number; medianMs: number; lastAt: number;
+    retentionCorrect: number; retentionTotal: number;
 }
 
 export interface Predict { question: string; options: string[]; answer: number; why: string }
@@ -21,12 +27,13 @@ export type Step =
     | { type: 'teach'; title: string; body: string; code?: string }
     | { type: 'read'; title: string; intro?: string; lines: ReadLine[]; output?: string; stdin?: string }
     | { type: 'quiz'; questions: Question[] }
+    | { type: 'drill'; title: string; intro?: string; problems: DrillProblem[] }
     | { type: 'type'; title: string; goal: string; file: string; start: string; uses: string[]; steps: TypeStep[] }
     | { type: 'assignment'; title: string; prompt: string; requirements: string[]; file: string; start: string; uses: string[]; checks: Check[]; hints: string[] };
 
 export interface Lesson { id: string; course: string; module: string; title: string; minutes: number; lang: string; teaches: string[]; steps: Step[]; packages?: string[] }
 
-export interface LessonProgress { lesson: string; pos: number; done: number[]; subs: string[]; assisted: number[]; seen: number }
+export interface LessonProgress { lesson: string; pos: number; done: number[]; subs: string[]; assisted: number[]; seen: number; testedOut: boolean }
 
 export interface RunRes {
     phase: 'tools' | 'compile' | 'run'; ok: boolean; stdout: string; stderr: string; exit: number | null;

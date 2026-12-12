@@ -1,0 +1,215 @@
+{
+  "id": "m100-m08-l03",
+  "course": "math100",
+  "module": "m100-m08",
+  "title": "Significant figures and precision",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "m100.sigfigs"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "An answer is only as precise as its inputs",
+      "body": "**Significant figures** are the digits that carry meaning. 0.00340 has three (3, 4 and the final 0); 4,500 is ambiguous, so write 4.5 × 10³ or 4.50 × 10³.\n\nRules for results:\n\n- **× and ÷**: keep as many significant figures as the least precise input\n- **+ and −**: keep as many decimal places as the least precise input\n\nA length measured as 12.3 cm divided by 7 s is 1.76 cm/s, not 1.757142857 cm/s. Extra digits claim precision you don't have."
+    },
+    {
+      "type": "read",
+      "title": "Rounding to significant figures",
+      "lines": [
+        {
+          "code": "def sig(x, n): return float(f\"{x:.{n}g}\")",
+          "explain": "The `g` format keeps n significant figures."
+        },
+        {
+          "code": "print(sig(12.3 / 7, 3), sig(0.0034049, 3), sig(98765, 2))",
+          "explain": ""
+        },
+        {
+          "code": "print(12.3 / 7)",
+          "explain": "Unrounded: false precision."
+        }
+      ],
+      "output": "1.76 0.0034 99000.0\n1.7571428571428573"
+    },
+    {
+      "type": "teach",
+      "title": "Accuracy versus precision",
+      "body": "**Precision** is how many digits or how tightly repeated measurements agree. **Accuracy** is how close they are to the true value.\n\nA scale that always reads 2.000 kg for a 2.5 kg part is precise and inaccurate. Engineering specs state both: 25.00 ± 0.05 mm gives a tolerance band, not just a number."
+    },
+    {
+      "type": "read",
+      "title": "A tolerance check",
+      "lines": [
+        {
+          "code": "nominal, tol = 25.00, 0.05",
+          "explain": "mm"
+        },
+        {
+          "code": "parts = [24.97, 25.04, 25.06, 24.94]",
+          "explain": ""
+        },
+        {
+          "code": "print([abs(p - nominal) <= tol for p in parts])",
+          "explain": ""
+        }
+      ],
+      "output": "[True, True, False, False]"
+    },
+    {
+      "type": "drill",
+      "title": "Precision",
+      "problems": [
+        {
+          "q": "How many significant figures in 0.04050?",
+          "answer": 4.0,
+          "tol": 0,
+          "method": "Leading zeros don't count; 4, 0, 5 and the trailing 0 do."
+        },
+        {
+          "q": "Round 3.14159 to 3 significant figures",
+          "answer": 3.14,
+          "tol": 0,
+          "method": "3.14."
+        },
+        {
+          "q": "Round 0.0067891 to 2 significant figures",
+          "answer": 0.0068,
+          "tol": 0,
+          "method": "6.8 × 10⁻³."
+        },
+        {
+          "q": "12.0 cm × 3.1 cm, reported to the right number of significant figures",
+          "answer": 37.0,
+          "tol": 0,
+          "unit": "cm²",
+          "method": "37.2 has 3 figures; 3.1 limits it to 2: 37 cm²."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "When multiplying, keep...",
+          "options": [
+            "the fewest significant figures of the inputs",
+            "all digits"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "A scale reads 2.000 kg every time for a 2.5 kg mass. It is...",
+          "options": [
+            "Precise but inaccurate",
+            "Accurate but imprecise"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Measurement reporter",
+      "goal": "```\nraw 2.5368421052631582\nreport 2.5 kg/L\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m100.sigfigs",
+        "m100.rounding"
+      ],
+      "steps": [
+        {
+          "goal": "A sig-fig function and two measurements",
+          "why": "",
+          "hint": "",
+          "line": "def sig(x, n):\n    return float(f\"{x:.{n}g}\")\n\nmass_kg, volume_l = 4.82, 1.9",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "def\\s+sig\\(x,\\s+n\\):",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Report density to the precision the inputs allow",
+          "why": "1.9 has two significant figures, so the result gets two.",
+          "hint": "",
+          "line": "density = mass_kg / volume_l\nprint(\"raw\", density)\nprint(\"report\", sig(density, 2), \"kg/L\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "raw 2.5368421052631582\nreport 2.5 kg/L"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Sig figs",
+      "prompt": "Print 299792458 rounded to 3 significant figures using the `g` format and `float(...)`.",
+      "requirements": [
+        "Prints 300000000.0"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(float(f\"{299792458:.3g}\"))\n",
+      "uses": [
+        "m100.sigfigs"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints 300000000.0",
+          "expect": "300000000.0"
+        }
+      ],
+      "hints": [
+        "`f\"{x:.3g}\"`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Precision vs accuracy?",
+      "back": "Precision is repeatability and resolution; accuracy is closeness to the true value."
+    }
+  ]
+}

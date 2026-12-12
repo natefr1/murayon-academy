@@ -6,12 +6,13 @@ import { Mark } from '../components/ui';
 import { TeachStep } from '../steps/Teach';
 import { ReadStep } from '../steps/Read';
 import { QuizStep } from '../steps/Quiz';
+import { DrillStep } from '../steps/Drill';
 import { TypeAlong } from '../steps/TypeAlong';
 import { Assignment } from '../steps/Assignment';
 import { ordered } from './Home';
 
 export const KIND_LABEL: Record<Step['type'], string> = {
-    teach: 'Learn', read: 'Read-along', quiz: 'Quiz', type: 'Walkthrough', assignment: 'Assignment'
+    teach: 'Learn', read: 'Read-along', drill: 'Practice', quiz: 'Quiz', type: 'Walkthrough', assignment: 'Assignment'
 };
 
 export interface StepProps<S extends Step = Step> {
@@ -90,6 +91,7 @@ export function LessonPlayer({ ctx, id }: { ctx: Ctx; id: string }) {
             <div className={`lesson-body ${coding ? 'coding' : 'reading'}`}>
                 {step.type === 'teach' && <TeachStep key={at} {...(props as StepProps<typeof step>)} />}
                 {step.type === 'read' && <ReadStep key={at} {...(props as StepProps<typeof step>)} />}
+                {step.type === 'drill' && <DrillStep key={at} {...(props as StepProps<typeof step>)} />}
                 {step.type === 'quiz' && <QuizStep key={at} {...(props as StepProps<typeof step>)} />}
                 {step.type === 'type' && <TypeAlong key={at} {...(props as StepProps<typeof step>)} />}
                 {step.type === 'assignment' && <Assignment key={at} {...(props as StepProps<typeof step>)} />}

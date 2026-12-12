@@ -1,0 +1,213 @@
+{
+  "id": "m100-m08-l01",
+  "course": "math100",
+  "module": "m100-m08",
+  "title": "Rounding and estimation",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "m100.rounding"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Estimate before you calculate",
+      "body": "A quick estimate catches most errors: a misplaced decimal, a wrong unit, a slipped key.\n\n**Rounding**: look at the digit after the place you keep; 5 or more rounds up. 3,846 → 3,800 (nearest hundred).\n\n**Estimation**: round to friendly numbers, calculate, then sanity-check. 487 × 21 ≈ 500 × 20 = 10,000 (exact 10,227).\n\nKnow the direction of your error: rounding both factors up gives an over-estimate."
+    },
+    {
+      "type": "read",
+      "title": "Estimates versus exact",
+      "lines": [
+        {
+          "code": "print(round(3846, -2), round(2.675, 2))",
+          "explain": "Negative digits round to tens, hundreds…; 2.675 is stored as 2.67499…, so it rounds down."
+        },
+        {
+          "code": "print(500 * 20, 487 * 21)",
+          "explain": ""
+        },
+        {
+          "code": "print(abs(500 * 20 - 487 * 21) / (487 * 21) * 100)",
+          "explain": "The estimate is within about 2.2%."
+        }
+      ],
+      "output": "3800 2.67\n10000 10227\n2.2196147452820965"
+    },
+    {
+      "type": "teach",
+      "title": "Banker's rounding",
+      "body": "Python's `round` uses **round half to even**: 2.5 → 2, 3.5 → 4. Over many values this avoids a systematic upward bias, which is why finance and science use it.\n\nSchool rounding (always up at .5) is still what most people expect on a receipt. Know which one your tool uses."
+    },
+    {
+      "type": "read",
+      "title": "Half to even",
+      "lines": [
+        {
+          "code": "print([round(x) for x in (0.5, 1.5, 2.5, 3.5)])",
+          "explain": ""
+        },
+        {
+          "code": "from decimal import Decimal, ROUND_HALF_UP",
+          "explain": ""
+        },
+        {
+          "code": "print(Decimal(\"2.5\").quantize(Decimal(\"1\"), rounding=ROUND_HALF_UP))",
+          "explain": "School rounding, when you need it."
+        }
+      ],
+      "output": "[0, 2, 2, 4]\n3"
+    },
+    {
+      "type": "drill",
+      "title": "Estimation",
+      "problems": [
+        {
+          "q": "Estimate 398 × 51 (within 5%)",
+          "answer": 20298.0,
+          "tol": 1015,
+          "method": "400 × 50 = 20,000; exact 20,298."
+        },
+        {
+          "q": "Round 7,451 to the nearest hundred",
+          "answer": 7500.0,
+          "tol": 0,
+          "method": "The tens digit is 5: round up to 7,500."
+        },
+        {
+          "q": "Estimate 6,210 ÷ 29 (within 5%)",
+          "answer": 214.1379310345,
+          "tol": 11,
+          "method": "6,000 ÷ 30 = 200; exact ≈ 214."
+        },
+        {
+          "q": "Estimate 0.48 × 205 (within 5%)",
+          "answer": 98.4,
+          "tol": 5,
+          "method": "About half of 200: 100; exact 98.4."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "487 × 21 is roughly...",
+          "options": [
+            "10,000",
+            "1,000"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Python's round(2.5) gives...",
+          "options": [
+            "2",
+            "3"
+          ],
+          "answer": 0,
+          "why": "Half to even."
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Sanity checker",
+      "goal": "```\n487 21 10227 OK\n3.2 410 131.2 SUSPICIOUS\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m100.rounding"
+      ],
+      "steps": [
+        {
+          "goal": "A function that estimates a product with one significant figure per factor",
+          "why": "",
+          "hint": "",
+          "line": "import math\n\ndef rough(x):\n    p = 10 ** math.floor(math.log10(abs(x)))\n    return round(x / p) * p",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Flag results that differ from the estimate by more than 50%",
+          "why": "A cheap test that catches decimal-point errors.",
+          "hint": "",
+          "line": "for a, b, claimed in [(487, 21, 10227), (3.2, 410, 131.2)]:\n    est = rough(a) * rough(b)\n    print(a, b, claimed, \"OK\" if abs(claimed - est) / est < 0.5 else \"SUSPICIOUS\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "487 21 10227 OK\n3.2 410 131.2 SUSPICIOUS"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Nearest thousand",
+      "prompt": "Print 1,234,567 rounded to the nearest thousand using `round(x, -3)`.",
+      "requirements": [
+        "Prints 1235000"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(round(1234567, -3))\n",
+      "uses": [
+        "m100.rounding"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints 1235000",
+          "expect": "1235000"
+        }
+      ],
+      "hints": [
+        "A negative second argument rounds to the left of the point."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why estimate first?",
+      "back": "A rough answer catches decimal-point and unit errors in the exact one."
+    }
+  ]
+}

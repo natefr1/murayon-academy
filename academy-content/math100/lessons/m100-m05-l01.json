@@ -1,0 +1,222 @@
+{
+  "id": "m100-m05-l01",
+  "course": "math100",
+  "module": "m100-m05",
+  "title": "Decimals",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m100.decimals"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Decimals are fractions over powers of ten",
+      "body": "0.375 = 375/1000 = 3/8. Decimals are just fractions whose denominator is 10, 100, 1000…\n\n- **Add/subtract**: line up the decimal points\n- **Multiply**: multiply as whole numbers, then place the point so the answer has as many decimal places as both factors together: 0.3 × 0.04 = 0.012 (1 + 2 = 3 places)\n- **Divide**: shift both numbers until the divisor is whole: 4.5 ÷ 0.15 = 450 ÷ 15 = 30\n\nEstimate first: 0.3 × 0.04 is \"a third of four hundredths\", so about 0.01."
+    },
+    {
+      "type": "read",
+      "title": "Placing the decimal point",
+      "lines": [
+        {
+          "code": "print(3 * 4, 0.3 * 0.04)",
+          "explain": "Digits from the whole-number product; 3 decimal places in total."
+        },
+        {
+          "code": "print(450 / 15, 4.5 / 0.15)",
+          "explain": "Shifting both by the same power of ten keeps the quotient."
+        },
+        {
+          "code": "print(round(0.1 + 0.2, 10))",
+          "explain": "Computers store most decimals in binary, so 0.1 + 0.2 is very slightly off. Round when you display."
+        }
+      ],
+      "output": "12 0.012\n30.0 30.0\n0.3"
+    },
+    {
+      "type": "teach",
+      "title": "Floating-point and money",
+      "body": "Binary floating point can't represent 0.1 exactly, so `0.1 + 0.2 == 0.3` is **false** in almost every language. This is not a Python bug; it's how hardware stores numbers.\n\nFor money or anything that must be exact, use **integer cents** or Python's `Decimal`. For measurements, compare with a tolerance: `abs(a - b) < 1e-9`."
+    },
+    {
+      "type": "read",
+      "title": "Exact decimal money",
+      "lines": [
+        {
+          "code": "from decimal import Decimal",
+          "explain": ""
+        },
+        {
+          "code": "print(0.1 + 0.2 == 0.3, Decimal(\"0.1\") + Decimal(\"0.2\") == Decimal(\"0.3\"))",
+          "explain": ""
+        },
+        {
+          "code": "cents = 1999 * 3",
+          "explain": "Three items at $19.99, in cents."
+        },
+        {
+          "code": "print(cents / 100)",
+          "explain": ""
+        }
+      ],
+      "output": "False True\n59.97"
+    },
+    {
+      "type": "drill",
+      "title": "Decimal arithmetic",
+      "problems": [
+        {
+          "q": "2.75 + 0.6",
+          "answer": 3.35,
+          "tol": 0,
+          "method": "Line up: 2.75 + 0.60 = 3.35."
+        },
+        {
+          "q": "0.25 × 0.8",
+          "answer": 0.2,
+          "tol": 0,
+          "method": "25 × 8 = 200, three decimal places: 0.200."
+        },
+        {
+          "q": "1.2 × 3.5",
+          "answer": 4.2,
+          "tol": 0,
+          "method": "12 × 35 = 420, two places: 4.20."
+        },
+        {
+          "q": "7.2 ÷ 0.09",
+          "answer": 80.0,
+          "tol": 0,
+          "method": "Shift two places: 720 ÷ 9 = 80."
+        },
+        {
+          "q": "0.375 as a fraction: what is the denominator in lowest terms?",
+          "answer": 8.0,
+          "tol": 0,
+          "method": "375/1000, ÷125 → 3/8."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "0.2 × 0.3 = ?",
+          "options": [
+            "0.06",
+            "0.6"
+          ],
+          "answer": 0,
+          "why": "2 × 3 = 6, two decimal places."
+        },
+        {
+          "q": "Best way to store money in code?",
+          "options": [
+            "Integer cents or Decimal",
+            "Floats"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Invoice totaller",
+      "goal": "```\n3 lines\ntotal $283.97\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m100.decimals"
+      ],
+      "steps": [
+        {
+          "goal": "Line items in integer cents",
+          "why": "Integers keep money exact.",
+          "hint": "",
+          "line": "items = [(\"brake pads\", 4599, 2), (\"rotor\", 8950, 2), (\"fluid\", 1299, 1)]\nprint(len(items), \"lines\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step1",
+              "expect": "3 lines"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Total in cents, printed as dollars with two decimals",
+          "why": "",
+          "hint": "",
+          "line": "total = sum(price * qty for name, price, qty in items)\nprint(f\"total ${total / 100:.2f}\")",
+          "explain": "`:.2f` shows two decimal places.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "3 lines\ntotal $283.97"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Tolerance compare",
+      "prompt": "Print whether `0.1 * 3` and `0.3` are equal within `1e-9` using `abs(a - b) < 1e-9`.",
+      "requirements": [
+        "Prints True"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(abs(0.1 * 3 - 0.3) < 1e-9)\n",
+      "uses": [
+        "m100.decimals"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints True",
+          "expect": "True"
+        }
+      ],
+      "hints": [
+        "Compare the difference to a small tolerance."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why is 0.1 + 0.2 != 0.3 in code?",
+      "back": "Binary floating point cannot represent 0.1 exactly; compare with a tolerance or use exact types."
+    }
+  ]
+}

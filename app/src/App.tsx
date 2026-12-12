@@ -8,9 +8,13 @@ import { CourseScreen } from './screens/Course';
 import { CoursesScreen } from './screens/Courses';
 import { LessonPlayer } from './screens/Lesson';
 import { Settings } from './screens/Settings';
+import { Reasoning } from './screens/Reasoning';
+import { Knowledge } from './screens/Knowledge';
+import { Challenge } from './screens/Challenge';
 
 export type Route =
-    | { to: 'home' } | { to: 'courses' } | { to: 'course'; id: string } | { to: 'lesson'; id: string } | { to: 'settings' };
+    | { to: 'home' } | { to: 'courses' } | { to: 'course'; id: string } | { to: 'lesson'; id: string } | { to: 'settings' }
+    | { to: 'reasoning' } | { to: 'knowledge' } | { to: 'challenge'; course: string; module: string };
 
 export interface Ctx {
     cat: Catalog;
@@ -45,7 +49,7 @@ export function App() {
         return <><LessonPlayer key={route.id} ctx={ctx} id={route.id} /><UpdatePopup /></>;
     }
     const nav = (to: Route['to'], label: string) => (
-        <button className={`nav-link ${route.to === to || (to === 'courses' && route.to === 'course') ? 'on' : ''}`} onClick={() => go({ to } as Route)}>{label}</button>
+        <button className={`nav-link ${route.to === to || (to === 'courses' && (route.to === 'course' || route.to === 'challenge')) ? 'on' : ''}`} onClick={() => go({ to } as Route)}>{label}</button>
     );
     return (
         <div className='shell'>
@@ -53,7 +57,7 @@ export function App() {
                 <button className='brand' onClick={() => go({ to: 'home' })}>
                     <Mark /><span className='brand-name'>MURAYON</span><span className='brand-sub'>ACADEMY</span>
                 </button>
-                <nav>{nav('home', 'Home')}{nav('courses', 'Courses')}{nav('settings', 'Settings')}</nav>
+                <nav>{nav('home', 'Home')}{nav('courses', 'Courses')}{nav('reasoning', 'Reasoning')}{nav('knowledge', 'Knowledge')}{nav('settings', 'Settings')}</nav>
             </header>
             <main className='page'>
                 {cat.error && <div className='note warn'>Course content could not be loaded: {cat.error}</div>}
@@ -61,6 +65,9 @@ export function App() {
                 {route.to === 'courses' && <CoursesScreen ctx={ctx} />}
                 {route.to === 'course' && <CourseScreen ctx={ctx} id={route.id} />}
                 {route.to === 'settings' && <Settings ctx={ctx} />}
+                {route.to === 'reasoning' && <Reasoning ctx={ctx} />}
+                {route.to === 'knowledge' && <Knowledge ctx={ctx} />}
+                {route.to === 'challenge' && <Challenge key={route.module} ctx={ctx} course={route.course} module={route.module} />}
             </main>
             <UpdatePopup />
         </div>

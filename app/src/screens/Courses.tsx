@@ -6,7 +6,7 @@ import { courseStats } from './Home';
 // Majors: the big areas the Academy teaches. Software comes first; the rest arrive in later updates.
 const MAJORS: [string, string, string][] = [
     ['software', 'Software engineering', 'Every MK1 language, computer science, debugging and interviews.'],
-    ['math', 'Mathematics', 'Arithmetic and mental math up through calculus and linear algebra.'],
+    ['math', 'Mathematics', 'From arithmetic reconstruction and mental mathematics up through calculus, linear algebra, probability and numerical methods. Practice is done without a calculator; labs are Python.'],
     ['physics', 'Physics', 'Mechanics, energy, electricity and magnetism, thermodynamics.'],
     ['chemistry', 'Chemistry', 'Atoms, bonding, reactions, stoichiometry and lab thinking.'],
     ['chemical', 'Chemical engineering', 'Mass and energy balances, transport, reactors and process design.'],
@@ -14,7 +14,7 @@ const MAJORS: [string, string, string][] = [
 ];
 
 const TRACKS: [string, string][] = [
-    ['foundations', 'Start here'], ['language', 'Languages'], ['cs', 'Computer science'], ['debugging', 'Debugging'], ['interview', 'Interviews']
+    ['foundations', 'Start here'], ['math', 'Mathematics sequence'], ['language', 'Languages'], ['cs', 'Computer science'], ['debugging', 'Debugging'], ['interview', 'Interviews']
 ];
 
 export function CoursesScreen({ ctx }: { ctx: Ctx }) {

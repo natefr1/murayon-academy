@@ -45,12 +45,18 @@ export function CourseScreen({ ctx, id }: { ctx: Ctx; id: string }) {
                             </button>
                             {isOpen && (
                                 <div className='module-body'>
+                                    {ls.length > 0 && done < ls.length && (
+                                        <div className='challenge-offer'>
+                                            <span className='muted small'>Already know this? Solve the module's {ls.length} assignments on your own to test out.</span>
+                                            <button className='btn ghost small' onClick={() => ctx.go({ to: 'challenge', course: c.id, module: m.id })}>Challenge this module</button>
+                                        </div>
+                                    )}
                                     {ls.length ? ls.map((l, j) => {
                                         const p = ctx.prog[l!.id];
                                         const complete = isComplete(l!.steps, p);
                                         return (
                                             <button key={l!.id} className={`lesson-row ${s.next?.id === l!.id ? 'current' : ''}`} onClick={() => ctx.go({ to: 'lesson', id: l!.id })}>
-                                                <span className={`check ${complete ? 'done' : p ? 'part' : ''}`}>{complete ? '✓' : ''}</span>
+                                                <span className={`check ${complete ? 'done' : p ? 'part' : ''}`} title={p?.testedOut ? 'Tested out through the module challenge' : ''}>{complete ? '✓' : ''}</span>
                                                 <span className='lesson-n'>Lesson {j + 1}</span>
                                                 <span className='lesson-title'>{l!.title}</span>
                                                 <span className='muted'>{l!.minutes} min</span>

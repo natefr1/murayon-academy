@@ -132,12 +132,28 @@ pub struct TypeStep {
     pub mistakes: Vec<Mistake>,
 }
 
+/// One no-calculator problem. Answered by typing a number; `tol` is the accepted absolute error
+/// (0 = exact). `method` explains the efficient mental method and is shown after answering.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DrillProblem {
+    pub q: String,
+    pub answer: f64,
+    #[serde(default)]
+    pub tol: f64,
+    #[serde(default)]
+    pub unit: Option<String>,
+    pub method: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum Step {
     Teach { title: String, body: String, #[serde(default)] code: Option<String> },
     Read { title: String, #[serde(default)] intro: Option<String>, lines: Vec<ReadLine>, #[serde(default)] output: Option<String>, #[serde(default)] stdin: Option<String> },
     Quiz { questions: Vec<Question> },
+    /// Mental / written calculation practice, no calculator and no code.
+    Drill { title: String, #[serde(default)] intro: Option<String>, problems: Vec<DrillProblem> },
     Type { title: String, goal: String, file: String, #[serde(default)] start: String, uses: Vec<String>, steps: Vec<TypeStep> },
     Assignment {
         title: String,
@@ -160,6 +176,7 @@ impl Step {
             Step::Teach { .. } => "teach",
             Step::Read { .. } => "read",
             Step::Quiz { .. } => "quiz",
+            Step::Drill { .. } => "drill",
             Step::Type { .. } => "type",
             Step::Assignment { .. } => "assignment",
         }
@@ -191,6 +208,25 @@ pub struct Lesson {
     pub packages: Vec<String>,
 }
 
+/// A universal competency: one idea that many courses rely on (algebraic manipulation,
+/// iteration, vectors...). It is demonstrated by the course concepts it maps to.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Competency {
+    pub id: String,
+    pub name: String,
+    /// programming, math, cs, physics, engineering, reasoning
+    pub subject: String,
+    #[serde(default)]
+    pub requires: Vec<String>,
+    /// Course concept ids ("py.loops", "m100.fractions") whose lessons demonstrate this competency.
+    #[serde(default)]
+    pub concepts: Vec<String>,
+    /// What this competency supports, in words (shown on the knowledge map).
+    #[serde(default)]
+    pub supports: Vec<String>,
+}
+
 /// Lightweight listing for Home/Course screens.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -201,6 +237,7 @@ pub struct LessonMeta {
     pub title: String,
     pub minutes: u32,
     pub steps: usize,
+    pub teaches: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -212,6 +249,7 @@ pub struct Bundle {
     /// course id -> concept id -> name
     pub concepts: BTreeMap<String, BTreeMap<String, String>>,
     pub projects: Vec<Value>,
+    pub competencies: Vec<Competency>,
     /// Files that could not be read. They are skipped; everything else still loads.
     pub errors: Vec<String>,
 }
@@ -221,6 +259,13 @@ impl Bundle {
         let read = |p: &Path| fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()));
         let meta: Value = serde_json::from_str(&read(&root.join("bundle.json"))?).map_err(|e| e.to_string())?;
         let mut b = Bundle { version: meta["version"].as_str().unwrap_or("0").to_string(), ..Default::default() };
+        let cpath = root.join("competencies.json");
+        if cpath.exists() {
+            match read(&cpath).and_then(|s| serde_json::from_str(&s).map_err(|e| format!("competencies.json: {e}"))) {
+                Ok(v) => b.competencies = v,
+                Err(e) => b.errors.push(e),
+            }
+        }
         let mut dirs: Vec<_> = fs::read_dir(root).map_err(|e| e.to_string())?.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect();
         dirs.sort();
         for d in dirs {
@@ -260,13 +305,13 @@ impl Bundle {
                 }
             }
         }
-        const ORDER: &[&str] = &["foundations", "python", "bash", "sql", "html", "css", "javascript", "typescript", "cpp", "c", "rust", "java", "swift", "lua", "svl", "cs", "debugging", "interview"];
+        const ORDER: &[&str] = &["math100", "math110", "math120", "math130", "math140", "math150", "math160", "math200", "math210", "math220", "math230", "math240", "math250", "math260", "math270", "math300", "math310", "foundations", "python", "bash", "sql", "html", "css", "javascript", "typescript", "cpp", "c", "rust", "java", "swift", "lua", "svl", "cs", "debugging", "interview"];
         b.courses.sort_by_key(|c| ORDER.iter().position(|x| *x == c.id).unwrap_or(99));
         Ok(b)
     }
 
     pub fn metas(&self) -> Vec<LessonMeta> {
-        self.lessons.values().map(|l| LessonMeta { id: l.id.clone(), course: l.course.clone(), module: l.module.clone(), title: l.title.clone(), minutes: l.minutes, steps: l.steps.len() }).collect()
+        self.lessons.values().map(|l| LessonMeta { id: l.id.clone(), course: l.course.clone(), module: l.module.clone(), title: l.title.clone(), minutes: l.minutes, steps: l.steps.len(), teaches: l.teaches.clone() }).collect()
     }
 
     /// Lessons of a course in syllabus order (authored ones only).
@@ -299,9 +344,54 @@ pub fn words(md: &str) -> usize {
     s.split_whitespace().count()
 }
 
+/// Competency graph rules: unique ids, known prerequisites and concepts, no cycles.
+pub fn validate_competencies(b: &Bundle) -> Vec<Issue> {
+    let mut out = vec![];
+    let ids: HashSet<&str> = b.competencies.iter().map(|c| c.id.as_str()).collect();
+    if ids.len() != b.competencies.len() {
+        out.push(Issue { at: "competencies.json".into(), msg: "duplicate competency id".into() });
+    }
+    let all_concepts: HashSet<&str> = b.concepts.values().flat_map(|m| m.keys().map(|k| k.as_str())).collect();
+    for c in &b.competencies {
+        for r in c.requires.iter().filter(|r| !ids.contains(r.as_str())) {
+            out.push(Issue { at: c.id.clone(), msg: format!("requires unknown competency '{r}'") });
+        }
+        for k in c.concepts.iter().filter(|k| !all_concepts.contains(k.as_str())) {
+            out.push(Issue { at: c.id.clone(), msg: format!("maps unknown concept '{k}'") });
+        }
+    }
+    // Cycle check by depth-first search.
+    let by: BTreeMap<&str, &Competency> = b.competencies.iter().map(|c| (c.id.as_str(), c)).collect();
+    fn visit<'a>(id: &'a str, by: &BTreeMap<&'a str, &'a Competency>, state: &mut BTreeMap<&'a str, u8>) -> bool {
+        match state.get(id) {
+            Some(1) => return false,
+            Some(2) => return true,
+            _ => {}
+        }
+        state.insert(id, 1);
+        if let Some(c) = by.get(id) {
+            for r in &c.requires {
+                if by.contains_key(r.as_str()) && !visit(r.as_str(), by, state) {
+                    return false;
+                }
+            }
+        }
+        state.insert(id, 2);
+        true
+    }
+    let mut state = BTreeMap::new();
+    for c in &b.competencies {
+        if !visit(c.id.as_str(), &by, &mut state) {
+            out.push(Issue { at: c.id.clone(), msg: "prerequisite cycle".into() });
+            break;
+        }
+    }
+    out
+}
+
 /// Structural rules: step order, short teach steps, and "only what was taught".
 pub fn validate(b: &Bundle) -> Vec<Issue> {
-    let mut out = vec![];
+    let mut out = validate_competencies(b);
     let mut bad = |at: &str, msg: String| out.push(Issue { at: at.to_string(), msg });
     for c in &b.courses {
         let concepts = b.concepts.get(&c.id);
@@ -323,12 +413,16 @@ pub fn validate(b: &Bundle) -> Vec<Issue> {
                     }
                     taught.insert(t.clone());
                 }
-                // teach,read (repeated) then quiz, type, assignment
-                let kinds: Vec<&str> = l.steps.iter().map(|s| s.kind()).collect();
+                // teach,read (repeated), optional drills, then quiz, type, assignment
+                let all: Vec<&str> = l.steps.iter().map(|s| s.kind()).collect();
+                let first_drill = all.iter().position(|k| *k == "drill").unwrap_or(all.len());
+                let drills_ok = all[first_drill..].iter().take_while(|k| **k == "drill").count() == all[first_drill..].iter().filter(|k| **k == "drill").count();
+                let kinds: Vec<&str> = all.iter().copied().filter(|k| *k != "drill").collect();
                 let n = kinds.len();
                 let pairs_ok = n >= 5 && (n - 3) % 2 == 0 && kinds[..n - 3].chunks(2).all(|p| p == ["teach", "read"]);
-                if !pairs_ok || kinds[n.saturating_sub(3)..] != ["quiz", "type", "assignment"] {
-                    bad(id, format!("steps must be (teach, read)+ then quiz, type, assignment; found {}", kinds.join(", ")));
+                let drills_placed = first_drill == all.len() || first_drill == n.saturating_sub(3);
+                if !pairs_ok || !drills_ok || !drills_placed || kinds[n.saturating_sub(3)..] != ["quiz", "type", "assignment"] {
+                    bad(id, format!("steps must be (teach, read)+, optional drills, then quiz, type, assignment; found {}", all.join(", ")));
                 }
                 for (i, s) in l.steps.iter().enumerate() {
                     let at = format!("{id} step {}", i + 1);
@@ -345,6 +439,16 @@ pub fn validate(b: &Bundle) -> Vec<Issue> {
                                     if p.answer >= p.options.len() {
                                         bad(&at, "predict answer out of range".into());
                                     }
+                                }
+                            }
+                        }
+                        Step::Drill { problems, .. } => {
+                            if problems.is_empty() {
+                                bad(&at, "drill has no problems".into());
+                            }
+                            for p in problems {
+                                if !p.answer.is_finite() || !(p.tol >= 0.0) || p.method.trim().is_empty() {
+                                    bad(&at, format!("drill problem needs a finite answer, tol >= 0 and a method: {}", p.q));
                                 }
                             }
                         }
@@ -454,6 +558,18 @@ mod tests {
     fn rejects_wrong_step_order() {
         let mut s = good_steps(&["py.print"]);
         s.as_array_mut().unwrap().swap(2, 3);
+        let issues = validate(&bundle(lesson(s, &["py.print"])));
+        assert!(issues.iter().any(|i| i.msg.starts_with("steps must be")), "{issues:?}");
+    }
+
+    #[test]
+    fn accepts_drills_before_the_quiz_only() {
+        let drill = serde_json::json!({ "type": "drill", "title": "d", "problems": [{ "q": "17% of 240", "answer": 40.8, "method": "10% + 7%" }] });
+        let mut s = good_steps(&["py.print"]);
+        s.as_array_mut().unwrap().insert(2, drill.clone());
+        assert!(validate(&bundle(lesson(s, &["py.print"]))).is_empty());
+        let mut s = good_steps(&["py.print"]);
+        s.as_array_mut().unwrap().insert(1, drill);
         let issues = validate(&bundle(lesson(s, &["py.print"])));
         assert!(issues.iter().any(|i| i.msg.starts_with("steps must be")), "{issues:?}");
     }

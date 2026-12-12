@@ -11,9 +11,9 @@ use serde::Serialize;
 use tauri::{Manager, State};
 
 use checks::{grade, CheckRes};
-use content::{Bundle, Course, Lesson, LessonMeta, Step};
+use content::{Bundle, Competency, Course, Lesson, LessonMeta, Step};
 use runner::{run_files, RunRes, DEFAULT_TIMEOUT};
-use store::{LessonProgress, Store};
+use store::{LessonProgress, SkillStats, Store};
 use tools::{Toolchain, Tools};
 
 pub struct App {
@@ -32,6 +32,7 @@ struct Catalog {
     courses: Vec<Course>,
     lessons: Vec<LessonMeta>,
     concepts: std::collections::BTreeMap<String, std::collections::BTreeMap<String, String>>,
+    competencies: Vec<Competency>,
     error: Option<String>,
 }
 
@@ -44,7 +45,7 @@ fn e<E: std::fmt::Display>(x: E) -> String {
 #[tauri::command]
 fn catalog(app: State<App>) -> Catalog {
     let b = &app.bundle;
-    Catalog { version: b.version.clone(), courses: b.courses.clone(), lessons: b.metas(), concepts: b.concepts.clone(), error: app.load_error.clone() }
+    Catalog { version: b.version.clone(), courses: b.courses.clone(), lessons: b.metas(), concepts: b.concepts.clone(), competencies: b.competencies.clone(), error: app.load_error.clone() }
 }
 
 #[tauri::command]
@@ -118,6 +119,43 @@ async fn check(app: State<'_, App>, lesson: String, step: usize, sub: Option<usi
     }
 }
 
+/// Module challenge: the learner submits code for every assignment in the module. The backend grades
+/// each one itself; only if all pass are the module's lessons recorded as tested out.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ChallengeRes {
+    passed: bool,
+    results: Vec<(String, CheckRes)>,
+}
+
+#[tauri::command]
+async fn challenge(app: State<'_, App>, course: String, module: String, answers: Vec<(String, String)>) -> Res<ChallengeRes> {
+    let c = app.bundle.courses.iter().find(|c| c.id == course).ok_or("Course not found")?;
+    let m = c.modules.iter().find(|m| m.id == module).ok_or("Module not found")?;
+    let mut results = vec![];
+    for id in &m.lessons {
+        let l = app.bundle.lessons.get(id).ok_or("Lesson not found")?;
+        let Some(Step::Assignment { file, checks, .. }) = l.steps.last() else { continue };
+        let code = answers.iter().find(|a| &a.0 == id).map(|a| a.1.clone()).unwrap_or_default();
+        results.push((id.clone(), grade(&app.tools, &l.lang, file, &code, checks, &[])));
+    }
+    let passed = !results.is_empty() && results.iter().all(|r| r.1.ok);
+    if passed {
+        app.db.lock().unwrap().test_out(&module, &m.lessons).map_err(e)?;
+    }
+    Ok(ChallengeRes { passed, results })
+}
+
+#[tauri::command]
+fn log_attempt(app: State<App>, skill: String, level: i64, ok: bool, ms: i64) -> Res<()> {
+    app.db.lock().unwrap().log_attempt(&skill, level, ok, ms).map_err(e)
+}
+
+#[tauri::command]
+fn skill_stats(app: State<App>) -> Res<Vec<SkillStats>> {
+    app.db.lock().unwrap().skill_stats().map_err(e)
+}
+
 #[tauri::command]
 async fn toolchains(app: State<'_, App>, refresh: bool) -> Res<Vec<Toolchain>> {
     Ok(app.tools.scan(refresh))
@@ -181,7 +219,7 @@ pub fn run() {
             a.manage(App { bundle, load_error, tools: Tools::with_svl(svl), db: Mutex::new(db), work, data });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![catalog, lesson, progress, set_pos, complete, load_code, save_code, run_code, check, toolchains, paths, pref])
+        .invoke_handler(tauri::generate_handler![catalog, lesson, progress, set_pos, complete, load_code, save_code, run_code, check, challenge, log_attempt, skill_stats, toolchains, paths, pref])
         .run(tauri::generate_context!())
         .expect("error while running MURAYON Academy");
 }
