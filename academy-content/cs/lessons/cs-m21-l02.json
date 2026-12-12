@@ -1,0 +1,207 @@
+{
+  "id": "cs-m21-l02",
+  "course": "cs",
+  "module": "cs-m21",
+  "title": "Reductions",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "cs.reductions"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "If you can solve B, you can solve A",
+      "body": "A **reduction** transforms problem A into problem B efficiently, so a solver for B solves A. That shows B is at least as hard as A.\n\n**NP-complete** problems are in NP and every NP problem reduces to them (SAT, 3-colouring, traveling salesman decision, subset sum, Sudoku in general). A fast algorithm for one would give fast algorithms for all.\n\nRecognising NP-completeness tells you to stop searching for a perfect fast algorithm and use exponential search for small inputs, approximation, or heuristics."
+    },
+    {
+      "type": "read",
+      "title": "Reduction: partition → subset sum",
+      "lines": [
+        {
+          "code": "def subset_sum(nums, t):",
+          "explain": ""
+        },
+        {
+          "code": "    reach = {0}",
+          "explain": ""
+        },
+        {
+          "code": "    for x in nums: reach |= {r + x for r in reach}",
+          "explain": ""
+        },
+        {
+          "code": "    return t in reach",
+          "explain": ""
+        },
+        {
+          "code": "def partition(nums):",
+          "explain": "Can nums split into two equal halves?"
+        },
+        {
+          "code": "    s = sum(nums)",
+          "explain": ""
+        },
+        {
+          "code": "    return s % 2 == 0 and subset_sum(nums, s // 2)",
+          "explain": "Reduce to subset sum."
+        },
+        {
+          "code": "print(partition([1, 5, 11, 5]), partition([1, 2, 5]))",
+          "explain": ""
+        }
+      ],
+      "output": "True False"
+    },
+    {
+      "type": "teach",
+      "title": "SAT",
+      "body": "Boolean satisfiability: is there an assignment making a formula true? The first problem proved NP-complete (Cook-Levin), and SAT solvers are surprisingly good in practice."
+    },
+    {
+      "type": "read",
+      "title": "Brute-force SAT",
+      "lines": [
+        {
+          "code": "from itertools import product",
+          "explain": ""
+        },
+        {
+          "code": "clauses = [(1, -2), (-1, 3), (2, 3)]",
+          "explain": "(x1 or not x2) and (not x1 or x3) and (x2 or x3)"
+        },
+        {
+          "code": "sat = [bits for bits in product([False, True], repeat=3) if all(any(bits[abs(l) - 1] == (l > 0) for l in c) for c in clauses)]",
+          "explain": ""
+        },
+        {
+          "code": "print(len(sat), sat[0])",
+          "explain": ""
+        }
+      ],
+      "output": "3 (False, False, True)"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Reducing A to B shows?",
+          "options": [
+            "B is at least as hard as A",
+            "A is harder than B"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "First NP-complete problem?",
+          "options": [
+            "SAT",
+            "Sorting"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Reduce 2-colouring to bipartite check",
+      "goal": "```\n{1: 0, 2: 1, 3: 0}\nNone\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "cs.reductions",
+        "cs.pnp"
+      ],
+      "steps": [
+        {
+          "goal": "2-colouring is \"is the graph bipartite?\": BFS colouring",
+          "why": "",
+          "hint": "",
+          "line": "from collections import deque\n\ndef two_colour(g):\n    colour = {}\n    for s in g:\n        if s in colour:\n            continue\n        colour[s] = 0\n        q = deque([s])\n        while q:\n            u = q.popleft()\n            for v in g[u]:\n                if v not in colour:\n                    colour[v] = 1 - colour[u]\n                    q.append(v)\n                elif colour[v] == colour[u]:\n                    return None\n    return colour\n\nprint(two_colour({1: [2], 2: [1, 3], 3: [2]}))",
+          "explain": "2-colouring is in P; 3-colouring is NP-complete.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step1",
+              "expect": "{1: 0, 2: 1, 3: 0}"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "A triangle cannot be 2-coloured",
+          "why": "",
+          "hint": "",
+          "line": "print(two_colour({1: [2, 3], 2: [1, 3], 3: [1, 2]}))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "{1: 0, 2: 1, 3: 0}\nNone"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Partition",
+      "prompt": "Use the partition-via-subset-sum reduction to print whether `[3, 1, 1, 2, 2, 1]` can be split into two equal-sum halves.",
+      "requirements": [
+        "Prints True"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "def subset_sum(nums, t):\n    reach = {0}\n    for x in nums:\n        reach |= {r + x for r in reach}\n    return t in reach\n\nnums = [3, 1, 1, 2, 2, 1]\ns = sum(nums)\nprint(s % 2 == 0 and subset_sum(nums, s // 2))\n",
+      "uses": [
+        "cs.reductions"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints True",
+          "expect": "True"
+        }
+      ],
+      "hints": [
+        "Target is half the sum."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does NP-complete mean?",
+      "back": "In NP, and every NP problem reduces to it."
+    }
+  ]
+}

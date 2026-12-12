@@ -1,0 +1,229 @@
+{
+  "id": "sw-m12-l02",
+  "course": "swift",
+  "module": "sw-m12",
+  "title": "Location",
+  "minutes": 18,
+  "lang": "swift",
+  "teaches": [
+    "sw.location"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Core Location",
+      "body": "```swift\nimport CoreLocation\n\nfinal class Tracker: NSObject, CLLocationManagerDelegate {\n    let manager = CLLocationManager()\n    override init() {\n        super.init()\n        manager.delegate = self\n        manager.requestWhenInUseAuthorization()\n        manager.startUpdatingLocation()\n    }\n    func locationManager(_ m: CLLocationManager, didUpdateLocations locs: [CLLocation]) {\n        print(locs.last!.coordinate)\n    }\n}\n```\n\nAdd `NSLocationWhenInUseUsageDescription` to Info.plist explaining *why*. Request the least access you need (\"when in use\" before \"always\"). `CLLocation.distance(from:)` returns metres.\n\nThe maths behind distance between coordinates is the **haversine formula**, which you can run anywhere.\n\n> **MAC**: this code needs macOS with Xcode (or the cloud Mac runner). The lab below runs everywhere."
+    },
+    {
+      "type": "read",
+      "title": "Haversine distance",
+      "lines": [
+        {
+          "code": "import Foundation",
+          "explain": "sin, cos, asin live in Foundation."
+        },
+        {
+          "code": "func distanceKm(_ lat1: Double, _ lon1: Double, _ lat2: Double, _ lon2: Double) -> Double {",
+          "explain": ""
+        },
+        {
+          "code": "    let r = 6371.0",
+          "explain": "Earth radius in km."
+        },
+        {
+          "code": "    let dLat = (lat2 - lat1) * .pi / 180, dLon = (lon2 - lon1) * .pi / 180",
+          "explain": ""
+        },
+        {
+          "code": "    let a = sin(dLat / 2) * sin(dLat / 2) + cos(lat1 * .pi / 180) * cos(lat2 * .pi / 180) * sin(dLon / 2) * sin(dLon / 2)",
+          "explain": ""
+        },
+        {
+          "code": "    return 2 * r * asin(a.squareRoot())",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "let houstonToAustin = distanceKm(29.7604, -95.3698, 30.2672, -97.7431)",
+          "explain": ""
+        },
+        {
+          "code": "print(Int(houstonToAustin.rounded()), \"km\")",
+          "explain": ""
+        }
+      ],
+      "output": "235 km"
+    },
+    {
+      "type": "teach",
+      "title": "Geofences",
+      "body": "A geofence fires when the user enters or leaves a circle. The check is \"distance to centre ≤ radius\"."
+    },
+    {
+      "type": "read",
+      "title": "Inside the circle?",
+      "lines": [
+        {
+          "code": "struct Fence { let name: String; let lat: Double; let lon: Double; let radiusM: Double }",
+          "explain": ""
+        },
+        {
+          "code": "func inside(_ dLatM: Double, _ dLonM: Double, _ f: Fence) -> Bool {",
+          "explain": "Offsets in metres: fine for small areas."
+        },
+        {
+          "code": "    (dLatM * dLatM + dLonM * dLonM).squareRoot() <= f.radiusM",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "let track = Fence(name: \"track\", lat: 0, lon: 0, radiusM: 500)",
+          "explain": ""
+        },
+        {
+          "code": "print(inside(300, 300, track), inside(400, 400, track))",
+          "explain": "",
+          "predict": {
+            "question": "Second result?",
+            "options": [
+              "false",
+              "true"
+            ],
+            "answer": 0,
+            "why": "√(400²+400²) ≈ 566 m."
+          }
+        }
+      ],
+      "output": "true false"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What must Info.plist contain before asking for location?",
+          "options": [
+            "A usage description string",
+            "Nothing"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Which permission should you ask for first?",
+          "options": [
+            "When in use",
+            "Always"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Lap distance",
+      "goal": "```\nsegment 1: 705 m\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.location",
+        "sw.funcs"
+      ],
+      "steps": [
+        {
+          "goal": "A haversine function returning metres",
+          "why": "",
+          "hint": "",
+          "line": "import Foundation\n\nfunc metres(_ lat1: Double, _ lon1: Double, _ lat2: Double, _ lon2: Double) -> Double {\n    let r = 6_371_000.0\n    let p1 = lat1 * .pi / 180, p2 = lat2 * .pi / 180\n    let dp = (lat2 - lat1) * .pi / 180, dl = (lon2 - lon1) * .pi / 180\n    let a = sin(dp / 2) * sin(dp / 2) + cos(p1) * cos(p2) * sin(dl / 2) * sin(dl / 2)\n    return 2 * r * asin(a.squareRoot())\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "hav",
+              "regex": "func\\s+metres",
+              "say": "Write metres()."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Measure a downtown segment",
+          "why": "",
+          "hint": "",
+          "line": "let d = metres(29.7604, -95.3698, 29.7633, -95.3633)\nprint(\"segment 1: \\(Int(d.rounded())) m\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "seg",
+              "expect": "segment 1: 705 m"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Within range",
+      "prompt": "Print whether a point 30 m east and 40 m north of a fence centre is inside a 50 m fence (`(30*30 + 40*40).squareRoot() <= 50`).",
+      "requirements": [
+        "Prints `true`"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "let east = 30.0\nlet north = 40.0\nprint((east * east + north * north).squareRoot() <= 50)\n",
+      "uses": [
+        "sw.location"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `true`",
+          "expect": "true"
+        }
+      ],
+      "hints": [
+        "A 3-4-5 triangle: exactly 50."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why ask for \"when in use\" first?",
+      "back": "Least privilege: users trust apps that ask only for what they need."
+    }
+  ]
+}

@@ -1,0 +1,208 @@
+{
+  "id": "cs-m17-l03",
+  "course": "cs",
+  "module": "cs-m17",
+  "title": "Virtual memory and SIMD",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "cs.vm-simd"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Every process thinks it owns memory",
+      "body": "**Virtual memory** gives each process its own address space, split into **pages** (often 4 KB). A **page table** maps virtual pages to physical frames; the **TLB** caches recent translations. Missing pages cause **page faults** (loaded from disk or allocated).\n\n**SIMD** (single instruction, multiple data) processes several values per instruction: AVX adds 8 floats at once. NumPy and game engines rely on it."
+    },
+    {
+      "type": "read",
+      "title": "Translating an address",
+      "lines": [
+        {
+          "code": "PAGE = 4096",
+          "explain": ""
+        },
+        {
+          "code": "page_table = {0: 7, 1: 3, 2: 12}",
+          "explain": "virtual page → physical frame"
+        },
+        {
+          "code": "def translate(v): page, offset = divmod(v, PAGE); return page_table[page] * PAGE + offset",
+          "explain": ""
+        },
+        {
+          "code": "print(translate(4100))",
+          "explain": "",
+          "predict": {
+            "question": "Which page is 4100 in?",
+            "options": [
+              "Page 1",
+              "Page 4"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "12292"
+    },
+    {
+      "type": "teach",
+      "title": "Vectorised thinking",
+      "body": "Operating on whole arrays (instead of element-by-element loops) lets libraries use SIMD."
+    },
+    {
+      "type": "read",
+      "title": "Batching operations",
+      "lines": [
+        {
+          "code": "xs = list(range(16))",
+          "explain": ""
+        },
+        {
+          "code": "lanes = 4",
+          "explain": "Pretend a 4-wide SIMD unit."
+        },
+        {
+          "code": "ops = [xs[i:i + lanes] for i in range(0, len(xs), lanes)]",
+          "explain": ""
+        },
+        {
+          "code": "print(len(xs), \"adds in\", len(ops), \"SIMD instructions\")",
+          "explain": "",
+          "predict": {
+            "question": "How many instructions?",
+            "options": [
+              "4",
+              "16"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "16 adds in 4 SIMD instructions"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What maps virtual to physical pages?",
+          "options": [
+            "The page table",
+            "The cache"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does SIMD do?",
+          "options": [
+            "One instruction on many values",
+            "Many threads"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Page fault counter",
+      "goal": "```\nframes: 2\npage faults: 6\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "cs.vm-simd"
+      ],
+      "steps": [
+        {
+          "goal": "Two physical frames and a FIFO replacement queue",
+          "why": "",
+          "hint": "",
+          "line": "from collections import deque\nframes, resident, faults = 2, deque(), 0\nprint(\"frames:\", frames)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step1",
+              "expect": "frames: 2"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Replay a page reference string",
+          "why": "",
+          "hint": "",
+          "line": "for page in [0, 1, 0, 2, 0, 3, 1]:\n    if page not in resident:\n        faults += 1\n        resident.append(page)\n        if len(resident) > frames:\n            resident.popleft()\nprint(\"page faults:\", faults)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "frames: 2\npage faults: 6"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Offset",
+      "prompt": "With 4096-byte pages, print the page number and offset of virtual address 10000 as `page 2 offset 1808`.",
+      "requirements": [
+        "Prints page 2 offset 1808"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "page, offset = divmod(10000, 4096)\nprint(f\"page {page} offset {offset}\")\n",
+      "uses": [
+        "cs.vm-simd"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints page 2 offset 1808",
+          "expect": "page 2 offset 1808"
+        }
+      ],
+      "hints": [
+        "divmod."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why virtual memory?",
+      "back": "Isolation between processes and a large, simple address space per process."
+    }
+  ]
+}

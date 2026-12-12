@@ -1,0 +1,187 @@
+{
+  "id": "cs-m20-l02",
+  "course": "cs",
+  "module": "cs-m20",
+  "title": "Parsing",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "cs.parsing"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Grammar and trees",
+      "body": "A **grammar** defines valid programs:\n\n```\nexpr   := term ((\"+\" | \"-\") term)*\nterm   := factor ((\"*\" | \"/\") factor)*\nfactor := NUMBER | \"(\" expr \")\"\n```\n\nA **recursive descent** parser has one function per rule. Precedence falls out of the structure: `*` binds tighter because `term` sits below `expr`. The result is an **abstract syntax tree (AST)**."
+    },
+    {
+      "type": "read",
+      "title": "Python's AST",
+      "lines": [
+        {
+          "code": "import ast",
+          "explain": ""
+        },
+        {
+          "code": "tree = ast.parse(\"2 + 3 * 4\", mode=\"eval\")",
+          "explain": ""
+        },
+        {
+          "code": "print(ast.dump(tree.body))",
+          "explain": "Multiplication is nested deeper: it happens first."
+        }
+      ],
+      "output": "BinOp(left=Constant(value=2), op=Add(), right=BinOp(left=Constant(value=3), op=Mult(), right=Constant(value=4)))"
+    },
+    {
+      "type": "teach",
+      "title": "Evaluating a tree",
+      "body": "Walking the AST bottom-up evaluates the expression."
+    },
+    {
+      "type": "read",
+      "title": "Walking the AST",
+      "lines": [
+        {
+          "code": "import ast, operator",
+          "explain": ""
+        },
+        {
+          "code": "OPS = {ast.Add: operator.add, ast.Mult: operator.mul, ast.Sub: operator.sub}",
+          "explain": ""
+        },
+        {
+          "code": "def ev(n): return n.value if isinstance(n, ast.Constant) else OPS[type(n.op)](ev(n.left), ev(n.right))",
+          "explain": ""
+        },
+        {
+          "code": "print(ev(ast.parse(\"(2 + 3) * 4 - 1\", mode=\"eval\").body))",
+          "explain": ""
+        }
+      ],
+      "output": "19"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does a parser produce?",
+          "options": [
+            "An abstract syntax tree",
+            "Machine code"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How does recursive descent get precedence?",
+          "options": [
+            "Lower-precedence rules call higher ones",
+            "By sorting tokens"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Recursive descent calculator",
+      "goal": "```\n['2', '+', '3', '*', '4']\n14 20\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "cs.parsing",
+        "cs.lexing"
+      ],
+      "steps": [
+        {
+          "goal": "Tokens and a cursor",
+          "why": "",
+          "hint": "",
+          "line": "import re\n\nclass Parser:\n    def __init__(self, src):\n        self.toks = re.findall(r\"\\d+|[-+*/()]\", src)\n        self.i = 0\n\n    def peek(self):\n        return self.toks[self.i] if self.i < len(self.toks) else None\n\n    def take(self):\n        self.i += 1\n        return self.toks[self.i - 1]\n\nprint(Parser(\"2 + 3 * 4\").toks)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step1",
+              "expect": "['2', '+', '3', '*', '4']"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "expr / term / factor",
+          "why": "",
+          "hint": "",
+          "line": "def expr(self):\n    v = self.term()\n    while self.peek() in (\"+\", \"-\"):\n        v = v + self.term() if self.take() == \"+\" else v - self.term()\n    return v\n\ndef term(self):\n    v = self.factor()\n    while self.peek() in (\"*\", \"/\"):\n        v = v * self.factor() if self.take() == \"*\" else v / self.factor()\n    return v\n\ndef factor(self):\n    t = self.take()\n    if t == \"(\":\n        v = self.expr()\n        self.take()\n        return v\n    return int(t)\n\nParser.expr, Parser.term, Parser.factor = expr, term, factor\nprint(Parser(\"2 + 3 * 4\").expr(), Parser(\"(2 + 3) * 4\").expr())",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "['2', '+', '3', '*', '4']\n14 20"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Node count",
+      "prompt": "Parse `\"a * (b + c) - d\"` with `ast.parse(..., mode=\"eval\")` and print the number of `ast.BinOp` nodes using `ast.walk`.",
+      "requirements": [
+        "Prints 3"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import ast\ntree = ast.parse(\"a * (b + c) - d\", mode=\"eval\")\nprint(sum(isinstance(n, ast.BinOp) for n in ast.walk(tree)))\n",
+      "uses": [
+        "cs.parsing"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints 3",
+          "expect": "3"
+        }
+      ],
+      "hints": [
+        "ast.walk visits every node."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is an AST?",
+      "back": "A tree representing the structure of a program, without punctuation details."
+    }
+  ]
+}

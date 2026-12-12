@@ -1,0 +1,228 @@
+{
+  "id": "sw-m13-l03",
+  "course": "swift",
+  "module": "sw-m13",
+  "title": "Secure storage",
+  "minutes": 15,
+  "lang": "swift",
+  "teaches": [
+    "sw.secrets"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "The Keychain",
+      "body": "Passwords, tokens and keys go in the **Keychain**, encrypted by the OS, never in UserDefaults, files or source code:\n\n```swift\nimport Security\n\nlet query: [String: Any] = [\n    kSecClass as String: kSecClassGenericPassword,\n    kSecAttrAccount as String: \"api-token\",\n    kSecValueData as String: Data(token.utf8),\n    kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlocked\n]\nSecItemAdd(query as CFDictionary, nil)\n```\n\nRules: never log secrets, never commit them, show only masked versions in the UI, and request the narrowest accessibility class.\n\n> **MAC**: this code needs macOS with Xcode (or the cloud Mac runner). The lab below runs everywhere."
+    },
+    {
+      "type": "read",
+      "title": "Masking a secret for display",
+      "lines": [
+        {
+          "code": "func masked(_ secret: String) -> String {",
+          "explain": ""
+        },
+        {
+          "code": "    guard secret.count > 4 else { return String(repeating: \"•\", count: secret.count) }",
+          "explain": ""
+        },
+        {
+          "code": "    return String(repeating: \"•\", count: secret.count - 4) + secret.suffix(4)",
+          "explain": "Show only the last 4."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "print(masked(\"sk_live_9f3a2b7c\"))",
+          "explain": ""
+        },
+        {
+          "code": "print(masked(\"abc\"))",
+          "explain": ""
+        }
+      ],
+      "output": "••••••••••••2b7c\n•••"
+    },
+    {
+      "type": "teach",
+      "title": "Keep secrets out of logs",
+      "body": "Wrap secrets in a type whose `description` hides the value, so an accidental `print` can't leak it."
+    },
+    {
+      "type": "read",
+      "title": "A redacting type",
+      "lines": [
+        {
+          "code": "struct Secret: CustomStringConvertible {",
+          "explain": ""
+        },
+        {
+          "code": "    private let value: String",
+          "explain": ""
+        },
+        {
+          "code": "    init(_ value: String) { self.value = value }",
+          "explain": ""
+        },
+        {
+          "code": "    var description: String { \"Secret(redacted)\" }",
+          "explain": "Printing never shows the value."
+        },
+        {
+          "code": "    func reveal() -> String { value }",
+          "explain": "Explicit, searchable access."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "let token = Secret(\"tok_123\")",
+          "explain": ""
+        },
+        {
+          "code": "print(\"using \\(token)\")",
+          "explain": ""
+        },
+        {
+          "code": "print(token.reveal().count)",
+          "explain": ""
+        }
+      ],
+      "output": "using Secret(redacted)\n7"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Where should an API token be stored on device?",
+          "options": [
+            "The Keychain",
+            "UserDefaults"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How should a secret appear in logs?",
+          "options": [
+            "Never, or redacted",
+            "In full for debugging"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Credential vault",
+      "goal": "```\nstored: tms-api\ntms-api: ••••c9d1\nmissing: none\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.secrets",
+        "sw.dicts",
+        "sw.optionals"
+      ],
+      "steps": [
+        {
+          "goal": "A Vault struct that stores secrets privately",
+          "why": "",
+          "hint": "",
+          "line": "struct Vault {\n    private var items: [String: String] = [:]\n    mutating func store(_ key: String, _ secret: String) {\n        items[key] = secret\n        print(\"stored: \\(key)\")\n    }\n    func masked(_ key: String) -> String? {\n        guard let s = items[key] else { return nil }\n        return String(repeating: \"•\", count: max(0, s.count - 4)) + s.suffix(4)\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "vault",
+              "regex": "private\\s+var\\s+items",
+              "say": "Keep the secrets private."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Store one, then show masked values",
+          "why": "",
+          "hint": "",
+          "line": "var vault = Vault()\nvault.store(\"tms-api\", \"a7b2c9d1\")\nprint(\"tms-api: \\(vault.masked(\"tms-api\") ?? \"none\")\")\nprint(\"missing: \\(vault.masked(\"other\") ?? \"none\")\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "vault",
+              "expect": "stored: tms-api\ntms-api: ••••c9d1\nmissing: none"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Last four",
+      "prompt": "Print the last four characters of `\"4111222233334444\"` preceded by `\"ending \"`, using `suffix(4)`.",
+      "requirements": [
+        "Prints `ending 4444`",
+        "Uses suffix"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "let number = \"4111222233334444\"\nprint(\"ending \" + number.suffix(4))\n",
+      "uses": [
+        "sw.secrets"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `ending 4444`",
+          "expect": "ending 4444"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses suffix",
+          "regex": "suffix\\(\\s*4\\s*\\)",
+          "say": "Use suffix(4)."
+        }
+      ],
+      "hints": [
+        "`suffix` returns a Substring; `+` with a String works."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why the Keychain?",
+      "back": "It encrypts secrets with OS-managed keys and access control."
+    }
+  ]
+}

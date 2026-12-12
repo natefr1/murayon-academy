@@ -1,0 +1,253 @@
+{
+  "id": "sw-m05-l02",
+  "course": "swift",
+  "module": "sw-m05",
+  "title": "Classes",
+  "minutes": 18,
+  "lang": "swift",
+  "teaches": [
+    "sw.classes"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Reference types",
+      "body": "Classes are **shared**: two variables can point at the same object. They need an `init` (no memberwise one), support **inheritance**, and don't need `mutating`.\n\n```swift\nclass Engine {\n    var rpm = 0\n    func rev(to r: Int) { rpm = r }\n}\nlet a = Engine()\nlet b = a          // same object\nb.rev(to: 7000)\na.rpm              // 7000\n```\n\n`===` checks whether two references are the same object."
+    },
+    {
+      "type": "read",
+      "title": "Shared objects",
+      "lines": [
+        {
+          "code": "class Engine {",
+          "explain": ""
+        },
+        {
+          "code": "    var rpm = 0",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "let a = Engine()",
+          "explain": ""
+        },
+        {
+          "code": "let b = a",
+          "explain": "Both point to one object."
+        },
+        {
+          "code": "b.rpm = 7000",
+          "explain": "Allowed: `let` fixes the reference, not the object."
+        },
+        {
+          "code": "print(a.rpm, a === b)",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`7000 true`",
+              "`0 false`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "7000 true"
+    },
+    {
+      "type": "teach",
+      "title": "Inheritance and override",
+      "body": "```swift\nclass Vehicle {\n    let name: String\n    init(name: String) { self.name = name }\n    func describe() -> String { \"vehicle \\(name)\" }\n}\nclass RaceCar: Vehicle {\n    override func describe() -> String { \"race car \\(name)\" }\n}\n```\n\n`final class` forbids subclassing. Prefer structs + protocols; use classes when you need shared identity."
+    },
+    {
+      "type": "read",
+      "title": "Override",
+      "lines": [
+        {
+          "code": "class Vehicle {",
+          "explain": ""
+        },
+        {
+          "code": "    let name: String",
+          "explain": ""
+        },
+        {
+          "code": "    init(name: String) { self.name = name }",
+          "explain": ""
+        },
+        {
+          "code": "    func describe() -> String { \"vehicle \\(name)\" }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "class RaceCar: Vehicle {",
+          "explain": ""
+        },
+        {
+          "code": "    override func describe() -> String { \"race car \\(name)\" }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "let garage: [Vehicle] = [Vehicle(name: \"van\"), RaceCar(name: \"RX-7\")]",
+          "explain": ""
+        },
+        {
+          "code": "for v in garage { print(v.describe()) }",
+          "explain": "Dynamic dispatch picks the subclass method.",
+          "predict": {
+            "question": "Second line?",
+            "options": [
+              "`race car RX-7`",
+              "`vehicle RX-7`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "vehicle van\nrace car RX-7"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Can you change a property of a class instance held in a `let`?",
+          "options": [
+            "Yes, if the property is var",
+            "No"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does `===` compare?",
+          "options": [
+            "Object identity",
+            "Property values"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Shared lap counter",
+      "goal": "```\nlaps: 2\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.classes",
+        "sw.funcs"
+      ],
+      "steps": [
+        {
+          "goal": "A Counter class with a count and an increment method",
+          "why": "",
+          "hint": "",
+          "line": "final class Counter {\n    var count = 0\n    func increment() { count += 1 }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "class",
+              "regex": "class\\s+Counter",
+              "say": "Declare the class."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Hand the same counter to two \"sensors\" and increment through each",
+          "why": "",
+          "hint": "",
+          "line": "let counter = Counter()\nlet sensorA = counter\nlet sensorB = counter\nsensorA.increment()\nsensorB.increment()\nprint(\"laps: \\(counter.count)\")",
+          "explain": "One object, three names.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "shared",
+              "expect": "laps: 2"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Subclass",
+      "prompt": "Write `class Part { func label() -> String { \"part\" } }` and `class Turbo: Part` overriding `label()` to return `\"turbo\"`. Print the label of a `Turbo()` stored in a `let p: Part`.",
+      "requirements": [
+        "Prints `turbo`",
+        "Uses override"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "class Part {\n    func label() -> String { \"part\" }\n}\n\nclass Turbo: Part {\n    override func label() -> String { \"turbo\" }\n}\n\nlet p: Part = Turbo()\nprint(p.label())\n",
+      "uses": [
+        "sw.classes"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `turbo`",
+          "expect": "turbo"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses override",
+          "regex": "override\\s+func\\s+label",
+          "say": "Override label()."
+        }
+      ],
+      "hints": [
+        "The subclass method wins at runtime."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "When use a class over a struct?",
+      "back": "When you need shared identity or inheritance."
+    }
+  ]
+}

@@ -1,0 +1,225 @@
+{
+  "id": "sw-m15-l02",
+  "course": "swift",
+  "module": "sw-m15",
+  "title": "Gestures",
+  "minutes": 15,
+  "lang": "swift",
+  "teaches": [
+    "sw.gestures"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Gestures change state",
+      "body": "```swift\n@GestureState private var drag = CGSize.zero\n@State private var offset = CGSize.zero\n\nCard()\n    .offset(x: offset.width + drag.width)\n    .gesture(\n        DragGesture()\n            .updating($drag) { value, state, _ in state = value.translation }\n            .onEnded { value in\n                if abs(value.translation.width) > 120 { offset.width = value.translation.width > 0 ? 500 : -500 }\n            }\n    )\n```\n\nA gesture is a **state machine**: idle → began → changed… → ended (or cancelled). Thresholds decide what a swipe means. Always provide a non-gesture alternative (a button) for accessibility.\n\n> **MAC**: this code needs macOS with Xcode (or the cloud Mac runner). The lab below runs everywhere."
+    },
+    {
+      "type": "read",
+      "title": "A swipe decider",
+      "lines": [
+        {
+          "code": "enum Swipe { case left, right, none }",
+          "explain": ""
+        },
+        {
+          "code": "func decide(dx: Double, velocity: Double) -> Swipe {",
+          "explain": ""
+        },
+        {
+          "code": "    if abs(dx) > 120 || abs(velocity) > 800 { return dx > 0 ? .right : .left }",
+          "explain": "Far enough, or fast enough."
+        },
+        {
+          "code": "    return .none",
+          "explain": "Snap back."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "print(decide(dx: 150, velocity: 0), decide(dx: -40, velocity: -900), decide(dx: 60, velocity: 100))",
+          "explain": ""
+        }
+      ],
+      "output": "right left none"
+    },
+    {
+      "type": "teach",
+      "title": "Explicit states",
+      "body": "Modelling the phases as an enum makes impossible states impossible."
+    },
+    {
+      "type": "read",
+      "title": "Long press machine",
+      "lines": [
+        {
+          "code": "enum Press { case idle, pressing(Double), fired }",
+          "explain": ""
+        },
+        {
+          "code": "func step(_ s: Press, held dt: Double) -> Press {",
+          "explain": ""
+        },
+        {
+          "code": "    switch s {",
+          "explain": ""
+        },
+        {
+          "code": "    case .idle: return .pressing(dt)",
+          "explain": ""
+        },
+        {
+          "code": "    case .pressing(let t): return t + dt >= 0.5 ? .fired : .pressing(t + dt)",
+          "explain": "Fire after 0.5 s."
+        },
+        {
+          "code": "    case .fired: return .fired",
+          "explain": ""
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "var s = Press.idle",
+          "explain": ""
+        },
+        {
+          "code": "for _ in 0..<4 { s = step(s, held: 0.2); print(s) }",
+          "explain": ""
+        }
+      ],
+      "output": "pressing(0.2)\npressing(0.4)\nfired\nfired"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What decides whether a drag counts as a swipe?",
+          "options": [
+            "Distance or velocity thresholds",
+            "The colour"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why offer a button too?",
+          "options": [
+            "Not everyone can perform gestures",
+            "It looks nicer"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Swipe-to-delete row",
+      "goal": "```\ndrag 40: settle\ndrag 90: reveal delete\ndrag 200: delete\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.gestures",
+        "sw.enums",
+        "sw.funcs"
+      ],
+      "steps": [
+        {
+          "goal": "An outcome enum with a label",
+          "why": "",
+          "hint": "",
+          "line": "enum RowAction: String {\n    case settle\n    case reveal = \"reveal delete\"\n    case delete\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "enum",
+              "regex": "enum\\s+RowAction\\s*:\\s*String",
+              "say": "Use String raw values."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Decide based on drag distance and print each case",
+          "why": "",
+          "hint": "",
+          "line": "func action(for drag: Double) -> RowAction {\n    switch drag {\n    case ..<60: return .settle\n    case 60..<160: return .reveal\n    default: return .delete\n    }\n}\n\nfor d in [40.0, 90.0, 200.0] {\n    print(\"drag \\(Int(d)): \\(action(for: d).rawValue)\")\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "rows",
+              "expect": "drag 40: settle\ndrag 90: reveal delete\ndrag 200: delete"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Pinch zoom clamp",
+      "prompt": "Write `func zoom(_ current: Double, by factor: Double) -> Double` that multiplies and clamps to 1...4. Print `zoom(3, by: 2)` and `zoom(1, by: 0.5)`.",
+      "requirements": [
+        "Prints `4.0 1.0`"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "func zoom(_ current: Double, by factor: Double) -> Double {\n    min(4, max(1, current * factor))\n}\n\nprint(zoom(3, by: 2), zoom(1, by: 0.5))\n",
+      "uses": [
+        "sw.gestures"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `4.0 1.0`",
+          "expect": "4.0 1.0"
+        }
+      ],
+      "hints": [
+        "min/max clamp."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How should you model a gesture?",
+      "back": "As explicit states with thresholds that decide transitions."
+    }
+  ]
+}

@@ -1,0 +1,248 @@
+{
+  "id": "cs-m09-l01",
+  "course": "cs",
+  "module": "cs-m09",
+  "title": "Tries",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "cs.trie"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Trees of characters",
+      "body": "A **trie** stores strings character by character: each edge is a letter, and words sharing a prefix share a path. Insert and lookup cost O(length of the word), independent of how many words are stored.\n\nUses: autocomplete, spell checkers, IP routing tables."
+    },
+    {
+      "type": "read",
+      "title": "Nested dicts as a trie",
+      "lines": [
+        {
+          "code": "trie = {}",
+          "explain": ""
+        },
+        {
+          "code": "for w in [\"rx7\", \"rx8\", \"rotor\"]:",
+          "explain": ""
+        },
+        {
+          "code": "    node = trie",
+          "explain": ""
+        },
+        {
+          "code": "    for ch in w: node = node.setdefault(ch, {})",
+          "explain": ""
+        },
+        {
+          "code": "    node[\"$\"] = True",
+          "explain": "`$` marks the end of a word."
+        },
+        {
+          "code": "print(sorted(trie[\"r\"].keys()))",
+          "explain": "",
+          "predict": {
+            "question": "Letters after r?",
+            "options": [
+              "['o', 'x']",
+              "['x']"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "['o', 'x']"
+    },
+    {
+      "type": "teach",
+      "title": "Prefix search",
+      "body": "Walk down the prefix, then collect every word below that node."
+    },
+    {
+      "type": "read",
+      "title": "Autocomplete",
+      "lines": [
+        {
+          "code": "trie = {}",
+          "explain": ""
+        },
+        {
+          "code": "for w in [\"rx7\", \"rx8\", \"rotor\", \"s13\"]:",
+          "explain": ""
+        },
+        {
+          "code": "    node = trie",
+          "explain": ""
+        },
+        {
+          "code": "    for ch in w: node = node.setdefault(ch, {})",
+          "explain": ""
+        },
+        {
+          "code": "    node[\"$\"] = True",
+          "explain": ""
+        },
+        {
+          "code": "def words(node, prefix):",
+          "explain": ""
+        },
+        {
+          "code": "    out = [prefix] if \"$\" in node else []",
+          "explain": ""
+        },
+        {
+          "code": "    for ch in sorted(k for k in node if k != \"$\"): out += words(node[ch], prefix + ch)",
+          "explain": ""
+        },
+        {
+          "code": "    return out",
+          "explain": ""
+        },
+        {
+          "code": "node = trie",
+          "explain": ""
+        },
+        {
+          "code": "for ch in \"rx\": node = node[ch]",
+          "explain": ""
+        },
+        {
+          "code": "print(words(node, \"rx\"))",
+          "explain": "",
+          "predict": {
+            "question": "Suggestions for \"rx\"?",
+            "options": [
+              "['rx7', 'rx8']",
+              "['rotor']"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "['rx7', 'rx8']"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Lookup cost in a trie?",
+          "options": [
+            "O(length of the word)",
+            "O(number of words)"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What do words with a common prefix share?",
+          "options": [
+            "A path from the root",
+            "Nothing"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Trie class",
+      "goal": "```\nTrue False\nTrue False\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "cs.trie"
+      ],
+      "steps": [
+        {
+          "goal": "Trie with insert and contains",
+          "why": "",
+          "hint": "",
+          "line": "class Trie:\n    def __init__(self):\n        self.root = {}\n\n    def insert(self, w):\n        node = self.root\n        for ch in w:\n            node = node.setdefault(ch, {})\n        node[\"$\"] = True\n\n    def contains(self, w):\n        node = self.root\n        for ch in w:\n            if ch not in node:\n                return False\n            node = node[ch]\n        return \"$\" in node\n\nt = Trie()\nfor w in [\"turbo\", \"turbine\", \"tune\"]:\n    t.insert(w)\nprint(t.contains(\"turbo\"), t.contains(\"turb\"))",
+          "explain": "\"turb\" is a prefix, not a word.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step1",
+              "expect": "True False"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "starts_with",
+          "why": "",
+          "hint": "",
+          "line": "def starts_with(self, p):\n    node = self.root\n    for ch in p:\n        if ch not in node:\n            return False\n        node = node[ch]\n    return True\n\nTrie.starts_with = starts_with\nprint(t.starts_with(\"turb\"), t.starts_with(\"x\"))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "True False\nTrue False"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Count words",
+      "prompt": "Insert `[\"seal\", \"seat\", \"sea\"]` into a nested-dict trie (using `$` as the end marker) and print how many end markers exist.",
+      "requirements": [
+        "Prints 3"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "trie = {}\nfor w in [\"seal\", \"seat\", \"sea\"]:\n    node = trie\n    for ch in w:\n        node = node.setdefault(ch, {})\n    node[\"$\"] = True\n\ndef count(node):\n    return (\"$\" in node) + sum(count(v) for k, v in node.items() if k != \"$\")\n\nprint(count(trie))\n",
+      "uses": [
+        "cs.trie"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints 3",
+          "expect": "3"
+        }
+      ],
+      "hints": [
+        "Recursively count \"$\" keys."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a trie good for?",
+      "back": "Prefix searches like autocomplete."
+    }
+  ]
+}

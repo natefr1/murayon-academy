@@ -1,0 +1,256 @@
+{
+  "id": "sw-m07-l03",
+  "course": "swift",
+  "module": "sw-m07",
+  "title": "Closures and capture",
+  "minutes": 15,
+  "lang": "swift",
+  "teaches": [
+    "sw.capture"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Closures hold on too",
+      "body": "A closure **captures** the variables it uses, and for class instances that's a strong reference. An object that stores a closure which uses `self` forms a cycle:\n\n```swift\nclass Timer {\n    var onTick: (() -> Void)?\n    var ticks = 0\n    func start() {\n        onTick = { [weak self] in self?.ticks += 1 }   // capture list\n    }\n}\n```\n\n`[weak self]` captures weakly; `self?` handles the case where it's gone. A capture list can also copy a value at creation time: `[count]`."
+    },
+    {
+      "type": "read",
+      "title": "Closures capture variables",
+      "lines": [
+        {
+          "code": "func makeCounter() -> () -> Int {",
+          "explain": ""
+        },
+        {
+          "code": "    var count = 0",
+          "explain": ""
+        },
+        {
+          "code": "    return { count += 1; return count }",
+          "explain": "The closure keeps `count` alive."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "let next = makeCounter()",
+          "explain": ""
+        },
+        {
+          "code": "print(next(), next(), next())",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`1 2 3`",
+              "`1 1 1`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "1 2 3"
+    },
+    {
+      "type": "teach",
+      "title": "Capture lists copy values",
+      "body": "`[x]` copies x when the closure is created; without it, the closure sees later changes."
+    },
+    {
+      "type": "read",
+      "title": "Capture list",
+      "lines": [
+        {
+          "code": "var rpm = 3000",
+          "explain": ""
+        },
+        {
+          "code": "let live = { print(\"live\", rpm) }",
+          "explain": ""
+        },
+        {
+          "code": "let snapshot = { [rpm] in print(\"snapshot\", rpm) }",
+          "explain": "Copies 3000 now."
+        },
+        {
+          "code": "rpm = 7000",
+          "explain": ""
+        },
+        {
+          "code": "live()",
+          "explain": ""
+        },
+        {
+          "code": "snapshot()",
+          "explain": "",
+          "predict": {
+            "question": "What does snapshot print?",
+            "options": [
+              "`snapshot 3000`",
+              "`snapshot 7000`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "live 7000\nsnapshot 3000"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why use `[weak self]` in a stored closure?",
+          "options": [
+            "To avoid a retain cycle",
+            "To make it faster"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does `[x]` in a capture list do?",
+          "options": [
+            "Copies x when the closure is created",
+            "Makes x weak"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Leak-free listener",
+      "goal": "```\nreceived 2 events\ndashboard freed\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.capture",
+        "sw.weak",
+        "sw.closures"
+      ],
+      "steps": [
+        {
+          "goal": "A Bus that stores handler closures",
+          "why": "",
+          "hint": "",
+          "line": "final class Bus {\n    var handlers: [() -> Void] = []\n    func emit() { handlers.forEach { $0() } }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "bus",
+              "regex": "var\\s+handlers\\s*:\\s*\\[\\s*\\(\\s*\\)\\s*->\\s*Void\\s*\\]",
+              "say": "Store closures."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "A Dashboard that subscribes with [weak self]",
+          "why": "",
+          "hint": "",
+          "line": "final class Dashboard {\n    var events = 0\n    init(bus: Bus) {\n        bus.handlers.append { [weak self] in self?.events += 1 }\n    }\n    deinit { print(\"dashboard freed\") }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "weak",
+              "regex": "\\[\\s*weak\\s+self\\s*\\]",
+              "say": "Capture self weakly."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Emit twice, report, then drop the dashboard",
+          "why": "",
+          "hint": "",
+          "line": "let bus = Bus()\nvar dash: Dashboard? = Dashboard(bus: bus)\nbus.emit()\nbus.emit()\nprint(\"received \\(dash!.events) events\")\ndash = nil",
+          "explain": "Without [weak self], the bus would keep the dashboard alive.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "events",
+              "expect": "received 2 events\ndashboard freed"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Accumulator",
+      "prompt": "Write `func makeAdder(start: Int) -> (Int) -> Int` returning a closure that adds its argument to a running total. Call it with 5 then 10 and print the second result.",
+      "requirements": [
+        "Prints `25` for start 10"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "func makeAdder(start: Int) -> (Int) -> Int {\n    var total = start\n    return { n in\n        total += n\n        return total\n    }\n}\n\nlet add = makeAdder(start: 10)\n_ = add(5)\nprint(add(10))\n",
+      "uses": [
+        "sw.capture"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `25` for start 10",
+          "expect": "25"
+        }
+      ],
+      "hints": [
+        "Capture `total` as a var."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What makes a closure create a retain cycle?",
+      "back": "An object stores a closure that strongly captures that same object."
+    }
+  ]
+}

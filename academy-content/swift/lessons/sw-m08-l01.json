@@ -1,0 +1,295 @@
+{
+  "id": "sw-m08-l01",
+  "course": "swift",
+  "module": "sw-m08",
+  "title": "Throwing errors",
+  "minutes": 18,
+  "lang": "swift",
+  "teaches": [
+    "sw.throws"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "throw, try, catch",
+      "body": "Errors are values of a type that conforms to `Error`, usually an enum:\n\n```swift\nenum TuneError: Error {\n    case tooMuchBoost(psi: Int)\n    case unknownCar\n}\n\nfunc setBoost(_ psi: Int) throws -> Int {\n    guard psi <= 20 else { throw TuneError.tooMuchBoost(psi: psi) }\n    return psi\n}\n\ndo {\n    let b = try setBoost(25)\n} catch TuneError.tooMuchBoost(let psi) {\n    print(\"\\(psi) psi is too much\")\n} catch {\n    print(\"other error: \\(error)\")\n}\n```\n\n`try` marks every call that can throw, so you can see the failure points when reading."
+    },
+    {
+      "type": "read",
+      "title": "do / catch",
+      "lines": [
+        {
+          "code": "enum TuneError: Error { case tooMuchBoost(psi: Int) }",
+          "explain": ""
+        },
+        {
+          "code": "func setBoost(_ psi: Int) throws -> Int {",
+          "explain": ""
+        },
+        {
+          "code": "    guard psi <= 20 else { throw TuneError.tooMuchBoost(psi: psi) }",
+          "explain": ""
+        },
+        {
+          "code": "    return psi",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "for psi in [14, 25] {",
+          "explain": ""
+        },
+        {
+          "code": "    do {",
+          "explain": ""
+        },
+        {
+          "code": "        let set = try setBoost(psi)",
+          "explain": ""
+        },
+        {
+          "code": "        print(\"set\", set)",
+          "explain": ""
+        },
+        {
+          "code": "    } catch TuneError.tooMuchBoost(let p) {",
+          "explain": "Match a specific case."
+        },
+        {
+          "code": "        print(\"\\(p) psi rejected\")",
+          "explain": ""
+        },
+        {
+          "code": "    } catch {",
+          "explain": "Catch-all: `error` is bound automatically."
+        },
+        {
+          "code": "        print(error)",
+          "explain": ""
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": "",
+          "predict": {
+            "question": "Second line?",
+            "options": [
+              "`25 psi rejected`",
+              "`set 25`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "set 14\n25 psi rejected"
+    },
+    {
+      "type": "teach",
+      "title": "Propagating",
+      "body": "A throwing function can call another with `try` and let the error pass up: no catch needed until someone wants to handle it."
+    },
+    {
+      "type": "read",
+      "title": "Errors travel up",
+      "lines": [
+        {
+          "code": "enum PartError: Error { case outOfStock(String) }",
+          "explain": ""
+        },
+        {
+          "code": "func pick(_ part: String) throws -> String {",
+          "explain": ""
+        },
+        {
+          "code": "    if part == \"turbo\" { throw PartError.outOfStock(part) }",
+          "explain": ""
+        },
+        {
+          "code": "    return part",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "func buildKit() throws -> [String] {",
+          "explain": ""
+        },
+        {
+          "code": "    try [pick(\"gasket\"), pick(\"turbo\")]",
+          "explain": "One `try` covers the whole expression; the second throw leaves buildKit too."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "do { print(try buildKit()) } catch { print(\"kit failed:\", error) }",
+          "explain": ""
+        }
+      ],
+      "output": "kit failed: outOfStock(\"turbo\")"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What must mark a call to a throwing function?",
+          "options": [
+            "try",
+            "catch"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Inside a bare `catch {}`, the error is named...",
+          "options": [
+            "error",
+            "e"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Order validator",
+      "goal": "```\nok: 2 x filter\nerror: quantity must be 1-10, got 0\nerror: unknown part brakes\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.throws",
+        "sw.enums",
+        "sw.loops"
+      ],
+      "steps": [
+        {
+          "goal": "An OrderError enum",
+          "why": "",
+          "hint": "",
+          "line": "enum OrderError: Error {\n    case badQuantity(Int)\n    case unknownPart(String)\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "enum",
+              "regex": "enum\\s+OrderError\\s*:\\s*Error",
+              "say": "Conform to Error."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "A throwing validate function",
+          "why": "",
+          "hint": "",
+          "line": "func validate(part: String, qty: Int) throws -> String {\n    guard (1...10).contains(qty) else { throw OrderError.badQuantity(qty) }\n    guard [\"filter\", \"plugs\"].contains(part) else { throw OrderError.unknownPart(part) }\n    return \"\\(qty) x \\(part)\"\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "throws",
+              "regex": "func\\s+validate\\s*\\([^)]*\\)\\s*throws",
+              "say": "Mark it `throws`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Validate three orders, catching each case",
+          "why": "",
+          "hint": "",
+          "line": "for (part, qty) in [(\"filter\", 2), (\"plugs\", 0), (\"brakes\", 1)] {\n    do {\n        let order = try validate(part: part, qty: qty)\n        print(\"ok: \\(order)\")\n    } catch OrderError.badQuantity(let q) {\n        print(\"error: quantity must be 1-10, got \\(q)\")\n    } catch OrderError.unknownPart(let p) {\n        print(\"error: unknown part \\(p)\")\n    } catch {\n        print(error)\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "orders",
+              "expect": "ok: 2 x filter\nerror: quantity must be 1-10, got 0\nerror: unknown part brakes"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Parse or throw",
+      "prompt": "Write `enum ParseError: Error { case notANumber }` and `func parse(_ s: String) throws -> Int`. In a do/catch, print `parse(\"42\")` and, on failure of `parse(\"x\")`, print `not a number`.",
+      "requirements": [
+        "Prints `42` then `not a number`"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "enum ParseError: Error {\n    case notANumber\n}\n\nfunc parse(_ s: String) throws -> Int {\n    guard let n = Int(s) else { throw ParseError.notANumber }\n    return n\n}\n\ndo {\n    print(try parse(\"42\"))\n    print(try parse(\"x\"))\n} catch {\n    print(\"not a number\")\n}\n",
+      "uses": [
+        "sw.throws"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `42` then `not a number`",
+          "expect": "42\nnot a number"
+        }
+      ],
+      "hints": [
+        "The second try jumps to catch."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do Swift errors work?",
+      "back": "Functions marked throws throw Error values; callers use try inside do/catch or propagate."
+    }
+  ]
+}

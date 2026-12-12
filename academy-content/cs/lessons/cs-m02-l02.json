@@ -1,0 +1,225 @@
+{
+  "id": "cs-m02-l02",
+  "course": "cs",
+  "module": "cs-m02",
+  "title": "Dynamic arrays",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "cs.dynarray"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Growing arrays",
+      "body": "Python lists, C++ `vector` and Rust `Vec` are **dynamic arrays**: when full, they allocate a bigger block (usually ×1.5 or ×2) and copy everything over. **Size** is how many elements are used; **capacity** is how many fit before the next resize."
+    },
+    {
+      "type": "read",
+      "title": "Watching capacity",
+      "lines": [
+        {
+          "code": "class DynArray:",
+          "explain": ""
+        },
+        {
+          "code": "    def __init__(self): self.cap, self.n, self.copies = 1, 0, 0",
+          "explain": ""
+        },
+        {
+          "code": "    def append(self, v):",
+          "explain": ""
+        },
+        {
+          "code": "        if self.n == self.cap: self.copies += self.n; self.cap *= 2",
+          "explain": "Grow by doubling and copy everything."
+        },
+        {
+          "code": "        self.n += 1",
+          "explain": ""
+        },
+        {
+          "code": "d = DynArray()",
+          "explain": ""
+        },
+        {
+          "code": "for i in range(9): d.append(i)",
+          "explain": ""
+        },
+        {
+          "code": "print(d.n, d.cap, d.copies)",
+          "explain": "",
+          "predict": {
+            "question": "Capacity after 9 appends?",
+            "options": [
+              "16",
+              "9"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "9 16 15"
+    },
+    {
+      "type": "teach",
+      "title": "Shrinking",
+      "body": "Some implementations shrink when the array is a quarter full (not half, to avoid thrashing between grow and shrink)."
+    },
+    {
+      "type": "read",
+      "title": "Python lists over-allocate",
+      "lines": [
+        {
+          "code": "import sys",
+          "explain": ""
+        },
+        {
+          "code": "xs, sizes = [], set()",
+          "explain": ""
+        },
+        {
+          "code": "for i in range(20): xs.append(i); sizes.add(sys.getsizeof(xs))",
+          "explain": ""
+        },
+        {
+          "code": "print(len(sizes) < 20)",
+          "explain": "Not every append changes the allocation.",
+          "predict": {
+            "question": "Does every append reallocate?",
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "True"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Size vs capacity?",
+          "options": [
+            "Used slots vs allocated slots",
+            "Same thing"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Typical growth factor?",
+          "options": [
+            "1.5× to 2×",
+            "+1 each time"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Resize log",
+      "goal": "```\nresize 1 -> 2\nresize 2 -> 4\nresize 4 -> 8\nfinal cap 8\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "cs.dynarray"
+      ],
+      "steps": [
+        {
+          "goal": "A dynamic array that logs each resize",
+          "why": "",
+          "hint": "",
+          "line": "class Vec:\n    def __init__(self):\n        self.cap, self.n = 1, 0\n\n    def push(self):\n        if self.n == self.cap:\n            print(f\"resize {self.cap} -> {self.cap * 2}\")\n            self.cap *= 2\n        self.n += 1",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "class\\s+Vec:",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Push five items",
+          "why": "",
+          "hint": "",
+          "line": "v = Vec()\nfor _ in range(5):\n    v.push()\nprint(\"final cap\", v.cap)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "resize 1 -> 2\nresize 2 -> 4\nresize 4 -> 8\nfinal cap 8"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Growth by 1.5",
+      "prompt": "Starting with capacity 4 and growing by `cap = cap * 3 // 2` when full, print the capacity after 20 appends.",
+      "requirements": [
+        "Prints the final capacity"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "cap, n = 4, 0\nfor _ in range(20):\n    if n == cap:\n        cap = cap * 3 // 2\n    n += 1\nprint(cap)\n",
+      "uses": [
+        "cs.dynarray"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints the final capacity",
+          "expect": "28"
+        }
+      ],
+      "hints": [
+        "Grow only when n == cap."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How does a dynamic array grow?",
+      "back": "It allocates a larger block and copies the elements."
+    }
+  ]
+}

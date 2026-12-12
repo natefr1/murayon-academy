@@ -1,0 +1,263 @@
+{
+  "id": "sw-m10-l03",
+  "course": "swift",
+  "module": "sw-m10",
+  "title": "Navigation",
+  "minutes": 15,
+  "lang": "swift",
+  "teaches": [
+    "sw.navigation"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "NavigationStack",
+      "body": "```swift\nenum Route: Hashable { case car(String), settings }\n\nstruct ContentView: View {\n    @State private var path: [Route] = []\n    var body: some View {\n        NavigationStack(path: $path) {\n            List([\"RX-7\", \"Miata\"], id: \\.self) { name in\n                NavigationLink(name, value: Route.car(name))\n            }\n            .navigationDestination(for: Route.self) { route in\n                switch route {\n                case .car(let name): Text(name)\n                case .settings: Text(\"Settings\")\n                }\n            }\n        }\n    }\n}\n```\n\nThe **path** is plain data: an array of routes. Push by appending, pop with `removeLast()`, jump home with `removeAll()`. Data-driven navigation makes deep links and tests easy. `TabView` and `.sheet` cover tabs and modals.\n\n> **MAC**: this code needs macOS with Xcode (or the cloud Mac runner). The lab below runs everywhere."
+    },
+    {
+      "type": "read",
+      "title": "Navigation as data",
+      "lines": [
+        {
+          "code": "enum Route: Hashable { case car(String), parts(String), settings }",
+          "explain": ""
+        },
+        {
+          "code": "var path: [Route] = []",
+          "explain": "What NavigationStack(path:) binds to."
+        },
+        {
+          "code": "path.append(.car(\"RX-7\"))",
+          "explain": "Tap a car."
+        },
+        {
+          "code": "path.append(.parts(\"RX-7\"))",
+          "explain": "Tap \"parts\"."
+        },
+        {
+          "code": "print(path.count, path.last == .parts(\"RX-7\"))",
+          "explain": ""
+        },
+        {
+          "code": "path.removeLast()",
+          "explain": "Back button."
+        },
+        {
+          "code": "print(path == [.car(\"RX-7\")])",
+          "explain": "",
+          "predict": {
+            "question": "What screen is showing?",
+            "options": [
+              "The RX-7 detail",
+              "Home"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "2 true\ntrue"
+    },
+    {
+      "type": "teach",
+      "title": "Deep links",
+      "body": "A URL like `garage://car/RX-7/parts` can be parsed straight into a path, and the whole stack appears at once."
+    },
+    {
+      "type": "read",
+      "title": "Parsing a deep link",
+      "lines": [
+        {
+          "code": "enum Route: Equatable { case car(String), parts(String) }",
+          "explain": ""
+        },
+        {
+          "code": "func routes(for link: String) -> [Route] {",
+          "explain": ""
+        },
+        {
+          "code": "    let parts = link.split(separator: \"/\").map(String.init)",
+          "explain": "`garage:`, `car`, `RX-7`, `parts`"
+        },
+        {
+          "code": "    guard parts.count >= 3, parts[1] == \"car\" else { return [] }",
+          "explain": ""
+        },
+        {
+          "code": "    var path = [Route.car(parts[2])]",
+          "explain": ""
+        },
+        {
+          "code": "    if parts.count > 3 && parts[3] == \"parts\" { path.append(.parts(parts[2])) }",
+          "explain": ""
+        },
+        {
+          "code": "    return path",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "print(routes(for: \"garage://car/RX-7/parts\").count, routes(for: \"garage://home\").count)",
+          "explain": ""
+        }
+      ],
+      "output": "2 0"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is a NavigationStack path?",
+          "options": [
+            "An array of route values",
+            "A list of view controllers"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How do you go back one screen?",
+          "options": [
+            "path.removeLast()",
+            "path.append(nil)"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Router",
+      "goal": "```\nhome > RX-7 > settings\nhome > RX-7\nhome\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.navigation",
+        "sw.enums",
+        "sw.structs"
+      ],
+      "steps": [
+        {
+          "goal": "A Route enum with a title",
+          "why": "",
+          "hint": "",
+          "line": "enum Route: Hashable {\n    case car(String)\n    case settings\n\n    var title: String {\n        switch self {\n        case .car(let name): return name\n        case .settings: return \"settings\"\n        }\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "route",
+              "regex": "enum\\s+Route\\s*:\\s*Hashable",
+              "say": "Make routes Hashable."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "A Router struct with push, pop and a breadcrumb",
+          "why": "",
+          "hint": "",
+          "line": "struct Router {\n    private(set) var path: [Route] = []\n    mutating func push(_ r: Route) { path.append(r) }\n    mutating func pop() { if !path.isEmpty { path.removeLast() } }\n    var breadcrumb: String { ([\"home\"] + path.map { $0.title }).joined(separator: \" > \") }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "router",
+              "regex": "struct\\s+Router",
+              "say": "Write the Router."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Navigate in, then back out",
+          "why": "",
+          "hint": "",
+          "line": "var router = Router()\nrouter.push(.car(\"RX-7\"))\nrouter.push(.settings)\nprint(router.breadcrumb)\nrouter.pop()\nprint(router.breadcrumb)\nrouter.pop()\nprint(router.breadcrumb)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "crumbs",
+              "expect": "home > RX-7 > settings\nhome > RX-7\nhome"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Pop to root",
+      "prompt": "Make `var path = [\"list\", \"detail\", \"parts\"]`, call `path.removeAll()`, and print `path.isEmpty`.",
+      "requirements": [
+        "Prints `true`"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "var path = [\"list\", \"detail\", \"parts\"]\npath.removeAll()\nprint(path.isEmpty)\n",
+      "uses": [
+        "sw.navigation"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `true`",
+          "expect": "true"
+        }
+      ],
+      "hints": [
+        "removeAll empties the stack."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why drive navigation from data?",
+      "back": "Deep links, restoration and tests just set the path array."
+    }
+  ]
+}

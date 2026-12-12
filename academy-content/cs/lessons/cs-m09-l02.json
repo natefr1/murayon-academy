@@ -1,0 +1,252 @@
+{
+  "id": "cs-m09-l02",
+  "course": "cs",
+  "module": "cs-m09",
+  "title": "Union-find",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "cs.dsu"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Merging groups fast",
+      "body": "**Disjoint set union** tracks which items are in the same group:\n\n- `find(x)`: the representative (root) of x's group\n- `union(a, b)`: merge two groups\n\nWith **path compression** (point nodes at the root on the way up) and **union by rank** (attach the shorter tree under the taller), each operation is nearly O(1): O(α(n)), where α grows absurdly slowly."
+    },
+    {
+      "type": "read",
+      "title": "DSU",
+      "lines": [
+        {
+          "code": "parent, rank = list(range(6)), [0] * 6",
+          "explain": ""
+        },
+        {
+          "code": "def find(x):",
+          "explain": ""
+        },
+        {
+          "code": "    if parent[x] != x: parent[x] = find(parent[x])",
+          "explain": "Path compression."
+        },
+        {
+          "code": "    return parent[x]",
+          "explain": ""
+        },
+        {
+          "code": "def union(a, b):",
+          "explain": ""
+        },
+        {
+          "code": "    ra, rb = find(a), find(b)",
+          "explain": ""
+        },
+        {
+          "code": "    if ra == rb: return False",
+          "explain": ""
+        },
+        {
+          "code": "    if rank[ra] < rank[rb]: ra, rb = rb, ra",
+          "explain": ""
+        },
+        {
+          "code": "    parent[rb] = ra",
+          "explain": ""
+        },
+        {
+          "code": "    if rank[ra] == rank[rb]: rank[ra] += 1",
+          "explain": ""
+        },
+        {
+          "code": "    return True",
+          "explain": ""
+        },
+        {
+          "code": "union(0, 1); union(2, 3); union(1, 3)",
+          "explain": ""
+        },
+        {
+          "code": "print(find(0) == find(2), len({find(i) for i in range(6)}))",
+          "explain": "",
+          "predict": {
+            "question": "How many groups?",
+            "options": [
+              "3",
+              "2"
+            ],
+            "answer": 0,
+            "why": "{0,1,2,3}, {4}, {5}."
+          }
+        }
+      ],
+      "output": "True 3"
+    },
+    {
+      "type": "teach",
+      "title": "Why rank matters",
+      "body": "Without balancing, unions can build a long chain and find becomes O(n)."
+    },
+    {
+      "type": "read",
+      "title": "Compression flattens",
+      "lines": [
+        {
+          "code": "parent = [0, 0, 1, 2, 3]",
+          "explain": "A chain 4 → 3 → 2 → 1 → 0."
+        },
+        {
+          "code": "def find(x):",
+          "explain": ""
+        },
+        {
+          "code": "    if parent[x] != x: parent[x] = find(parent[x])",
+          "explain": ""
+        },
+        {
+          "code": "    return parent[x]",
+          "explain": ""
+        },
+        {
+          "code": "find(4)",
+          "explain": ""
+        },
+        {
+          "code": "print(parent)",
+          "explain": "",
+          "predict": {
+            "question": "What do all nodes point to now?",
+            "options": [
+              "0",
+              "Their old parent"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[0, 0, 0, 0, 0]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does find return?",
+          "options": [
+            "The root of the group",
+            "The group size"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Two optimisations for DSU?",
+          "options": [
+            "Path compression and union by rank",
+            "Sorting and hashing"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "DSU class",
+      "goal": "```\nTrue False\nsize of 0's group: 4\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "cs.dsu"
+      ],
+      "steps": [
+        {
+          "goal": "A DSU with size tracking",
+          "why": "",
+          "hint": "",
+          "line": "class DSU:\n    def __init__(self, n):\n        self.parent = list(range(n))\n        self.size = [1] * n\n\n    def find(self, x):\n        while self.parent[x] != x:\n            self.parent[x] = self.parent[self.parent[x]]\n            x = self.parent[x]\n        return x\n\n    def union(self, a, b):\n        ra, rb = self.find(a), self.find(b)\n        if ra == rb:\n            return False\n        if self.size[ra] < self.size[rb]:\n            ra, rb = rb, ra\n        self.parent[rb] = ra\n        self.size[ra] += self.size[rb]\n        return True\n\nd = DSU(5)\nprint(d.union(0, 1), d.union(1, 0))",
+          "explain": "The second union finds them already joined.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step1",
+              "expect": "True False"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Group sizes after more unions",
+          "why": "",
+          "hint": "",
+          "line": "d.union(2, 3)\nd.union(0, 3)\nprint(\"size of 0's group:\", d.size[d.find(0)])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "True False\nsize of 0's group: 4"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Count groups",
+      "prompt": "With 7 items and unions `(0, 1), (1, 2), (4, 5)`, print the number of groups.",
+      "requirements": [
+        "Prints 4"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "parent = list(range(7))\n\ndef find(x):\n    while parent[x] != x:\n        x = parent[x]\n    return x\n\nfor a, b in [(0, 1), (1, 2), (4, 5)]:\n    parent[find(a)] = find(b)\nprint(len({find(i) for i in range(7)}))\n",
+      "uses": [
+        "cs.dsu"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints 4",
+          "expect": "4"
+        }
+      ],
+      "hints": [
+        "Count distinct roots."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does union-find do?",
+      "back": "Tracks and merges disjoint groups in nearly constant time."
+    }
+  ]
+}

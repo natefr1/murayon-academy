@@ -1,0 +1,227 @@
+{
+  "id": "sw-m13-l02",
+  "course": "swift",
+  "module": "sw-m13",
+  "title": "Files",
+  "minutes": 15,
+  "lang": "swift",
+  "teaches": [
+    "sw.files"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "FileManager",
+      "body": "Apps get their own sandboxed folders: **Documents** (user data, backed up), **Caches** (can be deleted by the system), **tmp**.\n\n```swift\nimport Foundation\nlet url = FileManager.default.temporaryDirectory.appendingPathComponent(\"laps.csv\")\ntry \"58,61,57\".write(to: url, atomically: true, encoding: .utf8)\nlet text = try String(contentsOf: url, encoding: .utf8)\n```\n\n`atomically: true` writes to a temp file then renames it, so a crash never leaves half a file. Use `URL`s, not string paths."
+    },
+    {
+      "type": "read",
+      "title": "Write, read, delete",
+      "lines": [
+        {
+          "code": "import Foundation",
+          "explain": ""
+        },
+        {
+          "code": "let fm = FileManager.default",
+          "explain": ""
+        },
+        {
+          "code": "let url = fm.temporaryDirectory.appendingPathComponent(\"academy-laps.csv\")",
+          "explain": ""
+        },
+        {
+          "code": "try! \"58,61,57\".write(to: url, atomically: true, encoding: .utf8)",
+          "explain": ""
+        },
+        {
+          "code": "let laps = try! String(contentsOf: url, encoding: .utf8).split(separator: \",\").compactMap { Int($0) }",
+          "explain": ""
+        },
+        {
+          "code": "print(laps, fm.fileExists(atPath: url.path))",
+          "explain": ""
+        },
+        {
+          "code": "try! fm.removeItem(at: url)",
+          "explain": ""
+        },
+        {
+          "code": "print(fm.fileExists(atPath: url.path))",
+          "explain": ""
+        }
+      ],
+      "output": "[58, 61, 57] true\nfalse"
+    },
+    {
+      "type": "teach",
+      "title": "Line-by-line formats",
+      "body": "Plain text formats (CSV, JSON Lines) are easy to append to and inspect. Parse defensively: skip blank and bad lines."
+    },
+    {
+      "type": "read",
+      "title": "Parsing a log",
+      "lines": [
+        {
+          "code": "let log = \"lap,seconds\\n1,58\\n2,bad\\n3,57\\n\"",
+          "explain": "`\\n` inside a Swift string is a newline."
+        },
+        {
+          "code": "let rows = log.split(separator: \"\\n\").dropFirst()",
+          "explain": "Skip the header."
+        },
+        {
+          "code": "let secs = rows.compactMap { row -> Int? in",
+          "explain": ""
+        },
+        {
+          "code": "    let cols = row.split(separator: \",\")",
+          "explain": ""
+        },
+        {
+          "code": "    return cols.count == 2 ? Int(cols[1]) : nil",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "print(secs)",
+          "explain": ""
+        }
+      ],
+      "output": "[58, 57]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which folder can the system clear?",
+          "options": [
+            "Caches",
+            "Documents"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does `atomically: true` protect against?",
+          "options": [
+            "Half-written files after a crash",
+            "Slow writes"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Lap log file",
+      "goal": "```\nwrote 3 laps\nbest 57, avg 58.67\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.files",
+        "sw.try-variants",
+        "sw.ops"
+      ],
+      "steps": [
+        {
+          "goal": "Write three laps to a temp file",
+          "why": "",
+          "hint": "",
+          "line": "import Foundation\n\nlet url = FileManager.default.temporaryDirectory.appendingPathComponent(\"academy-stint.txt\")\nlet laps = [58, 61, 57]\ntry! laps.map(String.init).joined(separator: \"\\n\").write(to: url, atomically: true, encoding: .utf8)\nprint(\"wrote \\(laps.count) laps\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "write",
+              "expect": "wrote 3 laps"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Read it back and summarise, then delete the file",
+          "why": "",
+          "hint": "",
+          "line": "let loaded = try! String(contentsOf: url, encoding: .utf8).split(separator: \"\\n\").compactMap { Int($0) }\nlet avg = Double(loaded.reduce(0, +)) / Double(loaded.count)\nprint(\"best \\(loaded.min()!), avg \\((avg * 100).rounded() / 100)\")\ntry? FileManager.default.removeItem(at: url)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "read",
+              "expect": "wrote 3 laps\nbest 57, avg 58.67"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Line count",
+      "prompt": "Write `\"a\\nb\\nc\"` to a temp file named `academy-lines.txt`, read it back, and print how many lines it has.",
+      "requirements": [
+        "Prints `3`",
+        "Uses FileManager"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "import Foundation\n\nlet url = FileManager.default.temporaryDirectory.appendingPathComponent(\"academy-lines.txt\")\ntry! \"a\\nb\\nc\".write(to: url, atomically: true, encoding: .utf8)\nlet text = try! String(contentsOf: url, encoding: .utf8)\nprint(text.split(separator: \"\\n\").count)\ntry? FileManager.default.removeItem(at: url)\n",
+      "uses": [
+        "sw.files"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `3`",
+          "expect": "3"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses FileManager",
+          "regex": "FileManager",
+          "say": "Use FileManager for the temp folder."
+        }
+      ],
+      "hints": [
+        "Split on newlines."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Documents vs Caches?",
+      "back": "Documents holds user data and is backed up; Caches can be cleared by the system."
+    }
+  ]
+}

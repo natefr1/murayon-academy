@@ -1,0 +1,232 @@
+{
+  "id": "cs-m03-l02",
+  "course": "cs",
+  "module": "cs-m03",
+  "title": "Doubly linked lists",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "cs.doubly"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Both directions",
+      "body": "Each node has `prev` and `next`, so you can walk backwards and delete a node in **O(1)** when you already hold it. Used for LRU caches, browser history, text editor buffers.\n\n**Sentinel** (dummy) head and tail nodes remove all the \"is this the first node?\" special cases."
+    },
+    {
+      "type": "read",
+      "title": "Sentinels",
+      "lines": [
+        {
+          "code": "class DNode:",
+          "explain": ""
+        },
+        {
+          "code": "    def __init__(self, v=None): self.v, self.prev, self.next = v, None, None",
+          "explain": ""
+        },
+        {
+          "code": "head, tail = DNode(), DNode()",
+          "explain": "Sentinels hold no data."
+        },
+        {
+          "code": "head.next, tail.prev = tail, head",
+          "explain": ""
+        },
+        {
+          "code": "def insert_before(node, v):",
+          "explain": ""
+        },
+        {
+          "code": "    n = DNode(v); n.prev, n.next = node.prev, node; node.prev.next = n; node.prev = n; return n",
+          "explain": ""
+        },
+        {
+          "code": "a = insert_before(tail, \"a\"); b = insert_before(tail, \"b\")",
+          "explain": ""
+        },
+        {
+          "code": "print(head.next.v, tail.prev.v, a.next.v)",
+          "explain": "",
+          "predict": {
+            "question": "What is after a?",
+            "options": [
+              "b",
+              "tail"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "a b b"
+    },
+    {
+      "type": "teach",
+      "title": "O(1) unlink",
+      "body": "`node.prev.next = node.next; node.next.prev = node.prev`: no search needed."
+    },
+    {
+      "type": "read",
+      "title": "Unlink",
+      "lines": [
+        {
+          "code": "class DNode:",
+          "explain": ""
+        },
+        {
+          "code": "    def __init__(self, v): self.v, self.prev, self.next = v, None, None",
+          "explain": ""
+        },
+        {
+          "code": "a, b, c = DNode(1), DNode(2), DNode(3)",
+          "explain": ""
+        },
+        {
+          "code": "a.next, b.prev, b.next, c.prev = b, a, c, b",
+          "explain": ""
+        },
+        {
+          "code": "b.prev.next, b.next.prev = b.next, b.prev",
+          "explain": "Remove b."
+        },
+        {
+          "code": "print(a.next.v, c.prev.v)",
+          "explain": "",
+          "predict": {
+            "question": "Neighbours of a and c now?",
+            "options": [
+              "3 and 1",
+              "2 and 2"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "3 1"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why sentinel nodes?",
+          "options": [
+            "They remove edge cases",
+            "They store metadata"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Cost to unlink a node you hold?",
+          "options": [
+            "O(1)",
+            "O(n)"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Browser history",
+      "goal": "```\nat: /parts\nback: /home\nforward: /parts\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "cs.doubly"
+      ],
+      "steps": [
+        {
+          "goal": "Pages as doubly linked nodes",
+          "why": "",
+          "hint": "",
+          "line": "class Page:\n    def __init__(self, url, prev=None):\n        self.url, self.prev, self.next = url, prev, None\n\nhome = Page(\"/home\")\nparts = Page(\"/parts\", home)\nhome.next = parts\ncur = parts\nprint(\"at:\", cur.url)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step1",
+              "expect": "at: /parts"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Go back and forward",
+          "why": "",
+          "hint": "",
+          "line": "cur = cur.prev\nprint(\"back:\", cur.url)\ncur = cur.next\nprint(\"forward:\", cur.url)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "at: /parts\nback: /home\nforward: /parts"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Walk backwards",
+      "prompt": "Link three doubly linked nodes 1 ⇄ 2 ⇄ 3 and print the values from the tail to the head as a list.",
+      "requirements": [
+        "Prints [3, 2, 1]"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "class D:\n    def __init__(self, v):\n        self.v, self.prev, self.next = v, None, None\n\na, b, c = D(1), D(2), D(3)\na.next, b.prev, b.next, c.prev = b, a, c, b\nout, n = [], c\nwhile n:\n    out.append(n.v)\n    n = n.prev\nprint(out)\n",
+      "uses": [
+        "cs.doubly"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints [3, 2, 1]",
+          "expect": "[3, 2, 1]"
+        }
+      ],
+      "hints": [
+        "Follow prev."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does a doubly linked list add?",
+      "back": "prev pointers: backwards traversal and O(1) removal of a held node."
+    }
+  ]
+}

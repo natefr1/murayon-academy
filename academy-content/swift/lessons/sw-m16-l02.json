@@ -1,0 +1,278 @@
+{
+  "id": "sw-m16-l02",
+  "course": "swift",
+  "module": "sw-m16",
+  "title": "Data sources and reuse",
+  "minutes": 15,
+  "lang": "swift",
+  "teaches": [
+    "sw.datasource"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Tables ask for cells",
+      "body": "`UITableView` doesn't own your data. It asks a **data source**: \"how many rows?\", \"give me the cell for row 7\". Cells are **reused**: only enough for the screen exist, and scrolling recycles them.\n\n```swift\nfunc tableView(_ tv: UITableView, numberOfRowsInSection s: Int) -> Int { cars.count }\nfunc tableView(_ tv: UITableView, cellForRowAt ip: IndexPath) -> UITableViewCell {\n    let cell = tv.dequeueReusableCell(withIdentifier: \"car\", for: ip)\n    cell.textLabel?.text = cars[ip.row]\n    return cell\n}\n```\n\nBecause cells are reused, always reset every field you set: stale data from a previous row is a classic bug. Modern code uses diffable data sources.\n\n> **MAC**: this code needs macOS with Xcode (or the cloud Mac runner). The lab below runs everywhere."
+    },
+    {
+      "type": "read",
+      "title": "A data source protocol",
+      "lines": [
+        {
+          "code": "protocol ListDataSource { func count() -> Int; func title(at row: Int) -> String }",
+          "explain": ""
+        },
+        {
+          "code": "struct Cars: ListDataSource {",
+          "explain": ""
+        },
+        {
+          "code": "    let names: [String]",
+          "explain": ""
+        },
+        {
+          "code": "    func count() -> Int { names.count }",
+          "explain": ""
+        },
+        {
+          "code": "    func title(at row: Int) -> String { \"\\(row + 1). \\(names[row])\" }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "func render(_ ds: ListDataSource) { for r in 0..<ds.count() { print(ds.title(at: r)) } }",
+          "explain": "The \"table\" only asks questions."
+        },
+        {
+          "code": "render(Cars(names: [\"RX-7\", \"Miata\"]))",
+          "explain": ""
+        }
+      ],
+      "output": "1. RX-7\n2. Miata"
+    },
+    {
+      "type": "teach",
+      "title": "Reuse",
+      "body": "A pool of cells recycled as rows scroll past: 1000 rows, a handful of cell objects."
+    },
+    {
+      "type": "read",
+      "title": "Reuse pool",
+      "lines": [
+        {
+          "code": "final class Cell { var text = \"\" }",
+          "explain": ""
+        },
+        {
+          "code": "var pool: [Cell] = []",
+          "explain": ""
+        },
+        {
+          "code": "var created = 0",
+          "explain": ""
+        },
+        {
+          "code": "func dequeue() -> Cell {",
+          "explain": ""
+        },
+        {
+          "code": "    if let c = pool.popLast() { return c }",
+          "explain": ""
+        },
+        {
+          "code": "    created += 1",
+          "explain": ""
+        },
+        {
+          "code": "    return Cell()",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "var visible: [Cell] = []",
+          "explain": ""
+        },
+        {
+          "code": "for row in 0..<1000 {",
+          "explain": ""
+        },
+        {
+          "code": "    let c = dequeue(); c.text = \"row \\(row)\"; visible.append(c)",
+          "explain": ""
+        },
+        {
+          "code": "    if visible.count > 8 { pool.append(visible.removeFirst()) }",
+          "explain": "Scrolled off-screen: back to the pool."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "print(created, \"cells for 1000 rows\")",
+          "explain": ""
+        }
+      ],
+      "output": "9 cells for 1000 rows"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Who owns the data shown in a UITableView?",
+          "options": [
+            "Your data source",
+            "The table"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why reset every field when configuring a reused cell?",
+          "options": [
+            "It may still show an old row's data",
+            "For speed"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Sectioned parts list",
+      "goal": "```\n[engine]\n  turbo\n  plugs\n[brakes]\n  pads\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.datasource",
+        "sw.protocols",
+        "sw.loops"
+      ],
+      "steps": [
+        {
+          "goal": "A sectioned data source protocol",
+          "why": "",
+          "hint": "",
+          "line": "protocol SectionedSource {\n    var sectionCount: Int { get }\n    func header(_ section: Int) -> String\n    func rows(in section: Int) -> [String]\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "proto",
+              "regex": "protocol\\s+SectionedSource",
+              "say": "Declare the protocol."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "A conforming catalog",
+          "why": "",
+          "hint": "",
+          "line": "struct Catalog: SectionedSource {\n    let sections: [(String, [String])]\n    var sectionCount: Int { sections.count }\n    func header(_ s: Int) -> String { sections[s].0 }\n    func rows(in s: Int) -> [String] { sections[s].1 }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "cat",
+              "regex": "struct\\s+Catalog\\s*:\\s*SectionedSource",
+              "say": "Conform Catalog."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "A \"table\" that renders any SectionedSource",
+          "why": "",
+          "hint": "",
+          "line": "func render(_ ds: SectionedSource) {\n    for s in 0..<ds.sectionCount {\n        print(\"[\\(ds.header(s))]\")\n        for row in ds.rows(in: s) { print(\"  \\(row)\") }\n    }\n}\n\nrender(Catalog(sections: [(\"engine\", [\"turbo\", \"plugs\"]), (\"brakes\", [\"pads\"])]))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "table",
+              "expect": "[engine]\n  turbo\n  plugs\n[brakes]\n  pads"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Row count",
+      "prompt": "Write `struct Laps { let times: [Int]; func numberOfRows() -> Int }` and print the row count for `[58, 61, 57, 59]`.",
+      "requirements": [
+        "Prints `4`"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "struct Laps {\n    let times: [Int]\n    func numberOfRows() -> Int { times.count }\n}\n\nprint(Laps(times: [58, 61, 57, 59]).numberOfRows())\n",
+      "uses": [
+        "sw.datasource"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `4`",
+          "expect": "4"
+        }
+      ],
+      "hints": [
+        "Return the array count."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is cell reuse?",
+      "back": "Recycling the few cell objects that fit on screen instead of creating one per row."
+    }
+  ]
+}

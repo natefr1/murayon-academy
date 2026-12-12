@@ -1,0 +1,222 @@
+{
+  "id": "sw-m04-l03",
+  "course": "swift",
+  "module": "sw-m04",
+  "title": "Optional chaining",
+  "minutes": 15,
+  "lang": "swift",
+  "teaches": [
+    "sw.chaining"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Reaching through nil",
+      "body": "`a?.b?.c` stops and returns `nil` as soon as any link is nil, so the result is always optional:\n\n```swift\nlet name = garage.cars.first?.owner?.name   // String?\n```\n\n`map` transforms an optional's value if there is one: `Int(text).map { $0 * 2 }`. `compactMap` on arrays drops the nils."
+    },
+    {
+      "type": "read",
+      "title": "Chaining through structs",
+      "lines": [
+        {
+          "code": "struct Owner { let name: String }",
+          "explain": ""
+        },
+        {
+          "code": "struct Car { let model: String; let owner: Owner? }",
+          "explain": ""
+        },
+        {
+          "code": "let cars = [Car(model: \"RX-7\", owner: Owner(name: \"Ava\")), Car(model: \"Miata\", owner: nil)]",
+          "explain": ""
+        },
+        {
+          "code": "print(cars[0].owner?.name ?? \"none\", cars[1].owner?.name ?? \"none\")",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`Ava none`",
+              "`Ava nil`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "print(cars.last?.model.count ?? 0)",
+          "explain": "`last` is optional, so the chain is too."
+        }
+      ],
+      "output": "Ava none\n5"
+    },
+    {
+      "type": "teach",
+      "title": "compactMap",
+      "body": "`compactMap` maps and throws away the `nil` results: perfect for parsing."
+    },
+    {
+      "type": "read",
+      "title": "compactMap",
+      "lines": [
+        {
+          "code": "let raw = [\"58\", \"DNF\", \"61\", \"\", \"57\"]",
+          "explain": ""
+        },
+        {
+          "code": "let laps = raw.compactMap { Int($0) }",
+          "explain": ""
+        },
+        {
+          "code": "print(laps, laps.count)",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`[58, 61, 57] 3`",
+              "`[58, 0, 61, 0, 57] 5`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "print(Int(\"21\").map { $0 * 2 } ?? 0)",
+          "explain": "Optional.map."
+        }
+      ],
+      "output": "[58, 61, 57] 3\n42"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What type does `a?.b` have when b is a String?",
+          "options": [
+            "String?",
+            "String"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does compactMap remove?",
+          "options": [
+            "nil results",
+            "duplicates"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Who owns what",
+      "goal": "```\nAva: RX-7\nunowned: Miata\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.chaining",
+        "sw.unwrap",
+        "sw.loops"
+      ],
+      "steps": [
+        {
+          "goal": "Two structs: Owner(name) and Car(model, owner: Owner?)",
+          "why": "",
+          "hint": "",
+          "line": "struct Owner {\n    let name: String\n}\n\nstruct Car {\n    let model: String\n    let owner: Owner?\n}",
+          "explain": "Structs come in module 5; here they just hold fields.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "structs",
+              "regex": "let\\s+owner\\s*:\\s*Owner\\?",
+              "say": "owner is optional."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Print each car with its owner name or \"unowned\"",
+          "why": "",
+          "hint": "",
+          "line": "let cars = [Car(model: \"RX-7\", owner: Owner(name: \"Ava\")), Car(model: \"Miata\", owner: nil)]\nfor car in cars {\n    print(\"\\(car.owner?.name ?? \"unowned\"): \\(car.model)\")\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "owners",
+              "expect": "Ava: RX-7\nunowned: Miata"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Sum the valid ones",
+      "prompt": "Use `compactMap` to parse `[\"10\", \"x\", \"20\", \"30\"]` into Ints and print their sum.",
+      "requirements": [
+        "Prints `60`",
+        "Uses compactMap"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "let values = [\"10\", \"x\", \"20\", \"30\"].compactMap { Int($0) }\nprint(values.reduce(0, +))\n",
+      "uses": [
+        "sw.chaining"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `60`",
+          "expect": "60"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses compactMap",
+          "regex": "compactMap",
+          "say": "Use compactMap."
+        }
+      ],
+      "hints": [
+        "Then reduce with +."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does optional chaining return?",
+      "back": "An optional: nil if any link in the chain is nil."
+    }
+  ]
+}

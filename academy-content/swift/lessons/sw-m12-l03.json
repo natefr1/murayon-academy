@@ -1,0 +1,230 @@
+{
+  "id": "sw-m12-l03",
+  "course": "swift",
+  "module": "sw-m12",
+  "title": "Background work",
+  "minutes": 15,
+  "lang": "swift",
+  "teaches": [
+    "sw.background"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Running when the app isn't open",
+      "body": "iOS suspends apps quickly. To refresh data later, register a **background task**:\n\n```swift\nimport BackgroundTasks\n\nBGTaskScheduler.shared.register(forTaskWithIdentifier: \"dev.tms.refresh\", using: nil) { task in\n    refresh(task as! BGAppRefreshTask)\n}\nlet req = BGAppRefreshTaskRequest(identifier: \"dev.tms.refresh\")\nreq.earliestBeginDate = Date(timeIntervalSinceNow: 15 * 60)\ntry BGTaskScheduler.shared.submit(req)\n```\n\nThe system decides *when* (battery, network, usage). Your handler must finish quickly and set `task.expirationHandler` to stop cleanly. Treat background time as a bonus, never a guarantee.\n\n> **MAC**: this code needs macOS with Xcode (or the cloud Mac runner). The lab below runs everywhere."
+    },
+    {
+      "type": "read",
+      "title": "The system picks what runs",
+      "lines": [
+        {
+          "code": "struct Job { let name: String; let earliest: Int; let needsNetwork: Bool }",
+          "explain": "`earliest`: minutes from now."
+        },
+        {
+          "code": "let jobs = [Job(name: \"sync laps\", earliest: 15, needsNetwork: true),",
+          "explain": ""
+        },
+        {
+          "code": "            Job(name: \"clean cache\", earliest: 5, needsNetwork: false),",
+          "explain": ""
+        },
+        {
+          "code": "            Job(name: \"backup\", earliest: 60, needsNetwork: true)]",
+          "explain": ""
+        },
+        {
+          "code": "let now = 30, online = false",
+          "explain": "The scheduler's view right now."
+        },
+        {
+          "code": "let runnable = jobs.filter { $0.earliest <= now && (!$0.needsNetwork || online) }",
+          "explain": ""
+        },
+        {
+          "code": "print(runnable.map { $0.name })",
+          "explain": "",
+          "predict": {
+            "question": "What can run?",
+            "options": [
+              "`[\"clean cache\"]`",
+              "`[\"sync laps\", \"clean cache\"]`"
+            ],
+            "answer": 0,
+            "why": "Offline, so sync waits."
+          }
+        }
+      ],
+      "output": "[\"clean cache\"]"
+    },
+    {
+      "type": "teach",
+      "title": "Expiration",
+      "body": "Do work in small chunks and check whether time is up, saving progress so the next run continues."
+    },
+    {
+      "type": "read",
+      "title": "Chunked work with a budget",
+      "lines": [
+        {
+          "code": "var pending = Array(1...10)",
+          "explain": "Ten records to upload."
+        },
+        {
+          "code": "var budget = 4",
+          "explain": "The system gives us time for four."
+        },
+        {
+          "code": "while budget > 0, let next = pending.first {",
+          "explain": "`while` with conditions, like `if let`."
+        },
+        {
+          "code": "    pending.removeFirst()",
+          "explain": ""
+        },
+        {
+          "code": "    budget -= 1",
+          "explain": ""
+        },
+        {
+          "code": "    print(\"uploaded\", next)",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "print(\"left for next time:\", pending.count)",
+          "explain": ""
+        }
+      ],
+      "output": "uploaded 1\nuploaded 2\nuploaded 3\nuploaded 4\nleft for next time: 6"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Who decides exactly when a background task runs?",
+          "options": [
+            "The system",
+            "Your app"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What should a background handler do when time runs out?",
+          "options": [
+            "Stop cleanly and save progress",
+            "Keep going"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Refresh planner",
+      "goal": "```\nrun: weather\nrun: parts prices\nskip: backup (needs charging)\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.background",
+        "sw.structs",
+        "sw.loops"
+      ],
+      "steps": [
+        {
+          "goal": "A Task model with requirements",
+          "why": "",
+          "hint": "",
+          "line": "struct BGJob {\n    let name: String\n    let needsCharging: Bool\n}\n\nlet queue = [BGJob(name: \"weather\", needsCharging: false), BGJob(name: \"parts prices\", needsCharging: false), BGJob(name: \"backup\", needsCharging: true)]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "job",
+              "regex": "struct\\s+BGJob",
+              "say": "Model the job."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Decide what runs while on battery",
+          "why": "",
+          "hint": "",
+          "line": "let charging = false\nfor job in queue {\n    if job.needsCharging && !charging {\n        print(\"skip: \\(job.name) (needs charging)\")\n    } else {\n        print(\"run: \\(job.name)\")\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "plan",
+              "expect": "run: weather\nrun: parts prices\nskip: backup (needs charging)"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Budgeted uploads",
+      "prompt": "With `var pending = [\"a\", \"b\", \"c\"]` and a budget of 2, remove and count items while budget remains, then print `pending`.",
+      "requirements": [
+        "Prints `[\"c\"]`"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "var pending = [\"a\", \"b\", \"c\"]\nvar budget = 2\nwhile budget > 0, !pending.isEmpty {\n    pending.removeFirst()\n    budget -= 1\n}\nprint(pending)\n",
+      "uses": [
+        "sw.background"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `[\"c\"]`",
+          "expect": "[\"c\"]"
+        }
+      ],
+      "hints": [
+        "Stop when the budget hits 0."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Can you rely on background tasks running on time?",
+      "back": "No: the system schedules them; design for delays."
+    }
+  ]
+}

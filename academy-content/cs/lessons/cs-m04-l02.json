@@ -1,0 +1,232 @@
+{
+  "id": "cs-m04-l02",
+  "course": "cs",
+  "module": "cs-m04",
+  "title": "Queues and ring buffers",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "cs.queue"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "First in, first out",
+      "body": "A **queue** supports `enqueue` at the back and `dequeue` at the front, both O(1). A Python list's `pop(0)` is O(n), so use `collections.deque`.\n\nA **ring buffer** (circular buffer) is a fixed array with head/tail indices that wrap around: no allocation, perfect for audio, telemetry and network buffers."
+    },
+    {
+      "type": "read",
+      "title": "deque",
+      "lines": [
+        {
+          "code": "from collections import deque",
+          "explain": ""
+        },
+        {
+          "code": "q = deque()",
+          "explain": ""
+        },
+        {
+          "code": "for job in [\"oil\", \"tyres\", \"brakes\"]: q.append(job)",
+          "explain": ""
+        },
+        {
+          "code": "print(q.popleft(), list(q))",
+          "explain": "",
+          "predict": {
+            "question": "Which job is served first?",
+            "options": [
+              "oil",
+              "brakes"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "oil ['tyres', 'brakes']"
+    },
+    {
+      "type": "teach",
+      "title": "Wrapping indices",
+      "body": "`tail = (tail + 1) % capacity`: the index wraps to 0 after the last slot."
+    },
+    {
+      "type": "read",
+      "title": "Ring buffer",
+      "lines": [
+        {
+          "code": "class Ring:",
+          "explain": ""
+        },
+        {
+          "code": "    def __init__(self, cap): self.buf, self.cap, self.head, self.size = [None] * cap, cap, 0, 0",
+          "explain": ""
+        },
+        {
+          "code": "    def push(self, v):",
+          "explain": ""
+        },
+        {
+          "code": "        self.buf[(self.head + self.size) % self.cap] = v",
+          "explain": ""
+        },
+        {
+          "code": "        if self.size < self.cap: self.size += 1",
+          "explain": ""
+        },
+        {
+          "code": "        else: self.head = (self.head + 1) % self.cap",
+          "explain": "Full: overwrite the oldest."
+        },
+        {
+          "code": "    def items(self): return [self.buf[(self.head + i) % self.cap] for i in range(self.size)]",
+          "explain": ""
+        },
+        {
+          "code": "r = Ring(3)",
+          "explain": ""
+        },
+        {
+          "code": "for v in range(1, 6): r.push(v)",
+          "explain": ""
+        },
+        {
+          "code": "print(r.items())",
+          "explain": "",
+          "predict": {
+            "question": "Which values remain?",
+            "options": [
+              "[3, 4, 5]",
+              "[1, 2, 3]"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[3, 4, 5]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why not list.pop(0) for a queue?",
+          "options": [
+            "It is O(n)",
+            "It raises errors"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What happens when a ring buffer is full here?",
+          "options": [
+            "The oldest value is overwritten",
+            "It grows"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Telemetry buffer",
+      "goal": "```\nlast 4 rpm: [6800, 7100, 7400, 7200]\naverage: 7125.0\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "cs.queue"
+      ],
+      "steps": [
+        {
+          "goal": "A bounded deque keeps the latest readings",
+          "why": "",
+          "hint": "",
+          "line": "from collections import deque\nrpm = deque(maxlen=4)\nfor r in [6000, 6500, 6800, 7100, 7400, 7200]:\n    rpm.append(r)\nprint(\"last 4 rpm:\", list(rpm))",
+          "explain": "`maxlen` makes deque act like a ring buffer.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step1",
+              "expect": "last 4 rpm: [6800, 7100, 7400, 7200]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Average of the window",
+          "why": "",
+          "hint": "",
+          "line": "print(\"average:\", sum(rpm) / len(rpm))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "last 4 rpm: [6800, 7100, 7400, 7200]\naverage: 7125.0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Service queue",
+      "prompt": "Enqueue `\"Ava\"`, `\"Sam\"`, `\"Leo\"` in a deque, serve two customers (popleft), and print who is left as a list.",
+      "requirements": [
+        "Prints ['Leo']"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "from collections import deque\nq = deque([\"Ava\", \"Sam\", \"Leo\"])\nq.popleft()\nq.popleft()\nprint(list(q))\n",
+      "uses": [
+        "cs.queue"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints ['Leo']",
+          "expect": "['Leo']"
+        }
+      ],
+      "hints": [
+        "popleft twice."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a ring buffer?",
+      "back": "A fixed array used as a queue with wrapping head and tail indices."
+    }
+  ]
+}

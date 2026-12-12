@@ -1,0 +1,241 @@
+{
+  "id": "cs-m18-l02",
+  "course": "cs",
+  "module": "cs-m18",
+  "title": "Synchronization",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "cs.sync"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Coordinating threads",
+      "body": "Shared data needs **mutual exclusion**: a **mutex/lock** lets one thread into a critical section at a time. **Semaphores** allow up to n. **Condition variables** let threads wait for a condition.\n\n**Deadlock** needs four conditions together (Coffman): mutual exclusion, hold and wait, no preemption, circular wait. Break any one (e.g. always lock in a fixed order) to prevent it."
+    },
+    {
+      "type": "read",
+      "title": "A semaphore limiting concurrency",
+      "lines": [
+        {
+          "code": "import threading, time",
+          "explain": ""
+        },
+        {
+          "code": "sem, active, peak, lock = threading.Semaphore(2), 0, 0, threading.Lock()",
+          "explain": ""
+        },
+        {
+          "code": "def job():",
+          "explain": ""
+        },
+        {
+          "code": "    global active, peak",
+          "explain": ""
+        },
+        {
+          "code": "    with sem:",
+          "explain": ""
+        },
+        {
+          "code": "        with lock: active += 1; peak = max(peak, active)",
+          "explain": ""
+        },
+        {
+          "code": "        time.sleep(0.02)",
+          "explain": ""
+        },
+        {
+          "code": "        with lock: active -= 1",
+          "explain": ""
+        },
+        {
+          "code": "ts = [threading.Thread(target=job) for _ in range(6)]",
+          "explain": ""
+        },
+        {
+          "code": "for t in ts: t.start()",
+          "explain": ""
+        },
+        {
+          "code": "for t in ts: t.join()",
+          "explain": ""
+        },
+        {
+          "code": "print(\"max concurrent:\", peak)",
+          "explain": "",
+          "predict": {
+            "question": "At most how many at once?",
+            "options": [
+              "2",
+              "6"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "max concurrent: 2"
+    },
+    {
+      "type": "teach",
+      "title": "Detecting deadlock",
+      "body": "Model \"thread waits for a lock held by thread X\" as a **wait-for graph**: a cycle means deadlock."
+    },
+    {
+      "type": "read",
+      "title": "Wait-for graph",
+      "lines": [
+        {
+          "code": "waits_for = {\"T1\": \"T2\", \"T2\": \"T3\", \"T3\": \"T1\"}",
+          "explain": ""
+        },
+        {
+          "code": "t, seen = \"T1\", set()",
+          "explain": ""
+        },
+        {
+          "code": "while t in waits_for and t not in seen: seen.add(t); t = waits_for[t]",
+          "explain": ""
+        },
+        {
+          "code": "print(\"deadlock\" if t in seen else \"ok\")",
+          "explain": "",
+          "predict": {
+            "question": "Result?",
+            "options": [
+              "deadlock",
+              "ok"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "deadlock"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does a mutex guarantee?",
+          "options": [
+            "One thread in the critical section",
+            "Faster code"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Simple deadlock prevention?",
+          "options": [
+            "Acquire locks in a fixed global order",
+            "Use more threads"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Bounded buffer",
+      "goal": "```\nbuffer size 2\n[0, 10, 20, 30, 40]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "cs.sync",
+        "cs.processes"
+      ],
+      "steps": [
+        {
+          "goal": "A thread-safe queue with a size limit",
+          "why": "",
+          "hint": "",
+          "line": "import queue, threading\nbuf = queue.Queue(maxsize=2)\nresults = []\nprint(\"buffer size\", buf.maxsize)",
+          "explain": "`queue.Queue` uses locks and condition variables inside.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step1",
+              "expect": "buffer size 2"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "A producer and a consumer",
+          "why": "",
+          "hint": "",
+          "line": "def producer():\n    for i in range(5):\n        buf.put(i)\n    buf.put(None)\n\ndef consumer():\n    while (item := buf.get()) is not None:\n        results.append(item * 10)\n\nts = [threading.Thread(target=producer), threading.Thread(target=consumer)]\nfor t in ts:\n    t.start()\nfor t in ts:\n    t.join()\nprint(results)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "buffer size 2\n[0, 10, 20, 30, 40]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Cycle or not",
+      "prompt": "For the wait-for graph `{\"A\": \"B\", \"B\": \"C\"}`, print whether there is a deadlock (`deadlock` or `ok`).",
+      "requirements": [
+        "Prints ok"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "waits_for = {\"A\": \"B\", \"B\": \"C\"}\nt, seen = \"A\", set()\nwhile t in waits_for and t not in seen:\n    seen.add(t)\n    t = waits_for[t]\nprint(\"deadlock\" if t in seen else \"ok\")\n",
+      "uses": [
+        "cs.sync"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints ok",
+          "expect": "ok"
+        }
+      ],
+      "hints": [
+        "Follow the chain."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Four conditions for deadlock?",
+      "back": "Mutual exclusion, hold and wait, no preemption, circular wait."
+    }
+  ]
+}

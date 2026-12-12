@@ -1,0 +1,220 @@
+{
+  "id": "sw-m17-l01",
+  "course": "swift",
+  "module": "sw-m17",
+  "title": "Unit tests",
+  "minutes": 18,
+  "lang": "swift",
+  "teaches": [
+    "sw.unit-tests"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "XCTest and Swift Testing",
+      "body": "Xcode projects have a test target. The classic framework is **XCTest**:\n\n```swift\nimport XCTest\n@testable import Garage\n\nfinal class LapTests: XCTestCase {\n    func testFormat() {\n        XCTAssertEqual(format(95), \"1:35\")\n    }\n}\n```\n\nThe newer **Swift Testing** (Swift 6) is shorter and runs tests in parallel:\n\n```swift\nimport Testing\n@Test func format95() { #expect(format(95) == \"1:35\") }\n@Test(arguments: [(58, \"0:58\"), (121, \"2:01\")])\nfunc formats(seconds: Int, text: String) { #expect(format(seconds) == text) }\n```\n\nRun with ⌘U in Xcode or `swift test` in a package (works on Windows). A good unit test is **fast, isolated and deterministic**, and checks one behaviour.\n\nTo learn the idea in one file, we'll write a tiny `expect` helper."
+    },
+    {
+      "type": "read",
+      "title": "A tiny test runner",
+      "lines": [
+        {
+          "code": "var passed = 0, failed = 0",
+          "explain": ""
+        },
+        {
+          "code": "func expect<T: Equatable>(_ actual: T, _ expected: T, _ name: String) {",
+          "explain": ""
+        },
+        {
+          "code": "    if actual == expected { passed += 1 } else { failed += 1; print(\"FAIL \\(name): got \\(actual), expected \\(expected)\") }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "func format(_ s: Int) -> String { \"\\(s / 60):\" + (s % 60 < 10 ? \"0\" : \"\") + \"\\(s % 60)\" }",
+          "explain": "The code under test."
+        },
+        {
+          "code": "expect(format(95), \"1:35\", \"minutes\")",
+          "explain": ""
+        },
+        {
+          "code": "expect(format(61), \"1:01\", \"padding\")",
+          "explain": ""
+        },
+        {
+          "code": "expect(format(59), \"0:59\", \"under a minute\")",
+          "explain": ""
+        },
+        {
+          "code": "print(\"\\(passed) passed, \\(failed) failed\")",
+          "explain": ""
+        }
+      ],
+      "output": "3 passed, 0 failed"
+    },
+    {
+      "type": "teach",
+      "title": "Arrange, act, assert",
+      "body": "Structure each test in three parts: set up the inputs, call the code, check the result. Table-driven tests (`arguments:` in Swift Testing) cover many cases with one test."
+    },
+    {
+      "type": "read",
+      "title": "Table-driven",
+      "lines": [
+        {
+          "code": "func gear(for speed: Int) -> Int { min(6, max(1, speed / 30 + 1)) }",
+          "explain": ""
+        },
+        {
+          "code": "let cases = [(0, 1), (29, 1), (30, 2), (95, 4), (300, 6)]",
+          "explain": "(input, expected)"
+        },
+        {
+          "code": "let failures = cases.filter { gear(for: $0.0) != $0.1 }",
+          "explain": ""
+        },
+        {
+          "code": "print(failures.isEmpty ? \"all \\(cases.count) cases pass\" : \"failures: \\(failures)\")",
+          "explain": ""
+        }
+      ],
+      "output": "all 5 cases pass"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Three qualities of a good unit test?",
+          "options": [
+            "Fast, isolated, deterministic",
+            "Long, thorough, slow"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Swift Testing's assertion macro is...",
+          "options": [
+            "#expect",
+            "XCTAssert"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Testing a validator",
+      "goal": "```\nFAIL negative: got true, expected false\n3 passed, 1 failed\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.unit-tests",
+        "sw.generics",
+        "sw.funcs"
+      ],
+      "steps": [
+        {
+          "goal": "The expect helper",
+          "why": "",
+          "hint": "",
+          "line": "var passed = 0\nvar failed = 0\n\nfunc expect<T: Equatable>(_ actual: T, _ expected: T, _ name: String) {\n    if actual == expected {\n        passed += 1\n    } else {\n        failed += 1\n        print(\"FAIL \\(name): got \\(actual), expected \\(expected)\")\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "expect",
+              "regex": "func\\s+expect\\s*<\\s*T\\s*:\\s*Equatable\\s*>",
+              "say": "Make expect generic over Equatable."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "A buggy validator and four tests",
+          "why": "",
+          "hint": "",
+          "line": "func validBoost(_ psi: Int) -> Bool {\n    psi <= 20\n}\n\nexpect(validBoost(14), true, \"normal\")\nexpect(validBoost(20), true, \"limit\")\nexpect(validBoost(25), false, \"too high\")\nexpect(validBoost(-3), false, \"negative\")\nprint(\"\\(passed) passed, \\(failed) failed\")",
+          "explain": "The test found a real bug: negative boost is accepted.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "run",
+              "expect": "FAIL negative: got true, expected false\n3 passed, 1 failed"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Fix the bug",
+      "prompt": "Fix `validBoost` so it requires `0...20`, then run the same four checks and print the summary. Use an `expect` helper.",
+      "requirements": [
+        "Prints `4 passed, 0 failed`",
+        "Uses expect"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "var passed = 0\nvar failed = 0\n\nfunc expect<T: Equatable>(_ actual: T, _ expected: T, _ name: String) {\n    if actual == expected {\n        passed += 1\n    } else {\n        failed += 1\n        print(\"FAIL \\(name)\")\n    }\n}\n\nfunc validBoost(_ psi: Int) -> Bool {\n    (0...20).contains(psi)\n}\n\nexpect(validBoost(14), true, \"normal\")\nexpect(validBoost(20), true, \"limit\")\nexpect(validBoost(25), false, \"too high\")\nexpect(validBoost(-3), false, \"negative\")\nprint(\"\\(passed) passed, \\(failed) failed\")\n",
+      "uses": [
+        "sw.unit-tests"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `4 passed, 0 failed`",
+          "expect": "4 passed, 0 failed"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses expect",
+          "regex": "expect\\(",
+          "say": "Check with expect."
+        }
+      ],
+      "hints": [
+        "`(0...20).contains(psi)`"
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What makes a unit test useful?",
+      "back": "It is fast, isolated, deterministic and checks one behaviour."
+    }
+  ]
+}

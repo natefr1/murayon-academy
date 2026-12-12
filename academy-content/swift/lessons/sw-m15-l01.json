@@ -1,0 +1,201 @@
+{
+  "id": "sw-m15-l01",
+  "course": "swift",
+  "module": "sw-m15",
+  "title": "Animation",
+  "minutes": 15,
+  "lang": "swift",
+  "teaches": [
+    "sw.animation"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Animating state changes",
+      "body": "In SwiftUI you animate **state**, not views:\n\n```swift\n@State private var expanded = false\n\nButton(\"Specs\") {\n    withAnimation(.easeInOut(duration: 0.3)) { expanded.toggle() }\n}\n.scaleEffect(expanded ? 1.2 : 1.0)\n```\n\nSwiftUI interpolates every animatable value between the old and new state. An **easing curve** maps time (0→1) to progress (0→1): linear, ease-in, ease-out, ease-in-out, spring. Use motion to explain changes, and respect Reduce Motion.\n\n> **MAC**: this code needs macOS with Xcode (or the cloud Mac runner). The lab below runs everywhere."
+    },
+    {
+      "type": "read",
+      "title": "Easing curves",
+      "lines": [
+        {
+          "code": "func linear(_ t: Double) -> Double { t }",
+          "explain": ""
+        },
+        {
+          "code": "func pow3(_ x: Double) -> Double { x * x * x }",
+          "explain": ""
+        },
+        {
+          "code": "func easeInOut(_ t: Double) -> Double {",
+          "explain": "Cubic ease-in-out."
+        },
+        {
+          "code": "    t < 0.5 ? 4 * t * t * t : 1 - pow3(-2 * t + 2) / 2",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "for t in [0.25, 0.5, 0.75] { print(t, linear(t), easeInOut(t)) }",
+          "explain": "Slow start, fast middle, slow end."
+        }
+      ],
+      "output": "0.25 0.25 0.0625\n0.5 0.5 0.5\n0.75 0.75 0.9375"
+    },
+    {
+      "type": "teach",
+      "title": "Interpolation",
+      "body": "Every animated value is `start + (end - start) * curve(t)`."
+    },
+    {
+      "type": "read",
+      "title": "Moving a gauge needle",
+      "lines": [
+        {
+          "code": "func lerp(_ a: Double, _ b: Double, _ p: Double) -> Double { a + (b - a) * p }",
+          "explain": ""
+        },
+        {
+          "code": "func ease(_ t: Double) -> Double { t < 0.5 ? 4 * t * t * t : 1 - (2 - 2 * t) * (2 - 2 * t) * (2 - 2 * t) / 2 }",
+          "explain": ""
+        },
+        {
+          "code": "let frames = [0.0, 0.25, 0.5, 0.75, 1.0].map { lerp(0, 200, ease($0)) }",
+          "explain": "Needle from 0° to 200°."
+        },
+        {
+          "code": "print(frames)",
+          "explain": ""
+        }
+      ],
+      "output": "[0.0, 12.5, 100.0, 187.5, 200.0]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does SwiftUI animate?",
+          "options": [
+            "Changes in state",
+            "Views directly"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does an easing curve map?",
+          "options": [
+            "Time to progress",
+            "Colour to size"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Tachometer sweep",
+      "goal": "```\n0 rpm\n500 rpm\n4000 rpm\n7500 rpm\n8000 rpm\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.animation",
+        "sw.funcs",
+        "sw.loops"
+      ],
+      "steps": [
+        {
+          "goal": "Easing and lerp helpers",
+          "why": "",
+          "hint": "",
+          "line": "func ease(_ t: Double) -> Double {\n    t < 0.5 ? 4 * t * t * t : 1 - (2 - 2 * t) * (2 - 2 * t) * (2 - 2 * t) / 2\n}\n\nfunc lerp(_ a: Double, _ b: Double, _ p: Double) -> Double {\n    a + (b - a) * p\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "ease",
+              "regex": "func\\s+ease",
+              "say": "Write ease()."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Sweep the needle 0 → 8000 rpm in five frames",
+          "why": "",
+          "hint": "",
+          "line": "for frame in 0...4 {\n    let t = Double(frame) / 4\n    print(\"\\(Int(lerp(0, 8000, ease(t)))) rpm\")\n}",
+          "explain": "0.0625 × 8000 = 500.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "sweep",
+              "expect": "0 rpm\n500 rpm\n4000 rpm\n7500 rpm\n8000 rpm"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Midpoint",
+      "prompt": "Write `func lerp(_ a: Double, _ b: Double, _ t: Double) -> Double` and print `lerp(10, 30, 0.5)`.",
+      "requirements": [
+        "Prints `20.0`"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "func lerp(_ a: Double, _ b: Double, _ t: Double) -> Double {\n    a + (b - a) * t\n}\n\nprint(lerp(10, 30, 0.5))\n",
+      "uses": [
+        "sw.animation"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `20.0`",
+          "expect": "20.0"
+        }
+      ],
+      "hints": [
+        "start + (end − start) × t"
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How does SwiftUI animate?",
+      "back": "It interpolates animatable values between the old and new state along an easing curve."
+    }
+  ]
+}

@@ -1,0 +1,221 @@
+{
+  "id": "cs-m11-l02",
+  "course": "cs",
+  "module": "cs-m11",
+  "title": "The call stack",
+  "minutes": 12,
+  "lang": "python",
+  "teaches": [
+    "cs.callstack"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Frames all the way down",
+      "body": "Every call pushes a **stack frame** (arguments, locals, return address). Deep recursion can overflow the stack: Python stops at about 1000 frames (`RecursionError`).\n\nFixes: rewrite as a loop, use an explicit stack, or (in languages that support it) tail calls."
+    },
+    {
+      "type": "read",
+      "title": "Watching depth",
+      "lines": [
+        {
+          "code": "import sys",
+          "explain": ""
+        },
+        {
+          "code": "def depth(n): return 0 if n == 0 else 1 + depth(n - 1)",
+          "explain": ""
+        },
+        {
+          "code": "print(depth(900))",
+          "explain": ""
+        },
+        {
+          "code": "try: depth(100000)",
+          "explain": ""
+        },
+        {
+          "code": "except RecursionError: print(\"RecursionError\")",
+          "explain": "",
+          "predict": {
+            "question": "What happens at 100,000 frames?",
+            "options": [
+              "RecursionError",
+              "It works"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "900\nRecursionError"
+    },
+    {
+      "type": "teach",
+      "title": "Explicit stacks",
+      "body": "Any recursion can become a loop with your own stack, removing the depth limit."
+    },
+    {
+      "type": "read",
+      "title": "Iterative sum of nested lists",
+      "lines": [
+        {
+          "code": "def total(x):",
+          "explain": ""
+        },
+        {
+          "code": "    stack, s = [x], 0",
+          "explain": ""
+        },
+        {
+          "code": "    while stack:",
+          "explain": ""
+        },
+        {
+          "code": "        item = stack.pop()",
+          "explain": ""
+        },
+        {
+          "code": "        if isinstance(item, list): stack.extend(item)",
+          "explain": ""
+        },
+        {
+          "code": "        else: s += item",
+          "explain": ""
+        },
+        {
+          "code": "    return s",
+          "explain": ""
+        },
+        {
+          "code": "print(total([1, [2, [3, [4]]]]))",
+          "explain": ""
+        }
+      ],
+      "output": "10"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does each call push?",
+          "options": [
+            "A stack frame",
+            "A heap object"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How to avoid deep recursion limits?",
+          "options": [
+            "Use a loop with an explicit stack",
+            "Add more base cases"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Trace the stack",
+      "goal": "```\nfact(3)\n  fact(2)\n    fact(1)\n  -> 2\n-> 6\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "cs.callstack",
+        "cs.recursion"
+      ],
+      "steps": [
+        {
+          "goal": "Factorial that prints entering and leaving",
+          "why": "",
+          "hint": "",
+          "line": "def fact(n, depth=0):\n    print(\"  \" * depth + f\"fact({n})\")\n    if n <= 1:\n        return 1\n    r = n * fact(n - 1, depth + 1)\n    print(\"  \" * depth + f\"-> {r}\")\n    return r",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "def\\s+fact\\(n,\\s+depth=0\\):",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Call it",
+          "why": "",
+          "hint": "",
+          "line": "fact(3)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "fact(3)\n  fact(2)\n    fact(1)\n  -> 2\n-> 6"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Loop version",
+      "prompt": "Rewrite `count_down(n)` (which printed n..1 recursively) as a while loop and run it for 3.",
+      "requirements": [
+        "Prints 3, 2, 1"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "def count_down(n):\n    while n > 0:\n        print(n)\n        n -= 1\n\ncount_down(3)\n",
+      "uses": [
+        "cs.callstack"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints 3, 2, 1",
+          "expect": "3\n2\n1"
+        }
+      ],
+      "hints": [
+        "No recursion needed."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What causes a stack overflow?",
+      "back": "Too many nested calls, each holding a frame."
+    }
+  ]
+}

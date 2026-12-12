@@ -1,0 +1,264 @@
+{
+  "id": "sw-m08-l03",
+  "course": "swift",
+  "module": "sw-m08",
+  "title": "Result and recovery",
+  "minutes": 15,
+  "lang": "swift",
+  "teaches": [
+    "sw.result"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Errors as values",
+      "body": "`Result<Success, Failure>` stores either a value or an error: handy for callbacks and for collecting outcomes.\n\n```swift\nlet r: Result<Int, Error> = Result { try parse(text) }\nswitch r {\ncase .success(let n): print(n)\ncase .failure(let e): print(e)\n}\nlet n = try r.get()   // back to throwing\n```\n\n**Recovery strategies**: retry, fall back to a default, skip and log, or stop. Pick per error, and never silently swallow errors you don't understand."
+    },
+    {
+      "type": "read",
+      "title": "Result",
+      "lines": [
+        {
+          "code": "enum E: Error { case bad(String) }",
+          "explain": ""
+        },
+        {
+          "code": "func parse(_ s: String) throws -> Int {",
+          "explain": ""
+        },
+        {
+          "code": "    guard let n = Int(s) else { throw E.bad(s) }",
+          "explain": ""
+        },
+        {
+          "code": "    return n",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "let results = [\"58\", \"x\"].map { s in Result { try parse(s) } }",
+          "explain": "`Result { try ... }` captures either outcome."
+        },
+        {
+          "code": "for r in results {",
+          "explain": ""
+        },
+        {
+          "code": "    switch r {",
+          "explain": ""
+        },
+        {
+          "code": "    case .success(let n): print(\"ok\", n)",
+          "explain": ""
+        },
+        {
+          "code": "    case .failure(let e): print(\"fail\", e)",
+          "explain": ""
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "ok 58\nfail bad(\"x\")"
+    },
+    {
+      "type": "teach",
+      "title": "Retry",
+      "body": "Some failures are temporary: retry a few times before giving up."
+    },
+    {
+      "type": "read",
+      "title": "Retry loop",
+      "lines": [
+        {
+          "code": "enum NetError: Error { case timeout }",
+          "explain": ""
+        },
+        {
+          "code": "var attempts = 0",
+          "explain": ""
+        },
+        {
+          "code": "func fetch() throws -> String {",
+          "explain": ""
+        },
+        {
+          "code": "    attempts += 1",
+          "explain": ""
+        },
+        {
+          "code": "    if attempts < 3 { throw NetError.timeout }",
+          "explain": "Fails twice, then works."
+        },
+        {
+          "code": "    return \"lap data\"",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "var data: String?",
+          "explain": ""
+        },
+        {
+          "code": "for _ in 1...5 {",
+          "explain": ""
+        },
+        {
+          "code": "    if let d = try? fetch() { data = d; break }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "print(data ?? \"gave up\", \"after\", attempts, \"attempts\")",
+          "explain": ""
+        }
+      ],
+      "output": "lap data after 3 attempts"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does Result store?",
+          "options": [
+            "A success value or a failure error",
+            "Both at once"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "`try result.get()` does what?",
+          "options": [
+            "Returns the value or throws the error",
+            "Always returns nil"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Batch import",
+      "goal": "```\nimported 3, failed 1\nfailed: row 3\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.result",
+        "sw.throws",
+        "sw.closures"
+      ],
+      "steps": [
+        {
+          "goal": "A throwing row parser",
+          "why": "",
+          "hint": "",
+          "line": "enum ImportError: Error { case badRow(Int) }\n\nfunc parseRow(_ i: Int, _ text: String) throws -> Int {\n    guard let v = Int(text) else { throw ImportError.badRow(i) }\n    return v\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "parse",
+              "regex": "func\\s+parseRow",
+              "say": "Write parseRow."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Map rows to Results and count outcomes",
+          "why": "",
+          "hint": "",
+          "line": "let rows = [\"58\", \"61\", \"oops\", \"57\"]\nlet results = rows.enumerated().map { i, t in Result { try parseRow(i + 1, t) } }\nvar ok = 0\nvar failures: [String] = []\nfor r in results {\n    switch r {\n    case .success: ok += 1\n    case .failure(ImportError.badRow(let i)): failures.append(\"row \\(i)\")\n    case .failure: failures.append(\"unknown\")\n    }\n}\nprint(\"imported \\(ok), failed \\(failures.count)\")\nfor f in failures { print(\"failed: \\(f)\") }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "import",
+              "expect": "imported 3, failed 1\nfailed: row 3"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Default on failure",
+      "prompt": "Write `enum E: Error { case nope }` and a throwing `func parse(_ s: String) throws -> Int`. Store `Result { try parse(\"abc\") }` in `let r`, then print `(try? r.get()) ?? 0`.",
+      "requirements": [
+        "Prints `0`",
+        "Uses Result"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "enum E: Error {\n    case nope\n}\n\nfunc parse(_ s: String) throws -> Int {\n    guard let n = Int(s) else { throw E.nope }\n    return n\n}\n\nlet r = Result { try parse(\"abc\") }\nprint((try? r.get()) ?? 0)\n",
+      "uses": [
+        "sw.result"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0`",
+          "expect": "0"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses Result",
+          "regex": "Result\\s*\\{",
+          "say": "Use `Result { try ... }`."
+        }
+      ],
+      "hints": [
+        "`get()` throws the stored error."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "When is Result useful?",
+      "back": "When you need to store, pass around or collect outcomes instead of throwing immediately."
+    }
+  ]
+}

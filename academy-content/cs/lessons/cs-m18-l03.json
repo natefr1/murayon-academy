@@ -1,0 +1,212 @@
+{
+  "id": "cs-m18-l03",
+  "course": "cs",
+  "module": "cs-m18",
+  "title": "Filesystems and allocation",
+  "minutes": 12,
+  "lang": "python",
+  "teaches": [
+    "cs.filesystems"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Files on blocks",
+      "body": "Disks store fixed-size **blocks**. A filesystem maps names to **inodes** (metadata + block pointers) through **directories**. **Journaling** writes intentions first so crashes don't corrupt the structure.\n\nMemory allocators (malloc) face the same problem: carve a big region into variable-sized pieces. **First fit**, **best fit**, and the fight against **fragmentation**."
+    },
+    {
+      "type": "read",
+      "title": "Blocks needed",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "block = 4096",
+          "explain": ""
+        },
+        {
+          "code": "for size in (1, 4096, 4097, 10_000): print(size, \"bytes ->\", math.ceil(size / block), \"blocks\")",
+          "explain": "",
+          "predict": {
+            "question": "Blocks for 4097 bytes?",
+            "options": [
+              "2",
+              "1"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "1 bytes -> 1 blocks\n4096 bytes -> 1 blocks\n4097 bytes -> 2 blocks\n10000 bytes -> 3 blocks"
+    },
+    {
+      "type": "teach",
+      "title": "First fit",
+      "body": "Take the first free hole big enough and split it."
+    },
+    {
+      "type": "read",
+      "title": "First-fit allocation",
+      "lines": [
+        {
+          "code": "holes = [(0, 100), (150, 50), (300, 200)]",
+          "explain": "(start, size)"
+        },
+        {
+          "code": "def alloc(n):",
+          "explain": ""
+        },
+        {
+          "code": "    for i, (s, sz) in enumerate(holes):",
+          "explain": ""
+        },
+        {
+          "code": "        if sz >= n: holes[i] = (s + n, sz - n); return s",
+          "explain": ""
+        },
+        {
+          "code": "    return None",
+          "explain": ""
+        },
+        {
+          "code": "print(alloc(120), alloc(40), holes)",
+          "explain": "",
+          "predict": {
+            "question": "Where does the 120-byte block go?",
+            "options": [
+              "300",
+              "0"
+            ],
+            "answer": 0,
+            "why": "The first hole is too small."
+          }
+        }
+      ],
+      "output": "300 0 [(40, 60), (150, 50), (420, 80)]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does an inode hold?",
+          "options": [
+            "File metadata and block pointers",
+            "The file name"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why journaling?",
+          "options": [
+            "Recover cleanly after crashes",
+            "Speed up reads"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Tiny filesystem",
+      "goal": "```\n['notes.txt', 'tune.bin']\ntune.bin: 5000 bytes in blocks [10, 11]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "cs.filesystems"
+      ],
+      "steps": [
+        {
+          "goal": "Directories map names to inode numbers",
+          "why": "",
+          "hint": "",
+          "line": "inodes = {1: {\"size\": 5000, \"blocks\": [10, 11]}, 2: {\"size\": 120, \"blocks\": [12]}}\nroot = {\"tune.bin\": 1, \"notes.txt\": 2}\nprint(sorted(root))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step1",
+              "expect": "['notes.txt', 'tune.bin']"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Look up a path and report its blocks",
+          "why": "",
+          "hint": "",
+          "line": "ino = inodes[root[\"tune.bin\"]]\nprint(f\"tune.bin: {ino['size']} bytes in blocks {ino['blocks']}\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "['notes.txt', 'tune.bin']\ntune.bin: 5000 bytes in blocks [10, 11]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Internal waste",
+      "prompt": "A 10,000-byte file on 4096-byte blocks: print the wasted bytes in the last block.",
+      "requirements": [
+        "Prints 2288"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nsize, block = 10000, 4096\nprint(math.ceil(size / block) * block - size)\n",
+      "uses": [
+        "cs.filesystems"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints 2288",
+          "expect": "2288"
+        }
+      ],
+      "hints": [
+        "Blocks × size − file size."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is fragmentation?",
+      "back": "Free space split into pieces too small to use."
+    }
+  ]
+}

@@ -1,0 +1,249 @@
+{
+  "id": "cs-m08-l03",
+  "course": "cs",
+  "module": "cs-m08",
+  "title": "Topological order",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "cs.topo"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Ordering dependencies",
+      "body": "A **topological order** of a directed acyclic graph (DAG) lists each vertex before everything it points to: build steps, course prerequisites, spreadsheet formulas.\n\nTwo algorithms: **Kahn's** (repeatedly remove vertices with in-degree 0) and **DFS postorder reversed**. If no order exists, the graph has a **cycle**."
+    },
+    {
+      "type": "read",
+      "title": "DFS-based topological sort",
+      "lines": [
+        {
+          "code": "g = {\"wiring\": [\"ecu\"], \"fuel\": [\"tune\"], \"ecu\": [\"tune\"], \"tune\": []}",
+          "explain": ""
+        },
+        {
+          "code": "seen, post = set(), []",
+          "explain": ""
+        },
+        {
+          "code": "def dfs(u):",
+          "explain": ""
+        },
+        {
+          "code": "    seen.add(u)",
+          "explain": ""
+        },
+        {
+          "code": "    for v in g[u]:",
+          "explain": ""
+        },
+        {
+          "code": "        if v not in seen: dfs(v)",
+          "explain": ""
+        },
+        {
+          "code": "    post.append(u)",
+          "explain": "Added after all descendants."
+        },
+        {
+          "code": "for u in g:",
+          "explain": ""
+        },
+        {
+          "code": "    if u not in seen: dfs(u)",
+          "explain": ""
+        },
+        {
+          "code": "print(post[::-1])",
+          "explain": "",
+          "predict": {
+            "question": "What is last?",
+            "options": [
+              "tune",
+              "wiring"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "['fuel', 'wiring', 'ecu', 'tune']"
+    },
+    {
+      "type": "teach",
+      "title": "Cycle detection with colours",
+      "body": "DFS with three states: white (unvisited), grey (on the current path), black (done). Reaching a grey vertex means a cycle."
+    },
+    {
+      "type": "read",
+      "title": "Cycle check",
+      "lines": [
+        {
+          "code": "g = {\"a\": [\"b\"], \"b\": [\"c\"], \"c\": [\"a\"]}",
+          "explain": ""
+        },
+        {
+          "code": "state = {v: 0 for v in g}",
+          "explain": "0 white, 1 grey, 2 black."
+        },
+        {
+          "code": "def has_cycle(u):",
+          "explain": ""
+        },
+        {
+          "code": "    state[u] = 1",
+          "explain": ""
+        },
+        {
+          "code": "    for v in g[u]:",
+          "explain": ""
+        },
+        {
+          "code": "        if state[v] == 1 or (state[v] == 0 and has_cycle(v)): return True",
+          "explain": ""
+        },
+        {
+          "code": "    state[u] = 2; return False",
+          "explain": ""
+        },
+        {
+          "code": "print(has_cycle(\"a\"))",
+          "explain": "",
+          "predict": {
+            "question": "Cycle?",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "True"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Topological order exists only for?",
+          "options": [
+            "DAGs",
+            "Undirected graphs"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "A grey vertex reached again means?",
+          "options": [
+            "A cycle",
+            "A dead end"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Kahn's algorithm",
+      "goal": "```\nin-degrees: {'lint': 0, 'test': 1, 'build': 1, 'deploy': 1}\norder: ['lint', 'test', 'build', 'deploy']\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "cs.topo",
+        "cs.traversal"
+      ],
+      "steps": [
+        {
+          "goal": "Compute in-degrees",
+          "why": "",
+          "hint": "",
+          "line": "from collections import deque\ng = {\"lint\": [\"test\"], \"test\": [\"build\"], \"build\": [\"deploy\"], \"deploy\": []}\nindeg = {v: 0 for v in g}\nfor u in g:\n    for v in g[u]:\n        indeg[v] += 1\nprint(\"in-degrees:\", indeg)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step1",
+              "expect": "in-degrees: {'lint': 0, 'test': 1, 'build': 1, 'deploy': 1}"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Remove zero in-degree vertices repeatedly",
+          "why": "",
+          "hint": "",
+          "line": "q = deque(v for v in g if indeg[v] == 0)\norder = []\nwhile q:\n    u = q.popleft()\n    order.append(u)\n    for v in g[u]:\n        indeg[v] -= 1\n        if indeg[v] == 0:\n            q.append(v)\nprint(\"order:\", order)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "in-degrees: {'lint': 0, 'test': 1, 'build': 1, 'deploy': 1}\norder: ['lint', 'test', 'build', 'deploy']"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Impossible plan",
+      "prompt": "Run Kahn's algorithm on `{\"a\": [\"b\"], \"b\": [\"a\"]}` and print whether every vertex was ordered.",
+      "requirements": [
+        "Prints False"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "from collections import deque\ng = {\"a\": [\"b\"], \"b\": [\"a\"]}\nindeg = {v: 0 for v in g}\nfor u in g:\n    for v in g[u]:\n        indeg[v] += 1\nq = deque(v for v in g if indeg[v] == 0)\norder = []\nwhile q:\n    u = q.popleft()\n    order.append(u)\n    for v in g[u]:\n        indeg[v] -= 1\n        if indeg[v] == 0:\n            q.append(v)\nprint(len(order) == len(g))\n",
+      "uses": [
+        "cs.topo"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints False",
+          "expect": "False"
+        }
+      ],
+      "hints": [
+        "A cycle leaves vertices unordered."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a topological order?",
+      "back": "A vertex order where every edge points forward; it exists only for DAGs."
+    }
+  ]
+}

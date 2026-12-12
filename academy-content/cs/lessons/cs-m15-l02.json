@@ -1,0 +1,242 @@
+{
+  "id": "cs-m15-l02",
+  "course": "cs",
+  "module": "cs-m15",
+  "title": "KMP",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "cs.kmp"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Never look back",
+      "body": "**Knuth-Morris-Pratt** never moves backwards in the text. It precomputes the **prefix function** π: π[i] = length of the longest proper prefix of P[:i+1] that is also a suffix. On a mismatch, jump the pattern using π instead of restarting. O(n + m)."
+    },
+    {
+      "type": "read",
+      "title": "Prefix function",
+      "lines": [
+        {
+          "code": "def prefix_function(p):",
+          "explain": ""
+        },
+        {
+          "code": "    pi, k = [0] * len(p), 0",
+          "explain": ""
+        },
+        {
+          "code": "    for i in range(1, len(p)):",
+          "explain": ""
+        },
+        {
+          "code": "        while k and p[i] != p[k]: k = pi[k - 1]",
+          "explain": ""
+        },
+        {
+          "code": "        if p[i] == p[k]: k += 1",
+          "explain": ""
+        },
+        {
+          "code": "        pi[i] = k",
+          "explain": ""
+        },
+        {
+          "code": "    return pi",
+          "explain": ""
+        },
+        {
+          "code": "print(prefix_function(\"ababaca\"))",
+          "explain": ""
+        }
+      ],
+      "output": "[0, 0, 1, 2, 3, 0, 1]"
+    },
+    {
+      "type": "teach",
+      "title": "Matching with π",
+      "body": "Scan the text once, advancing k on matches and falling back via π on mismatches."
+    },
+    {
+      "type": "read",
+      "title": "KMP search",
+      "lines": [
+        {
+          "code": "def kmp(t, p):",
+          "explain": ""
+        },
+        {
+          "code": "    pi, k, hits = [0] * len(p), 0, []",
+          "explain": ""
+        },
+        {
+          "code": "    for i in range(1, len(p)):",
+          "explain": ""
+        },
+        {
+          "code": "        while k and p[i] != p[k]: k = pi[k - 1]",
+          "explain": ""
+        },
+        {
+          "code": "        if p[i] == p[k]: k += 1",
+          "explain": ""
+        },
+        {
+          "code": "        pi[i] = k",
+          "explain": ""
+        },
+        {
+          "code": "    k = 0",
+          "explain": ""
+        },
+        {
+          "code": "    for i, ch in enumerate(t):",
+          "explain": ""
+        },
+        {
+          "code": "        while k and ch != p[k]: k = pi[k - 1]",
+          "explain": ""
+        },
+        {
+          "code": "        if ch == p[k]: k += 1",
+          "explain": ""
+        },
+        {
+          "code": "        if k == len(p): hits.append(i - k + 1); k = pi[k - 1]",
+          "explain": ""
+        },
+        {
+          "code": "    return hits",
+          "explain": ""
+        },
+        {
+          "code": "print(kmp(\"abababcab\", \"abab\"))",
+          "explain": ""
+        }
+      ],
+      "output": "[0, 2]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "KMP complexity?",
+          "options": [
+            "O(n + m)",
+            "O(n·m)"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does π store?",
+          "options": [
+            "Longest proper prefix that is also a suffix",
+            "Character counts"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Period of a string",
+      "goal": "```\n[0, 0, 0, 1, 2, 3, 4, 5, 6]\n3 5\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "cs.kmp"
+      ],
+      "steps": [
+        {
+          "goal": "Prefix function",
+          "why": "",
+          "hint": "",
+          "line": "def pf(s):\n    pi, k = [0] * len(s), 0\n    for i in range(1, len(s)):\n        while k and s[i] != s[k]:\n            k = pi[k - 1]\n        if s[i] == s[k]:\n            k += 1\n        pi[i] = k\n    return pi\n\nprint(pf(\"abcabcabc\"))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step1",
+              "expect": "[0, 0, 0, 1, 2, 3, 4, 5, 6]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Smallest repeating unit = n - π[n-1] when it divides n",
+          "why": "",
+          "hint": "",
+          "line": "def period(s):\n    p = len(s) - pf(s)[-1]\n    return p if len(s) % p == 0 else len(s)\n\nprint(period(\"abcabcabc\"), period(\"rotor\"))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[0, 0, 0, 1, 2, 3, 4, 5, 6]\n3 5"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Prefix function",
+      "prompt": "Print the prefix function of `\"aabaaab\"`.",
+      "requirements": [
+        "Prints the π array"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "p = \"aabaaab\"\npi, k = [0] * len(p), 0\nfor i in range(1, len(p)):\n    while k and p[i] != p[k]:\n        k = pi[k - 1]\n    if p[i] == p[k]:\n        k += 1\n    pi[i] = k\nprint(pi)\n",
+      "uses": [
+        "cs.kmp"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints the π array",
+          "expect": "[0, 1, 0, 1, 2, 2, 3]"
+        }
+      ],
+      "hints": [
+        "Same loop as the lesson."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why is KMP linear?",
+      "back": "It never re-reads text characters, using π to skip ahead."
+    }
+  ]
+}

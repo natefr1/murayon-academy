@@ -1,0 +1,243 @@
+{
+  "id": "sw-m08-l02",
+  "course": "swift",
+  "module": "sw-m08",
+  "title": "try?, try! and defer",
+  "minutes": 15,
+  "lang": "swift",
+  "teaches": [
+    "sw.try-variants"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Shortcuts",
+      "body": "- `try?` turns an error into `nil`: `let n = try? parse(text)` is `Int?`\n- `try!` asserts \"this can't fail\": crashes if it does\n- `defer { ... }` runs when the scope exits, however it exits (return or throw): perfect for cleanup\n\n```swift\nfunc work() throws {\n    print(\"open\")\n    defer { print(\"close\") }\n    try risky()\n}\n```"
+    },
+    {
+      "type": "read",
+      "title": "try?",
+      "lines": [
+        {
+          "code": "enum E: Error { case bad }",
+          "explain": ""
+        },
+        {
+          "code": "func parse(_ s: String) throws -> Int {",
+          "explain": ""
+        },
+        {
+          "code": "    guard let n = Int(s) else { throw E.bad }",
+          "explain": ""
+        },
+        {
+          "code": "    return n",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "let values = [\"5\", \"x\", \"7\"].map { try? parse($0) }",
+          "explain": "Each is Int?."
+        },
+        {
+          "code": "print(values.compactMap { $0 }, (try? parse(\"x\")) ?? -1)",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`[5, 7] -1`",
+              "`[5, nil, 7] -1`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[5, 7] -1"
+    },
+    {
+      "type": "teach",
+      "title": "defer",
+      "body": "Defers run in reverse order of declaration when the scope ends."
+    },
+    {
+      "type": "read",
+      "title": "defer for cleanup",
+      "lines": [
+        {
+          "code": "enum E: Error { case jam }",
+          "explain": ""
+        },
+        {
+          "code": "func press(fail: Bool) throws {",
+          "explain": ""
+        },
+        {
+          "code": "    print(\"clamp\")",
+          "explain": ""
+        },
+        {
+          "code": "    defer { print(\"release\") }",
+          "explain": "Runs on the way out, success or failure."
+        },
+        {
+          "code": "    if fail { throw E.jam }",
+          "explain": ""
+        },
+        {
+          "code": "    print(\"pressed\")",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "try? press(fail: false)",
+          "explain": ""
+        },
+        {
+          "code": "try? press(fail: true)",
+          "explain": "",
+          "predict": {
+            "question": "Does \"release\" print after the jam?",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "clamp\npressed\nrelease\nclamp\nrelease"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What type is `try? parse(s)` when parse returns Int?",
+          "options": [
+            "Int?",
+            "Int"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "When does a defer block run?",
+          "options": [
+            "When the scope exits, by any path",
+            "Immediately"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Config loader",
+      "goal": "```\nreading config\ndone reading\nredline 9000\nreading config\ndone reading\nredline default 7000\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.try-variants",
+        "sw.throws",
+        "sw.funcs"
+      ],
+      "steps": [
+        {
+          "goal": "A throwing loader with defer",
+          "why": "",
+          "hint": "",
+          "line": "enum ConfigError: Error { case missing }\n\nfunc loadRedline(_ text: String) throws -> Int {\n    print(\"reading config\")\n    defer { print(\"done reading\") }\n    guard let v = Int(text) else { throw ConfigError.missing }\n    return v\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "defer",
+              "regex": "defer\\s*\\{",
+              "say": "Use defer."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Use try? with a default for two configs",
+          "why": "",
+          "hint": "",
+          "line": "if let r = try? loadRedline(\"9000\") {\n    print(\"redline \\(r)\")\n}\nlet fallback = (try? loadRedline(\"\")) ?? 7000\nprint(\"redline default \\(fallback)\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "config",
+              "expect": "reading config\ndone reading\nredline 9000\nreading config\ndone reading\nredline default 7000"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Defer order",
+      "prompt": "In a function, declare `defer { print(\"A\") }` then `defer { print(\"B\") }`, then `print(\"body\")`. Call it.",
+      "requirements": [
+        "Prints `body`, `B`, `A`"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "func demo() {\n    defer { print(\"A\") }\n    defer { print(\"B\") }\n    print(\"body\")\n}\n\ndemo()\n",
+      "uses": [
+        "sw.try-variants"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `body`, `B`, `A`",
+          "expect": "body\nB\nA"
+        }
+      ],
+      "hints": [
+        "Defers run last-in, first-out."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "try? vs try!?",
+      "back": "try? converts errors to nil; try! crashes on error."
+    }
+  ]
+}

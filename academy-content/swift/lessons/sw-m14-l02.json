@@ -1,0 +1,288 @@
+{
+  "id": "sw-m14-l02",
+  "course": "swift",
+  "module": "sw-m14",
+  "title": "Decoding JSON APIs",
+  "minutes": 18,
+  "lang": "swift",
+  "teaches": [
+    "sw.decoding"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Matching the server's JSON",
+      "body": "APIs rarely match Swift naming. Options:\n\n- `decoder.keyDecodingStrategy = .convertFromSnakeCase` turns `top_speed` into `topSpeed`\n- `CodingKeys` maps names explicitly\n- Optional properties for fields that may be missing\n- Nested types for nested objects\n\nDecode only what you need: extra JSON fields are ignored."
+    },
+    {
+      "type": "read",
+      "title": "snake_case and nesting",
+      "lines": [
+        {
+          "code": "import Foundation",
+          "explain": ""
+        },
+        {
+          "code": "struct Part: Decodable {",
+          "explain": ""
+        },
+        {
+          "code": "    let partNumber: String",
+          "explain": ""
+        },
+        {
+          "code": "    let priceCents: Int",
+          "explain": ""
+        },
+        {
+          "code": "    let supplier: Supplier",
+          "explain": ""
+        },
+        {
+          "code": "    struct Supplier: Decodable { let name: String }",
+          "explain": "A nested type for the nested object."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "let json = #\"{\"part_number\": \"N3H1-10-100\", \"price_cents\": 12999, \"supplier\": {\"name\": \"TMS\"}, \"extra\": true}\"#",
+          "explain": "`extra` is ignored."
+        },
+        {
+          "code": "let decoder = JSONDecoder()",
+          "explain": ""
+        },
+        {
+          "code": "decoder.keyDecodingStrategy = .convertFromSnakeCase",
+          "explain": ""
+        },
+        {
+          "code": "let p = try! decoder.decode(Part.self, from: Data(json.utf8))",
+          "explain": ""
+        },
+        {
+          "code": "print(p.partNumber, p.priceCents, p.supplier.name)",
+          "explain": ""
+        }
+      ],
+      "output": "N3H1-10-100 12999 TMS"
+    },
+    {
+      "type": "teach",
+      "title": "CodingKeys",
+      "body": "When names differ in other ways, list them in a `CodingKeys` enum."
+    },
+    {
+      "type": "read",
+      "title": "Custom keys",
+      "lines": [
+        {
+          "code": "import Foundation",
+          "explain": ""
+        },
+        {
+          "code": "struct Lap: Decodable {",
+          "explain": ""
+        },
+        {
+          "code": "    let number: Int",
+          "explain": ""
+        },
+        {
+          "code": "    let time: Double",
+          "explain": ""
+        },
+        {
+          "code": "    enum CodingKeys: String, CodingKey {",
+          "explain": ""
+        },
+        {
+          "code": "        case number = \"lap\"",
+          "explain": "JSON \"lap\" → number."
+        },
+        {
+          "code": "        case time = \"t\"",
+          "explain": ""
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "let laps = try! JSONDecoder().decode([Lap].self, from: Data(#\"[{\"lap\":1,\"t\":58.2},{\"lap\":2,\"t\":57.9}]\"#.utf8))",
+          "explain": "Decode an array directly."
+        },
+        {
+          "code": "print(laps.map(\\.time), laps.last!.number)",
+          "explain": ""
+        }
+      ],
+      "output": "[58.2, 57.9] 2"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `.convertFromSnakeCase` do?",
+          "options": [
+            "Maps `top_speed` to `topSpeed`",
+            "Lowercases keys"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What happens to JSON fields your struct doesn't declare?",
+          "options": [
+            "They are ignored",
+            "Decoding fails"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Parts feed",
+      "goal": "```\n2 parts, 1 in stock\nCoilovers $899.00\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.decoding",
+        "sw.codable",
+        "sw.optionals"
+      ],
+      "steps": [
+        {
+          "goal": "A Decodable Part with an optional stock count",
+          "why": "",
+          "hint": "",
+          "line": "import Foundation\n\nstruct Part: Decodable {\n    let name: String\n    let priceCents: Int\n    let stock: Int?\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "part",
+              "regex": "let\\s+stock\\s*:\\s*Int\\?",
+              "say": "stock may be missing: make it optional."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Decode the feed with snake_case conversion",
+          "why": "",
+          "hint": "",
+          "line": "let feed = #\"[{\"name\":\"Coilovers\",\"price_cents\":89900,\"stock\":3},{\"name\":\"Big turbo\",\"price_cents\":250000}]\"#\nlet decoder = JSONDecoder()\ndecoder.keyDecodingStrategy = .convertFromSnakeCase\nlet parts = try! decoder.decode([Part].self, from: Data(feed.utf8))\nlet inStock = parts.filter { ($0.stock ?? 0) > 0 }\nprint(\"\\(parts.count) parts, \\(inStock.count) in stock\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "feed",
+              "expect": "2 parts, 1 in stock"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Format the first price as dollars",
+          "why": "",
+          "hint": "",
+          "line": "let p = parts[0]\nlet cents = p.priceCents % 100\nprint(\"\\(p.name) $\\(p.priceCents / 100).\\(cents < 10 ? \"0\" : \"\")\\(cents)\")",
+          "explain": "Integer cents avoid floating-point money errors.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "price",
+              "expect": "2 parts, 1 in stock\nCoilovers $899.00"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Decode a driver",
+      "prompt": "Decode `{\"first_name\":\"Ava\",\"car_number\":7}` into `struct Driver: Decodable { let firstName: String; let carNumber: Int }` with `.convertFromSnakeCase` and print `Ava #7`.",
+      "requirements": [
+        "Prints `Ava #7`",
+        "Uses convertFromSnakeCase"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "import Foundation\n\nstruct Driver: Decodable {\n    let firstName: String\n    let carNumber: Int\n}\n\nlet decoder = JSONDecoder()\ndecoder.keyDecodingStrategy = .convertFromSnakeCase\nlet d = try! decoder.decode(Driver.self, from: Data(#\"{\"first_name\":\"Ava\",\"car_number\":7}\"#.utf8))\nprint(\"\\(d.firstName) #\\(d.carNumber)\")\n",
+      "uses": [
+        "sw.decoding"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `Ava #7`",
+          "expect": "Ava #7"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses convertFromSnakeCase",
+          "regex": "convertFromSnakeCase",
+          "say": "Set the key strategy."
+        }
+      ],
+      "hints": [
+        "Set the strategy before decoding."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Two ways to map JSON names?",
+      "back": "keyDecodingStrategy (e.g. convertFromSnakeCase) or explicit CodingKeys."
+    }
+  ]
+}

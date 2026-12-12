@@ -1,0 +1,236 @@
+{
+  "id": "sw-m09-l01",
+  "course": "swift",
+  "module": "sw-m09",
+  "title": "async/await",
+  "minutes": 18,
+  "lang": "swift",
+  "teaches": [
+    "sw.async"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Waiting without blocking",
+      "body": "An `async` function can **suspend** while it waits (network, disk, timers), letting other work run. Call it with `await`:\n\n```swift\nfunc fetchLap() async -> Int {\n    try? await Task.sleep(nanoseconds: 100_000_000)   // 0.1 s\n    return 58\n}\nlet lap = await fetchLap()\n```\n\n`await` marks every suspension point, like `try` marks failure points. `async throws` functions are called with `try await`. In `main.swift` you can `await` at the top level."
+    },
+    {
+      "type": "read",
+      "title": "Sequential awaits",
+      "lines": [
+        {
+          "code": "func load(_ name: String) async -> String {",
+          "explain": ""
+        },
+        {
+          "code": "    try? await Task.sleep(nanoseconds: 10_000_000)",
+          "explain": "10 ms pretend network delay."
+        },
+        {
+          "code": "    return \"\\(name) loaded\"",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "print(await load(\"telemetry\"))",
+          "explain": ""
+        },
+        {
+          "code": "print(await load(\"setup\"))",
+          "explain": "Runs after the first finishes."
+        }
+      ],
+      "output": "telemetry loaded\nsetup loaded"
+    },
+    {
+      "type": "teach",
+      "title": "async throws",
+      "body": "Combine them: `func fetch() async throws -> Data` and call with `try await`."
+    },
+    {
+      "type": "read",
+      "title": "try await",
+      "lines": [
+        {
+          "code": "enum NetError: Error { case offline }",
+          "explain": ""
+        },
+        {
+          "code": "func fetchSetup(online: Bool) async throws -> String {",
+          "explain": ""
+        },
+        {
+          "code": "    guard online else { throw NetError.offline }",
+          "explain": ""
+        },
+        {
+          "code": "    return \"setup v3\"",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "do {",
+          "explain": ""
+        },
+        {
+          "code": "    print(try await fetchSetup(online: true))",
+          "explain": ""
+        },
+        {
+          "code": "    print(try await fetchSetup(online: false))",
+          "explain": ""
+        },
+        {
+          "code": "} catch {",
+          "explain": ""
+        },
+        {
+          "code": "    print(\"error:\", error)",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "setup v3\nerror: offline"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `await` mark?",
+          "options": [
+            "A point where the function may suspend",
+            "A thread"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How do you call an async throwing function?",
+          "options": [
+            "try await",
+            "await try"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Telemetry fetch",
+      "goal": "```\nfetching lap 1\nfetching lap 2\nlaps: [58, 59]\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.async",
+        "sw.loops",
+        "sw.arrays"
+      ],
+      "steps": [
+        {
+          "goal": "An async function that returns a lap time after a short sleep",
+          "why": "",
+          "hint": "",
+          "line": "func fetchLap(_ n: Int) async -> Int {\n    print(\"fetching lap \\(n)\")\n    try? await Task.sleep(nanoseconds: 5_000_000)\n    return 57 + n\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "async",
+              "regex": "func\\s+fetchLap\\s*\\([^)]*\\)\\s*async",
+              "say": "Mark it async."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Await two laps in order and print them",
+          "why": "",
+          "hint": "",
+          "line": "var laps: [Int] = []\nfor n in 1...2 {\n    laps.append(await fetchLap(n))\n}\nprint(\"laps: \\(laps)\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "laps",
+              "expect": "fetching lap 1\nfetching lap 2\nlaps: [58, 59]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Async double",
+      "prompt": "Write `func double(_ x: Int) async -> Int` and print `await double(21)`.",
+      "requirements": [
+        "Prints `42`",
+        "Uses async"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "func double(_ x: Int) async -> Int {\n    x * 2\n}\n\nprint(await double(21))\n",
+      "uses": [
+        "sw.async"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `42`",
+          "expect": "42"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses async",
+          "regex": "\\)\\s*async\\s*->",
+          "say": "Mark the function async."
+        }
+      ],
+      "hints": [
+        "Top-level await works in main.swift."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why async/await?",
+      "back": "To wait for slow work without blocking, with code that reads top to bottom."
+    }
+  ]
+}

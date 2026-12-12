@@ -1,0 +1,206 @@
+{
+  "id": "cs-m05-l03",
+  "course": "cs",
+  "module": "cs-m05",
+  "title": "Load factor and resizing",
+  "minutes": 12,
+  "lang": "python",
+  "teaches": [
+    "cs.loadfactor"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Keep it roomy",
+      "body": "**Load factor** α = items ÷ buckets. As α grows, chains get longer (or probes longer) and operations slow down. Tables **resize** (usually double) when α passes a threshold (~0.75 for chaining, ~0.66 for open addressing), rehashing every key into the new array.\n\nResizing is O(n) but rare: amortized O(1) per insert, just like dynamic arrays."
+    },
+    {
+      "type": "read",
+      "title": "When to grow",
+      "lines": [
+        {
+          "code": "cap, n, resizes = 8, 0, 0",
+          "explain": ""
+        },
+        {
+          "code": "for _ in range(100):",
+          "explain": ""
+        },
+        {
+          "code": "    n += 1",
+          "explain": ""
+        },
+        {
+          "code": "    if n / cap > 0.75: cap *= 2; resizes += 1",
+          "explain": ""
+        },
+        {
+          "code": "print(cap, resizes)",
+          "explain": "",
+          "predict": {
+            "question": "Capacity after 100 inserts?",
+            "options": [
+              "256",
+              "100"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "256 5"
+    },
+    {
+      "type": "teach",
+      "title": "Rehashing moves keys",
+      "body": "A key's bucket depends on the capacity, so after resizing every key must be re-inserted."
+    },
+    {
+      "type": "read",
+      "title": "Buckets change",
+      "lines": [
+        {
+          "code": "keys = [5, 13, 21]",
+          "explain": ""
+        },
+        {
+          "code": "print([k % 8 for k in keys], [k % 16 for k in keys])",
+          "explain": "",
+          "predict": {
+            "question": "Do they still collide at 16?",
+            "options": [
+              "Not all of them",
+              "Yes"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[5, 5, 5] [5, 13, 5]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is the load factor?",
+          "options": [
+            "items / buckets",
+            "buckets / items"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why rehash on resize?",
+          "options": [
+            "Bucket indexes depend on capacity",
+            "To sort keys"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Resizing map",
+      "goal": "```\nresize to 4\nresize to 8\nresize to 16\ncap 16, size 10\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "cs.loadfactor",
+        "cs.collisions"
+      ],
+      "steps": [
+        {
+          "goal": "A map that doubles when load passes 0.75",
+          "why": "",
+          "hint": "",
+          "line": "class Table:\n    def __init__(self):\n        self.buckets = [[] for _ in range(2)]\n        self.size = 0\n\n    def put(self, k):\n        if (self.size + 1) / len(self.buckets) > 0.75:\n            self._grow()\n        self.buckets[hash(k) % len(self.buckets)].append(k)\n        self.size += 1\n\n    def _grow(self):\n        old = [k for b in self.buckets for k in b]\n        self.buckets = [[] for _ in range(len(self.buckets) * 2)]\n        print(\"resize to\", len(self.buckets))\n        for k in old:\n            self.buckets[hash(k) % len(self.buckets)].append(k)",
+          "explain": "Integer keys hash to themselves, so this is deterministic.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "class\\s+Table:",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Insert ten integer keys",
+          "why": "",
+          "hint": "",
+          "line": "t = Table()\nfor k in range(10):\n    t.put(k)\nprint(f\"cap {len(t.buckets)}, size {t.size}\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "resize to 4\nresize to 8\nresize to 16\ncap 16, size 10"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Load factor",
+      "prompt": "Print the load factor of a table with 12 items and 16 buckets.",
+      "requirements": [
+        "Prints 0.75"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(12 / 16)\n",
+      "uses": [
+        "cs.loadfactor"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints 0.75",
+          "expect": "0.75"
+        }
+      ],
+      "hints": [
+        "items / buckets."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why resize a hash table?",
+      "back": "To keep the load factor low so operations stay O(1)."
+    }
+  ]
+}

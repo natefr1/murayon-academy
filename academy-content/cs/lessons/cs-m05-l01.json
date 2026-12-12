@@ -1,0 +1,205 @@
+{
+  "id": "cs-m05-l01",
+  "course": "cs",
+  "module": "cs-m05",
+  "title": "Hash functions",
+  "minutes": 12,
+  "lang": "python",
+  "teaches": [
+    "cs.hashfn"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Keys to buckets",
+      "body": "A **hash table** turns a key into an array index with a **hash function**: `index = hash(key) % capacity`. A good hash function is fast, deterministic, and spreads keys evenly.\n\nPython's `dict` and `set`, Java's `HashMap`, Rust's `HashMap` are hash tables: average O(1) insert and lookup."
+    },
+    {
+      "type": "read",
+      "title": "A simple string hash (djb2)",
+      "lines": [
+        {
+          "code": "def djb2(s):",
+          "explain": ""
+        },
+        {
+          "code": "    h = 5381",
+          "explain": ""
+        },
+        {
+          "code": "    for ch in s: h = (h * 33 + ord(ch)) & 0xFFFFFFFF",
+          "explain": "Keep it in 32 bits."
+        },
+        {
+          "code": "    return h",
+          "explain": ""
+        },
+        {
+          "code": "print([djb2(k) % 8 for k in [\"rx7\", \"s13\", \"ae86\", \"fd\"]])",
+          "explain": "Bucket indexes in a table of 8.",
+          "predict": {
+            "question": "Are the buckets spread out?",
+            "options": [
+              "Mostly",
+              "All the same"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[6, 4, 1, 7]"
+    },
+    {
+      "type": "teach",
+      "title": "Deterministic per run",
+      "body": "Python randomises string hashes per process (`PYTHONHASHSEED`) to resist attacks, so never store `hash()` values; use your own or a stable function like CRC32."
+    },
+    {
+      "type": "read",
+      "title": "Same key, same bucket",
+      "lines": [
+        {
+          "code": "import zlib",
+          "explain": ""
+        },
+        {
+          "code": "print(zlib.crc32(b\"turbo\") % 16 == zlib.crc32(b\"turbo\") % 16)",
+          "explain": "",
+          "predict": {
+            "question": "Always the same bucket?",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "True"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does a hash function produce?",
+          "options": [
+            "A number used to pick a bucket",
+            "A sorted order"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Average lookup cost in a hash table?",
+          "options": [
+            "O(1)",
+            "O(log n)"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Bucket histogram",
+      "goal": "```\nbuckets: [1, 2, 2, 3, 2, 3, 1, 2]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "cs.hashfn"
+      ],
+      "steps": [
+        {
+          "goal": "A stable hash using CRC32",
+          "why": "",
+          "hint": "",
+          "line": "import zlib\n\ndef bucket(key, n):\n    return zlib.crc32(key.encode()) % n",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+zlib",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Count keys per bucket",
+          "why": "",
+          "hint": "",
+          "line": "counts = [0] * 8\nfor i in range(16):\n    counts[bucket(f\"part-{i}\", 8)] += 1\nprint(\"buckets:\", counts)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "buckets: [1, 2, 2, 3, 2, 3, 1, 2]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Bucket of a key",
+      "prompt": "Using `zlib.crc32`, print the bucket of `\"apex-seal\"` in a table of 10.",
+      "requirements": [
+        "Prints the bucket number"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import zlib\nprint(zlib.crc32(b\"apex-seal\") % 10)\n",
+      "uses": [
+        "cs.hashfn"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints the bucket number",
+          "expect": "0"
+        }
+      ],
+      "hints": [
+        "crc32(...) % 10."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What makes a good hash function?",
+      "back": "Fast, deterministic, and spreads keys evenly."
+    }
+  ]
+}

@@ -1,0 +1,233 @@
+{
+  "id": "sw-m14-l01",
+  "course": "swift",
+  "module": "sw-m14",
+  "title": "URLs and requests",
+  "minutes": 15,
+  "lang": "swift",
+  "teaches": [
+    "sw.urls"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "URLSession",
+      "body": "```swift\nimport Foundation\n\nlet url = URL(string: \"https://api.tms.dev/parts?make=mazda\")!\nlet (data, response) = try await URLSession.shared.data(from: url)\nguard let http = response as? HTTPURLResponse, http.statusCode == 200 else { throw APIError.badStatus }\n```\n\nFor POSTs build a `URLRequest`: set `httpMethod`, headers (`Content-Type: application/json`) and `httpBody`. iOS requires HTTPS by default (App Transport Security).\n\nNever glue query strings together by hand: user text with spaces or `&` breaks the URL. Use `URLComponents`."
+    },
+    {
+      "type": "read",
+      "title": "URLComponents",
+      "lines": [
+        {
+          "code": "import Foundation",
+          "explain": ""
+        },
+        {
+          "code": "var c = URLComponents()",
+          "explain": ""
+        },
+        {
+          "code": "c.scheme = \"https\"",
+          "explain": ""
+        },
+        {
+          "code": "c.host = \"api.tms.dev\"",
+          "explain": ""
+        },
+        {
+          "code": "c.path = \"/parts\"",
+          "explain": ""
+        },
+        {
+          "code": "c.queryItems = [URLQueryItem(name: \"make\", value: \"mazda\"), URLQueryItem(name: \"q\", value: \"rx 7\")]",
+          "explain": ""
+        },
+        {
+          "code": "print(c.url!.absoluteString)",
+          "explain": "The space is percent-encoded for you.",
+          "predict": {
+            "question": "How is the space encoded?",
+            "options": [
+              "`%20`",
+              "Left as a space"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "https://api.tms.dev/parts?make=mazda&q=rx%207"
+    },
+    {
+      "type": "teach",
+      "title": "Building a request",
+      "body": "A `URLRequest` carries method, headers and body. You can build and inspect it without sending anything."
+    },
+    {
+      "type": "read",
+      "title": "A POST request",
+      "lines": [
+        {
+          "code": "import Foundation",
+          "explain": ""
+        },
+        {
+          "code": "#if canImport(FoundationNetworking)",
+          "explain": "On Windows and Linux, URLRequest and URLSession live in FoundationNetworking."
+        },
+        {
+          "code": "import FoundationNetworking",
+          "explain": ""
+        },
+        {
+          "code": "#endif",
+          "explain": ""
+        },
+        {
+          "code": "var req = URLRequest(url: URL(string: \"https://api.tms.dev/orders\")!)",
+          "explain": ""
+        },
+        {
+          "code": "req.httpMethod = \"POST\"",
+          "explain": ""
+        },
+        {
+          "code": "req.setValue(\"application/json\", forHTTPHeaderField: \"Content-Type\")",
+          "explain": ""
+        },
+        {
+          "code": "req.httpBody = #\"{\"part\":\"plugs\",\"qty\":4}\"#.data(using: .utf8)",
+          "explain": ""
+        },
+        {
+          "code": "print(req.httpMethod!, req.url!.path, req.value(forHTTPHeaderField: \"Content-Type\")!, req.httpBody!.count)",
+          "explain": ""
+        }
+      ],
+      "output": "POST /orders application/json 24"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why use URLComponents?",
+          "options": [
+            "It encodes query values correctly",
+            "It is faster"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Which protocol does iOS require by default?",
+          "options": [
+            "HTTPS",
+            "HTTP"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Search URL builder",
+      "goal": "```\nhttps://api.tms.dev/search?q=13b%20rotor&limit=5\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.urls",
+        "sw.funcs"
+      ],
+      "steps": [
+        {
+          "goal": "A function that builds a search URL",
+          "why": "",
+          "hint": "",
+          "line": "import Foundation\n\nfunc searchURL(query: String, limit: Int) -> URL {\n    var c = URLComponents()\n    c.scheme = \"https\"\n    c.host = \"api.tms.dev\"\n    c.path = \"/search\"\n    c.queryItems = [URLQueryItem(name: \"q\", value: query), URLQueryItem(name: \"limit\", value: String(limit))]\n    return c.url!\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "fn",
+              "regex": "func\\s+searchURL",
+              "say": "Write searchURL."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Print one",
+          "why": "",
+          "hint": "",
+          "line": "print(searchURL(query: \"13b rotor\", limit: 5).absoluteString)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "url",
+              "expect": "https://api.tms.dev/search?q=13b%20rotor&limit=5"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Host and path",
+      "prompt": "Parse `URL(string: \"https://murayon.dev/academy/swift\")!` and print its host and path separated by a space.",
+      "requirements": [
+        "Prints `murayon.dev /academy/swift`"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "import Foundation\n\nlet url = URL(string: \"https://murayon.dev/academy/swift\")!\nprint(url.host!, url.path)\n",
+      "uses": [
+        "sw.urls"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `murayon.dev /academy/swift`",
+          "expect": "murayon.dev /academy/swift"
+        }
+      ],
+      "hints": [
+        "`url.host` is optional."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does URLComponents do for you?",
+      "back": "Builds URLs with correctly encoded paths and query items."
+    }
+  ]
+}

@@ -1,0 +1,264 @@
+{
+  "id": "sw-m06-l01",
+  "course": "swift",
+  "module": "sw-m06",
+  "title": "Protocols",
+  "minutes": 18,
+  "lang": "swift",
+  "teaches": [
+    "sw.protocols"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "A contract for types",
+      "body": "A **protocol** lists requirements; any struct, class or enum can **conform**:\n\n```swift\nprotocol Timed {\n    var seconds: Int { get }\n    func label() -> String\n}\nstruct Lap: Timed {\n    let seconds: Int\n    func label() -> String { \"lap \\(seconds)s\" }\n}\n```\n\nCode can then work with \"anything Timed\". Standard protocols: `Equatable` (==), `Comparable` (<), `Hashable` (Set/Dictionary keys), `CustomStringConvertible` (how `print` shows it). Swift synthesizes `Equatable`/`Hashable` for simple structs."
+    },
+    {
+      "type": "read",
+      "title": "Conforming types",
+      "lines": [
+        {
+          "code": "protocol Timed {",
+          "explain": ""
+        },
+        {
+          "code": "    var seconds: Int { get }",
+          "explain": "`{ get }`: readable at least."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "struct Lap: Timed { let seconds: Int }",
+          "explain": ""
+        },
+        {
+          "code": "struct PitStop: Timed { let seconds: Int; let tyres: Bool }",
+          "explain": ""
+        },
+        {
+          "code": "let events: [any Timed] = [Lap(seconds: 58), PitStop(seconds: 22, tyres: true), Lap(seconds: 57)]",
+          "explain": "`any Timed` holds any conforming type."
+        },
+        {
+          "code": "print(events.map { $0.seconds }.reduce(0, +))",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`137`",
+              "`115`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "137"
+    },
+    {
+      "type": "teach",
+      "title": "CustomStringConvertible and Comparable",
+      "body": "Implement `description` to control printing; implement `<` to get `sorted()`, `min()` and `max()` for free."
+    },
+    {
+      "type": "read",
+      "title": "Standard protocols",
+      "lines": [
+        {
+          "code": "struct Lap: Comparable, CustomStringConvertible {",
+          "explain": ""
+        },
+        {
+          "code": "    let seconds: Int",
+          "explain": ""
+        },
+        {
+          "code": "    var description: String { \"\\(seconds)s\" }",
+          "explain": ""
+        },
+        {
+          "code": "    static func < (a: Lap, b: Lap) -> Bool { a.seconds < b.seconds }",
+          "explain": "Equatable == is synthesized."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "let laps = [Lap(seconds: 61), Lap(seconds: 57), Lap(seconds: 59)]",
+          "explain": ""
+        },
+        {
+          "code": "print(laps.sorted(), laps.min()!)",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`[57s, 59s, 61s] 57s`",
+              "`[61s, 57s, 59s] 57s`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[57s, 59s, 61s] 57s"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which protocol controls how print shows a value?",
+          "options": [
+            "CustomStringConvertible",
+            "Equatable"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does implementing `<` for Comparable give you?",
+          "options": [
+            "sorted(), min(), max()",
+            "Nothing else"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Things that make power",
+      "goal": "```\nRX-7 engine: 255 hp\nelectric motor: 150 hp\ntotal 405 hp\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.protocols",
+        "sw.structs",
+        "sw.loops"
+      ],
+      "steps": [
+        {
+          "goal": "A protocol PowerSource with name and hp",
+          "why": "",
+          "hint": "",
+          "line": "protocol PowerSource {\n    var name: String { get }\n    var hp: Int { get }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "proto",
+              "regex": "protocol\\s+PowerSource",
+              "say": "Declare the protocol."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Two conforming structs",
+          "why": "",
+          "hint": "",
+          "line": "struct Engine: PowerSource {\n    let name: String\n    let hp: Int\n}\n\nstruct Motor: PowerSource {\n    let kw: Int\n    var name: String { \"electric motor\" }\n    var hp: Int { Int(Double(kw) * 1.341) }\n}",
+          "explain": "A requirement can be met by a computed property.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "conf",
+              "regex": "struct\\s+Motor\\s*:\\s*PowerSource",
+              "say": "Conform Motor."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Print each source and the total",
+          "why": "",
+          "hint": "",
+          "line": "let sources: [any PowerSource] = [Engine(name: \"RX-7 engine\", hp: 255), Motor(kw: 112)]\nfor s in sources {\n    print(\"\\(s.name): \\(s.hp) hp\")\n}\nprint(\"total \\(sources.map { $0.hp }.reduce(0, +)) hp\")",
+          "explain": "112 kW × 1.341 = 150.2 → 150.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "total",
+              "expect": "RX-7 engine: 255 hp\nelectric motor: 150 hp\ntotal 405 hp"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Describable",
+      "prompt": "Make `struct Part: CustomStringConvertible` with a `name` and `price: Int` whose description is `\"name ($price)\"`. Print `Part(name: \"turbo\", price: 900)`.",
+      "requirements": [
+        "Prints `turbo ($900)`"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "struct Part: CustomStringConvertible {\n    let name: String\n    let price: Int\n    var description: String { \"\\(name) ($\\(price))\" }\n}\n\nprint(Part(name: \"turbo\", price: 900))\n",
+      "uses": [
+        "sw.protocols"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `turbo ($900)`",
+          "expect": "turbo ($900)"
+        }
+      ],
+      "hints": [
+        "`\"\\(name) ($\\(price))\"`"
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a protocol?",
+      "back": "A set of requirements that types promise to meet."
+    }
+  ]
+}

@@ -1,0 +1,285 @@
+{
+  "id": "sw-m11-l03",
+  "course": "swift",
+  "module": "sw-m11",
+  "title": "Persistence with Codable",
+  "minutes": 18,
+  "lang": "swift",
+  "teaches": [
+    "sw.codable"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Saving state",
+      "body": "`Codable` types convert to and from JSON with `JSONEncoder`/`JSONDecoder` (Foundation). Swift synthesizes the code when every property is Codable:\n\n```swift\nstruct Settings: Codable {\n    var psi: Int\n    var units: String\n}\nlet data = try JSONEncoder().encode(settings)\nlet back = try JSONDecoder().decode(Settings.self, from: data)\n```\n\nIn SwiftUI, `@AppStorage(\"key\")` persists small values (UserDefaults); bigger data goes to files or SwiftData (module 13)."
+    },
+    {
+      "type": "read",
+      "title": "Round trip",
+      "lines": [
+        {
+          "code": "import Foundation",
+          "explain": "JSONEncoder lives in Foundation."
+        },
+        {
+          "code": "struct Settings: Codable, Equatable {",
+          "explain": ""
+        },
+        {
+          "code": "    var psi: Int",
+          "explain": ""
+        },
+        {
+          "code": "    var units: String",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "let encoder = JSONEncoder()",
+          "explain": ""
+        },
+        {
+          "code": "encoder.outputFormatting = [.sortedKeys]",
+          "explain": "Stable key order."
+        },
+        {
+          "code": "let s = Settings(psi: 14, units: \"metric\")",
+          "explain": ""
+        },
+        {
+          "code": "let data = try! encoder.encode(s)",
+          "explain": ""
+        },
+        {
+          "code": "print(String(data: data, encoding: .utf8)!)",
+          "explain": ""
+        },
+        {
+          "code": "let back = try! JSONDecoder().decode(Settings.self, from: data)",
+          "explain": ""
+        },
+        {
+          "code": "print(back == s)",
+          "explain": "",
+          "predict": {
+            "question": "Does the round trip preserve the value?",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "{\"psi\":14,\"units\":\"metric\"}\ntrue"
+    },
+    {
+      "type": "teach",
+      "title": "Versioning saved data",
+      "body": "Apps change. Make new properties optional (or give them defaults in a custom `init(from:)`) so old saved JSON still decodes."
+    },
+    {
+      "type": "read",
+      "title": "Old data, new model",
+      "lines": [
+        {
+          "code": "import Foundation",
+          "explain": ""
+        },
+        {
+          "code": "struct Settings: Codable {",
+          "explain": ""
+        },
+        {
+          "code": "    var psi: Int",
+          "explain": ""
+        },
+        {
+          "code": "    var theme: String?",
+          "explain": "Added in v2: optional, so v1 JSON still works."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "let v1 = #\"{\"psi\": 12}\"#.data(using: .utf8)!",
+          "explain": "`#\"...\"#` raw string: quotes need no escaping."
+        },
+        {
+          "code": "let s = try! JSONDecoder().decode(Settings.self, from: v1)",
+          "explain": ""
+        },
+        {
+          "code": "print(s.psi, s.theme ?? \"default\")",
+          "explain": ""
+        }
+      ],
+      "output": "12 default"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does Codable synthesize?",
+          "options": [
+            "Encoding and decoding code",
+            "A database"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How do you keep old saved JSON decodable after adding a property?",
+          "options": [
+            "Make it optional or give it a default",
+            "You can't"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Save and load a garage",
+      "goal": "```\n{\"cars\":[{\"hp\":255,\"model\":\"RX-7\"},{\"hp\":116,\"model\":\"Miata\"}],\"owner\":\"Ava\"}\nloaded 2 cars, total 371 hp\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.codable",
+        "sw.structs",
+        "sw.try-variants"
+      ],
+      "steps": [
+        {
+          "goal": "Codable Car and Garage structs",
+          "why": "",
+          "hint": "",
+          "line": "import Foundation\n\nstruct Car: Codable {\n    let model: String\n    let hp: Int\n}\n\nstruct Garage: Codable {\n    let owner: String\n    let cars: [Car]\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "codable",
+              "regex": "struct\\s+Garage\\s*:\\s*Codable",
+              "say": "Make Garage Codable."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Encode with sorted keys and print the JSON",
+          "why": "",
+          "hint": "",
+          "line": "let garage = Garage(owner: \"Ava\", cars: [Car(model: \"RX-7\", hp: 255), Car(model: \"Miata\", hp: 116)])\nlet encoder = JSONEncoder()\nencoder.outputFormatting = [.sortedKeys]\nlet json = try! encoder.encode(garage)\nprint(String(data: json, encoding: .utf8)!)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "json",
+              "expect": "{\"cars\":[{\"hp\":255,\"model\":\"RX-7\"},{\"hp\":116,\"model\":\"Miata\"}],\"owner\":\"Ava\"}"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Decode it back and summarise",
+          "why": "",
+          "hint": "",
+          "line": "let loaded = try! JSONDecoder().decode(Garage.self, from: json)\nprint(\"loaded \\(loaded.cars.count) cars, total \\(loaded.cars.map { $0.hp }.reduce(0, +)) hp\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "load",
+              "expect": "{\"cars\":[{\"hp\":255,\"model\":\"RX-7\"},{\"hp\":116,\"model\":\"Miata\"}],\"owner\":\"Ava\"}\nloaded 2 cars, total 371 hp"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Decode a lap",
+      "prompt": "Decode `{\"lap\": 3, \"seconds\": 57.9}` into `struct Lap: Codable { let lap: Int; let seconds: Double }` and print `lap 3: 57.9`.",
+      "requirements": [
+        "Prints `lap 3: 57.9`",
+        "Uses JSONDecoder"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "import Foundation\n\nstruct Lap: Codable {\n    let lap: Int\n    let seconds: Double\n}\n\nlet data = #\"{\"lap\": 3, \"seconds\": 57.9}\"#.data(using: .utf8)!\nlet lap = try! JSONDecoder().decode(Lap.self, from: data)\nprint(\"lap \\(lap.lap): \\(lap.seconds)\")\n",
+      "uses": [
+        "sw.codable"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `lap 3: 57.9`",
+          "expect": "lap 3: 57.9"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses JSONDecoder",
+          "regex": "JSONDecoder",
+          "say": "Decode with JSONDecoder."
+        }
+      ],
+      "hints": [
+        "Use a raw string for the JSON."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How does Swift persist a struct as JSON?",
+      "back": "Conform to Codable and use JSONEncoder / JSONDecoder."
+    }
+  ]
+}

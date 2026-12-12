@@ -1,0 +1,309 @@
+{
+  "id": "sw-m09-l03",
+  "course": "swift",
+  "module": "sw-m09",
+  "title": "Actors",
+  "minutes": 18,
+  "lang": "swift",
+  "teaches": [
+    "sw.actors"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Safe shared state",
+      "body": "Two tasks changing the same variable at once is a **data race**. An **actor** is a reference type whose state can only be touched by one task at a time; calls from outside are `await`ed:\n\n```swift\nactor Inventory {\n    var stock = 10\n    func take() -> Bool {\n        guard stock > 0 else { return false }\n        stock -= 1\n        return true\n    }\n}\nlet inv = Inventory()\nawait inv.take()\n```\n\nSwift 6's strict concurrency checking uses actors and `Sendable` (types safe to pass between tasks) to reject data races at compile time. `@MainActor` marks UI code that must run on the main thread."
+    },
+    {
+      "type": "read",
+      "title": "An actor under load",
+      "lines": [
+        {
+          "code": "actor Counter {",
+          "explain": ""
+        },
+        {
+          "code": "    private(set) var value = 0",
+          "explain": ""
+        },
+        {
+          "code": "    func increment() { value += 1 }",
+          "explain": "Only one task inside at a time."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "func hammer() async -> Int {",
+          "explain": ""
+        },
+        {
+          "code": "    let counter = Counter()",
+          "explain": ""
+        },
+        {
+          "code": "    await withTaskGroup(of: Void.self) { group in",
+          "explain": ""
+        },
+        {
+          "code": "        for _ in 0..<1000 { group.addTask { await counter.increment() } }",
+          "explain": "1000 concurrent increments."
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "    return await counter.value",
+          "explain": "Reading actor state from outside needs await."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "print(await hammer())",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`1000`",
+              "Something less"
+            ],
+            "answer": 0,
+            "why": "No race: the actor serializes access."
+          }
+        }
+      ],
+      "output": "1000"
+    },
+    {
+      "type": "teach",
+      "title": "Actor methods return values",
+      "body": "Keep the check-and-update inside one actor method so no other task can sneak in between."
+    },
+    {
+      "type": "read",
+      "title": "No overselling",
+      "lines": [
+        {
+          "code": "actor Stock {",
+          "explain": ""
+        },
+        {
+          "code": "    var left = 3",
+          "explain": ""
+        },
+        {
+          "code": "    func buy() -> Bool {",
+          "explain": ""
+        },
+        {
+          "code": "        guard left > 0 else { return false }",
+          "explain": ""
+        },
+        {
+          "code": "        left -= 1",
+          "explain": ""
+        },
+        {
+          "code": "        return true",
+          "explain": ""
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "func rush(_ stock: Stock) async -> Int {",
+          "explain": ""
+        },
+        {
+          "code": "    await withTaskGroup(of: Bool.self) { group in",
+          "explain": ""
+        },
+        {
+          "code": "        for _ in 0..<10 { group.addTask { await stock.buy() } }",
+          "explain": "10 buyers at once."
+        },
+        {
+          "code": "        var n = 0",
+          "explain": ""
+        },
+        {
+          "code": "        for await ok in group where ok { n += 1 }",
+          "explain": ""
+        },
+        {
+          "code": "        return n",
+          "explain": ""
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "let stock = Stock()",
+          "explain": ""
+        },
+        {
+          "code": "let sold = await rush(stock)",
+          "explain": ""
+        },
+        {
+          "code": "print(sold, await stock.left)",
+          "explain": "",
+          "predict": {
+            "question": "How many sold?",
+            "options": [
+              "3",
+              "10"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "3 0"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does an actor guarantee?",
+          "options": [
+            "One task at a time touches its state",
+            "Faster code"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Calling an actor method from outside needs...",
+          "options": [
+            "await",
+            "try"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Pit lane log",
+      "goal": "```\n5 entries\nfirst: car 0\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.actors",
+        "sw.structured"
+      ],
+      "steps": [
+        {
+          "goal": "An actor that records pit stops",
+          "why": "",
+          "hint": "",
+          "line": "actor PitLog {\n    private var entries: [Int] = []\n    func record(car: Int) { entries.append(car) }\n    func all() -> [Int] { entries.sorted() }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "actor",
+              "regex": "actor\\s+PitLog",
+              "say": "Declare an actor."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Record five cars concurrently, then read the sorted log",
+          "why": "",
+          "hint": "",
+          "line": "func recordAll(_ log: PitLog) async {\n    await withTaskGroup(of: Void.self) { group in\n        for car in 0..<5 {\n            group.addTask { await log.record(car: car) }\n        }\n    }\n}\n\nlet log = PitLog()\nawait recordAll(log)\nlet entries = await log.all()\nprint(\"\\(entries.count) entries\")\nprint(\"first: car \\(entries[0])\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "log",
+              "expect": "5 entries\nfirst: car 0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Bank of tyres",
+      "prompt": "Write `actor Tyres { var sets = 2; func take() -> Bool }` returning false when empty. Call `take()` three times sequentially with await and print the three results on one line.",
+      "requirements": [
+        "Prints `true true false`",
+        "Uses an actor"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "actor Tyres {\n    var sets = 2\n    func take() -> Bool {\n        guard sets > 0 else { return false }\n        sets -= 1\n        return true\n    }\n}\n\nlet tyres = Tyres()\nlet a = await tyres.take()\nlet b = await tyres.take()\nlet c = await tyres.take()\nprint(a, b, c)\n",
+      "uses": [
+        "sw.actors"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `true true false`",
+          "expect": "true true false"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses an actor",
+          "regex": "actor\\s+Tyres",
+          "say": "Declare an actor."
+        }
+      ],
+      "hints": [
+        "Guard on the count."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What problem do actors solve?",
+      "back": "Data races on shared mutable state."
+    }
+  ]
+}

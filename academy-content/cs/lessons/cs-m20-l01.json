@@ -1,0 +1,202 @@
+{
+  "id": "cs-m20-l01",
+  "course": "cs",
+  "module": "cs-m20",
+  "title": "Lexing",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "cs.lexing"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "From characters to tokens",
+      "body": "A language implementation is a pipeline: **lexer** (characters → tokens) → **parser** (tokens → abstract syntax tree) → **checker** (types, names) → **interpreter** or **compiler** (to bytecode or machine code).\n\nA lexer groups characters into **tokens**: numbers, identifiers, operators, skipping whitespace. Regular expressions describe token shapes."
+    },
+    {
+      "type": "read",
+      "title": "A regex lexer",
+      "lines": [
+        {
+          "code": "import re",
+          "explain": ""
+        },
+        {
+          "code": "TOKEN = re.compile(r\"\\s*(?:(\\d+\\.?\\d*)|([A-Za-z_]\\w*)|(.))\")",
+          "explain": "Number, identifier, or single-character symbol."
+        },
+        {
+          "code": "def lex(src):",
+          "explain": ""
+        },
+        {
+          "code": "    out = []",
+          "explain": ""
+        },
+        {
+          "code": "    for num, name, sym in TOKEN.findall(src):",
+          "explain": ""
+        },
+        {
+          "code": "        out.append((\"NUM\", num) if num else (\"ID\", name) if name else (\"SYM\", sym))",
+          "explain": ""
+        },
+        {
+          "code": "    return out",
+          "explain": ""
+        },
+        {
+          "code": "print(lex(\"hp = 255 * 1.2\"))",
+          "explain": ""
+        }
+      ],
+      "output": "[('ID', 'hp'), ('SYM', '='), ('NUM', '255'), ('SYM', '*'), ('NUM', '1.2')]"
+    },
+    {
+      "type": "teach",
+      "title": "Python's own lexer",
+      "body": "The `tokenize` module shows how Python itself sees your code."
+    },
+    {
+      "type": "read",
+      "title": "tokenize",
+      "lines": [
+        {
+          "code": "import io, tokenize",
+          "explain": ""
+        },
+        {
+          "code": "toks = tokenize.generate_tokens(io.StringIO(\"rpm = 7200 + 300\\n\").readline)",
+          "explain": ""
+        },
+        {
+          "code": "print([t.string for t in toks if t.string.strip()])",
+          "explain": ""
+        }
+      ],
+      "output": "['rpm', '=', '7200', '+', '300']"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does a lexer produce?",
+          "options": [
+            "Tokens",
+            "An AST"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "First stage of a compiler?",
+          "options": [
+            "Lexing",
+            "Code generation"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Lexer with keywords",
+      "goal": "```\n[('KW', 'let'), ('ID', 'boost'), ('SYM', '='), ('NUM', 14)]\n[('KW', 'print'), ('ID', 'boost'), ('SYM', '+'), ('NUM', 2)]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "cs.lexing"
+      ],
+      "steps": [
+        {
+          "goal": "Token patterns including keywords",
+          "why": "",
+          "hint": "",
+          "line": "import re\nKEYWORDS = {\"let\", \"print\"}\nPAT = re.compile(r\"\\s*(?:(\\d+)|([a-z_]\\w*)|(\\S))\")\n\ndef lex(src):\n    toks = []\n    for num, word, sym in PAT.findall(src):\n        if num:\n            toks.append((\"NUM\", int(num)))\n        elif word:\n            toks.append((\"KW\" if word in KEYWORDS else \"ID\", word))\n        elif sym:\n            toks.append((\"SYM\", sym))\n    return toks\n\nprint(lex(\"let boost = 14\"))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step1",
+              "expect": "[('KW', 'let'), ('ID', 'boost'), ('SYM', '='), ('NUM', 14)]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Lex a print statement",
+          "why": "",
+          "hint": "",
+          "line": "print(lex(\"print boost + 2\"))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[('KW', 'let'), ('ID', 'boost'), ('SYM', '='), ('NUM', 14)]\n[('KW', 'print'), ('ID', 'boost'), ('SYM', '+'), ('NUM', 2)]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Count tokens",
+      "prompt": "Lex `\"x1 = y + 42\"` with `re.findall(r\"\\d+|[A-Za-z_]\\w*|\\S\", src)` and print the number of tokens.",
+      "requirements": [
+        "Prints 5"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import re\nprint(len(re.findall(r\"\\d+|[A-Za-z_]\\w*|\\S\", \"x1 = y + 42\")))\n",
+      "uses": [
+        "cs.lexing"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints 5",
+          "expect": "5"
+        }
+      ],
+      "hints": [
+        "x1, =, y, +, 42."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a token?",
+      "back": "A meaningful unit of source text: number, name, operator, keyword."
+    }
+  ]
+}

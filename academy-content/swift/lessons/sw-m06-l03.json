@@ -1,0 +1,238 @@
+{
+  "id": "sw-m06-l03",
+  "course": "swift",
+  "module": "sw-m06",
+  "title": "Generics",
+  "minutes": 18,
+  "lang": "swift",
+  "teaches": [
+    "sw.generics"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Code for any type",
+      "body": "A **generic** function works for many types while staying type-safe:\n\n```swift\nfunc largest<T: Comparable>(_ items: [T]) -> T? {\n    items.max()\n}\nlargest([3, 9, 4])          // 9\nlargest([\"RX-7\", \"Miata\"])  // \"RX-7\"\n```\n\n`T: Comparable` is a **constraint**: T must support `<`. Generic types work the same way: `struct Stack<Element> { ... }`. `Array<Int>` is just a generic struct.\n\n`some Protocol` returns \"one specific type that conforms\", `any Protocol` stores \"any conforming type\"."
+    },
+    {
+      "type": "read",
+      "title": "Generic function",
+      "lines": [
+        {
+          "code": "func pair<T>(_ a: T, _ b: T) -> [T] { [a, b] }",
+          "explain": ""
+        },
+        {
+          "code": "func largest<T: Comparable>(_ items: [T]) -> T? { items.max() }",
+          "explain": ""
+        },
+        {
+          "code": "print(pair(1, 2), pair(\"RX\", \"7\"))",
+          "explain": ""
+        },
+        {
+          "code": "print(largest([3, 9, 4]) ?? 0, largest([\"RX-7\", \"Miata\"]) ?? \"\")",
+          "explain": "",
+          "predict": {
+            "question": "Largest string?",
+            "options": [
+              "`RX-7`",
+              "`Miata`"
+            ],
+            "answer": 0,
+            "why": "\"R\" sorts after \"M\"."
+          }
+        }
+      ],
+      "output": "[1, 2] [\"RX\", \"7\"]\n9 RX-7"
+    },
+    {
+      "type": "teach",
+      "title": "A generic type",
+      "body": "A stack works the same whatever it stores."
+    },
+    {
+      "type": "read",
+      "title": "Stack<Element>",
+      "lines": [
+        {
+          "code": "struct Stack<Element> {",
+          "explain": ""
+        },
+        {
+          "code": "    private var items: [Element] = []",
+          "explain": "`private`: only the struct can touch it."
+        },
+        {
+          "code": "    mutating func push(_ x: Element) { items.append(x) }",
+          "explain": ""
+        },
+        {
+          "code": "    mutating func pop() -> Element? { items.popLast() }",
+          "explain": ""
+        },
+        {
+          "code": "    var count: Int { items.count }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "var tools = Stack<String>()",
+          "explain": ""
+        },
+        {
+          "code": "tools.push(\"wrench\"); tools.push(\"socket\")",
+          "explain": ""
+        },
+        {
+          "code": "print(tools.pop() ?? \"-\", tools.count)",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`socket 1`",
+              "`wrench 1`"
+            ],
+            "answer": 0,
+            "why": "Last in, first out."
+          }
+        }
+      ],
+      "output": "socket 1"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `<T: Comparable>` mean?",
+          "options": [
+            "T must conform to Comparable",
+            "T is Comparable itself"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Is `Array` generic?",
+          "options": [
+            "Yes, Array<Element>",
+            "No"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Generic ring buffer",
+      "goal": "```\n[2, 3, 4]\n[\"c\", \"d\"]\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.generics",
+        "sw.structs",
+        "sw.arrays"
+      ],
+      "steps": [
+        {
+          "goal": "A RingBuffer<T> that keeps only the last `capacity` items",
+          "why": "",
+          "hint": "",
+          "line": "struct RingBuffer<T> {\n    let capacity: Int\n    private(set) var items: [T] = []\n\n    init(capacity: Int) { self.capacity = capacity }\n\n    mutating func add(_ x: T) {\n        items.append(x)\n        if items.count > capacity { items.removeFirst() }\n    }\n}",
+          "explain": "`private(set)`: readable outside, writable only inside.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "ring",
+              "regex": "struct\\s+RingBuffer\\s*<\\s*T\\s*>",
+              "say": "Make it generic."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Use it with Ints and Strings",
+          "why": "",
+          "hint": "",
+          "line": "var nums = RingBuffer<Int>(capacity: 3)\nfor n in 1...4 { nums.add(n) }\nprint(nums.items)\nvar letters = RingBuffer<String>(capacity: 2)\nfor s in [\"a\", \"b\", \"c\", \"d\"] { letters.add(s) }\nprint(letters.items)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "ring",
+              "expect": "[2, 3, 4]\n[\"c\", \"d\"]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Count matches",
+      "prompt": "Write `func count<T: Equatable>(_ items: [T], of target: T) -> Int` and print `count([1, 2, 1, 1], of: 1)`.",
+      "requirements": [
+        "Prints `3`",
+        "Is generic"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "func count<T: Equatable>(_ items: [T], of target: T) -> Int {\n    items.filter { $0 == target }.count\n}\n\nprint(count([1, 2, 1, 1], of: 1))\n",
+      "uses": [
+        "sw.generics"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `3`",
+          "expect": "3"
+        },
+        {
+          "kind": "pattern",
+          "name": "Is generic",
+          "regex": "func\\s+count\\s*<\\s*T\\s*:\\s*Equatable\\s*>",
+          "say": "Constrain T to Equatable."
+        }
+      ],
+      "hints": [
+        "Filter equal items, then count."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why generics?",
+      "back": "One implementation that works for many types with full type safety."
+    }
+  ]
+}

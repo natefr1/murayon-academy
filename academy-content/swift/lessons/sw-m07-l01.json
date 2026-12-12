@@ -1,0 +1,250 @@
+{
+  "id": "sw-m07-l01",
+  "course": "swift",
+  "module": "sw-m07",
+  "title": "ARC",
+  "minutes": 15,
+  "lang": "swift",
+  "teaches": [
+    "sw.arc"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Counting references",
+      "body": "Class instances live on the heap. Swift uses **Automatic Reference Counting**: each strong reference adds 1, and when the count hits 0 the object is freed and its `deinit` runs, right away and predictably (no garbage collector pauses).\n\nStructs and enums are values: no reference counting needed.\n\n```swift\nclass Session {\n    deinit { print(\"session closed\") }\n}\nvar s: Session? = Session()\ns = nil      // count 0 → \"session closed\"\n```"
+    },
+    {
+      "type": "read",
+      "title": "deinit runs at zero",
+      "lines": [
+        {
+          "code": "class Engine {",
+          "explain": ""
+        },
+        {
+          "code": "    let name: String",
+          "explain": ""
+        },
+        {
+          "code": "    init(name: String) { self.name = name; print(\"start \\(name)\") }",
+          "explain": ""
+        },
+        {
+          "code": "    deinit { print(\"stop \\(name)\") }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "var a: Engine? = Engine(name: \"13B\")",
+          "explain": "Count 1."
+        },
+        {
+          "code": "var b = a",
+          "explain": "Count 2."
+        },
+        {
+          "code": "a = nil",
+          "explain": "Count 1: still alive."
+        },
+        {
+          "code": "print(\"still running\")",
+          "explain": ""
+        },
+        {
+          "code": "b = nil",
+          "explain": "Count 0: deinit runs now.",
+          "predict": {
+            "question": "When does \"stop 13B\" print?",
+            "options": [
+              "After \"still running\"",
+              "Before it"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "start 13B\nstill running\nstop 13B"
+    },
+    {
+      "type": "teach",
+      "title": "Scope ends references",
+      "body": "A local constant's reference is released when its scope ends."
+    },
+    {
+      "type": "read",
+      "title": "Scopes",
+      "lines": [
+        {
+          "code": "class Tool {",
+          "explain": ""
+        },
+        {
+          "code": "    let name = \"wrench\"",
+          "explain": ""
+        },
+        {
+          "code": "    deinit { print(\"tool returned\") }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "func job() {",
+          "explain": ""
+        },
+        {
+          "code": "    let t = Tool()",
+          "explain": ""
+        },
+        {
+          "code": "    print(\"using\", t.name)",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": "The reference dies when the function ends."
+        },
+        {
+          "code": "job()",
+          "explain": ""
+        },
+        {
+          "code": "print(\"done\")",
+          "explain": ""
+        }
+      ],
+      "output": "using wrench\ntool returned\ndone"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "When does deinit run?",
+          "options": [
+            "When the strong reference count reaches 0",
+            "At program exit only"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Do structs use reference counting?",
+          "options": [
+            "No, they are values",
+            "Yes"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Garage bay lifecycle",
+      "goal": "```\ncar in: RX-7\nservicing\ncar out: RX-7\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.arc",
+        "sw.classes",
+        "sw.optionals"
+      ],
+      "steps": [
+        {
+          "goal": "A class that prints in init and deinit",
+          "why": "",
+          "hint": "",
+          "line": "final class Booking {\n    let car: String\n    init(car: String) {\n        self.car = car\n        print(\"car in: \\(car)\")\n    }\n    deinit { print(\"car out: \\(car)\") }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "deinit",
+              "regex": "deinit\\s*\\{",
+              "say": "Add a deinit."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Hold it in an optional var, work, then release it",
+          "why": "",
+          "hint": "",
+          "line": "var booking: Booking? = Booking(car: \"RX-7\")\nprint(\"servicing\")\nbooking = nil",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "life",
+              "expect": "car in: RX-7\nservicing\ncar out: RX-7"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Two owners",
+      "prompt": "Create a class `Key` whose deinit prints `key destroyed`. Hold one instance in two optional vars, set the first to nil, print `one left`, then set the second to nil.",
+      "requirements": [
+        "Prints `one left` then `key destroyed`"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "class Key {\n    deinit { print(\"key destroyed\") }\n}\n\nvar first: Key? = Key()\nvar second = first\nfirst = nil\nprint(\"one left\")\nsecond = nil\n",
+      "uses": [
+        "sw.arc"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `one left` then `key destroyed`",
+          "expect": "one left\nkey destroyed"
+        }
+      ],
+      "hints": [
+        "The object lives until both are nil."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is ARC?",
+      "back": "Automatic Reference Counting: objects are freed when no strong references remain."
+    }
+  ]
+}

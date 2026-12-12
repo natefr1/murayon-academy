@@ -1,0 +1,228 @@
+{
+  "id": "cs-m13-l02",
+  "course": "cs",
+  "module": "cs-m13",
+  "title": "Tabulation and state",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "cs.tabulation"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Fill a table bottom-up",
+      "body": "**Tabulation** fills a table from the smallest subproblems upward, with no recursion. The hard part is the **state**: what does `dp[i]` (or `dp[i][j]`) mean? Write it in one sentence, then the **transition** and **base cases**.\n\nExample, LCS: `dp[i][j]` = length of the longest common subsequence of `a[:i]` and `b[:j]`."
+    },
+    {
+      "type": "read",
+      "title": "LCS table",
+      "lines": [
+        {
+          "code": "a, b = \"TURBO\", \"TURBINE\"",
+          "explain": ""
+        },
+        {
+          "code": "dp = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]",
+          "explain": ""
+        },
+        {
+          "code": "for i in range(1, len(a) + 1):",
+          "explain": ""
+        },
+        {
+          "code": "    for j in range(1, len(b) + 1):",
+          "explain": ""
+        },
+        {
+          "code": "        dp[i][j] = dp[i-1][j-1] + 1 if a[i-1] == b[j-1] else max(dp[i-1][j], dp[i][j-1])",
+          "explain": ""
+        },
+        {
+          "code": "print(dp[-1][-1])",
+          "explain": "",
+          "predict": {
+            "question": "LCS length?",
+            "options": [
+              "4",
+              "5"
+            ],
+            "answer": 0,
+            "why": "\"TURB\"."
+          }
+        }
+      ],
+      "output": "4"
+    },
+    {
+      "type": "teach",
+      "title": "Space optimisation",
+      "body": "If a row depends only on the previous row, keep two rows: O(m) memory instead of O(n·m)."
+    },
+    {
+      "type": "read",
+      "title": "Edit distance with two rows",
+      "lines": [
+        {
+          "code": "def edit(a, b):",
+          "explain": ""
+        },
+        {
+          "code": "    prev = list(range(len(b) + 1))",
+          "explain": ""
+        },
+        {
+          "code": "    for i in range(1, len(a) + 1):",
+          "explain": ""
+        },
+        {
+          "code": "        cur = [i] + [0] * len(b)",
+          "explain": ""
+        },
+        {
+          "code": "        for j in range(1, len(b) + 1):",
+          "explain": ""
+        },
+        {
+          "code": "            cur[j] = prev[j-1] if a[i-1] == b[j-1] else 1 + min(prev[j], cur[j-1], prev[j-1])",
+          "explain": ""
+        },
+        {
+          "code": "        prev = cur",
+          "explain": ""
+        },
+        {
+          "code": "    return prev[-1]",
+          "explain": ""
+        },
+        {
+          "code": "print(edit(\"sunday\", \"saturday\"))",
+          "explain": ""
+        }
+      ],
+      "output": "3"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "First step in designing a DP?",
+          "options": [
+            "Define the state precisely",
+            "Write the loops"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "When can you keep only two rows?",
+          "options": [
+            "When each row depends only on the previous",
+            "Never"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Longest increasing subsequence",
+      "goal": "```\nstart: [1, 1, 1, 1, 1, 1, 1, 1]\ndp: [1, 1, 1, 2, 2, 3, 4, 4] answer: 4\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "cs.tabulation",
+        "cs.memo"
+      ],
+      "steps": [
+        {
+          "goal": "dp[i] = length of the longest increasing subsequence ending at i",
+          "why": "",
+          "hint": "",
+          "line": "xs = [10, 9, 2, 5, 3, 7, 101, 18]\ndp = [1] * len(xs)\nprint(\"start:\", dp)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step1",
+              "expect": "start: [1, 1, 1, 1, 1, 1, 1, 1]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Fill it: extend any smaller earlier element",
+          "why": "O(n²); a patience-sort version is O(n log n).",
+          "hint": "",
+          "line": "for i in range(len(xs)):\n    for j in range(i):\n        if xs[j] < xs[i]:\n            dp[i] = max(dp[i], dp[j] + 1)\nprint(\"dp:\", dp, \"answer:\", max(dp))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "start: [1, 1, 1, 1, 1, 1, 1, 1]\ndp: [1, 1, 1, 2, 2, 3, 4, 4] answer: 4"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Min cost climbing",
+      "prompt": "`cost = [10, 15, 20]`: you may start at step 0 or 1 and climb 1 or 2 steps, paying each step's cost. Tabulate `dp[i] = cost[i] + min(dp[i-1], dp[i-2])` and print `min(dp[-1], dp[-2])`.",
+      "requirements": [
+        "Prints 15"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "cost = [10, 15, 20]\ndp = cost[:2] + [0] * (len(cost) - 2)\nfor i in range(2, len(cost)):\n    dp[i] = cost[i] + min(dp[i - 1], dp[i - 2])\nprint(min(dp[-1], dp[-2]))\n",
+      "uses": [
+        "cs.tabulation"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints 15",
+          "expect": "15"
+        }
+      ],
+      "hints": [
+        "Base cases are the first two costs."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a DP state?",
+      "back": "A precise description of what each table entry means."
+    }
+  ]
+}

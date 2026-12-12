@@ -1,0 +1,287 @@
+{
+  "id": "sw-m14-l03",
+  "course": "swift",
+  "module": "sw-m14",
+  "title": "API clients",
+  "minutes": 18,
+  "lang": "swift",
+  "teaches": [
+    "sw.api-client"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "One place for networking",
+      "body": "Wrap networking in a client type with typed errors, and hide the transport behind a protocol so tests and previews can use fake data:\n\n```swift\nprotocol Transport {\n    func get(_ path: String) async throws -> (Int, Data)   // status, body\n}\n\nstruct PartsAPI {\n    let transport: Transport\n    func parts() async throws -> [Part] {\n        let (status, data) = try await transport.get(\"/parts\")\n        guard (200..<300).contains(status) else { throw APIError.status(status) }\n        return try JSONDecoder().decode([Part].self, from: data)\n    }\n}\n```\n\nThe real `Transport` uses URLSession; the fake returns canned JSON."
+    },
+    {
+      "type": "read",
+      "title": "Mapping status codes",
+      "lines": [
+        {
+          "code": "enum APIError: Error, Equatable { case unauthorized, notFound, server(Int), other(Int) }",
+          "explain": ""
+        },
+        {
+          "code": "func check(_ status: Int) -> APIError? {",
+          "explain": ""
+        },
+        {
+          "code": "    switch status {",
+          "explain": ""
+        },
+        {
+          "code": "    case 200..<300: return nil",
+          "explain": ""
+        },
+        {
+          "code": "    case 401: return .unauthorized",
+          "explain": ""
+        },
+        {
+          "code": "    case 404: return .notFound",
+          "explain": ""
+        },
+        {
+          "code": "    case 500..<600: return .server(status)",
+          "explain": ""
+        },
+        {
+          "code": "    default: return .other(status)",
+          "explain": ""
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "print([200, 401, 404, 503].map { check($0) == nil ? \"ok\" : \"\\(check($0)!)\" })",
+          "explain": ""
+        }
+      ],
+      "output": "[\"ok\", \"unauthorized\", \"notFound\", \"server(503)\"]"
+    },
+    {
+      "type": "teach",
+      "title": "Fakes for testing",
+      "body": "A fake transport makes the client run instantly and deterministically, with no network at all."
+    },
+    {
+      "type": "read",
+      "title": "A fake transport",
+      "lines": [
+        {
+          "code": "import Foundation",
+          "explain": ""
+        },
+        {
+          "code": "protocol Transport { func get(_ path: String) async throws -> (Int, Data) }",
+          "explain": ""
+        },
+        {
+          "code": "struct FakeTransport: Transport {",
+          "explain": ""
+        },
+        {
+          "code": "    let routes: [String: (Int, String)]",
+          "explain": ""
+        },
+        {
+          "code": "    func get(_ path: String) async throws -> (Int, Data) {",
+          "explain": ""
+        },
+        {
+          "code": "        let (status, body) = routes[path] ?? (404, \"\")",
+          "explain": ""
+        },
+        {
+          "code": "        return (status, Data(body.utf8))",
+          "explain": ""
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "let fake = FakeTransport(routes: [\"/ping\": (200, \"pong\")])",
+          "explain": ""
+        },
+        {
+          "code": "let (s1, d1) = try! await fake.get(\"/ping\")",
+          "explain": ""
+        },
+        {
+          "code": "let (s2, _) = try! await fake.get(\"/nope\")",
+          "explain": ""
+        },
+        {
+          "code": "print(s1, String(decoding: d1, as: UTF8.self), s2)",
+          "explain": ""
+        }
+      ],
+      "output": "200 pong 404"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why put the transport behind a protocol?",
+          "options": [
+            "So tests can use a fake without the network",
+            "For speed"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Which status range means success?",
+          "options": [
+            "200..<300",
+            "100..<200"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Parts client",
+      "goal": "```\n2 parts\nerror: unauthorized\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.api-client",
+        "sw.decoding",
+        "sw.async",
+        "sw.protocols"
+      ],
+      "steps": [
+        {
+          "goal": "Transport protocol, a fake, and an error type",
+          "why": "",
+          "hint": "",
+          "line": "import Foundation\n\nprotocol Transport {\n    func get(_ path: String) async throws -> (Int, Data)\n}\n\nstruct Fake: Transport {\n    let status: Int\n    let body: String\n    func get(_ path: String) async throws -> (Int, Data) { (status, Data(body.utf8)) }\n}\n\nenum APIError: Error {\n    case unauthorized\n    case status(Int)\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "proto",
+              "regex": "protocol\\s+Transport",
+              "say": "Declare Transport."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "A PartsAPI client that checks status then decodes",
+          "why": "",
+          "hint": "",
+          "line": "struct Part: Decodable {\n    let name: String\n}\n\nstruct PartsAPI {\n    let transport: Transport\n    func parts() async throws -> [Part] {\n        let (status, data) = try await transport.get(\"/parts\")\n        if status == 401 { throw APIError.unauthorized }\n        guard (200..<300).contains(status) else { throw APIError.status(status) }\n        return try JSONDecoder().decode([Part].self, from: data)\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "client",
+              "regex": "struct\\s+PartsAPI",
+              "say": "Write the client."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Call it with a good and a 401 fake",
+          "why": "",
+          "hint": "",
+          "line": "for fake in [Fake(status: 200, body: #\"[{\"name\":\"plugs\"},{\"name\":\"filter\"}]\"#), Fake(status: 401, body: \"\")] {\n    do {\n        let parts = try await PartsAPI(transport: fake).parts()\n        print(\"\\(parts.count) parts\")\n    } catch {\n        print(\"error: \\(error)\")\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "client",
+              "expect": "2 parts\nerror: unauthorized"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Retryable?",
+      "prompt": "Write `func retryable(_ status: Int) -> Bool` returning true for 429 and any 5xx. Print the results for 200, 429 and 503 on one line.",
+      "requirements": [
+        "Prints `false true true`"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "func retryable(_ status: Int) -> Bool {\n    status == 429 || (500..<600).contains(status)\n}\n\nprint(retryable(200), retryable(429), retryable(503))\n",
+      "uses": [
+        "sw.api-client"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `false true true`",
+          "expect": "false true true"
+        }
+      ],
+      "hints": [
+        "429 means \"too many requests\"."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why wrap networking in a client type?",
+      "back": "One place for errors, decoding and auth, and easy to fake in tests."
+    }
+  ]
+}

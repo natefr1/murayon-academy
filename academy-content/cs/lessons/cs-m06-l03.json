@@ -1,0 +1,213 @@
+{
+  "id": "cs-m06-l03",
+  "course": "cs",
+  "module": "cs-m06",
+  "title": "Balanced trees",
+  "minutes": 12,
+  "lang": "python",
+  "teaches": [
+    "cs.balanced"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Guaranteeing O(log n)",
+      "body": "Self-balancing trees keep the height O(log n) after every insert/delete:\n\n- **AVL**: subtree heights differ by at most 1; fixes with rotations\n- **red-black**: looser rules, fewer rotations (Java TreeMap, C++ map, Linux scheduler)\n- **B-trees**: many keys per node, shallow and disk-friendly (databases, filesystems)\n\nThe core tool is a **rotation**, which re-hangs nodes without breaking BST order."
+    },
+    {
+      "type": "read",
+      "title": "Balance factor",
+      "lines": [
+        {
+          "code": "class T:\n    def __init__(self, v, left=None, right=None):\n        self.v, self.left, self.right = v, left, right",
+          "explain": ""
+        },
+        {
+          "code": "def h(t): return 0 if t is None else 1 + max(h(t.left), h(t.right))",
+          "explain": ""
+        },
+        {
+          "code": "chain = T(1, None, T(2, None, T(3)))",
+          "explain": "Right-heavy."
+        },
+        {
+          "code": "print(h(chain.left) - h(chain.right))",
+          "explain": "Balance factor of the root.",
+          "predict": {
+            "question": "Is it balanced (|bf| ≤ 1)?",
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "-2"
+    },
+    {
+      "type": "teach",
+      "title": "Left rotation",
+      "body": "For a right-heavy node x with right child y: y becomes the root, x becomes y's left child, and y's old left subtree becomes x's right."
+    },
+    {
+      "type": "read",
+      "title": "Rotate left",
+      "lines": [
+        {
+          "code": "class T:\n    def __init__(self, v, left=None, right=None):\n        self.v, self.left, self.right = v, left, right",
+          "explain": ""
+        },
+        {
+          "code": "def h(t): return 0 if t is None else 1 + max(h(t.left), h(t.right))",
+          "explain": ""
+        },
+        {
+          "code": "def rotate_left(x): y = x.right; x.right = y.left; y.left = x; return y",
+          "explain": ""
+        },
+        {
+          "code": "root = rotate_left(T(1, None, T(2, None, T(3))))",
+          "explain": ""
+        },
+        {
+          "code": "print(root.v, root.left.v, root.right.v, h(root))",
+          "explain": "",
+          "predict": {
+            "question": "New root?",
+            "options": [
+              "2",
+              "1"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "2 1 3 2"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why balance a BST?",
+          "options": [
+            "Keep height O(log n)",
+            "Sort the keys"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Which tree do databases use?",
+          "options": [
+            "B-trees",
+            "AVL trees"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Balanced from sorted",
+      "goal": "```\nroot 6\nheight 4 for 10 keys\n```",
+      "file": "main.py",
+      "start": "class T:\n    def __init__(self, v, left=None, right=None):\n        self.v, self.left, self.right = v, left, right\n\n",
+      "uses": [
+        "cs.balanced",
+        "cs.bst"
+      ],
+      "steps": [
+        {
+          "goal": "Build a balanced BST from a sorted list by picking middles",
+          "why": "",
+          "hint": "",
+          "line": "def build(xs):\n    if not xs:\n        return None\n    mid = len(xs) // 2\n    return T(xs[mid], build(xs[:mid]), build(xs[mid + 1:]))\n\nroot = build(list(range(1, 11)))\nprint(\"root\", root.v)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step1",
+              "expect": "root 6"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Its height stays logarithmic",
+          "why": "",
+          "hint": "",
+          "line": "def h(t):\n    return 0 if t is None else 1 + max(h(t.left), h(t.right))\n\nprint(f\"height {h(root)} for 10 keys\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "root 6\nheight 4 for 10 keys"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Is it balanced",
+      "prompt": "Write `balanced(t)` returning True if every node's subtree heights differ by at most 1. Print it for `T(2, T(1), T(3))` and for `T(1, None, T(2, None, T(3)))`.",
+      "requirements": [
+        "Prints True then False"
+      ],
+      "file": "main.py",
+      "start": "class T:\n    def __init__(self, v, left=None, right=None):\n        self.v, self.left, self.right = v, left, right\n\n",
+      "solution": "class T:\n    def __init__(self, v, left=None, right=None):\n        self.v, self.left, self.right = v, left, right\n\ndef h(t):\n    return 0 if t is None else 1 + max(h(t.left), h(t.right))\n\ndef balanced(t):\n    if t is None:\n        return True\n    return abs(h(t.left) - h(t.right)) <= 1 and balanced(t.left) and balanced(t.right)\n\nprint(balanced(T(2, T(1), T(3))))\nprint(balanced(T(1, None, T(2, None, T(3)))))\n",
+      "uses": [
+        "cs.balanced"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints True then False",
+          "expect": "True\nFalse"
+        }
+      ],
+      "hints": [
+        "Check every node."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What keeps AVL and red-black trees fast?",
+      "back": "Rotations that keep the height O(log n)."
+    }
+  ]
+}

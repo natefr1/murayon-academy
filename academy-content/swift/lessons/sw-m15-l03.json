@@ -1,0 +1,197 @@
+{
+  "id": "sw-m15-l03",
+  "course": "swift",
+  "module": "sw-m15",
+  "title": "Accessibility and adaptive layout",
+  "minutes": 18,
+  "lang": "swift",
+  "teaches": [
+    "sw.a11y-layout"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Everyone uses your app",
+      "body": "```swift\nImage(systemName: \"gauge\")\n    .accessibilityLabel(\"Boost\")\n    .accessibilityValue(\"14 psi\")\nText(\"RX-7\").font(.headline)            // scales with Dynamic Type\nViewThatFits { WideLayout(); NarrowLayout() }\n@Environment(\\.horizontalSizeClass) var sizeClass\n```\n\n- VoiceOver reads **labels** and **values**: give icons a label, combine related elements\n- **Dynamic Type**: use text styles, not fixed point sizes\n- Contrast and Reduce Motion\n- **Adaptive layout**: pick columns from available width/size class instead of device checks\n\n> **MAC**: this code needs macOS with Xcode (or the cloud Mac runner). The lab below runs everywhere."
+    },
+    {
+      "type": "read",
+      "title": "Spoken descriptions",
+      "lines": [
+        {
+          "code": "struct Gauge { let name: String; let value: Double; let unit: String; let warning: Bool }",
+          "explain": ""
+        },
+        {
+          "code": "func accessibilityText(_ g: Gauge) -> String {",
+          "explain": ""
+        },
+        {
+          "code": "    let v = g.value == g.value.rounded() ? \"\\(Int(g.value))\" : \"\\(g.value)\"",
+          "explain": "Say \"14\", not \"14.0\"."
+        },
+        {
+          "code": "    return \"\\(g.name), \\(v) \\(g.unit)\" + (g.warning ? \", warning\" : \"\")",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "print(accessibilityText(Gauge(name: \"Boost\", value: 14, unit: \"psi\", warning: false)))",
+          "explain": ""
+        },
+        {
+          "code": "print(accessibilityText(Gauge(name: \"Oil temp\", value: 121.5, unit: \"degrees\", warning: true)))",
+          "explain": ""
+        }
+      ],
+      "output": "Boost, 14 psi\nOil temp, 121.5 degrees, warning"
+    },
+    {
+      "type": "teach",
+      "title": "Columns from width",
+      "body": "Compute the layout from the space you actually have."
+    },
+    {
+      "type": "read",
+      "title": "Adaptive grid",
+      "lines": [
+        {
+          "code": "func columns(width: Double, minCell: Double = 160) -> Int { max(1, Int(width / minCell)) }",
+          "explain": ""
+        },
+        {
+          "code": "for w in [320.0, 768.0, 1366.0] { print(Int(w), \"->\", columns(width: w)) }",
+          "explain": "Phone, tablet portrait, laptop."
+        }
+      ],
+      "output": "320 -> 2\n768 -> 4\n1366 -> 8"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does an image-only button need for VoiceOver?",
+          "options": [
+            "An accessibility label",
+            "A bigger icon"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How should layouts adapt?",
+          "options": [
+            "To available space / size class",
+            "To specific device models"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Dashboard layout",
+      "goal": "```\ncompact: 1 column, 6 rows\nregular: 3 columns, 2 rows\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.a11y-layout",
+        "sw.enums",
+        "sw.ops"
+      ],
+      "steps": [
+        {
+          "goal": "A size-class enum with a column count",
+          "why": "",
+          "hint": "",
+          "line": "enum SizeClass: String {\n    case compact, regular\n    var columns: Int { self == .compact ? 1 : 3 }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "size",
+              "regex": "enum\\s+SizeClass",
+              "say": "Declare SizeClass."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Compute rows for six gauges in each size class",
+          "why": "",
+          "hint": "",
+          "line": "let gauges = 6\nfor sc in [SizeClass.compact, .regular] {\n    let rows = (gauges + sc.columns - 1) / sc.columns\n    let cols = sc.columns == 1 ? \"1 column\" : \"\\(sc.columns) columns\"\n    print(\"\\(sc.rawValue): \\(cols), \\(rows) rows\")\n}",
+          "explain": "Ceiling division: (n + c − 1) / c.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "layout",
+              "expect": "compact: 1 column, 6 rows\nregular: 3 columns, 2 rows"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Label a button",
+      "prompt": "Write `func label(icon: String) -> String` mapping `\"trash\"` to `\"Delete\"`, `\"plus\"` to `\"Add\"`, anything else to the icon name. Print the labels for `[\"trash\", \"plus\", \"gear\"]`.",
+      "requirements": [
+        "Prints `[\"Delete\", \"Add\", \"gear\"]`"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "func label(icon: String) -> String {\n    switch icon {\n    case \"trash\": return \"Delete\"\n    case \"plus\": return \"Add\"\n    default: return icon\n    }\n}\n\nprint([\"trash\", \"plus\", \"gear\"].map { label(icon: $0) })\n",
+      "uses": [
+        "sw.a11y-layout"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `[\"Delete\", \"Add\", \"gear\"]`",
+          "expect": "[\"Delete\", \"Add\", \"gear\"]"
+        }
+      ],
+      "hints": [
+        "switch on strings."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Name two accessibility essentials.",
+      "back": "Labels for VoiceOver and Dynamic Type text styles."
+    }
+  ]
+}

@@ -1,0 +1,246 @@
+{
+  "id": "cs-m05-l02",
+  "course": "cs",
+  "module": "cs-m05",
+  "title": "Collisions",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "cs.collisions"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Two keys, one bucket",
+      "body": "Different keys can land in the same bucket: a **collision**. Two main fixes:\n\n- **separate chaining**: each bucket holds a small list of (key, value) pairs\n- **open addressing**: on collision, probe the next slot (`(i + 1) % n`) until a free one (linear probing). Python's dict uses a form of open addressing."
+    },
+    {
+      "type": "read",
+      "title": "Chaining",
+      "lines": [
+        {
+          "code": "class ChainMap:",
+          "explain": ""
+        },
+        {
+          "code": "    def __init__(self, n=4): self.b = [[] for _ in range(n)]",
+          "explain": ""
+        },
+        {
+          "code": "    def put(self, k, v):",
+          "explain": ""
+        },
+        {
+          "code": "        chain = self.b[len(k) % len(self.b)]",
+          "explain": "A deliberately bad hash: string length."
+        },
+        {
+          "code": "        for pair in chain:",
+          "explain": ""
+        },
+        {
+          "code": "            if pair[0] == k: pair[1] = v; return",
+          "explain": ""
+        },
+        {
+          "code": "        chain.append([k, v])",
+          "explain": ""
+        },
+        {
+          "code": "m = ChainMap()",
+          "explain": ""
+        },
+        {
+          "code": "for k in [\"rx7\", \"s13\", \"fd\", \"ae86\"]: m.put(k, 1)",
+          "explain": ""
+        },
+        {
+          "code": "print([len(c) for c in m.b])",
+          "explain": "",
+          "predict": {
+            "question": "Why do rx7 and s13 collide?",
+            "options": [
+              "Same length",
+              "Same letters"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[1, 0, 1, 2]"
+    },
+    {
+      "type": "teach",
+      "title": "Linear probing",
+      "body": "Insert at the hashed slot; if taken, try the next. Lookups follow the same path until they find the key or an empty slot."
+    },
+    {
+      "type": "read",
+      "title": "Probing",
+      "lines": [
+        {
+          "code": "slots = [None] * 5",
+          "explain": ""
+        },
+        {
+          "code": "def put(k):",
+          "explain": ""
+        },
+        {
+          "code": "    i = k % 5",
+          "explain": ""
+        },
+        {
+          "code": "    while slots[i] is not None: i = (i + 1) % 5",
+          "explain": ""
+        },
+        {
+          "code": "    slots[i] = k",
+          "explain": ""
+        },
+        {
+          "code": "for k in [7, 12, 17]: put(k)",
+          "explain": "All hash to 2."
+        },
+        {
+          "code": "print(slots)",
+          "explain": "",
+          "predict": {
+            "question": "Where does 17 go?",
+            "options": [
+              "Slot 4",
+              "Slot 2"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[None, None, 7, 12, 17]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is a collision?",
+          "options": [
+            "Two keys hashing to the same bucket",
+            "Two equal keys"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Linear probing on collision tries?",
+          "options": [
+            "The next slot",
+            "A new table"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Hash map with chaining",
+      "goal": "```\nRX-7 -> 255\nmissing -> None\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "cs.collisions",
+        "cs.hashfn"
+      ],
+      "steps": [
+        {
+          "goal": "A chained map with put and get",
+          "why": "",
+          "hint": "",
+          "line": "import zlib\n\nclass HashMap:\n    def __init__(self, n=8):\n        self.buckets = [[] for _ in range(n)]\n\n    def _chain(self, k):\n        return self.buckets[zlib.crc32(k.encode()) % len(self.buckets)]\n\n    def put(self, k, v):\n        chain = self._chain(k)\n        for pair in chain:\n            if pair[0] == k:\n                pair[1] = v\n                return\n        chain.append([k, v])\n\n    def get(self, k):\n        for key, v in self._chain(k):\n            if key == k:\n                return v\n        return None",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+zlib",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Store and look up",
+          "why": "",
+          "hint": "",
+          "line": "m = HashMap()\nm.put(\"RX-7\", 200)\nm.put(\"RX-7\", 255)\nprint(\"RX-7 ->\", m.get(\"RX-7\"))\nprint(\"missing ->\", m.get(\"Supra\"))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "RX-7 -> 255\nmissing -> None"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Probe count",
+      "prompt": "In a table of 7 slots using `k % 7` and linear probing, insert 3, 10 and 17. Print the slots list.",
+      "requirements": [
+        "Prints the slots after probing"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "slots = [None] * 7\nfor k in [3, 10, 17]:\n    i = k % 7\n    while slots[i] is not None:\n        i = (i + 1) % 7\n    slots[i] = k\nprint(slots)\n",
+      "uses": [
+        "cs.collisions"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints the slots after probing",
+          "expect": "[None, None, None, 3, 10, 17, None]"
+        }
+      ],
+      "hints": [
+        "All three hash to 3."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Two collision strategies?",
+      "back": "Separate chaining and open addressing (e.g. linear probing)."
+    }
+  ]
+}

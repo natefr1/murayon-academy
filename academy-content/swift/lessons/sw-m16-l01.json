@@ -1,0 +1,303 @@
+{
+  "id": "sw-m16-l01",
+  "course": "swift",
+  "module": "sw-m16",
+  "title": "Delegates",
+  "minutes": 15,
+  "lang": "swift",
+  "teaches": [
+    "sw.delegates"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "How UIKit talks back",
+      "body": "UIKit (the older, still-everywhere UI framework) reports events through **delegates**: an object you hand to a control, which it calls at the right moments.\n\n```swift\nfinal class SearchVC: UIViewController, UITextFieldDelegate {\n    let field = UITextField()\n    override func viewDidLoad() {\n        super.viewDidLoad()\n        field.delegate = self\n    }\n    func textFieldShouldReturn(_ tf: UITextField) -> Bool {\n        search(tf.text ?? \"\")\n        return true\n    }\n}\n```\n\nThe control holds its delegate **weakly** (otherwise view controller → field → delegate → view controller is a cycle), so delegate protocols are class-only (`AnyObject`).\n\n> **MAC**: this code needs macOS with Xcode (or the cloud Mac runner). The lab below runs everywhere."
+    },
+    {
+      "type": "read",
+      "title": "A delegate protocol",
+      "lines": [
+        {
+          "code": "protocol TimerDelegate: AnyObject {",
+          "explain": "`AnyObject`: only classes can conform, so `weak` works."
+        },
+        {
+          "code": "    func timer(_ t: LapTimer, didFinishLap seconds: Int)",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "final class LapTimer {",
+          "explain": ""
+        },
+        {
+          "code": "    weak var delegate: TimerDelegate?",
+          "explain": ""
+        },
+        {
+          "code": "    func finish(_ s: Int) { delegate?.timer(self, didFinishLap: s) }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "final class Dashboard: TimerDelegate {",
+          "explain": ""
+        },
+        {
+          "code": "    func timer(_ t: LapTimer, didFinishLap seconds: Int) { print(\"dash shows \\(seconds)s\") }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "let timer = LapTimer()",
+          "explain": ""
+        },
+        {
+          "code": "let dash = Dashboard()",
+          "explain": ""
+        },
+        {
+          "code": "timer.delegate = dash",
+          "explain": ""
+        },
+        {
+          "code": "timer.finish(58)",
+          "explain": ""
+        }
+      ],
+      "output": "dash shows 58s"
+    },
+    {
+      "type": "teach",
+      "title": "Should / did / will",
+      "body": "Delegate methods follow naming conventions: `should…` asks permission (returns Bool), `will…` is about to happen, `did…` already happened."
+    },
+    {
+      "type": "read",
+      "title": "Asking the delegate",
+      "lines": [
+        {
+          "code": "protocol FieldDelegate: AnyObject { func shouldAccept(_ text: String) -> Bool }",
+          "explain": ""
+        },
+        {
+          "code": "final class Field {",
+          "explain": ""
+        },
+        {
+          "code": "    weak var delegate: FieldDelegate?",
+          "explain": ""
+        },
+        {
+          "code": "    var text = \"\"",
+          "explain": ""
+        },
+        {
+          "code": "    func enter(_ s: String) { if delegate?.shouldAccept(s) ?? true { text = s } }",
+          "explain": "No delegate: accept by default."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "final class DigitsOnly: FieldDelegate {",
+          "explain": ""
+        },
+        {
+          "code": "    func shouldAccept(_ text: String) -> Bool { Int(text) != nil }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "let f = Field(); let rule = DigitsOnly(); f.delegate = rule",
+          "explain": ""
+        },
+        {
+          "code": "f.enter(\"7200\"); f.enter(\"fast\")",
+          "explain": ""
+        },
+        {
+          "code": "print(f.text)",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`7200`",
+              "`fast`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "7200"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why are delegates usually weak?",
+          "options": [
+            "To avoid retain cycles",
+            "For speed"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "A `should…` delegate method usually returns...",
+          "options": [
+            "A Bool permission",
+            "Nothing"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Download delegate",
+      "goal": "```\nprogress 50%\nprogress 100%\nfinished parts.json\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.delegates",
+        "sw.weak",
+        "sw.protocols"
+      ],
+      "steps": [
+        {
+          "goal": "A class-only delegate protocol",
+          "why": "",
+          "hint": "",
+          "line": "protocol DownloadDelegate: AnyObject {\n    func progress(_ percent: Int)\n    func finished(_ file: String)\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "proto",
+              "regex": "protocol\\s+DownloadDelegate\\s*:\\s*AnyObject",
+              "say": "Make it class-only."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "A Downloader that reports to a weak delegate",
+          "why": "",
+          "hint": "",
+          "line": "final class Downloader {\n    weak var delegate: DownloadDelegate?\n    func run(_ file: String) {\n        for p in [50, 100] { delegate?.progress(p) }\n        delegate?.finished(file)\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "weak",
+              "regex": "weak\\s+var\\s+delegate",
+              "say": "Hold the delegate weakly."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "A screen that conforms, then run",
+          "why": "",
+          "hint": "",
+          "line": "final class Screen: DownloadDelegate {\n    func progress(_ percent: Int) { print(\"progress \\(percent)%\") }\n    func finished(_ file: String) { print(\"finished \\(file)\") }\n}\n\nlet screen = Screen()\nlet downloader = Downloader()\ndownloader.delegate = screen\ndownloader.run(\"parts.json\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "dl",
+              "expect": "progress 50%\nprogress 100%\nfinished parts.json"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "No delegate, no crash",
+      "prompt": "With `protocol Ping: AnyObject { func ping() }` and `final class Source { weak var delegate: Ping?; func fire() { delegate?.ping() } }`, call `fire()` with no delegate set, then print `safe`.",
+      "requirements": [
+        "Prints `safe`"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "protocol Ping: AnyObject {\n    func ping()\n}\n\nfinal class Source {\n    weak var delegate: Ping?\n    func fire() { delegate?.ping() }\n}\n\nSource().fire()\nprint(\"safe\")\n",
+      "uses": [
+        "sw.delegates"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `safe`",
+          "expect": "safe"
+        }
+      ],
+      "hints": [
+        "Optional chaining does nothing when nil."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is the delegate pattern?",
+      "back": "An object hands event callbacks to another object that conforms to a protocol, held weakly."
+    }
+  ]
+}

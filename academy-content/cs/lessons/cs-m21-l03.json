@@ -1,0 +1,233 @@
+{
+  "id": "cs-m21-l03",
+  "course": "cs",
+  "module": "cs-m21",
+  "title": "Approximation and heuristics",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "cs.approx"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Good enough, fast",
+      "body": "For NP-hard optimisation problems:\n\n- **approximation algorithms** guarantee a ratio: vertex cover by taking both ends of uncovered edges is within 2× optimal\n- **heuristics**: nearest-neighbour for the traveling salesman, local search, simulated annealing (no guarantee, often good)\n- **exact for small n**: brute force or DP up to ~20-30 items\n\nAlways compare a heuristic against the exact answer on small cases."
+    },
+    {
+      "type": "read",
+      "title": "2-approximate vertex cover",
+      "lines": [
+        {
+          "code": "edges = [(1, 2), (1, 3), (2, 4), (3, 4), (4, 5)]",
+          "explain": ""
+        },
+        {
+          "code": "cover = set()",
+          "explain": ""
+        },
+        {
+          "code": "for u, v in edges:",
+          "explain": ""
+        },
+        {
+          "code": "    if u not in cover and v not in cover: cover |= {u, v}",
+          "explain": ""
+        },
+        {
+          "code": "print(sorted(cover))",
+          "explain": "Optimal is {1, 4} (size 2).",
+          "predict": {
+            "question": "Within 2× optimal?",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[1, 2, 3, 4]"
+    },
+    {
+      "type": "teach",
+      "title": "Nearest neighbour TSP",
+      "body": "Always drive to the closest unvisited city. Fast, usually 20-25% above optimal."
+    },
+    {
+      "type": "read",
+      "title": "Heuristic vs exact",
+      "lines": [
+        {
+          "code": "from itertools import permutations",
+          "explain": ""
+        },
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "pts = {\"A\": (0, 0), \"B\": (0, 3), \"C\": (4, 3), \"D\": (4, 0), \"E\": (2, 5)}",
+          "explain": ""
+        },
+        {
+          "code": "d = lambda a, b: math.dist(pts[a], pts[b])",
+          "explain": ""
+        },
+        {
+          "code": "tour_len = lambda t: sum(d(t[i], t[(i + 1) % len(t)]) for i in range(len(t)))",
+          "explain": ""
+        },
+        {
+          "code": "tour, left = [\"A\"], set(pts) - {\"A\"}",
+          "explain": ""
+        },
+        {
+          "code": "while left: nxt = min(left, key=lambda c: d(tour[-1], c)); tour.append(nxt); left.remove(nxt)",
+          "explain": ""
+        },
+        {
+          "code": "best = min(tour_len((\"A\",) + p) for p in permutations(\"BCDE\"))",
+          "explain": ""
+        },
+        {
+          "code": "print(round(tour_len(tour), 2), round(best, 2))",
+          "explain": "",
+          "predict": {
+            "question": "Is the heuristic optimal here?",
+            "options": [
+              "Check the two numbers",
+              "Always"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "15.66 15.66"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does an approximation algorithm guarantee?",
+          "options": [
+            "A bound relative to optimal",
+            "The optimal answer"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How should you evaluate a heuristic?",
+          "options": [
+            "Compare with exact answers on small cases",
+            "Trust it"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Greedy set cover",
+      "goal": "```\n6 services\nteam: ['Ava', 'Sam', 'Leo']\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "cs.approx",
+        "cs.reductions"
+      ],
+      "steps": [
+        {
+          "goal": "Garage services each mechanic can do",
+          "why": "",
+          "hint": "",
+          "line": "universe = {\"oil\", \"brakes\", \"tune\", \"tyres\", \"wiring\", \"paint\"}\nskills = {\n    \"Ava\": {\"oil\", \"brakes\", \"tyres\"},\n    \"Sam\": {\"tune\", \"wiring\"},\n    \"Leo\": {\"brakes\", \"paint\", \"wiring\"},\n    \"Mia\": {\"oil\", \"tune\"},\n}\nprint(len(universe), \"services\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step1",
+              "expect": "6 services"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Greedy: hire whoever covers the most uncovered services",
+          "why": "Greedy set cover is within a ln(n) factor of optimal.",
+          "hint": "",
+          "line": "left, team = set(universe), []\nwhile left:\n    best = max(skills, key=lambda m: len(skills[m] & left))\n    team.append(best)\n    left -= skills[best]\nprint(\"team:\", team)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "6 services\nteam: ['Ava', 'Sam', 'Leo']"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Nearest neighbour order",
+      "prompt": "From city 0 with distances `D = [[0, 2, 9, 10], [2, 0, 6, 4], [9, 6, 0, 3], [10, 4, 3, 0]]`, build the nearest-neighbour tour and print it.",
+      "requirements": [
+        "Prints [0, 1, 3, 2]"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "D = [[0, 2, 9, 10], [2, 0, 6, 4], [9, 6, 0, 3], [10, 4, 3, 0]]\ntour, left = [0], {1, 2, 3}\nwhile left:\n    nxt = min(left, key=lambda c: D[tour[-1]][c])\n    tour.append(nxt)\n    left.remove(nxt)\nprint(tour)\n",
+      "uses": [
+        "cs.approx"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints [0, 1, 3, 2]",
+          "expect": "[0, 1, 3, 2]"
+        }
+      ],
+      "hints": [
+        "Always go to the closest unvisited city."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you handle NP-hard problems in practice?",
+      "back": "Exact methods for small inputs, approximation algorithms, or heuristics."
+    }
+  ]
+}

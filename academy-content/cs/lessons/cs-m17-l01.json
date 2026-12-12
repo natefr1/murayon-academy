@@ -1,0 +1,212 @@
+{
+  "id": "cs-m17-l01",
+  "course": "cs",
+  "module": "cs-m17",
+  "title": "Inside the CPU",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "cs.cpu"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Fetch, decode, execute",
+      "body": "A CPU repeatedly **fetches** an instruction, **decodes** it, **executes** it and **writes back** results. A **pipeline** overlaps these stages for different instructions, like an assembly line, so ideally one instruction finishes per clock cycle.\n\n**Branches** (`if`) threaten the pipeline: the CPU **predicts** which way they go and throws away work on a misprediction (~15-20 cycles)."
+    },
+    {
+      "type": "read",
+      "title": "A tiny stack machine",
+      "lines": [
+        {
+          "code": "program = [(\"push\", 3), (\"push\", 4), (\"add\", None), (\"push\", 2), (\"mul\", None)]",
+          "explain": "Instructions for a toy CPU."
+        },
+        {
+          "code": "stack = []",
+          "explain": ""
+        },
+        {
+          "code": "for op, arg in program:",
+          "explain": ""
+        },
+        {
+          "code": "    if op == \"push\": stack.append(arg)",
+          "explain": ""
+        },
+        {
+          "code": "    elif op == \"add\": stack.append(stack.pop() + stack.pop())",
+          "explain": ""
+        },
+        {
+          "code": "    elif op == \"mul\": stack.append(stack.pop() * stack.pop())",
+          "explain": ""
+        },
+        {
+          "code": "print(stack)",
+          "explain": "",
+          "predict": {
+            "question": "Result?",
+            "options": [
+              "[14]",
+              "[9]"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[14]"
+    },
+    {
+      "type": "teach",
+      "title": "Pipeline throughput",
+      "body": "With k stages, n instructions take about k + n − 1 cycles instead of k·n."
+    },
+    {
+      "type": "read",
+      "title": "Cycles with and without pipelining",
+      "lines": [
+        {
+          "code": "k, n = 5, 100",
+          "explain": ""
+        },
+        {
+          "code": "print(\"unpipelined:\", k * n, \"pipelined:\", k + n - 1)",
+          "explain": "",
+          "predict": {
+            "question": "Speed-up roughly?",
+            "options": [
+              "5×",
+              "100×"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "unpipelined: 500 pipelined: 104"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does a pipeline overlap?",
+          "options": [
+            "Stages of different instructions",
+            "Two programs"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Cost of a branch misprediction?",
+          "options": [
+            "Discarding pipelined work",
+            "A crash"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Toy CPU with registers",
+      "goal": "```\n4 instructions\nr0 = 12\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "cs.cpu"
+      ],
+      "steps": [
+        {
+          "goal": "Registers and a program",
+          "why": "",
+          "hint": "",
+          "line": "regs = {\"r0\": 0, \"r1\": 0}\nprogram = [(\"load\", \"r0\", 5), (\"load\", \"r1\", 7), (\"add\", \"r0\", \"r1\"), (\"print\", \"r0\", None)]\nprint(len(program), \"instructions\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step1",
+              "expect": "4 instructions"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Fetch-decode-execute loop",
+          "why": "",
+          "hint": "",
+          "line": "pc = 0\nwhile pc < len(program):\n    op, a, b = program[pc]\n    if op == \"load\":\n        regs[a] = b\n    elif op == \"add\":\n        regs[a] += regs[b]\n    elif op == \"print\":\n        print(a, \"=\", regs[a])\n    pc += 1",
+          "explain": "`pc` is the program counter.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "4 instructions\nr0 = 12"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Branch counter",
+      "prompt": "Run the toy instructions `[(\"load\", 3), (\"dec\",), (\"jnz\",), (\"halt\",)]` meaning: load a counter, decrement, jump back to `dec` while non-zero. Print how many `dec` instructions execute.",
+      "requirements": [
+        "Prints 3"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "program = [(\"load\", 3), (\"dec\",), (\"jnz\",), (\"halt\",)]\npc, counter, decs = 0, 0, 0\nwhile program[pc][0] != \"halt\":\n    op = program[pc]\n    if op[0] == \"load\":\n        counter = op[1]\n        pc += 1\n    elif op[0] == \"dec\":\n        counter -= 1\n        decs += 1\n        pc += 1\n    elif op[0] == \"jnz\":\n        pc = 1 if counter != 0 else pc + 1\nprint(decs)\n",
+      "uses": [
+        "cs.cpu"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints 3",
+          "expect": "3"
+        }
+      ],
+      "hints": [
+        "Loop while the counter is non-zero."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a CPU pipeline?",
+      "back": "Overlapping the stages of consecutive instructions to finish about one per cycle."
+    }
+  ]
+}

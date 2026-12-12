@@ -1,0 +1,289 @@
+{
+  "id": "sw-m10-l02",
+  "course": "swift",
+  "module": "sw-m10",
+  "title": "Stacks and result builders",
+  "minutes": 18,
+  "lang": "swift",
+  "teaches": [
+    "sw.builders"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Layout",
+      "body": "```swift\nVStack(alignment: .leading, spacing: 8) {\n    Text(\"RX-7 FC\").font(.title)\n    HStack {\n        Text(\"255 hp\")\n        Spacer()                 // pushes siblings apart\n        Text(\"2800 lb\")\n    }\n    Image(systemName: \"car.fill\")\n        .frame(width: 44, height: 44)\n}\n```\n\n`VStack` (vertical), `HStack` (horizontal), `ZStack` (layered), `Spacer`, `.frame`, `List`, `Grid`, `LazyVStack` for long lists. The braces are a **result builder** (`@ViewBuilder`): each line becomes a child view, and plain `if` works inside.\n\n> **MAC**: this code needs macOS with Xcode (or the cloud Mac runner). The lab below runs everywhere."
+    },
+    {
+      "type": "read",
+      "title": "Building your own builder",
+      "lines": [
+        {
+          "code": "@resultBuilder",
+          "explain": "Turns a block of expressions into one value."
+        },
+        {
+          "code": "struct LinesBuilder {",
+          "explain": ""
+        },
+        {
+          "code": "    static func buildBlock(_ parts: String...) -> [String] { parts }",
+          "explain": "Each line in the block becomes one part."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "func vstack(@LinesBuilder _ content: () -> [String]) -> String {",
+          "explain": ""
+        },
+        {
+          "code": "    content().joined(separator: \"\\n\")",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "print(vstack {",
+          "explain": ""
+        },
+        {
+          "code": "    \"RX-7 FC\"",
+          "explain": "No commas, no array brackets: the builder collects them."
+        },
+        {
+          "code": "    \"255 hp\"",
+          "explain": ""
+        },
+        {
+          "code": "})",
+          "explain": ""
+        }
+      ],
+      "output": "RX-7 FC\n255 hp"
+    },
+    {
+      "type": "teach",
+      "title": "if inside a builder",
+      "body": "`buildOptional` and `buildEither` let `if` statements work inside the block, exactly how `@ViewBuilder` supports conditional views."
+    },
+    {
+      "type": "read",
+      "title": "Conditional lines",
+      "lines": [
+        {
+          "code": "@resultBuilder",
+          "explain": ""
+        },
+        {
+          "code": "struct ListBuilder {",
+          "explain": ""
+        },
+        {
+          "code": "    static func buildBlock(_ parts: [String]...) -> [String] { parts.flatMap { $0 } }",
+          "explain": ""
+        },
+        {
+          "code": "    static func buildExpression(_ s: String) -> [String] { [s] }",
+          "explain": "Each String becomes a one-item array."
+        },
+        {
+          "code": "    static func buildOptional(_ part: [String]?) -> [String] { part ?? [] }",
+          "explain": "Supports `if` without else."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "func card(boosted: Bool, @ListBuilder _ content: (Bool) -> [String]) -> [String] { content(boosted) }",
+          "explain": ""
+        },
+        {
+          "code": "let lines = card(boosted: true) { b in",
+          "explain": ""
+        },
+        {
+          "code": "    \"RX-7\"",
+          "explain": ""
+        },
+        {
+          "code": "    if b { \"turbo: 14 psi\" }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "print(lines)",
+          "explain": ""
+        }
+      ],
+      "output": "[\"RX-7\", \"turbo: 14 psi\"]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What powers SwiftUI's `VStack { ... }` syntax?",
+          "options": [
+            "A result builder (@ViewBuilder)",
+            "An array literal"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does `Spacer()` do in an HStack?",
+          "options": [
+            "Takes up free space, pushing views apart",
+            "Adds a fixed gap"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Text layout engine",
+      "goal": "```\n+----------+\n|RX-7      |\n|255 hp    |\n+----------+\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.builders",
+        "sw.funcs",
+        "sw.closures"
+      ],
+      "steps": [
+        {
+          "goal": "A result builder that collects lines",
+          "why": "",
+          "hint": "",
+          "line": "@resultBuilder\nstruct Lines {\n    static func buildBlock(_ parts: String...) -> [String] { parts }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "builder",
+              "regex": "@resultBuilder",
+              "say": "Mark it @resultBuilder."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "A `box(width:)` function that frames the lines",
+          "why": "",
+          "hint": "",
+          "line": "func box(width: Int, @Lines _ content: () -> [String]) -> String {\n    let edge = \"+\" + String(repeating: \"-\", count: width) + \"+\"\n    let rows = content().map { \"|\" + $0 + String(repeating: \" \", count: max(0, width - $0.count)) + \"|\" }\n    return ([edge] + rows + [edge]).joined(separator: \"\\n\")\n}",
+          "explain": "Padding each row to the width, like a fixed `.frame`.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "box",
+              "regex": "func\\s+box\\s*\\(\\s*width",
+              "say": "Write box(width:)."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Lay out a card",
+          "why": "",
+          "hint": "",
+          "line": "print(box(width: 10) {\n    \"RX-7\"\n    \"255 hp\"\n})",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "card",
+              "expect": "+----------+\n|RX-7      |\n|255 hp    |\n+----------+"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Comma row",
+      "prompt": "Write a result builder `Row` with `buildBlock(_ parts: String...) -> String` returning the parts joined by `\" | \"`, and `func hstack(@Row _ c: () -> String) -> String { c() }`. Print an hstack of `\"255 hp\"` and `\"2800 lb\"`.",
+      "requirements": [
+        "Prints `255 hp | 2800 lb`",
+        "Uses @resultBuilder"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "@resultBuilder\nstruct Row {\n    static func buildBlock(_ parts: String...) -> String {\n        parts.joined(separator: \" | \")\n    }\n}\n\nfunc hstack(@Row _ c: () -> String) -> String {\n    c()\n}\n\nprint(hstack {\n    \"255 hp\"\n    \"2800 lb\"\n})\n",
+      "uses": [
+        "sw.builders"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `255 hp | 2800 lb`",
+          "expect": "255 hp | 2800 lb"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses @resultBuilder",
+          "regex": "@resultBuilder",
+          "say": "Declare a result builder."
+        }
+      ],
+      "hints": [
+        "buildBlock can return any type."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a result builder?",
+      "back": "A type that turns a block of statements into one value; SwiftUI uses @ViewBuilder."
+    }
+  ]
+}

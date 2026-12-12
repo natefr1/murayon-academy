@@ -1,0 +1,262 @@
+{
+  "id": "sw-m11-l02",
+  "course": "swift",
+  "module": "sw-m11",
+  "title": "Bindings and observable models",
+  "minutes": 18,
+  "lang": "swift",
+  "teaches": [
+    "sw.observe"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Sharing state",
+      "body": "```swift\n@Observable\nfinal class Garage {\n    var cars: [String] = []\n}\n\nstruct GarageView: View {\n    @State private var garage = Garage()\n    var body: some View {\n        List(garage.cars, id: \\.self) { Text($0) }\n        AddCarButton(garage: garage)\n    }\n}\n```\n\n- `@Observable` classes (iOS 17+) let views track exactly the properties they read\n- `@Binding var value` in a child edits a parent's state\n- `@Environment` shares values down the tree\n\nKeep logic in the model (testable, runs anywhere) and keep views thin.\n\n> **MAC**: this code needs macOS with Xcode (or the cloud Mac runner). The lab below runs everywhere."
+    },
+    {
+      "type": "read",
+      "title": "A binding is a getter and a setter",
+      "lines": [
+        {
+          "code": "struct Binding<Value> {",
+          "explain": "Simplified version of SwiftUI's Binding."
+        },
+        {
+          "code": "    let getter: () -> Value",
+          "explain": ""
+        },
+        {
+          "code": "    let setter: (Value) -> Void",
+          "explain": ""
+        },
+        {
+          "code": "    var value: Value {",
+          "explain": ""
+        },
+        {
+          "code": "        get { getter() }",
+          "explain": ""
+        },
+        {
+          "code": "        nonmutating set { setter(newValue) }",
+          "explain": "`nonmutating`: writing doesn't change the Binding itself."
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "final class Settings { var psi = 10 }",
+          "explain": "The real owner of the value."
+        },
+        {
+          "code": "let settings = Settings()",
+          "explain": ""
+        },
+        {
+          "code": "let psiBinding = Binding(getter: { settings.psi }, setter: { settings.psi = $0 })",
+          "explain": ""
+        },
+        {
+          "code": "psiBinding.value = 14",
+          "explain": "A child control writes through the binding."
+        },
+        {
+          "code": "print(settings.psi)",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`14`",
+              "`10`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "14"
+    },
+    {
+      "type": "teach",
+      "title": "Observing changes",
+      "body": "Observation boils down to \"tell me when this property changes\". `didSet` and a callback list are the hand-made version."
+    },
+    {
+      "type": "read",
+      "title": "didSet observers",
+      "lines": [
+        {
+          "code": "final class Garage {",
+          "explain": ""
+        },
+        {
+          "code": "    var onChange: [(Int) -> Void] = []",
+          "explain": ""
+        },
+        {
+          "code": "    var cars: [String] = [] {",
+          "explain": ""
+        },
+        {
+          "code": "        didSet { onChange.forEach { $0(cars.count) } }",
+          "explain": "Notify every listener."
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "let garage = Garage()",
+          "explain": ""
+        },
+        {
+          "code": "garage.onChange.append { print(\"badge:\", $0) }",
+          "explain": "A \"view\" that shows a count badge."
+        },
+        {
+          "code": "garage.cars.append(\"RX-7\")",
+          "explain": ""
+        },
+        {
+          "code": "garage.cars.append(\"Miata\")",
+          "explain": ""
+        }
+      ],
+      "output": "badge: 1\nbadge: 2"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does a Binding let a child view do?",
+          "options": [
+            "Read and write a value owned by someone else",
+            "Own the value"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Where should most app logic live?",
+          "options": [
+            "In models, not views",
+            "In view bodies"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Cart model",
+      "goal": "```\ncart: 1 item, $120\ncart: 2 items, $1020\ncart: 1 item, $900\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.observe",
+        "sw.classes",
+        "sw.closures"
+      ],
+      "steps": [
+        {
+          "goal": "An observable Cart class with listeners",
+          "why": "",
+          "hint": "",
+          "line": "final class Cart {\n    private var listeners: [(Cart) -> Void] = []\n    private(set) var items: [(name: String, price: Int)] = [] {\n        didSet { listeners.forEach { $0(self) } }\n    }\n    var total: Int { items.reduce(0) { $0 + $1.price } }\n    func observe(_ f: @escaping (Cart) -> Void) { listeners.append(f) }\n    func add(_ name: String, _ price: Int) { items.append((name, price)) }\n    func remove(_ name: String) { items.removeAll { $0.name == name } }\n}",
+          "explain": "`@escaping`: the closure is stored for later.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "cart",
+              "regex": "final\\s+class\\s+Cart",
+              "say": "Write the Cart class."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "A \"view\" that prints a summary on every change",
+          "why": "",
+          "hint": "",
+          "line": "let cart = Cart()\ncart.observe { c in\n    let n = c.items.count\n    print(\"cart: \\(n) item\\(n == 1 ? \"\" : \"s\"), $\\(c.total)\")\n}\ncart.add(\"plugs\", 120)\ncart.add(\"turbo\", 900)\ncart.remove(\"plugs\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "cart",
+              "expect": "cart: 1 item, $120\ncart: 2 items, $1020\ncart: 1 item, $900"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Two-way toggle",
+      "prompt": "Using a `Binding<Bool>` struct with `getter`/`setter` closures and a `nonmutating set` value, bind to `final class Prefs { var dark = false }`, set `binding.value = true`, and print `prefs.dark`.",
+      "requirements": [
+        "Prints `true`"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "struct Binding<Value> {\n    let getter: () -> Value\n    let setter: (Value) -> Void\n    var value: Value {\n        get { getter() }\n        nonmutating set { setter(newValue) }\n    }\n}\n\nfinal class Prefs {\n    var dark = false\n}\n\nlet prefs = Prefs()\nlet binding = Binding(getter: { prefs.dark }, setter: { prefs.dark = $0 })\nbinding.value = true\nprint(prefs.dark)\n",
+      "uses": [
+        "sw.observe"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `true`",
+          "expect": "true"
+        }
+      ],
+      "hints": [
+        "The setter writes into prefs."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "@State vs @Binding?",
+      "back": "@State owns a value; @Binding reads and writes a value owned elsewhere."
+    }
+  ]
+}

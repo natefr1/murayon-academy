@@ -1,0 +1,224 @@
+{
+  "id": "cs-m19-l02",
+  "course": "cs",
+  "module": "cs-m19",
+  "title": "TCP and UDP",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "cs.transport"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Reliable vs fast",
+      "body": "- **TCP**: connection (3-way handshake SYN, SYN-ACK, ACK), ordered, reliable delivery with retransmission, flow and congestion control. HTTP, SSH, databases.\n- **UDP**: no connection, no guarantees, low latency. DNS, games, voice, video, QUIC (HTTP/3) builds its own reliability on UDP.\n\n**Ports** identify the application on a host: a connection is (src IP, src port, dst IP, dst port, protocol)."
+    },
+    {
+      "type": "read",
+      "title": "A real TCP echo on localhost",
+      "lines": [
+        {
+          "code": "import socket, threading",
+          "explain": ""
+        },
+        {
+          "code": "srv = socket.socket(); srv.bind((\"127.0.0.1\", 0)); srv.listen()",
+          "explain": "Port 0 lets the OS choose a free port."
+        },
+        {
+          "code": "port = srv.getsockname()[1]",
+          "explain": ""
+        },
+        {
+          "code": "def serve(): c, _ = srv.accept(); c.sendall(c.recv(100).upper()); c.close()",
+          "explain": ""
+        },
+        {
+          "code": "threading.Thread(target=serve).start()",
+          "explain": ""
+        },
+        {
+          "code": "cli = socket.create_connection((\"127.0.0.1\", port)); cli.sendall(b\"rpm 7200\")",
+          "explain": ""
+        },
+        {
+          "code": "print(cli.recv(100).decode()); cli.close(); srv.close()",
+          "explain": "",
+          "predict": {
+            "question": "What comes back?",
+            "options": [
+              "RPM 7200",
+              "rpm 7200"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "RPM 7200"
+    },
+    {
+      "type": "teach",
+      "title": "UDP datagrams",
+      "body": "UDP sends self-contained datagrams; each `sendto` is one message."
+    },
+    {
+      "type": "read",
+      "title": "UDP on localhost",
+      "lines": [
+        {
+          "code": "import socket",
+          "explain": ""
+        },
+        {
+          "code": "rx = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); rx.bind((\"127.0.0.1\", 0))",
+          "explain": ""
+        },
+        {
+          "code": "tx = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)",
+          "explain": ""
+        },
+        {
+          "code": "tx.sendto(b\"lap 3: 61.4\", rx.getsockname())",
+          "explain": ""
+        },
+        {
+          "code": "data, _ = rx.recvfrom(100); print(data.decode()); rx.close(); tx.close()",
+          "explain": "",
+          "predict": {
+            "question": "Was a connection set up?",
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "lap 3: 61.4"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which protocol guarantees ordered delivery?",
+          "options": [
+            "TCP",
+            "UDP"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why do games often use UDP?",
+          "options": [
+            "Low latency; old data is useless anyway",
+            "It is encrypted"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Packet loss simulation",
+      "goal": "```\nUDP received: [1, 2, 4, 5, 6, 8, 9, 10]\nTCP delivered: True retransmissions: 2\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "cs.transport"
+      ],
+      "steps": [
+        {
+          "goal": "Simulate a lossy link deterministically",
+          "why": "",
+          "hint": "",
+          "line": "packets = list(range(1, 11))\nlost = {3, 7}\nreceived = [p for p in packets if p not in lost]\nprint(\"UDP received:\", received)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step1",
+              "expect": "UDP received: [1, 2, 4, 5, 6, 8, 9, 10]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "TCP-style retransmission until all arrive",
+          "why": "",
+          "hint": "",
+          "line": "retries = 0\nmissing = [p for p in packets if p not in received]\nfor p in missing:\n    retries += 1\n    received.append(p)\nprint(\"TCP delivered:\", sorted(received) == packets, \"retransmissions:\", retries)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "UDP received: [1, 2, 4, 5, 6, 8, 9, 10]\nTCP delivered: True retransmissions: 2"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Handshake",
+      "prompt": "Print the three TCP handshake messages in order joined by ` -> `.",
+      "requirements": [
+        "Prints SYN -> SYN-ACK -> ACK"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(\" -> \".join([\"SYN\", \"SYN-ACK\", \"ACK\"]))\n",
+      "uses": [
+        "cs.transport"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints SYN -> SYN-ACK -> ACK",
+          "expect": "SYN -> SYN-ACK -> ACK"
+        }
+      ],
+      "hints": [
+        "Three steps."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "TCP vs UDP?",
+      "back": "TCP: reliable, ordered, connection-based. UDP: connectionless, fast, no guarantees."
+    }
+  ]
+}

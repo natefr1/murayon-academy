@@ -1,0 +1,226 @@
+{
+  "id": "sw-m18-l01",
+  "course": "swift",
+  "module": "sw-m18",
+  "title": "Signing and entitlements",
+  "minutes": 15,
+  "lang": "swift",
+  "teaches": [
+    "sw.signing"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Proving who built it",
+      "body": "Every iOS app is **code-signed**: a certificate (your identity, from the Apple Developer Program) plus a **provisioning profile** (which app ID, which devices, which capabilities).\n\n- **Bundle ID**: `dev.murayon.academy`, unique forever\n- **Entitlements**: capabilities the app may use (push, iCloud, App Groups, Keychain sharing), each enabled for the app ID\n- **Info.plist**: metadata, including the **usage descriptions** iOS shows when asking for camera, location, etc. Missing ones crash the app the moment it asks\n\nXcode's \"Automatically manage signing\" handles most of it. In CI, certificates and profiles are installed from encrypted secrets."
+    },
+    {
+      "type": "read",
+      "title": "Checking usage descriptions",
+      "lines": [
+        {
+          "code": "let plist: [String: String] = [",
+          "explain": "A simplified Info.plist."
+        },
+        {
+          "code": "    \"CFBundleIdentifier\": \"dev.murayon.garage\",",
+          "explain": ""
+        },
+        {
+          "code": "    \"NSLocationWhenInUseUsageDescription\": \"Shows your lap on the track map.\"",
+          "explain": ""
+        },
+        {
+          "code": "]",
+          "explain": ""
+        },
+        {
+          "code": "let features = [\"location\": \"NSLocationWhenInUseUsageDescription\", \"camera\": \"NSCameraUsageDescription\"]",
+          "explain": ""
+        },
+        {
+          "code": "for feature in features.keys.sorted() {",
+          "explain": ""
+        },
+        {
+          "code": "    let ok = plist[features[feature]!] != nil",
+          "explain": ""
+        },
+        {
+          "code": "    print(feature, ok ? \"ok\" : \"MISSING usage description\")",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": "",
+          "predict": {
+            "question": "Which one would crash at runtime?",
+            "options": [
+              "camera",
+              "location"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "camera MISSING usage description\nlocation ok"
+    },
+    {
+      "type": "teach",
+      "title": "Bundle IDs",
+      "body": "Bundle IDs are reverse-DNS: letters, digits, hyphens and dots, at least two parts."
+    },
+    {
+      "type": "read",
+      "title": "Validating a bundle ID",
+      "lines": [
+        {
+          "code": "func validBundleID(_ id: String) -> Bool {",
+          "explain": ""
+        },
+        {
+          "code": "    let parts = id.split(separator: \".\", omittingEmptySubsequences: false)",
+          "explain": ""
+        },
+        {
+          "code": "    return parts.count >= 2 && parts.allSatisfy { !$0.isEmpty && $0.allSatisfy { $0.isLetter || $0.isNumber || $0 == \"-\" } }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "print(validBundleID(\"dev.murayon.academy\"), validBundleID(\"academy\"), validBundleID(\"dev..app\"), validBundleID(\"dev.my app\"))",
+          "explain": ""
+        }
+      ],
+      "output": "true false false false"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What happens if an app requests the camera without NSCameraUsageDescription?",
+          "options": [
+            "It crashes",
+            "It silently fails"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does a provisioning profile tie together?",
+          "options": [
+            "App ID, certificate, devices and capabilities",
+            "Only the icon"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Entitlement audit",
+      "goal": "```\npush: ok\nicloud: not enabled for app ID\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.signing",
+        "sw.sets",
+        "sw.loops"
+      ],
+      "steps": [
+        {
+          "goal": "What the app uses and what the app ID allows",
+          "why": "",
+          "hint": "",
+          "line": "let requested: Set = [\"push\", \"icloud\"]\nlet enabledForAppID: Set = [\"push\", \"app-groups\"]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "sets",
+              "regex": "let\\s+enabledForAppID\\s*:\\s*Set",
+              "say": "Declare both sets."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Report each requested entitlement",
+          "why": "",
+          "hint": "",
+          "line": "for e in requested.sorted().reversed() {\n    print(enabledForAppID.contains(e) ? \"\\(e): ok\" : \"\\(e): not enabled for app ID\")\n}",
+          "explain": "sorted() then reversed() just fixes the print order.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "audit",
+              "expect": "push: ok\nicloud: not enabled for app ID"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Missing keys",
+      "prompt": "Print the sorted list of required keys missing from a plist: required `[\"CFBundleIdentifier\", \"CFBundleVersion\", \"NSCameraUsageDescription\"]`, present `[\"CFBundleIdentifier\"]`. Use sets.",
+      "requirements": [
+        "Prints `[\"CFBundleVersion\", \"NSCameraUsageDescription\"]`"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "let required: Set = [\"CFBundleIdentifier\", \"CFBundleVersion\", \"NSCameraUsageDescription\"]\nlet present: Set = [\"CFBundleIdentifier\"]\nprint(required.subtracting(present).sorted())\n",
+      "uses": [
+        "sw.signing"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `[\"CFBundleVersion\", \"NSCameraUsageDescription\"]`",
+          "expect": "[\"CFBundleVersion\", \"NSCameraUsageDescription\"]"
+        }
+      ],
+      "hints": [
+        "`subtracting`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is an entitlement?",
+      "back": "A capability (push, iCloud, App Groups…) the signed app is allowed to use."
+    }
+  ]
+}

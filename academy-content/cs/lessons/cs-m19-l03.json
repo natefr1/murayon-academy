@@ -1,0 +1,191 @@
+{
+  "id": "cs-m19-l03",
+  "course": "cs",
+  "module": "cs-m19",
+  "title": "DNS, HTTP and TLS",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "cs.web"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Loading a web page",
+      "body": "1. **DNS** resolves `tms.dev` to an IP (cached at many levels; records A, AAAA, CNAME, MX)\n2. **TCP** connection (or QUIC for HTTP/3)\n3. **TLS** handshake: certificate check, key exchange, then everything is encrypted\n4. **HTTP** request: method, path, headers; response: status, headers, body\n\nStatus classes: 2xx ok, 3xx redirect, 4xx client error, 5xx server error."
+    },
+    {
+      "type": "read",
+      "title": "Parsing an HTTP request",
+      "lines": [
+        {
+          "code": "raw = \"GET /parts?make=mazda HTTP/1.1\\r\\nHost: tms.dev\\r\\nAccept: text/html\\r\\n\\r\\n\"",
+          "explain": ""
+        },
+        {
+          "code": "head = raw.split(\"\\r\\n\\r\\n\")[0].split(\"\\r\\n\")",
+          "explain": ""
+        },
+        {
+          "code": "method, target, version = head[0].split()",
+          "explain": ""
+        },
+        {
+          "code": "headers = dict(h.split(\": \", 1) for h in head[1:])",
+          "explain": ""
+        },
+        {
+          "code": "print(method, target, headers[\"Host\"])",
+          "explain": ""
+        }
+      ],
+      "output": "GET /parts?make=mazda tms.dev"
+    },
+    {
+      "type": "teach",
+      "title": "URLs",
+      "body": "`urllib.parse` splits URLs into scheme, host, path and query."
+    },
+    {
+      "type": "read",
+      "title": "URL parts",
+      "lines": [
+        {
+          "code": "from urllib.parse import urlparse, parse_qs",
+          "explain": ""
+        },
+        {
+          "code": "u = urlparse(\"https://tms.dev:8443/parts?make=mazda&sort=price\")",
+          "explain": ""
+        },
+        {
+          "code": "print(u.scheme, u.hostname, u.port, u.path, parse_qs(u.query)[\"sort\"])",
+          "explain": ""
+        }
+      ],
+      "output": "https tms.dev 8443 /parts ['price']"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does DNS do?",
+          "options": [
+            "Turns names into IP addresses",
+            "Encrypts traffic"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "A 404 is which class?",
+          "options": [
+            "4xx client error",
+            "5xx server error"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Mini HTTP server",
+      "goal": "```\nHTTP/1.1 200 OK\nHTTP/1.1 404 Not Found\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "cs.web",
+        "cs.transport"
+      ],
+      "steps": [
+        {
+          "goal": "A handler that builds a response for a path",
+          "why": "",
+          "hint": "",
+          "line": "def handle(request_line):\n    method, path, _ = request_line.split()\n    if path == \"/health\":\n        return \"HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\n\\r\\nok\"\n    return \"HTTP/1.1 404 Not Found\\r\\nContent-Length: 9\\r\\n\\r\\nnot found\"\n\nprint(handle(\"GET /health HTTP/1.1\").split(\"\\r\\n\")[0])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step1",
+              "expect": "HTTP/1.1 200 OK"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Status of an unknown path",
+          "why": "",
+          "hint": "",
+          "line": "print(handle(\"GET /nope HTTP/1.1\").split(\"\\r\\n\")[0])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "HTTP/1.1 200 OK\nHTTP/1.1 404 Not Found"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Query string",
+      "prompt": "Print the value of `lap` in `https://murayon.dev/timer?driver=ava&lap=12` using urlparse and parse_qs.",
+      "requirements": [
+        "Prints 12"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "from urllib.parse import urlparse, parse_qs\nprint(parse_qs(urlparse(\"https://murayon.dev/timer?driver=ava&lap=12\").query)[\"lap\"][0])\n",
+      "uses": [
+        "cs.web"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints 12",
+          "expect": "12"
+        }
+      ],
+      "hints": [
+        "parse_qs returns lists."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Steps to load an HTTPS page?",
+      "back": "DNS lookup, TCP (or QUIC) connection, TLS handshake, HTTP request and response."
+    }
+  ]
+}

@@ -1,0 +1,281 @@
+{
+  "id": "sw-m07-l02",
+  "course": "swift",
+  "module": "sw-m07",
+  "title": "Retain cycles and weak",
+  "minutes": 18,
+  "lang": "swift",
+  "teaches": [
+    "sw.weak"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "When counting fails",
+      "body": "Two objects that strongly reference each other keep each other alive forever: a **retain cycle** (memory leak).\n\nBreak it with **`weak`**: a reference that doesn't add to the count and becomes `nil` when the object dies. It must be an optional `var`.\n\n```swift\nclass Driver { var car: Car? }\nclass Car { weak var driver: Driver? }\n```\n\n**`unowned`** is like weak but non-optional: use it only when the other object always outlives this one (it crashes if accessed after).\n\nRule of thumb: parents own children strongly; children point back weakly."
+    },
+    {
+      "type": "read",
+      "title": "A leak",
+      "lines": [
+        {
+          "code": "class Driver {",
+          "explain": ""
+        },
+        {
+          "code": "    var car: Car?",
+          "explain": ""
+        },
+        {
+          "code": "    deinit { print(\"driver freed\") }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "class Car {",
+          "explain": ""
+        },
+        {
+          "code": "    var driver: Driver?",
+          "explain": "Strong back-reference: a cycle."
+        },
+        {
+          "code": "    deinit { print(\"car freed\") }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "var d: Driver? = Driver()",
+          "explain": ""
+        },
+        {
+          "code": "var c: Car? = Car()",
+          "explain": ""
+        },
+        {
+          "code": "d!.car = c; c!.driver = d",
+          "explain": ""
+        },
+        {
+          "code": "d = nil; c = nil",
+          "explain": "Each still holds the other."
+        },
+        {
+          "code": "print(\"end\")",
+          "explain": "",
+          "predict": {
+            "question": "Do the deinits print?",
+            "options": [
+              "No: they leak",
+              "Yes"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "end"
+    },
+    {
+      "type": "teach",
+      "title": "Fixed with weak",
+      "body": "Make the back-reference weak and both objects are freed."
+    },
+    {
+      "type": "read",
+      "title": "weak breaks the cycle",
+      "lines": [
+        {
+          "code": "class Team {",
+          "explain": ""
+        },
+        {
+          "code": "    var mechanic: Mechanic?",
+          "explain": ""
+        },
+        {
+          "code": "    deinit { print(\"team freed\") }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "class Mechanic {",
+          "explain": ""
+        },
+        {
+          "code": "    weak var team: Team?",
+          "explain": "Doesn't keep the team alive."
+        },
+        {
+          "code": "    deinit { print(\"mechanic freed\") }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "var t: Team? = Team()",
+          "explain": ""
+        },
+        {
+          "code": "let m = Mechanic()",
+          "explain": ""
+        },
+        {
+          "code": "t!.mechanic = m; m.team = t",
+          "explain": ""
+        },
+        {
+          "code": "t = nil",
+          "explain": "Team count 0 → freed; m.team becomes nil."
+        },
+        {
+          "code": "print(m.team == nil)",
+          "explain": ""
+        }
+      ],
+      "output": "team freed\ntrue"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does a weak reference do to the count?",
+          "options": [
+            "Nothing",
+            "Adds 1"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What happens to a weak var when its object is freed?",
+          "options": [
+            "It becomes nil",
+            "It crashes"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Parent and child",
+      "goal": "```\nAva's garage has 1 car\ngarage closed\nowner gone: true\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.weak",
+        "sw.arc",
+        "sw.classes"
+      ],
+      "steps": [
+        {
+          "goal": "Garage owns cars strongly; Car points back weakly",
+          "why": "",
+          "hint": "",
+          "line": "final class Garage {\n    let owner: String\n    var cars: [Car] = []\n    init(owner: String) { self.owner = owner }\n    deinit { print(\"garage closed\") }\n}\n\nfinal class Car {\n    weak var garage: Garage?\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "weak",
+              "regex": "weak\\s+var\\s+garage\\s*:\\s*Garage\\?",
+              "say": "Make the back-reference weak."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Link them, drop the garage, check the car's reference",
+          "why": "",
+          "hint": "",
+          "line": "let car = Car()\nvar garage: Garage? = Garage(owner: \"Ava\")\ngarage!.cars.append(car)\ncar.garage = garage\nprint(\"\\(garage!.owner)'s garage has \\(garage!.cars.count) car\")\ngarage = nil\nprint(\"owner gone: \\(car.garage == nil)\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "cycle",
+              "expect": "Ava's garage has 1 car\ngarage closed\nowner gone: true"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Spot the leak",
+      "prompt": "Classes `A` and `B` each hold the other (`var other`). Make `B.other` weak so both deinits (`A freed`, `B freed`) print after setting both vars to nil. Set `a` to nil first.",
+      "requirements": [
+        "Prints `A freed` then `B freed`",
+        "Uses weak"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "class A {\n    var other: B?\n    deinit { print(\"A freed\") }\n}\n\nclass B {\n    weak var other: A?\n    deinit { print(\"B freed\") }\n}\n\nvar a: A? = A()\nvar b: B? = B()\na!.other = b\nb!.other = a\na = nil\nb = nil\n",
+      "uses": [
+        "sw.weak"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `A freed` then `B freed`",
+          "expect": "A freed\nB freed"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses weak",
+          "regex": "weak\\s+var\\s+other",
+          "say": "One side must be weak."
+        }
+      ],
+      "hints": [
+        "A dies first because only weak references point at it."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "weak vs unowned?",
+      "back": "weak is optional and becomes nil; unowned is non-optional and assumes the object outlives it."
+    }
+  ]
+}

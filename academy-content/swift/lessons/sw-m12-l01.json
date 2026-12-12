@@ -1,0 +1,225 @@
+{
+  "id": "sw-m12-l01",
+  "course": "swift",
+  "module": "sw-m12",
+  "title": "Notifications",
+  "minutes": 15,
+  "lang": "swift",
+  "teaches": [
+    "sw.notify"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Two kinds of notification",
+      "body": "**User notifications** (banners) use UserNotifications:\n\n```swift\nimport UserNotifications\n\nlet center = UNUserNotificationCenter.current()\ntry await center.requestAuthorization(options: [.alert, .sound])\nlet content = UNMutableNotificationContent()\ncontent.title = \"Oil change due\"\nlet trigger = UNTimeIntervalNotificationTrigger(timeInterval: 3600, repeats: false)\ntry await center.add(UNNotificationRequest(identifier: \"oil\", content: content, trigger: trigger))\n```\n\nAlways ask permission first and handle \"denied\" gracefully.\n\n**In-app notifications** use Foundation's `NotificationCenter`: one part of the app posts a named event, others observe it. That part runs everywhere.\n\n> **MAC**: this code needs macOS with Xcode (or the cloud Mac runner). The lab below runs everywhere."
+    },
+    {
+      "type": "read",
+      "title": "NotificationCenter",
+      "lines": [
+        {
+          "code": "import Foundation",
+          "explain": ""
+        },
+        {
+          "code": "let lapDone = Notification.Name(\"lapDone\")",
+          "explain": ""
+        },
+        {
+          "code": "let token = NotificationCenter.default.addObserver(forName: lapDone, object: nil, queue: nil) { note in",
+          "explain": "`queue: nil` runs the block right away on the posting thread."
+        },
+        {
+          "code": "    print(\"lap finished:\", note.userInfo?[\"time\"] as? Int ?? 0)",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "NotificationCenter.default.post(name: lapDone, object: nil, userInfo: [\"time\": 58])",
+          "explain": ""
+        },
+        {
+          "code": "NotificationCenter.default.removeObserver(token)",
+          "explain": "Stop listening."
+        },
+        {
+          "code": "NotificationCenter.default.post(name: lapDone, object: nil, userInfo: [\"time\": 57])",
+          "explain": "",
+          "predict": {
+            "question": "Does the second post print?",
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "lap finished: 58"
+    },
+    {
+      "type": "teach",
+      "title": "Scheduling reminders",
+      "body": "Reminder logic (what to send, when) is plain Swift you can test without a phone."
+    },
+    {
+      "type": "read",
+      "title": "Service reminders",
+      "lines": [
+        {
+          "code": "let lastOilChange = 118_000",
+          "explain": ""
+        },
+        {
+          "code": "let interval = 3_000",
+          "explain": ""
+        },
+        {
+          "code": "let odometer = 120_600",
+          "explain": ""
+        },
+        {
+          "code": "let due = lastOilChange + interval",
+          "explain": ""
+        },
+        {
+          "code": "let message = odometer >= due ? \"Oil change overdue by \\(odometer - due) mi\" : \"Oil OK\"",
+          "explain": ""
+        },
+        {
+          "code": "print(message)",
+          "explain": ""
+        }
+      ],
+      "output": "Oil change overdue by 600 mi"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What must an app do before showing banners?",
+          "options": [
+            "Request authorization",
+            "Nothing"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does NotificationCenter do?",
+          "options": [
+            "Broadcasts named events inside the app",
+            "Shows banners"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Event bus",
+      "goal": "```\ndash: lap 58s\nlogger: saved lap 58s\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.notify",
+        "sw.closures"
+      ],
+      "steps": [
+        {
+          "goal": "A notification name and two observers",
+          "why": "",
+          "hint": "",
+          "line": "import Foundation\n\nlet lapDone = Notification.Name(\"lapDone\")\nlet center = NotificationCenter.default\nlet t1 = center.addObserver(forName: lapDone, object: nil, queue: nil) { note in\n    print(\"dash: lap \\(note.userInfo?[\"s\"] as? Int ?? 0)s\")\n}\nlet t2 = center.addObserver(forName: lapDone, object: nil, queue: nil) { note in\n    print(\"logger: saved lap \\(note.userInfo?[\"s\"] as? Int ?? 0)s\")\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "obs",
+              "regex": "addObserver\\s*\\(\\s*forName",
+              "say": "Add observers."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Post one event",
+          "why": "",
+          "hint": "",
+          "line": "center.post(name: lapDone, object: nil, userInfo: [\"s\": 58])",
+          "explain": "Observers run in the order they were added.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "post",
+              "expect": "dash: lap 58s\nlogger: saved lap 58s"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Due soon",
+      "prompt": "Given `let dueAt = 120_000` and `let odometer = 119_700`, print `due in 300 mi` when within 500 miles, else `OK`.",
+      "requirements": [
+        "Prints `due in 300 mi`"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "let dueAt = 120_000\nlet odometer = 119_700\nlet left = dueAt - odometer\nprint(left <= 500 ? \"due in \\(left) mi\" : \"OK\")\n",
+      "uses": [
+        "sw.notify"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `due in 300 mi`",
+          "expect": "due in 300 mi"
+        }
+      ],
+      "hints": [
+        "Subtract, then compare."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "In-app vs user notifications?",
+      "back": "NotificationCenter broadcasts events within the app; UNUserNotificationCenter shows system banners."
+    }
+  ]
+}

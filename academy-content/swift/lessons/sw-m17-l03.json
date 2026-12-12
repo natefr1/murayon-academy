@@ -1,0 +1,233 @@
+{
+  "id": "sw-m17-l03",
+  "course": "swift",
+  "module": "sw-m17",
+  "title": "Integration and UI tests",
+  "minutes": 15,
+  "lang": "swift",
+  "teaches": [
+    "sw.integration"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Testing flows",
+      "body": "- **Integration tests** run several real parts together (model + store + decoder) with only the edges faked\n- **UI tests** (`XCUIApplication`) launch the app and tap through it like a user: slow, so keep a few for critical paths\n\n```swift\nfunc testAddCar() {\n    let app = XCUIApplication()\n    app.launch()\n    app.buttons[\"Add car\"].tap()\n    app.textFields[\"Model\"].typeText(\"RX-7\")\n    app.buttons[\"Save\"].tap()\n    XCTAssertTrue(app.staticTexts[\"RX-7\"].exists)\n}\n```\n\nThe testing pyramid: many unit tests, some integration tests, few UI tests. A view model you can drive in code gives UI-level coverage at unit-test speed."
+    },
+    {
+      "type": "read",
+      "title": "Driving a view model",
+      "lines": [
+        {
+          "code": "final class AddCarModel {",
+          "explain": ""
+        },
+        {
+          "code": "    var model = \"\", hpText = \"\"",
+          "explain": ""
+        },
+        {
+          "code": "    private(set) var cars: [String] = []",
+          "explain": ""
+        },
+        {
+          "code": "    var canSave: Bool { !model.isEmpty && Int(hpText) != nil }",
+          "explain": "Drives the Save button's enabled state."
+        },
+        {
+          "code": "    func save() { guard canSave else { return }; cars.append(\"\\(model) \\(hpText)hp\"); model = \"\"; hpText = \"\" }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "let vm = AddCarModel()",
+          "explain": ""
+        },
+        {
+          "code": "vm.model = \"RX-7\"; print(vm.canSave)",
+          "explain": ""
+        },
+        {
+          "code": "vm.hpText = \"255\"; print(vm.canSave)",
+          "explain": ""
+        },
+        {
+          "code": "vm.save(); print(vm.cars, vm.model.isEmpty)",
+          "explain": "Form cleared after saving."
+        }
+      ],
+      "output": "false\ntrue\n[\"RX-7 255hp\"] true"
+    },
+    {
+      "type": "teach",
+      "title": "Golden paths",
+      "body": "Write the user's main journey as one test: each step asserts what the screen would show."
+    },
+    {
+      "type": "read",
+      "title": "A checkout journey",
+      "lines": [
+        {
+          "code": "struct Cart { var items: [Int] = []; var total: Int { items.reduce(0, +) } }",
+          "explain": ""
+        },
+        {
+          "code": "var cart = Cart()",
+          "explain": ""
+        },
+        {
+          "code": "var log: [String] = []",
+          "explain": ""
+        },
+        {
+          "code": "cart.items.append(120); log.append(\"added plugs: \\(cart.total)\")",
+          "explain": ""
+        },
+        {
+          "code": "cart.items.append(900); log.append(\"added turbo: \\(cart.total)\")",
+          "explain": ""
+        },
+        {
+          "code": "let paid = cart.total == 1020",
+          "explain": ""
+        },
+        {
+          "code": "log.append(paid ? \"checkout ok\" : \"checkout wrong total\")",
+          "explain": ""
+        },
+        {
+          "code": "print(log.joined(separator: \" | \"))",
+          "explain": ""
+        }
+      ],
+      "output": "added plugs: 120 | added turbo: 1020 | checkout ok"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which tests should you have the most of?",
+          "options": [
+            "Unit tests",
+            "UI tests"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why test a view model instead of tapping the UI?",
+          "options": [
+            "Same logic, much faster and more reliable",
+            "UI tests are impossible"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Sign-up flow test",
+      "goal": "```\nstep 1: button disabled\nstep 2: button enabled\nstep 3: welcome Ava\nPASS signup flow\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.integration",
+        "sw.unit-tests",
+        "sw.classes"
+      ],
+      "steps": [
+        {
+          "goal": "A sign-up view model",
+          "why": "",
+          "hint": "",
+          "line": "final class SignUp {\n    var name = \"\"\n    var agreed = false\n    private(set) var welcome: String?\n    var canSubmit: Bool { !name.isEmpty && agreed }\n    func submit() { if canSubmit { welcome = \"welcome \\(name)\" } }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "vm",
+              "regex": "final\\s+class\\s+SignUp",
+              "say": "Write the view model."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Drive the flow step by step, asserting each screen state",
+          "why": "",
+          "hint": "",
+          "line": "let flow = SignUp()\nvar ok = true\nflow.name = \"Ava\"\nprint(\"step 1: button \\(flow.canSubmit ? \"enabled\" : \"disabled\")\")\nok = ok && !flow.canSubmit\nflow.agreed = true\nprint(\"step 2: button \\(flow.canSubmit ? \"enabled\" : \"disabled\")\")\nok = ok && flow.canSubmit\nflow.submit()\nprint(\"step 3: \\(flow.welcome ?? \"nothing\")\")\nok = ok && flow.welcome == \"welcome Ava\"\nprint(ok ? \"PASS signup flow\" : \"FAIL signup flow\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "flow",
+              "expect": "step 1: button disabled\nstep 2: button enabled\nstep 3: welcome Ava\nPASS signup flow"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Counter flow",
+      "prompt": "Write `final class Counter { private(set) var value = 0; func tap() { value += 1 }; func reset() { value = 0 } }`. Tap twice, record the value, reset, record again, and print both values on one line.",
+      "requirements": [
+        "Prints `2 0`"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "final class Counter {\n    private(set) var value = 0\n    func tap() { value += 1 }\n    func reset() { value = 0 }\n}\n\nlet c = Counter()\nc.tap()\nc.tap()\nlet before = c.value\nc.reset()\nprint(before, c.value)\n",
+      "uses": [
+        "sw.integration"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `2 0`",
+          "expect": "2 0"
+        }
+      ],
+      "hints": [
+        "Record before resetting."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is the testing pyramid?",
+      "back": "Many unit tests, some integration tests, few slow UI tests."
+    }
+  ]
+}

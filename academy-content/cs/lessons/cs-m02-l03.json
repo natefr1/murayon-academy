@@ -1,0 +1,234 @@
+{
+  "id": "cs-m02-l03",
+  "course": "cs",
+  "module": "cs-m02",
+  "title": "Amortized cost",
+  "minutes": 12,
+  "lang": "python",
+  "teaches": [
+    "cs.amortized"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Expensive sometimes, cheap on average",
+      "body": "A single append can cost O(n) (a resize). But with doubling, the total copying for n appends is less than 2n, so the **amortized** cost per append is **O(1)**.\n\nAmortized analysis averages over a sequence of operations, not over random inputs."
+    },
+    {
+      "type": "read",
+      "title": "Total copies",
+      "lines": [
+        {
+          "code": "def total_copies(n):",
+          "explain": ""
+        },
+        {
+          "code": "    cap, size, copies = 1, 0, 0",
+          "explain": ""
+        },
+        {
+          "code": "    for _ in range(n):",
+          "explain": ""
+        },
+        {
+          "code": "        if size == cap: copies += size; cap *= 2",
+          "explain": ""
+        },
+        {
+          "code": "        size += 1",
+          "explain": ""
+        },
+        {
+          "code": "    return copies",
+          "explain": ""
+        },
+        {
+          "code": "for n in (10, 1000, 1_000_000): print(n, total_copies(n), round(total_copies(n) / n, 2))",
+          "explain": "",
+          "predict": {
+            "question": "Copies per append stays below?",
+            "options": [
+              "2",
+              "n"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "10 15 1.5\n1000 1023 1.02\n1000000 1048575 1.05"
+    },
+    {
+      "type": "teach",
+      "title": "Why not grow by +1?",
+      "body": "Growing by a constant makes total copying ~n²/2: every append becomes O(n) amortized."
+    },
+    {
+      "type": "read",
+      "title": "Constant growth",
+      "lines": [
+        {
+          "code": "def copies_plus_k(n, k=4):",
+          "explain": ""
+        },
+        {
+          "code": "    cap, size, copies = k, 0, 0",
+          "explain": ""
+        },
+        {
+          "code": "    for _ in range(n):",
+          "explain": ""
+        },
+        {
+          "code": "        if size == cap: copies += size; cap += k",
+          "explain": ""
+        },
+        {
+          "code": "        size += 1",
+          "explain": ""
+        },
+        {
+          "code": "    return copies",
+          "explain": ""
+        },
+        {
+          "code": "print(copies_plus_k(10000))",
+          "explain": "",
+          "predict": {
+            "question": "Is this much bigger than doubling?",
+            "options": [
+              "Yes, quadratic",
+              "No"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "12495000"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Amortized cost of append with doubling?",
+          "options": [
+            "O(1)",
+            "O(n)"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Growing by a constant makes appends?",
+          "options": [
+            "O(n) amortized",
+            "O(1) amortized"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Compare strategies",
+      "goal": "```\ndoubling: 1023 copies\nplus 10: 49600 copies\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "cs.amortized",
+        "cs.dynarray"
+      ],
+      "steps": [
+        {
+          "goal": "Simulate a growth rule",
+          "why": "",
+          "hint": "",
+          "line": "def copies(n, grow):\n    cap, size, total = 1, 0, 0\n    for _ in range(n):\n        if size == cap:\n            total += size\n            cap = grow(cap)\n        size += 1\n    return total",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "def\\s+copies\\(n,\\s+grow\\):",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Doubling vs +10 for 1000 appends",
+          "why": "",
+          "hint": "",
+          "line": "print(\"doubling:\", copies(1000, lambda c: c * 2), \"copies\")\nprint(\"plus 10:\", copies(1000, lambda c: c + 10), \"copies\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "doubling: 1023 copies\nplus 10: 49600 copies"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Average cost",
+      "prompt": "Using doubling from capacity 1, print the average copies per append over 4096 appends, rounded to 2 decimals.",
+      "requirements": [
+        "Prints the average"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "cap, size, total = 1, 0, 0\nfor _ in range(4096):\n    if size == cap:\n        total += size\n        cap *= 2\n    size += 1\nprint(round(total / 4096, 2))\n",
+      "uses": [
+        "cs.amortized"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints the average",
+          "expect": "1.0"
+        }
+      ],
+      "hints": [
+        "total / n."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is amortized cost?",
+      "back": "The average cost per operation over a worst-case sequence of operations."
+    }
+  ]
+}

@@ -1,0 +1,240 @@
+{
+  "id": "cs-m17-l02",
+  "course": "cs",
+  "module": "cs-m17",
+  "title": "Caches",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "cs.cache"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "The memory hierarchy",
+      "body": "Registers (~0 cycles) → L1 (~4) → L2 (~12) → L3 (~40) → RAM (~200) → SSD (~100,000). Caches hold recently used **lines** (64 bytes).\n\n**Temporal locality**: recently used data is used again. **Spatial locality**: nearby data is used soon. Sequential array scans are fast; random pointer chasing is slow."
+    },
+    {
+      "type": "read",
+      "title": "A direct-mapped cache simulation",
+      "lines": [
+        {
+          "code": "def misses(addresses, lines=4, line_size=16):",
+          "explain": ""
+        },
+        {
+          "code": "    cache, miss = [None] * lines, 0",
+          "explain": ""
+        },
+        {
+          "code": "    for a in addresses:",
+          "explain": ""
+        },
+        {
+          "code": "        tag = a // line_size",
+          "explain": ""
+        },
+        {
+          "code": "        if cache[tag % lines] != tag: cache[tag % lines] = tag; miss += 1",
+          "explain": ""
+        },
+        {
+          "code": "    return miss",
+          "explain": ""
+        },
+        {
+          "code": "print(misses(range(0, 64, 4)), misses([0, 64, 0, 64, 0, 64]))",
+          "explain": "Sequential vs two addresses fighting over one slot.",
+          "predict": {
+            "question": "Which pattern thrashes?",
+            "options": [
+              "The second",
+              "The first"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "4 6"
+    },
+    {
+      "type": "teach",
+      "title": "Row vs column order",
+      "body": "A 2D array stored row by row is cache-friendly when you loop rows outside, columns inside."
+    },
+    {
+      "type": "read",
+      "title": "Hit rate by access order",
+      "lines": [
+        {
+          "code": "def hits(order, n=8, line_size=4):",
+          "explain": ""
+        },
+        {
+          "code": "    last, h = None, 0",
+          "explain": ""
+        },
+        {
+          "code": "    for r, c in order:",
+          "explain": ""
+        },
+        {
+          "code": "        line = (r * n + c) // line_size",
+          "explain": "Which cache line the element is in."
+        },
+        {
+          "code": "        h += line == last; last = line",
+          "explain": ""
+        },
+        {
+          "code": "    return h",
+          "explain": ""
+        },
+        {
+          "code": "rows = [(r, c) for r in range(8) for c in range(8)]",
+          "explain": ""
+        },
+        {
+          "code": "cols = [(r, c) for c in range(8) for r in range(8)]",
+          "explain": ""
+        },
+        {
+          "code": "print(hits(rows), hits(cols))",
+          "explain": "",
+          "predict": {
+            "question": "Which order reuses lines?",
+            "options": [
+              "Row order",
+              "Column order"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "48 0"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Size of a typical cache line?",
+          "options": [
+            "64 bytes",
+            "4 KB"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Spatial locality means?",
+          "options": [
+            "Nearby data is used soon",
+            "Data is reused soon"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "LRU cache simulation",
+      "goal": "```\ncapacity 3\nhits 3, misses 6\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "cs.cache"
+      ],
+      "steps": [
+        {
+          "goal": "An LRU cache of 3 lines",
+          "why": "",
+          "hint": "",
+          "line": "from collections import OrderedDict\ncache, hits, misses = OrderedDict(), 0, 0\ncapacity = 3\nprint(\"capacity\", capacity)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step1",
+              "expect": "capacity 3"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Replay an access trace",
+          "why": "",
+          "hint": "",
+          "line": "for line in [1, 2, 3, 1, 4, 1, 2, 5, 1]:\n    if line in cache:\n        hits += 1\n        cache.move_to_end(line)\n    else:\n        misses += 1\n        cache[line] = True\n        if len(cache) > capacity:\n            cache.popitem(last=False)\nprint(f\"hits {hits}, misses {misses}\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "capacity 3\nhits 3, misses 6"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Average access time",
+      "prompt": "With a 95% hit rate, 4-cycle hits and 200-cycle misses, print the average access time in cycles.",
+      "requirements": [
+        "Prints 13.8"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(round(0.95 * 4 + 0.05 * 200, 1))\n",
+      "uses": [
+        "cs.cache"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints 13.8",
+          "expect": "13.8"
+        }
+      ],
+      "hints": [
+        "hit_rate × hit + miss_rate × miss."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why are sequential scans fast?",
+      "back": "They use every byte of each cache line (spatial locality)."
+    }
+  ]
+}

@@ -1,0 +1,257 @@
+{
+  "id": "cs-m14-l03",
+  "course": "cs",
+  "module": "cs-m14",
+  "title": "Minimum spanning trees",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "cs.mst"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Connect everything cheaply",
+      "body": "A **minimum spanning tree** connects all vertices of a weighted undirected graph with minimum total weight (cabling, road networks, clustering).\n\n- **Kruskal**: sort edges by weight; add each edge unless it makes a cycle (union-find). O(E log E).\n- **Prim**: grow one tree, always adding the cheapest edge leaving it (heap). O(E log V)."
+    },
+    {
+      "type": "read",
+      "title": "Kruskal",
+      "lines": [
+        {
+          "code": "edges = sorted([(1, \"A\", \"B\"), (3, \"A\", \"C\"), (2, \"B\", \"C\"), (4, \"C\", \"D\"), (5, \"B\", \"D\")])",
+          "explain": ""
+        },
+        {
+          "code": "parent = {v: v for v in \"ABCD\"}",
+          "explain": ""
+        },
+        {
+          "code": "def find(x):",
+          "explain": ""
+        },
+        {
+          "code": "    while parent[x] != x: x = parent[x]",
+          "explain": ""
+        },
+        {
+          "code": "    return x",
+          "explain": ""
+        },
+        {
+          "code": "mst = []",
+          "explain": ""
+        },
+        {
+          "code": "for w, a, b in edges:",
+          "explain": ""
+        },
+        {
+          "code": "    ra, rb = find(a), find(b)",
+          "explain": ""
+        },
+        {
+          "code": "    if ra != rb: parent[ra] = rb; mst.append((a, b, w))",
+          "explain": ""
+        },
+        {
+          "code": "print(mst, sum(w for _, _, w in mst))",
+          "explain": "",
+          "predict": {
+            "question": "Total weight?",
+            "options": [
+              "7",
+              "15"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[('A', 'B', 1), ('B', 'C', 2), ('C', 'D', 4)] 7"
+    },
+    {
+      "type": "teach",
+      "title": "Prim",
+      "body": "Start anywhere; push the edges of each newly added vertex; pop the cheapest edge to an unvisited vertex."
+    },
+    {
+      "type": "read",
+      "title": "Prim",
+      "lines": [
+        {
+          "code": "import heapq",
+          "explain": ""
+        },
+        {
+          "code": "g = {\"A\": [(1, \"B\"), (3, \"C\")], \"B\": [(1, \"A\"), (2, \"C\"), (5, \"D\")], \"C\": [(3, \"A\"), (2, \"B\"), (4, \"D\")], \"D\": [(5, \"B\"), (4, \"C\")]}",
+          "explain": ""
+        },
+        {
+          "code": "seen, pq, total = {\"A\"}, list(g[\"A\"]), 0",
+          "explain": ""
+        },
+        {
+          "code": "heapq.heapify(pq)",
+          "explain": ""
+        },
+        {
+          "code": "while pq:",
+          "explain": ""
+        },
+        {
+          "code": "    w, v = heapq.heappop(pq)",
+          "explain": ""
+        },
+        {
+          "code": "    if v in seen: continue",
+          "explain": ""
+        },
+        {
+          "code": "    seen.add(v); total += w",
+          "explain": ""
+        },
+        {
+          "code": "    for e in g[v]: heapq.heappush(pq, e)",
+          "explain": ""
+        },
+        {
+          "code": "print(total)",
+          "explain": "",
+          "predict": {
+            "question": "Same as Kruskal?",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "7"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Kruskal adds edges in which order?",
+          "options": [
+            "Increasing weight",
+            "Random"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How does Kruskal avoid cycles?",
+          "options": [
+            "Union-find",
+            "DFS each time"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Network cabling",
+      "goal": "```\n4 buildings\n['office-bay2', 'bay2-store', 'office-bay1'] cost 9\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "cs.mst",
+        "cs.dsu"
+      ],
+      "steps": [
+        {
+          "goal": "Cable costs between garage buildings",
+          "why": "",
+          "hint": "",
+          "line": "edges = [(4, \"office\", \"bay1\"), (2, \"office\", \"bay2\"), (5, \"bay1\", \"bay2\"), (3, \"bay2\", \"store\"), (7, \"bay1\", \"store\")]\nparent = {v: v for e in edges for v in e[1:]}\n\ndef find(x):\n    while parent[x] != x:\n        x = parent[x]\n    return x\n\nprint(len(parent), \"buildings\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step1",
+              "expect": "4 buildings"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Kruskal",
+          "why": "",
+          "hint": "",
+          "line": "total, used = 0, []\nfor w, a, b in sorted(edges):\n    ra, rb = find(a), find(b)\n    if ra != rb:\n        parent[ra] = rb\n        total += w\n        used.append(f\"{a}-{b}\")\nprint(used, \"cost\", total)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "4 buildings\n['office-bay2', 'bay2-store', 'office-bay1'] cost 9"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "MST weight",
+      "prompt": "Use Kruskal to print the MST weight of edges `[(1, 0, 1), (2, 1, 2), (3, 0, 2), (4, 2, 3)]` on vertices 0-3.",
+      "requirements": [
+        "Prints 7"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "edges = [(1, 0, 1), (2, 1, 2), (3, 0, 2), (4, 2, 3)]\nparent = list(range(4))\n\ndef find(x):\n    while parent[x] != x:\n        x = parent[x]\n    return x\n\ntotal = 0\nfor w, a, b in sorted(edges):\n    ra, rb = find(a), find(b)\n    if ra != rb:\n        parent[ra] = rb\n        total += w\nprint(total)\n",
+      "uses": [
+        "cs.mst"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints 7",
+          "expect": "7"
+        }
+      ],
+      "hints": [
+        "Skip the edge of weight 3."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a minimum spanning tree?",
+      "back": "The cheapest set of edges connecting all vertices without cycles."
+    }
+  ]
+}

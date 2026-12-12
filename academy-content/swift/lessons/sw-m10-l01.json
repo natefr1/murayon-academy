@@ -1,0 +1,275 @@
+{
+  "id": "sw-m10-l01",
+  "course": "swift",
+  "module": "sw-m10",
+  "title": "Views and modifiers",
+  "minutes": 18,
+  "lang": "swift",
+  "teaches": [
+    "sw.views"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Describing UI with values",
+      "body": "SwiftUI describes the screen as a tree of small **view structs**. Each has a `body` that returns other views:\n\n```swift\nimport SwiftUI\n\nstruct LapRow: View {\n    let lap: Int\n    let seconds: Double\n    var body: some View {\n        Text(\"Lap \\(lap): \\(seconds, specifier: \"%.1f\")s\")\n            .font(.headline)\n            .foregroundStyle(.orange)\n            .padding()\n    }\n}\n```\n\n**Modifiers** (`.font`, `.padding`) don't change a view: each returns a **new view** wrapping the old one, so order matters (`.padding().background(.red)` ≠ `.background(.red).padding()`). Views are cheap values that SwiftUI rebuilds whenever state changes.\n\n> **MAC**: this code needs macOS with Xcode (or the cloud Mac runner). The lab below runs everywhere."
+    },
+    {
+      "type": "read",
+      "title": "How modifiers wrap",
+      "lines": [
+        {
+          "code": "protocol View { func render() -> String }",
+          "explain": "A tiny stand-in for SwiftUI's View protocol."
+        },
+        {
+          "code": "struct Text: View {",
+          "explain": ""
+        },
+        {
+          "code": "    let s: String",
+          "explain": ""
+        },
+        {
+          "code": "    init(_ s: String) { self.s = s }",
+          "explain": ""
+        },
+        {
+          "code": "    func render() -> String { s }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "struct Padded<Content: View>: View {",
+          "explain": "A modifier is a view that wraps another view."
+        },
+        {
+          "code": "    let content: Content",
+          "explain": ""
+        },
+        {
+          "code": "    func render() -> String { \"[ \" + content.render() + \" ]\" }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "extension View { func padding() -> Padded<Self> { Padded(content: self) } }",
+          "explain": ""
+        },
+        {
+          "code": "print(Text(\"RX-7\").padding().render())",
+          "explain": ""
+        },
+        {
+          "code": "print(type(of: Text(\"RX-7\").padding().padding()))",
+          "explain": "Each modifier adds a layer to the type.",
+          "predict": {
+            "question": "What type is it?",
+            "options": [
+              "`Padded<Padded<Text>>`",
+              "`Text`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[ RX-7 ]\nPadded<Padded<Text>>"
+    },
+    {
+      "type": "teach",
+      "title": "some View",
+      "body": "`var body: some View` means \"one specific view type, which the compiler knows but you don't have to spell out\", because types like `Padded<Padded<Text>>` get long fast. That's an **opaque return type**."
+    },
+    {
+      "type": "read",
+      "title": "Opaque return types",
+      "lines": [
+        {
+          "code": "protocol Shape { func area() -> Double }",
+          "explain": ""
+        },
+        {
+          "code": "struct Square: Shape { let side: Double; func area() -> Double { side * side } }",
+          "explain": ""
+        },
+        {
+          "code": "func badge() -> some Shape { Square(side: 3) }",
+          "explain": "Callers only know \"some Shape\"."
+        },
+        {
+          "code": "print(badge().area())",
+          "explain": ""
+        }
+      ],
+      "output": "9.0"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does a SwiftUI modifier return?",
+          "options": [
+            "A new view wrapping the old one",
+            "The same view, changed"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does `some View` mean?",
+          "options": [
+            "One concrete View type the compiler knows",
+            "Any view at runtime"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Mini view tree",
+      "goal": "```\n** Lap 3 **\n<orange>** Lap 3 **</orange>\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.views",
+        "sw.protocols",
+        "sw.generics",
+        "sw.extensions"
+      ],
+      "steps": [
+        {
+          "goal": "A View protocol and a Text view",
+          "why": "",
+          "hint": "",
+          "line": "protocol View {\n    func render() -> String\n}\n\nstruct Text: View {\n    let value: String\n    init(_ value: String) { self.value = value }\n    func render() -> String { value }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "text",
+              "regex": "struct\\s+Text\\s*:\\s*View",
+              "say": "Conform Text to View."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Two modifier views: Bold and Colored",
+          "why": "",
+          "hint": "",
+          "line": "struct Bold<Content: View>: View {\n    let content: Content\n    func render() -> String { \"** \" + content.render() + \" **\" }\n}\n\nstruct Colored<Content: View>: View {\n    let content: Content\n    let color: String\n    func render() -> String { \"<\\(color)>\" + content.render() + \"</\\(color)>\" }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "mods",
+              "regex": "struct\\s+Colored\\s*<\\s*Content\\s*:\\s*View\\s*>",
+              "say": "Make Colored generic over Content."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Modifier methods in a View extension, then render",
+          "why": "",
+          "hint": "",
+          "line": "extension View {\n    func bold() -> Bold<Self> { Bold(content: self) }\n    func color(_ c: String) -> Colored<Self> { Colored(content: self, color: c) }\n}\n\nlet row = Text(\"Lap 3\").bold()\nprint(row.render())\nprint(row.color(\"orange\").render())",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "render",
+              "expect": "** Lap 3 **\n<orange>** Lap 3 **</orange>"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Uppercase modifier",
+      "prompt": "Using a `View` protocol with `render() -> String` and a `Text` view, add a generic `Upper<Content: View>` modifier and an extension method `upper()`. Print `Text(\"drift\").upper().render()`.",
+      "requirements": [
+        "Prints `DRIFT`",
+        "Uses a generic modifier"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "protocol View {\n    func render() -> String\n}\n\nstruct Text: View {\n    let value: String\n    init(_ value: String) { self.value = value }\n    func render() -> String { value }\n}\n\nstruct Upper<Content: View>: View {\n    let content: Content\n    func render() -> String { content.render().uppercased() }\n}\n\nextension View {\n    func upper() -> Upper<Self> { Upper(content: self) }\n}\n\nprint(Text(\"drift\").upper().render())\n",
+      "uses": [
+        "sw.views"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `DRIFT`",
+          "expect": "DRIFT"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses a generic modifier",
+          "regex": "struct\\s+Upper\\s*<",
+          "say": "Make Upper generic."
+        }
+      ],
+      "hints": [
+        "`uppercased()` on the content's render."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why are SwiftUI views structs?",
+      "back": "They are cheap descriptions that SwiftUI recreates whenever state changes."
+    }
+  ]
+}

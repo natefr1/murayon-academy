@@ -1,0 +1,224 @@
+{
+  "id": "cs-m18-l01",
+  "course": "cs",
+  "module": "cs-m18",
+  "title": "Scheduling",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "cs.processes"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Sharing the CPU",
+      "body": "A **process** has its own memory; **threads** share their process's memory. The OS **scheduler** decides who runs:\n\n- **FCFS**: first come, first served (simple, long waits behind big jobs)\n- **SJF**: shortest job first (best average wait, needs to know lengths)\n- **Round robin**: each job gets a time slice in turn (responsive)\n\nA **context switch** saves one task's registers and loads another's."
+    },
+    {
+      "type": "read",
+      "title": "Average wait: FCFS vs SJF",
+      "lines": [
+        {
+          "code": "jobs = [8, 4, 1]",
+          "explain": "Burst times, arriving together."
+        },
+        {
+          "code": "def avg_wait(order):",
+          "explain": ""
+        },
+        {
+          "code": "    t, waits = 0, []",
+          "explain": ""
+        },
+        {
+          "code": "    for b in order: waits.append(t); t += b",
+          "explain": ""
+        },
+        {
+          "code": "    return sum(waits) / len(waits)",
+          "explain": ""
+        },
+        {
+          "code": "print(avg_wait(jobs), avg_wait(sorted(jobs)))",
+          "explain": "",
+          "predict": {
+            "question": "Which is better?",
+            "options": [
+              "SJF",
+              "FCFS"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "6.666666666666667 2.0"
+    },
+    {
+      "type": "teach",
+      "title": "Round robin",
+      "body": "Small time slices make interactive programs responsive at the cost of more context switches."
+    },
+    {
+      "type": "read",
+      "title": "Round robin order",
+      "lines": [
+        {
+          "code": "from collections import deque",
+          "explain": ""
+        },
+        {
+          "code": "q, slice_, timeline = deque([(\"A\", 5), (\"B\", 2), (\"C\", 3)]), 2, []",
+          "explain": ""
+        },
+        {
+          "code": "while q:",
+          "explain": ""
+        },
+        {
+          "code": "    name, left = q.popleft(); run = min(slice_, left); timeline.append(name * run)",
+          "explain": ""
+        },
+        {
+          "code": "    if left > run: q.append((name, left - run))",
+          "explain": ""
+        },
+        {
+          "code": "print(\"\".join(timeline))",
+          "explain": "",
+          "predict": {
+            "question": "Who finishes last?",
+            "options": [
+              "A",
+              "B"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "AABBCCAACA"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Process vs thread?",
+          "options": [
+            "Threads share memory; processes do not",
+            "Same thing"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Which scheduler minimises average waiting?",
+          "options": [
+            "Shortest job first",
+            "FCFS"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Turnaround times",
+      "goal": "```\norder: ['lint', 'test', 'compile']\nlint done at 1\ntest done at 4\ncompile done at 10\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "cs.processes"
+      ],
+      "steps": [
+        {
+          "goal": "Jobs with burst times, run in SJF order",
+          "why": "",
+          "hint": "",
+          "line": "jobs = {\"compile\": 6, \"lint\": 1, \"test\": 3}\norder = sorted(jobs, key=jobs.get)\nprint(\"order:\", order)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step1",
+              "expect": "order: ['lint', 'test', 'compile']"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Finish time of each job",
+          "why": "",
+          "hint": "",
+          "line": "t = 0\nfor name in order:\n    t += jobs[name]\n    print(f\"{name} done at {t}\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "order: ['lint', 'test', 'compile']\nlint done at 1\ntest done at 4\ncompile done at 10"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "FCFS wait",
+      "prompt": "Jobs `[5, 3, 8]` run in arrival order. Print the average waiting time.",
+      "requirements": [
+        "Prints the average wait"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "jobs = [5, 3, 8]\nt, waits = 0, []\nfor b in jobs:\n    waits.append(t)\n    t += b\nprint(sum(waits) / len(waits))\n",
+      "uses": [
+        "cs.processes"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints the average wait",
+          "expect": "4.333333333333333"
+        }
+      ],
+      "hints": [
+        "Each job waits for all before it."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a context switch?",
+      "back": "Saving one task's state and loading another's so it can run."
+    }
+  ]
+}

@@ -1,0 +1,240 @@
+{
+  "id": "sw-m04-l02",
+  "course": "swift",
+  "module": "sw-m04",
+  "title": "Unwrapping safely",
+  "minutes": 15,
+  "lang": "swift",
+  "teaches": [
+    "sw.unwrap"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "if let",
+      "body": "`if let` runs a block only when the optional has a value, binding it to a non-optional name:\n\n```swift\nif let rpm = Int(text) {\n    print(rpm + 100)        // rpm is Int here\n} else {\n    print(\"not a number\")\n}\n```\n\nSwift 5.7 shorthand: `if let rpm { ... }` re-binds a same-named optional."
+    },
+    {
+      "type": "read",
+      "title": "if let",
+      "lines": [
+        {
+          "code": "let inputs = [\"7200\", \"fast\", \"6500\"]",
+          "explain": ""
+        },
+        {
+          "code": "for text in inputs {",
+          "explain": ""
+        },
+        {
+          "code": "    if let rpm = Int(text) {",
+          "explain": ""
+        },
+        {
+          "code": "        print(rpm + 100)",
+          "explain": ""
+        },
+        {
+          "code": "    } else {",
+          "explain": ""
+        },
+        {
+          "code": "        print(\"skip \\(text)\")",
+          "explain": ""
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": "",
+          "predict": {
+            "question": "How many numbers print?",
+            "options": [
+              "2",
+              "3"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "7300\nskip fast\n6600"
+    },
+    {
+      "type": "teach",
+      "title": "guard let",
+      "body": "`guard` checks a condition and **must exit** (return, break, continue, throw) when it fails. After it, the unwrapped value stays in scope: great for early returns.\n\n```swift\nfunc boostPSI(_ text: String) -> Int {\n    guard let psi = Int(text), psi >= 0 else { return 0 }\n    return psi\n}\n```"
+    },
+    {
+      "type": "read",
+      "title": "guard let",
+      "lines": [
+        {
+          "code": "func boostPSI(_ text: String) -> Int {",
+          "explain": ""
+        },
+        {
+          "code": "    guard let psi = Int(text), psi >= 0 else { return 0 }",
+          "explain": "Several conditions separated by commas."
+        },
+        {
+          "code": "    return psi",
+          "explain": "psi is a plain Int here."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "print(boostPSI(\"14\"), boostPSI(\"-3\"), boostPSI(\"lots\"))",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`14 0 0`",
+              "`14 -3 0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "14 0 0"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What must a guard's else block do?",
+          "options": [
+            "Exit the scope",
+            "Print an error"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Where is the value bound by `guard let` usable?",
+          "options": [
+            "After the guard, in the rest of the scope",
+            "Only inside the guard"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Lap parser",
+      "goal": "```\n57\nbad lap: DNF\ntotal 117\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.unwrap",
+        "sw.optionals",
+        "sw.funcs",
+        "sw.loops"
+      ],
+      "steps": [
+        {
+          "goal": "Write `func seconds(_ text: String) -> Int?` returning nil for non-numbers",
+          "why": "",
+          "hint": "",
+          "line": "func seconds(_ text: String) -> Int? {\n    guard let s = Int(text), s > 0 else { return nil }\n    return s\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "fn",
+              "regex": "func\\s+seconds\\s*\\(\\s*_\\s+text\\s*:\\s*String\\s*\\)\\s*->\\s*Int\\?",
+              "say": "Return `Int?`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Loop over inputs; print good laps and count bad ones with if let",
+          "why": "",
+          "hint": "",
+          "line": "var total = 0\nfor text in [\"57\", \"DNF\", \"60\"] {\n    if let s = seconds(text) {\n        total += s\n        if s < 60 { print(s) }\n    } else {\n        print(\"bad lap: \\(text)\")\n    }\n}\nprint(\"total \\(total)\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "loop",
+              "expect": "57\nbad lap: DNF\ntotal 117"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Safe divide",
+      "prompt": "Write `func safeDivide(_ a: Int, _ b: Int) -> Int?` that returns nil when b is 0. Print `safeDivide(10, 2) ?? -1` and `safeDivide(1, 0) ?? -1` on one line.",
+      "requirements": [
+        "Prints `5 -1`",
+        "Uses guard"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "func safeDivide(_ a: Int, _ b: Int) -> Int? {\n    guard b != 0 else { return nil }\n    return a / b\n}\n\nprint(safeDivide(10, 2) ?? -1, safeDivide(1, 0) ?? -1)\n",
+      "uses": [
+        "sw.unwrap",
+        "sw.optionals"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `5 -1`",
+          "expect": "5 -1"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses guard",
+          "regex": "\\bguard\\b",
+          "say": "Use `guard b != 0 else { return nil }`."
+        }
+      ],
+      "hints": [
+        "Return type `Int?`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "if let vs guard let?",
+      "back": "if let scopes the value to its block; guard let exits early and keeps the value afterwards."
+    }
+  ]
+}

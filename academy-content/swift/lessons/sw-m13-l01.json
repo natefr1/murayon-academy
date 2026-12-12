@@ -1,0 +1,248 @@
+{
+  "id": "sw-m13-l01",
+  "course": "swift",
+  "module": "sw-m13",
+  "title": "Models and queries",
+  "minutes": 18,
+  "lang": "swift",
+  "teaches": [
+    "sw.models"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "SwiftData",
+      "body": "SwiftData (iOS 17+) turns classes into a persistent database with one macro:\n\n```swift\nimport SwiftData\n\n@Model\nfinal class Car {\n    var model: String\n    var hp: Int\n    init(model: String, hp: Int) { self.model = model; self.hp = hp }\n}\n\nstruct GarageView: View {\n    @Query(sort: \\Car.hp, order: .reverse) var cars: [Car]\n    @Environment(\\.modelContext) private var context\n    var body: some View {\n        List(cars) { Text(\"\\($0.model) \\($0.hp) hp\") }\n        Button(\"Add\") { context.insert(Car(model: \"RX-8\", hp: 232)) }\n    }\n}\n```\n\n`@Query` re-runs when data changes. Underneath it's sorting and filtering with **key paths** like `\\Car.hp`, which you can use in plain Swift too.\n\n> **MAC**: this code needs macOS with Xcode (or the cloud Mac runner). The lab below runs everywhere."
+    },
+    {
+      "type": "read",
+      "title": "Key paths",
+      "lines": [
+        {
+          "code": "struct Car { let model: String; let hp: Int; let year: Int }",
+          "explain": ""
+        },
+        {
+          "code": "let cars = [Car(model: \"RX-7\", hp: 255, year: 1992), Car(model: \"Miata\", hp: 116, year: 1990), Car(model: \"RX-8\", hp: 232, year: 2004)]",
+          "explain": ""
+        },
+        {
+          "code": "let hpPath = \\Car.hp",
+          "explain": "A key path: a reference to a property, not its value."
+        },
+        {
+          "code": "print(cars[0][keyPath: hpPath])",
+          "explain": ""
+        },
+        {
+          "code": "print(cars.map(\\.model))",
+          "explain": "Key paths work as functions."
+        },
+        {
+          "code": "print(cars.sorted { $0[keyPath: \\.year] < $1[keyPath: \\.year] }.map(\\.model))",
+          "explain": ""
+        }
+      ],
+      "output": "255\n[\"RX-7\", \"Miata\", \"RX-8\"]\n[\"Miata\", \"RX-7\", \"RX-8\"]"
+    },
+    {
+      "type": "teach",
+      "title": "A repository",
+      "body": "Hide storage behind a small type with `insert`, `fetch(where:sortedBy:)` and `delete`. Views and tests use the same API whether the data lives in SwiftData, a file or memory."
+    },
+    {
+      "type": "read",
+      "title": "Generic sort by key path",
+      "lines": [
+        {
+          "code": "struct Part { let name: String; let price: Int }",
+          "explain": ""
+        },
+        {
+          "code": "func sorted<T, V: Comparable>(_ items: [T], by key: KeyPath<T, V>) -> [T] {",
+          "explain": ""
+        },
+        {
+          "code": "    items.sorted { $0[keyPath: key] < $1[keyPath: key] }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "let parts = [Part(name: \"turbo\", price: 900), Part(name: \"plugs\", price: 40), Part(name: \"filter\", price: 25)]",
+          "explain": ""
+        },
+        {
+          "code": "print(sorted(parts, by: \\.price).map(\\.name))",
+          "explain": ""
+        },
+        {
+          "code": "print(sorted(parts, by: \\.name).map(\\.name))",
+          "explain": ""
+        }
+      ],
+      "output": "[\"filter\", \"plugs\", \"turbo\"]\n[\"filter\", \"plugs\", \"turbo\"]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `\\Car.hp` represent?",
+          "options": [
+            "A key path to the hp property",
+            "The value of hp"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does @Query do in SwiftData?",
+          "options": [
+            "Fetches models and refreshes when data changes",
+            "Creates tables by hand"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "In-memory store",
+      "goal": "```\n3 cars\nover 200 hp: [\"RX-7\", \"RX-8\"]\nafter delete: 2\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.models",
+        "sw.generics",
+        "sw.closures"
+      ],
+      "steps": [
+        {
+          "goal": "A generic Store with insert, fetch and delete",
+          "why": "",
+          "hint": "",
+          "line": "struct Store<T> {\n    private(set) var rows: [T] = []\n    mutating func insert(_ x: T) { rows.append(x) }\n    func fetch(where keep: (T) -> Bool = { _ in true }) -> [T] { rows.filter(keep) }\n    mutating func delete(where drop: (T) -> Bool) { rows.removeAll(where: drop) }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "store",
+              "regex": "struct\\s+Store\\s*<\\s*T\\s*>",
+              "say": "Make the Store generic."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Insert three cars and query",
+          "why": "",
+          "hint": "",
+          "line": "struct Car {\n    let model: String\n    let hp: Int\n}\n\nvar store = Store<Car>()\nstore.insert(Car(model: \"RX-7\", hp: 255))\nstore.insert(Car(model: \"Miata\", hp: 116))\nstore.insert(Car(model: \"RX-8\", hp: 232))\nprint(\"\\(store.fetch().count) cars\")\nprint(\"over 200 hp: \\(store.fetch { $0.hp > 200 }.map(\\.model))\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "query",
+              "expect": "3 cars\nover 200 hp: [\"RX-7\", \"RX-8\"]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Delete the Miata",
+          "why": "",
+          "hint": "",
+          "line": "store.delete { $0.model == \"Miata\" }\nprint(\"after delete: \\(store.fetch().count)\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "delete",
+              "expect": "3 cars\nover 200 hp: [\"RX-7\", \"RX-8\"]\nafter delete: 2"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Max by key path",
+      "prompt": "Print the model with the most hp from `[(\"RX-7\", 255), (\"RX-8\", 232)]` modelled as `struct Car { let model: String; let hp: Int }`, using `max(by:)` with `\\.hp` key-path access.",
+      "requirements": [
+        "Prints `RX-7`",
+        "Uses a key path"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "struct Car {\n    let model: String\n    let hp: Int\n}\n\nlet cars = [Car(model: \"RX-7\", hp: 255), Car(model: \"RX-8\", hp: 232)]\nlet best = cars.max { $0[keyPath: \\.hp] < $1[keyPath: \\.hp] }!\nprint(best.model)\n",
+      "uses": [
+        "sw.models"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `RX-7`",
+          "expect": "RX-7"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses a key path",
+          "regex": "\\\\\\.hp|\\\\Car\\.hp",
+          "say": "Use the `\\.hp` key path."
+        }
+      ],
+      "hints": [
+        "`max(by:)` takes a less-than closure."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a key path?",
+      "back": "A typed reference to a property, like `\\Car.hp`, usable for sorting and queries."
+    }
+  ]
+}

@@ -1,0 +1,273 @@
+{
+  "id": "cs-m12-l03",
+  "course": "cs",
+  "module": "cs-m12",
+  "title": "Constraints and pruning",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "cs.constraints"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Cut the tree",
+      "body": "**Constraint satisfaction**: variables, domains, constraints (Sudoku, scheduling, N-Queens). Make backtracking practical by **pruning**: stop as soon as a partial assignment breaks a constraint, and try the most constrained variable first."
+    },
+    {
+      "type": "read",
+      "title": "N-Queens count",
+      "lines": [
+        {
+          "code": "def queens(n):",
+          "explain": ""
+        },
+        {
+          "code": "    cols, d1, d2, count = set(), set(), set(), 0",
+          "explain": ""
+        },
+        {
+          "code": "    def bt(r):",
+          "explain": ""
+        },
+        {
+          "code": "        nonlocal count",
+          "explain": ""
+        },
+        {
+          "code": "        if r == n: count += 1; return",
+          "explain": ""
+        },
+        {
+          "code": "        for c in range(n):",
+          "explain": ""
+        },
+        {
+          "code": "            if c in cols or r - c in d1 or r + c in d2: continue",
+          "explain": "Prune attacked squares."
+        },
+        {
+          "code": "            cols.add(c); d1.add(r - c); d2.add(r + c); bt(r + 1)",
+          "explain": ""
+        },
+        {
+          "code": "            cols.remove(c); d1.remove(r - c); d2.remove(r + c)",
+          "explain": ""
+        },
+        {
+          "code": "    bt(0)",
+          "explain": ""
+        },
+        {
+          "code": "    return count",
+          "explain": ""
+        },
+        {
+          "code": "print([queens(n) for n in range(4, 9)])",
+          "explain": "",
+          "predict": {
+            "question": "Solutions for 8 queens?",
+            "options": [
+              "92",
+              "8"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[2, 10, 4, 40, 92]"
+    },
+    {
+      "type": "teach",
+      "title": "Measuring pruning",
+      "body": "Count the nodes visited with and without pruning to see the speed-up."
+    },
+    {
+      "type": "read",
+      "title": "Nodes visited",
+      "lines": [
+        {
+          "code": "def count_nodes(n, prune):",
+          "explain": ""
+        },
+        {
+          "code": "    nodes = 0",
+          "explain": ""
+        },
+        {
+          "code": "    def bt(r, placed):",
+          "explain": ""
+        },
+        {
+          "code": "        nonlocal nodes; nodes += 1",
+          "explain": ""
+        },
+        {
+          "code": "        if r == n: return",
+          "explain": ""
+        },
+        {
+          "code": "        for c in range(n):",
+          "explain": ""
+        },
+        {
+          "code": "            ok = all(c != pc and abs(c - pc) != r - pr for pr, pc in placed)",
+          "explain": ""
+        },
+        {
+          "code": "            if prune and not ok: continue",
+          "explain": ""
+        },
+        {
+          "code": "            bt(r + 1, placed + [(r, c)])",
+          "explain": ""
+        },
+        {
+          "code": "    bt(0, [])",
+          "explain": ""
+        },
+        {
+          "code": "    return nodes",
+          "explain": ""
+        },
+        {
+          "code": "print(count_nodes(5, False), count_nodes(5, True))",
+          "explain": "",
+          "predict": {
+            "question": "Does pruning help?",
+            "options": [
+              "A lot",
+              "Not at all"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "3906 54"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is pruning?",
+          "options": [
+            "Stopping branches that already break a constraint",
+            "Removing solutions"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Heuristic for variable order?",
+          "options": [
+            "Most constrained first",
+            "Alphabetical"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Mini scheduler",
+      "goal": "```\n4 jobs, 3 slots\n{'RX-7': '9am', 'S13': '11am', 'Supra': '1pm', 'AE86': '9am'}\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "cs.constraints",
+        "cs.backtracking"
+      ],
+      "steps": [
+        {
+          "goal": "Jobs, bays and conflicts",
+          "why": "Conflicting jobs need the same lift and cannot share a bay slot.",
+          "hint": "",
+          "line": "jobs = [\"RX-7\", \"S13\", \"Supra\", \"AE86\"]\nconflicts = {(\"RX-7\", \"S13\"), (\"S13\", \"Supra\"), (\"RX-7\", \"Supra\")}\nslots = [\"9am\", \"11am\", \"1pm\"]\nassign = {}\nprint(len(jobs), \"jobs,\", len(slots), \"slots\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step1",
+              "expect": "4 jobs, 3 slots"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Backtrack, pruning conflicting assignments",
+          "why": "",
+          "hint": "",
+          "line": "def clash(a, b):\n    return (a, b) in conflicts or (b, a) in conflicts\n\ndef bt(i):\n    if i == len(jobs):\n        return True\n    for s in slots:\n        if any(assign[o] == s and clash(o, jobs[i]) for o in assign):\n            continue\n        assign[jobs[i]] = s\n        if bt(i + 1):\n            return True\n        del assign[jobs[i]]\n    return False\n\nbt(0)\nprint(assign)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "4 jobs, 3 slots\n{'RX-7': '9am', 'S13': '11am', 'Supra': '1pm', 'AE86': '9am'}"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Six queens",
+      "prompt": "Using the N-Queens counter from the lesson, print the number of solutions for n = 6.",
+      "requirements": [
+        "Prints 4"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "def queens(n):\n    cols, d1, d2 = set(), set(), set()\n    count = 0\n\n    def bt(r):\n        nonlocal count\n        if r == n:\n            count += 1\n            return\n        for c in range(n):\n            if c in cols or r - c in d1 or r + c in d2:\n                continue\n            cols.add(c)\n            d1.add(r - c)\n            d2.add(r + c)\n            bt(r + 1)\n            cols.remove(c)\n            d1.remove(r - c)\n            d2.remove(r + c)\n\n    bt(0)\n    return count\n\nprint(queens(6))\n",
+      "uses": [
+        "cs.constraints"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints 4",
+          "expect": "4"
+        }
+      ],
+      "hints": [
+        "n = 6."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How does pruning speed up backtracking?",
+      "back": "It abandons branches as soon as they break a constraint."
+    }
+  ]
+}

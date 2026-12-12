@@ -1,0 +1,225 @@
+{
+  "id": "sw-m18-l03",
+  "course": "swift",
+  "module": "sw-m18",
+  "title": "Shipping with CI and TestFlight",
+  "minutes": 18,
+  "lang": "swift",
+  "teaches": [
+    "sw.release"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "No Mac? Use a cloud Mac",
+      "body": "iOS builds need macOS and Xcode. A **GitHub Actions macOS runner** builds, tests and uploads from any computer:\n\n```yaml\njobs:\n  ios:\n    runs-on: macos-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: xcodebuild test -scheme Garage -destination 'platform=iOS Simulator,name=iPhone 16'\n      - run: xcodebuild archive -scheme Garage -archivePath build/Garage.xcarchive\n      - run: xcodebuild -exportArchive -archivePath build/Garage.xcarchive -exportOptionsPlist ExportOptions.plist -exportPath build\n      - run: xcrun altool --upload-app -f build/Garage.ipa --apiKey \"$ASC_KEY_ID\" --apiIssuer \"$ASC_ISSUER\"\n```\n\nSigning certificates and App Store Connect API keys live in **encrypted secrets**, never in the repo.\n\n**TestFlight** distributes builds to testers (internal: instant; external: short beta review). Then submit for **App Review** with screenshots, privacy \"nutrition labels\" and a working demo account if login is required."
+    },
+    {
+      "type": "read",
+      "title": "A release gate",
+      "lines": [
+        {
+          "code": "struct Checks { var testsPass: Bool; var buildIncreased: Bool; var privacyLabels: Bool; var screenshots: Int }",
+          "explain": ""
+        },
+        {
+          "code": "func blockers(_ c: Checks) -> [String] {",
+          "explain": ""
+        },
+        {
+          "code": "    var out: [String] = []",
+          "explain": ""
+        },
+        {
+          "code": "    if !c.testsPass { out.append(\"tests failing\") }",
+          "explain": ""
+        },
+        {
+          "code": "    if !c.buildIncreased { out.append(\"build number not bumped\") }",
+          "explain": ""
+        },
+        {
+          "code": "    if !c.privacyLabels { out.append(\"privacy labels missing\") }",
+          "explain": ""
+        },
+        {
+          "code": "    if c.screenshots < 3 { out.append(\"need 3+ screenshots\") }",
+          "explain": ""
+        },
+        {
+          "code": "    return out",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "let b = blockers(Checks(testsPass: true, buildIncreased: false, privacyLabels: true, screenshots: 2))",
+          "explain": ""
+        },
+        {
+          "code": "print(b.isEmpty ? \"ready to submit\" : \"blocked: \" + b.joined(separator: \", \"))",
+          "explain": ""
+        }
+      ],
+      "output": "blocked: build number not bumped, need 3+ screenshots"
+    },
+    {
+      "type": "teach",
+      "title": "Phased rollout",
+      "body": "App Store phased release spreads an update over 7 days (1%, 2%, 5%, 10%, 20%, 50%, 100%) so a bad build reaches few users before you pause it."
+    },
+    {
+      "type": "read",
+      "title": "Rollout schedule",
+      "lines": [
+        {
+          "code": "let percents = [1, 2, 5, 10, 20, 50, 100]",
+          "explain": ""
+        },
+        {
+          "code": "let users = 40_000",
+          "explain": ""
+        },
+        {
+          "code": "for (day, p) in percents.enumerated() where p <= 10 {",
+          "explain": "`where` filters the loop."
+        },
+        {
+          "code": "    print(\"day \\(day + 1): \\(users * p / 100) users\")",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "day 1: 400 users\nday 2: 800 users\nday 3: 2000 users\nday 4: 4000 users"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Where do signing certificates live in CI?",
+          "options": [
+            "Encrypted secrets",
+            "The repository"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does a phased release protect against?",
+          "options": [
+            "A bad build reaching everyone at once",
+            "Slow downloads"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Pipeline simulator",
+      "goal": "```\ntest: ok\narchive: ok\nupload: ok\nTestFlight build 58 ready\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.release",
+        "sw.throws",
+        "sw.loops"
+      ],
+      "steps": [
+        {
+          "goal": "Pipeline steps that can throw",
+          "why": "",
+          "hint": "",
+          "line": "enum PipelineError: Error {\n    case failed(String)\n}\n\nfunc run(_ step: String, ok: Bool) throws {\n    guard ok else { throw PipelineError.failed(step) }\n    print(\"\\(step): ok\")\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "run",
+              "regex": "func\\s+run\\s*\\(\\s*_\\s+step",
+              "say": "Write run(_:ok:)."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Run the stages in order, stopping at the first failure",
+          "why": "",
+          "hint": "",
+          "line": "let build = 58\ndo {\n    for step in [\"test\", \"archive\", \"upload\"] {\n        try run(step, ok: true)\n    }\n    print(\"TestFlight build \\(build) ready\")\n} catch {\n    print(\"pipeline stopped: \\(error)\")\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "pipe",
+              "expect": "test: ok\narchive: ok\nupload: ok\nTestFlight build 58 ready"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Ready to ship?",
+      "prompt": "Given `let checks = [\"tests\": true, \"signing\": true, \"screenshots\": false]`, print the sorted names of failing checks, or `ready` if none.",
+      "requirements": [
+        "Prints `[\"screenshots\"]`"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "let checks = [\"tests\": true, \"signing\": true, \"screenshots\": false]\nlet failing = checks.filter { !$0.value }.map { $0.key }.sorted()\nif failing.isEmpty {\n    print(\"ready\")\n} else {\n    print(failing)\n}\n",
+      "uses": [
+        "sw.release"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `[\"screenshots\"]`",
+          "expect": "[\"screenshots\"]"
+        }
+      ],
+      "hints": [
+        "Filter the dictionary by value."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you ship iOS apps without a Mac?",
+      "back": "A CI macOS runner (e.g. GitHub Actions) builds, signs with secret certificates and uploads to TestFlight."
+    }
+  ]
+}

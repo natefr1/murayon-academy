@@ -1,0 +1,209 @@
+{
+  "id": "cs-m04-l03",
+  "course": "cs",
+  "module": "cs-m04",
+  "title": "Priority queues",
+  "minutes": 12,
+  "lang": "python",
+  "teaches": [
+    "cs.pq"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Most important first",
+      "body": "A **priority queue** always returns the highest-priority item. Implemented with a **binary heap** (Module 7): insert and remove-min are O(log n), peek is O(1).\n\nUses: schedulers, Dijkstra's algorithm, event simulations, merging sorted streams."
+    },
+    {
+      "type": "read",
+      "title": "heapq as a priority queue",
+      "lines": [
+        {
+          "code": "import heapq",
+          "explain": ""
+        },
+        {
+          "code": "pq = []",
+          "explain": ""
+        },
+        {
+          "code": "for prio, job in [(3, \"wash\"), (1, \"brakes\"), (2, \"oil\")]: heapq.heappush(pq, (prio, job))",
+          "explain": ""
+        },
+        {
+          "code": "print([heapq.heappop(pq)[1] for _ in range(3)])",
+          "explain": "",
+          "predict": {
+            "question": "First job?",
+            "options": [
+              "brakes",
+              "wash"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "['brakes', 'oil', 'wash']"
+    },
+    {
+      "type": "teach",
+      "title": "Stable ordering",
+      "body": "Equal priorities: add a counter as a tie-breaker `(prio, seq, item)` so items come out in arrival order."
+    },
+    {
+      "type": "read",
+      "title": "Tie-breaker",
+      "lines": [
+        {
+          "code": "import heapq, itertools",
+          "explain": ""
+        },
+        {
+          "code": "pq, seq = [], itertools.count()",
+          "explain": ""
+        },
+        {
+          "code": "for job in [\"a\", \"b\", \"c\"]: heapq.heappush(pq, (1, next(seq), job))",
+          "explain": ""
+        },
+        {
+          "code": "print([heapq.heappop(pq)[2] for _ in range(3)])",
+          "explain": "",
+          "predict": {
+            "question": "Order?",
+            "options": [
+              "['a', 'b', 'c']",
+              "Random"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "['a', 'b', 'c']"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Typical priority queue implementation?",
+          "options": [
+            "Binary heap",
+            "Sorted linked list"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Cost of removing the top item?",
+          "options": [
+            "O(log n)",
+            "O(1)"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Event simulation",
+      "goal": "```\nscheduled 3\nt=1: car A pits\nt=3: car B pits\nt=4: car A leaves\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "cs.pq",
+        "cs.queue"
+      ],
+      "steps": [
+        {
+          "goal": "Schedule events by time",
+          "why": "",
+          "hint": "",
+          "line": "import heapq\nevents = []\nheapq.heappush(events, (3, \"car B pits\"))\nheapq.heappush(events, (1, \"car A pits\"))\nheapq.heappush(events, (4, \"car A leaves\"))\nprint(\"scheduled\", len(events))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step1",
+              "expect": "scheduled 3"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Process them in time order",
+          "why": "",
+          "hint": "",
+          "line": "while events:\n    t, what = heapq.heappop(events)\n    print(f\"t={t}: {what}\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "scheduled 3\nt=1: car A pits\nt=3: car B pits\nt=4: car A leaves"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Max priority",
+      "prompt": "Use negated priorities with heapq to pop the highest of `[(2, \"a\"), (9, \"b\"), (5, \"c\")]` first. Print its name.",
+      "requirements": [
+        "Prints b"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import heapq\npq = []\nfor p, name in [(2, \"a\"), (9, \"b\"), (5, \"c\")]:\n    heapq.heappush(pq, (-p, name))\nprint(heapq.heappop(pq)[1])\n",
+      "uses": [
+        "cs.pq"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints b",
+          "expect": "b"
+        }
+      ],
+      "hints": [
+        "Negate for a max-heap."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does a priority queue return?",
+      "back": "The highest-priority element first."
+    }
+  ]
+}

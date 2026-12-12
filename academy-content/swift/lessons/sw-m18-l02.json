@@ -1,0 +1,237 @@
+{
+  "id": "sw-m18-l02",
+  "course": "swift",
+  "module": "sw-m18",
+  "title": "Versions and builds",
+  "minutes": 15,
+  "lang": "swift",
+  "teaches": [
+    "sw.versioning"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Two numbers",
+      "body": "- **Version** (`CFBundleShortVersionString`): what users see, semantic `MAJOR.MINOR.PATCH` (1.4.2)\n- **Build** (`CFBundleVersion`): must increase for every upload to App Store Connect, even for the same version\n\nSemantic versioning: bump MAJOR for breaking changes, MINOR for features, PATCH for fixes. Compare versions numerically: `1.10.0` is newer than `1.9.3`, even though it sorts lower as text."
+    },
+    {
+      "type": "read",
+      "title": "Comparing versions",
+      "lines": [
+        {
+          "code": "struct Version: Comparable, CustomStringConvertible {",
+          "explain": ""
+        },
+        {
+          "code": "    let parts: [Int]",
+          "explain": ""
+        },
+        {
+          "code": "    init(_ s: String) { parts = s.split(separator: \".\").map { Int($0) ?? 0 } }",
+          "explain": ""
+        },
+        {
+          "code": "    static func < (a: Version, b: Version) -> Bool { a.parts.lexicographicallyPrecedes(b.parts) }",
+          "explain": "Compare part by part, as numbers."
+        },
+        {
+          "code": "    var description: String { parts.map(String.init).joined(separator: \".\") }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "print(\"1.10.0\" < \"1.9.3\", Version(\"1.10.0\") > Version(\"1.9.3\"))",
+          "explain": "Text comparison gets it wrong."
+        },
+        {
+          "code": "print([\"1.9.3\", \"1.10.0\", \"1.2.0\"].map(Version.init).max()!)",
+          "explain": ""
+        }
+      ],
+      "output": "true true\n1.10.0"
+    },
+    {
+      "type": "teach",
+      "title": "Bumping",
+      "body": "A bump resets the lower parts: bumping MINOR on 1.4.2 gives 1.5.0."
+    },
+    {
+      "type": "read",
+      "title": "bump",
+      "lines": [
+        {
+          "code": "enum Part { case major, minor, patch }",
+          "explain": ""
+        },
+        {
+          "code": "func bump(_ v: String, _ p: Part) -> String {",
+          "explain": ""
+        },
+        {
+          "code": "    var n = v.split(separator: \".\").map { Int($0)! }",
+          "explain": ""
+        },
+        {
+          "code": "    switch p {",
+          "explain": ""
+        },
+        {
+          "code": "    case .major: n = [n[0] + 1, 0, 0]",
+          "explain": ""
+        },
+        {
+          "code": "    case .minor: n = [n[0], n[1] + 1, 0]",
+          "explain": ""
+        },
+        {
+          "code": "    case .patch: n[2] += 1",
+          "explain": ""
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "    return n.map(String.init).joined(separator: \".\")",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "print(bump(\"1.4.2\", .patch), bump(\"1.4.2\", .minor), bump(\"1.4.2\", .major))",
+          "explain": ""
+        }
+      ],
+      "output": "1.4.3 1.5.0 2.0.0"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which number must go up for every App Store Connect upload?",
+          "options": [
+            "The build number",
+            "The marketing version"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "A new backwards-compatible feature bumps...",
+          "options": [
+            "MINOR",
+            "MAJOR"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Release number planner",
+      "goal": "```\nnext: 2.0.0 (build 58)\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.versioning",
+        "sw.enums",
+        "sw.funcs"
+      ],
+      "steps": [
+        {
+          "goal": "A Change enum ordered by impact",
+          "why": "",
+          "hint": "",
+          "line": "enum Change: Int, Comparable {\n    case fix = 0, feature = 1, breaking = 2\n    static func < (a: Change, b: Change) -> Bool { a.rawValue < b.rawValue }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "change",
+              "regex": "enum\\s+Change\\s*:\\s*Int\\s*,\\s*Comparable",
+              "say": "Make Change comparable."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Pick the bump from the biggest change and increment the build",
+          "why": "",
+          "hint": "",
+          "line": "let current = [1, 7, 3]\nlet changes: [Change] = [.fix, .breaking, .feature]\nlet build = 57\nlet next: [Int]\nswitch changes.max()! {\ncase .breaking: next = [current[0] + 1, 0, 0]\ncase .feature: next = [current[0], current[1] + 1, 0]\ncase .fix: next = [current[0], current[1], current[2] + 1]\n}\nprint(\"next: \\(next.map(String.init).joined(separator: \".\")) (build \\(build + 1))\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "next",
+              "expect": "next: 2.0.0 (build 58)"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Newer?",
+      "prompt": "Write `func isNewer(_ a: String, than b: String) -> Bool` comparing dotted versions numerically with `lexicographicallyPrecedes`. Print `isNewer(\"2.0.1\", than: \"2.0.0\")` and `isNewer(\"1.9\", than: \"1.10\")`.",
+      "requirements": [
+        "Prints `true false`"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "func isNewer(_ a: String, than b: String) -> Bool {\n    let x = a.split(separator: \".\").map { Int($0) ?? 0 }\n    let y = b.split(separator: \".\").map { Int($0) ?? 0 }\n    return y.lexicographicallyPrecedes(x)\n}\n\nprint(isNewer(\"2.0.1\", than: \"2.0.0\"), isNewer(\"1.9\", than: \"1.10\"))\n",
+      "uses": [
+        "sw.versioning"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `true false`",
+          "expect": "true false"
+        }
+      ],
+      "hints": [
+        "a is newer if b precedes a."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Version vs build number?",
+      "back": "Version is user-facing semver; build number must increase with every upload."
+    }
+  ]
+}

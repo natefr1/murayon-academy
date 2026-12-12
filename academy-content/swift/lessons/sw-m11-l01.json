@@ -1,0 +1,288 @@
+{
+  "id": "sw-m11-l01",
+  "course": "swift",
+  "module": "sw-m11",
+  "title": "@State and property wrappers",
+  "minutes": 18,
+  "lang": "swift",
+  "teaches": [
+    "sw.state"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "State drives the view",
+      "body": "```swift\nstruct BoostDial: View {\n    @State private var psi = 10\n    var body: some View {\n        Stepper(\"Boost: \\(psi) psi\", value: $psi, in: 0...20)\n    }\n}\n```\n\n`@State` stores a value **outside** the struct (SwiftUI owns it), so the view can be rebuilt without losing it. Changing it re-renders the body. `$psi` is a **Binding**: a two-way connection a child control can read and write.\n\n`@State` is a **property wrapper**: a type that wraps a property's storage and adds behaviour.\n\n> **MAC**: this code needs macOS with Xcode (or the cloud Mac runner). The lab below runs everywhere."
+    },
+    {
+      "type": "read",
+      "title": "A property wrapper",
+      "lines": [
+        {
+          "code": "@propertyWrapper",
+          "explain": ""
+        },
+        {
+          "code": "struct Clamped {",
+          "explain": ""
+        },
+        {
+          "code": "    private var value: Int",
+          "explain": ""
+        },
+        {
+          "code": "    let range: ClosedRange<Int>",
+          "explain": ""
+        },
+        {
+          "code": "    init(wrappedValue: Int, _ range: ClosedRange<Int>) {",
+          "explain": ""
+        },
+        {
+          "code": "        self.range = range",
+          "explain": ""
+        },
+        {
+          "code": "        self.value = min(max(wrappedValue, range.lowerBound), range.upperBound)",
+          "explain": ""
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "    var wrappedValue: Int {",
+          "explain": "Every read and write goes through here."
+        },
+        {
+          "code": "        get { value }",
+          "explain": ""
+        },
+        {
+          "code": "        set { value = min(max(newValue, range.lowerBound), range.upperBound) }",
+          "explain": ""
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "struct Turbo { @Clamped(0...20) var psi = 10 }",
+          "explain": ""
+        },
+        {
+          "code": "var t = Turbo()",
+          "explain": ""
+        },
+        {
+          "code": "t.psi = 35",
+          "explain": ""
+        },
+        {
+          "code": "print(t.psi)",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`20`",
+              "`35`"
+            ],
+            "answer": 0,
+            "why": "The wrapper clamps it."
+          }
+        }
+      ],
+      "output": "20"
+    },
+    {
+      "type": "teach",
+      "title": "projectedValue",
+      "body": "A wrapper can also expose a `projectedValue`, reached with `$name`. That's how `$psi` gives a Binding for `@State var psi`."
+    },
+    {
+      "type": "read",
+      "title": "$ projections",
+      "lines": [
+        {
+          "code": "@propertyWrapper",
+          "explain": ""
+        },
+        {
+          "code": "struct Logged {",
+          "explain": ""
+        },
+        {
+          "code": "    var wrappedValue: Int { didSet { history.append(wrappedValue) } }",
+          "explain": "`didSet` runs after every change."
+        },
+        {
+          "code": "    var history: [Int] = []",
+          "explain": ""
+        },
+        {
+          "code": "    var projectedValue: [Int] { history }",
+          "explain": "What `$name` returns."
+        },
+        {
+          "code": "    init(wrappedValue: Int) { self.wrappedValue = wrappedValue }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "struct Dial { @Logged var rpm = 800 }",
+          "explain": ""
+        },
+        {
+          "code": "var d = Dial()",
+          "explain": ""
+        },
+        {
+          "code": "d.rpm = 3000; d.rpm = 7200",
+          "explain": ""
+        },
+        {
+          "code": "print(d.rpm, d.$rpm)",
+          "explain": ""
+        }
+      ],
+      "output": "7200 [3000, 7200]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why can't a SwiftUI view just use `var psi = 10`?",
+          "options": [
+            "The struct is recreated, so plain values would reset",
+            "Vars are not allowed"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does `$psi` give for an `@State var psi`?",
+          "options": [
+            "A Binding",
+            "A copy"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Validated field",
+      "goal": "```\nAva\n(empty name rejected)\nAva\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.state",
+        "sw.structs"
+      ],
+      "steps": [
+        {
+          "goal": "A NonEmpty property wrapper that ignores empty strings",
+          "why": "",
+          "hint": "",
+          "line": "@propertyWrapper\nstruct NonEmpty {\n    private var value: String\n    init(wrappedValue: String) { value = wrappedValue }\n    var wrappedValue: String {\n        get { value }\n        set {\n            if newValue.isEmpty {\n                print(\"(empty name rejected)\")\n            } else {\n                value = newValue\n            }\n        }\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "wrapper",
+              "regex": "@propertyWrapper\\s*\\n\\s*struct\\s+NonEmpty",
+              "say": "Declare the wrapper."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Use it on a Driver and try an empty name",
+          "why": "",
+          "hint": "",
+          "line": "struct Driver {\n    @NonEmpty var name = \"Ava\"\n}\n\nvar driver = Driver()\nprint(driver.name)\ndriver.name = \"\"\nprint(driver.name)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "field",
+              "expect": "Ava\n(empty name rejected)\nAva"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Uppercased wrapper",
+      "prompt": "Write `@propertyWrapper struct Upper` that stores its string uppercased. Use it as `@Upper var code = \"rx7\"` in a struct and print the value.",
+      "requirements": [
+        "Prints `RX7`",
+        "Uses @propertyWrapper"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "@propertyWrapper\nstruct Upper {\n    private var value = \"\"\n    init(wrappedValue: String) { value = wrappedValue.uppercased() }\n    var wrappedValue: String {\n        get { value }\n        set { value = newValue.uppercased() }\n    }\n}\n\nstruct Plate {\n    @Upper var code = \"rx7\"\n}\n\nprint(Plate().code)\n",
+      "uses": [
+        "sw.state"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `RX7`",
+          "expect": "RX7"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses @propertyWrapper",
+          "regex": "@propertyWrapper",
+          "say": "Declare a property wrapper."
+        }
+      ],
+      "hints": [
+        "Uppercase in init and in set."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a property wrapper?",
+      "back": "A type that manages a property's storage, like @State or @Clamped."
+    }
+  ]
+}

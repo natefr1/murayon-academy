@@ -1,0 +1,239 @@
+{
+  "id": "sw-m09-l02",
+  "course": "swift",
+  "module": "sw-m09",
+  "title": "Structured concurrency",
+  "minutes": 18,
+  "lang": "swift",
+  "teaches": [
+    "sw.structured"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Doing things at the same time",
+      "body": "**`async let`** starts work in parallel and waits later:\n\n```swift\nasync let a = fetch(\"engine\")\nasync let b = fetch(\"tyres\")\nlet both = await [a, b]\n```\n\n**Task groups** run a dynamic number of child tasks:\n\n```swift\nlet total = await withTaskGroup(of: Int.self) { group in\n    for n in 1...3 { group.addTask { await work(n) } }\n    var sum = 0\n    for await r in group { sum += r }\n    return sum\n}\n```\n\n\"Structured\": children can't outlive their parent scope, and cancellation flows down. Results from a group arrive in **completion order**, so sort when order matters."
+    },
+    {
+      "type": "read",
+      "title": "async let",
+      "lines": [
+        {
+          "code": "func fetch(_ part: String, ms: UInt64) async -> String {",
+          "explain": ""
+        },
+        {
+          "code": "    try? await Task.sleep(nanoseconds: ms * 1_000_000)",
+          "explain": ""
+        },
+        {
+          "code": "    return part",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "func loadBoth() async -> [String] {",
+          "explain": ""
+        },
+        {
+          "code": "    async let engine = fetch(\"engine\", ms: 30)",
+          "explain": "Starts now."
+        },
+        {
+          "code": "    async let tyres = fetch(\"tyres\", ms: 10)",
+          "explain": "Also starts now, in parallel."
+        },
+        {
+          "code": "    return await [engine, tyres]",
+          "explain": "Total wait ≈ 30 ms, not 40."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "print(await loadBoth())",
+          "explain": ""
+        }
+      ],
+      "output": "[\"engine\", \"tyres\"]"
+    },
+    {
+      "type": "teach",
+      "title": "Task groups",
+      "body": "Collect results, then sort for a stable order."
+    },
+    {
+      "type": "read",
+      "title": "withTaskGroup",
+      "lines": [
+        {
+          "code": "func square(_ n: Int) async -> Int { n * n }",
+          "explain": ""
+        },
+        {
+          "code": "let squares = await withTaskGroup(of: Int.self) { group in",
+          "explain": ""
+        },
+        {
+          "code": "    for n in 1...4 { group.addTask { await square(n) } }",
+          "explain": ""
+        },
+        {
+          "code": "    var out: [Int] = []",
+          "explain": ""
+        },
+        {
+          "code": "    for await s in group { out.append(s) }",
+          "explain": "Completion order: could be any."
+        },
+        {
+          "code": "    return out.sorted()",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "print(squares)",
+          "explain": ""
+        }
+      ],
+      "output": "[1, 4, 9, 16]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `async let` do?",
+          "options": [
+            "Starts a child task now; you await it later",
+            "Waits immediately"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "In what order do task-group results arrive?",
+          "options": [
+            "Completion order",
+            "Always the order added"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Parallel parts check",
+      "goal": "```\n3 suppliers checked\ncheapest: 410\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.structured",
+        "sw.async"
+      ],
+      "steps": [
+        {
+          "goal": "A pretend supplier query",
+          "why": "",
+          "hint": "",
+          "line": "func quote(_ supplier: Int) async -> Int {\n    try? await Task.sleep(nanoseconds: UInt64(supplier) * 3_000_000)\n    return [450, 410, 480][supplier]\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "quote",
+              "regex": "func\\s+quote",
+              "say": "Write quote()."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Query all three in a task group and keep the cheapest",
+          "why": "",
+          "hint": "",
+          "line": "let quotes = await withTaskGroup(of: Int.self) { group in\n    for s in 0..<3 { group.addTask { await quote(s) } }\n    var all: [Int] = []\n    for await q in group { all.append(q) }\n    return all\n}\nprint(\"\\(quotes.count) suppliers checked\")\nprint(\"cheapest: \\(quotes.min()!)\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "group",
+              "expect": "3 suppliers checked\ncheapest: 410"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Two at once",
+      "prompt": "Write `func value(_ x: Int) async -> Int { x }` and `func sum() async -> Int` that starts `async let a = value(20)` and `async let b = value(22)` and returns `await a + b`. Print `await sum()`.",
+      "requirements": [
+        "Prints `42`",
+        "Uses async let"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "func value(_ x: Int) async -> Int {\n    x\n}\n\nfunc sum() async -> Int {\n    async let a = value(20)\n    async let b = value(22)\n    return await a + b\n}\n\nprint(await sum())\n",
+      "uses": [
+        "sw.structured"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `42`",
+          "expect": "42"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses async let",
+          "regex": "async\\s+let",
+          "say": "Use async let."
+        }
+      ],
+      "hints": [
+        "One await covers both."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What makes concurrency \"structured\"?",
+      "back": "Child tasks are scoped to their parent: they finish (or are cancelled) before it returns."
+    }
+  ]
+}

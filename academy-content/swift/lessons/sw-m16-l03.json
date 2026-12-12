@@ -1,0 +1,282 @@
+{
+  "id": "sw-m16-l03",
+  "course": "swift",
+  "module": "sw-m16",
+  "title": "UIKit inside SwiftUI",
+  "minutes": 18,
+  "lang": "swift",
+  "teaches": [
+    "sw.bridging"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "UIViewRepresentable",
+      "body": "To use a UIKit view (a map, a camera preview, a legacy screen) inside SwiftUI:\n\n```swift\nstruct SearchField: UIViewRepresentable {\n    @Binding var text: String\n\n    func makeUIView(context: Context) -> UITextField {\n        let tf = UITextField()\n        tf.delegate = context.coordinator\n        return tf\n    }\n    func updateUIView(_ tf: UITextField, context: Context) { tf.text = text }\n    func makeCoordinator() -> Coordinator { Coordinator(text: $text) }\n\n    final class Coordinator: NSObject, UITextFieldDelegate {\n        var text: Binding<String>\n        init(text: Binding<String>) { self.text = text }\n        func textFieldDidChangeSelection(_ tf: UITextField) { text.wrappedValue = tf.text ?? \"\" }\n    }\n}\n```\n\nThe **Coordinator** is the UIKit delegate and pushes changes back into SwiftUI state through a binding. `UIHostingController` goes the other way: SwiftUI inside UIKit.\n\n> **MAC**: this code needs macOS with Xcode (or the cloud Mac runner). The lab below runs everywhere."
+    },
+    {
+      "type": "read",
+      "title": "A coordinator in miniature",
+      "lines": [
+        {
+          "code": "protocol SliderDelegate: AnyObject { func valueChanged(_ v: Int) }",
+          "explain": "The \"UIKit\" side."
+        },
+        {
+          "code": "final class Slider { weak var delegate: SliderDelegate?; func drag(to v: Int) { delegate?.valueChanged(v) } }",
+          "explain": ""
+        },
+        {
+          "code": "final class Coordinator: SliderDelegate {",
+          "explain": "Translates delegate calls into a closure."
+        },
+        {
+          "code": "    let onChange: (Int) -> Void",
+          "explain": ""
+        },
+        {
+          "code": "    init(onChange: @escaping (Int) -> Void) { self.onChange = onChange }",
+          "explain": ""
+        },
+        {
+          "code": "    func valueChanged(_ v: Int) { onChange(v) }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "var boost = 10",
+          "explain": "The \"SwiftUI state\"."
+        },
+        {
+          "code": "let slider = Slider()",
+          "explain": ""
+        },
+        {
+          "code": "let coordinator = Coordinator { boost = $0 }",
+          "explain": ""
+        },
+        {
+          "code": "slider.delegate = coordinator",
+          "explain": ""
+        },
+        {
+          "code": "slider.drag(to: 14)",
+          "explain": ""
+        },
+        {
+          "code": "print(boost)",
+          "explain": ""
+        }
+      ],
+      "output": "14"
+    },
+    {
+      "type": "teach",
+      "title": "Target-action",
+      "body": "Older UIKit controls use **target-action** (`button.addTarget(self, action: #selector(tapped), for: .touchUpInside)`). Modern UIKit also accepts closures via `UIAction`, which is the same idea: register a callback for an event."
+    },
+    {
+      "type": "read",
+      "title": "Events to closures",
+      "lines": [
+        {
+          "code": "enum Event: Hashable { case tap, longPress }",
+          "explain": ""
+        },
+        {
+          "code": "final class Button {",
+          "explain": ""
+        },
+        {
+          "code": "    private var actions: [Event: [() -> Void]] = [:]",
+          "explain": ""
+        },
+        {
+          "code": "    func add(_ e: Event, _ f: @escaping () -> Void) { actions[e, default: []].append(f) }",
+          "explain": ""
+        },
+        {
+          "code": "    func send(_ e: Event) { actions[e]?.forEach { $0() } }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "let b = Button()",
+          "explain": ""
+        },
+        {
+          "code": "b.add(.tap) { print(\"start timer\") }",
+          "explain": ""
+        },
+        {
+          "code": "b.add(.longPress) { print(\"reset\") }",
+          "explain": ""
+        },
+        {
+          "code": "b.send(.tap); b.send(.longPress); b.send(.tap)",
+          "explain": ""
+        }
+      ],
+      "output": "start timer\nreset\nstart timer"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does a UIViewRepresentable's Coordinator usually do?",
+          "options": [
+            "Acts as the UIKit delegate and updates SwiftUI state",
+            "Draws the view"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How do you put SwiftUI inside UIKit?",
+          "options": [
+            "UIHostingController",
+            "UIViewRepresentable"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Map bridge",
+      "goal": "```\nmap moved to 29.76, -95.37\nstate: 29.76, -95.37\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.bridging",
+        "sw.delegates",
+        "sw.closures"
+      ],
+      "steps": [
+        {
+          "goal": "A \"UIKit\" map with a delegate",
+          "why": "",
+          "hint": "",
+          "line": "protocol MapDelegate: AnyObject {\n    func regionChanged(lat: Double, lon: Double)\n}\n\nfinal class MapView {\n    weak var delegate: MapDelegate?\n    func pan(lat: Double, lon: Double) {\n        print(\"map moved to \\(lat), \\(lon)\")\n        delegate?.regionChanged(lat: lat, lon: lon)\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "map",
+              "regex": "final\\s+class\\s+MapView",
+              "say": "Write MapView."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "A Coordinator that forwards into state through a closure",
+          "why": "",
+          "hint": "",
+          "line": "final class MapCoordinator: MapDelegate {\n    let update: (Double, Double) -> Void\n    init(update: @escaping (Double, Double) -> Void) { self.update = update }\n    func regionChanged(lat: Double, lon: Double) { update(lat, lon) }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "coord",
+              "regex": "class\\s+MapCoordinator\\s*:\\s*MapDelegate",
+              "say": "Conform to MapDelegate."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "Wire them up and pan",
+          "why": "",
+          "hint": "",
+          "line": "var center = (lat: 0.0, lon: 0.0)\nlet map = MapView()\nlet coordinator = MapCoordinator { center = ($0, $1) }\nmap.delegate = coordinator\nmap.pan(lat: 29.76, lon: -95.37)\nprint(\"state: \\(center.lat), \\(center.lon)\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "bridge",
+              "expect": "map moved to 29.76, -95.37\nstate: 29.76, -95.37"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Closure button",
+      "prompt": "Write `final class Button { var onTap: (() -> Void)?; func tap() { onTap?() } }`. Set `onTap` to increment a `var taps = 0`, tap three times, print `taps`.",
+      "requirements": [
+        "Prints `3`"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "final class Button {\n    var onTap: (() -> Void)?\n    func tap() { onTap?() }\n}\n\nvar taps = 0\nlet button = Button()\nbutton.onTap = { taps += 1 }\nfor _ in 1...3 { button.tap() }\nprint(taps)\n",
+      "uses": [
+        "sw.bridging"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `3`",
+          "expect": "3"
+        }
+      ],
+      "hints": [
+        "`onTap?()` calls it if set."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How does UIKit get into SwiftUI?",
+      "back": "UIViewRepresentable / UIViewControllerRepresentable with a Coordinator for delegate callbacks."
+    }
+  ]
+}

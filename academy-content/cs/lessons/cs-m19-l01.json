@@ -1,0 +1,216 @@
+{
+  "id": "cs-m19-l01",
+  "course": "cs",
+  "module": "cs-m19",
+  "title": "Layers, IP and routing",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "cs.layers"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "The stack",
+      "body": "Networking is layered: **link** (Ethernet/Wi-Fi) → **network** (IP: addresses and routing) → **transport** (TCP/UDP: ports, reliability) → **application** (HTTP, DNS).\n\nAn IPv4 address is 32 bits; a **subnet** like `192.168.1.0/24` shares the first 24 bits. **Routers** forward packets hop by hop using the **longest matching prefix** in their routing table."
+    },
+    {
+      "type": "read",
+      "title": "Subnets with ipaddress",
+      "lines": [
+        {
+          "code": "import ipaddress",
+          "explain": ""
+        },
+        {
+          "code": "net = ipaddress.ip_network(\"192.168.1.0/24\")",
+          "explain": ""
+        },
+        {
+          "code": "print(net.num_addresses, ipaddress.ip_address(\"192.168.1.42\") in net)",
+          "explain": "",
+          "predict": {
+            "question": "Addresses in a /24?",
+            "options": [
+              "256",
+              "24"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "256 True"
+    },
+    {
+      "type": "teach",
+      "title": "Longest prefix match",
+      "body": "If several routes match, the most specific (longest prefix) wins."
+    },
+    {
+      "type": "read",
+      "title": "Routing table",
+      "lines": [
+        {
+          "code": "import ipaddress",
+          "explain": ""
+        },
+        {
+          "code": "routes = {\"0.0.0.0/0\": \"ISP\", \"10.0.0.0/8\": \"VPN\", \"10.1.2.0/24\": \"garage LAN\"}",
+          "explain": ""
+        },
+        {
+          "code": "def route(addr):",
+          "explain": ""
+        },
+        {
+          "code": "    a = ipaddress.ip_address(addr)",
+          "explain": ""
+        },
+        {
+          "code": "    best = max((ipaddress.ip_network(n) for n in routes if a in ipaddress.ip_network(n)), key=lambda n: n.prefixlen)",
+          "explain": ""
+        },
+        {
+          "code": "    return routes[str(best)]",
+          "explain": ""
+        },
+        {
+          "code": "print(route(\"10.1.2.7\"), route(\"10.9.9.9\"), route(\"8.8.8.8\"))",
+          "explain": "",
+          "predict": {
+            "question": "Where does 10.9.9.9 go?",
+            "options": [
+              "VPN",
+              "garage LAN"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "garage LAN VPN ISP"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which layer handles addressing and routing?",
+          "options": [
+            "Network (IP)",
+            "Transport"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Which route wins when several match?",
+          "options": [
+            "The longest prefix",
+            "The first listed"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Subnet planner",
+      "goal": "```\n4 subnets\n10.0.5.0/26 10.0.5.1 - 10.0.5.62\n10.0.5.64/26 10.0.5.65 - 10.0.5.126\n10.0.5.128/26 10.0.5.129 - 10.0.5.190\n10.0.5.192/26 10.0.5.193 - 10.0.5.254\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "cs.layers"
+      ],
+      "steps": [
+        {
+          "goal": "Split a /24 into four /26 subnets",
+          "why": "",
+          "hint": "",
+          "line": "import ipaddress\nnet = ipaddress.ip_network(\"10.0.5.0/24\")\nsubs = list(net.subnets(new_prefix=26))\nprint(len(subs), \"subnets\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step1",
+              "expect": "4 subnets"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Print each with its usable host range",
+          "why": "",
+          "hint": "",
+          "line": "for s in subs:\n    hosts = list(s.hosts())\n    print(s, hosts[0], \"-\", hosts[-1])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "4 subnets\n10.0.5.0/26 10.0.5.1 - 10.0.5.62\n10.0.5.64/26 10.0.5.65 - 10.0.5.126\n10.0.5.128/26 10.0.5.129 - 10.0.5.190\n10.0.5.192/26 10.0.5.193 - 10.0.5.254"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Same network?",
+      "prompt": "Print whether `172.16.5.9` and `172.16.200.1` are both in `172.16.0.0/16`.",
+      "requirements": [
+        "Prints True"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import ipaddress\nnet = ipaddress.ip_network(\"172.16.0.0/16\")\nprint(ipaddress.ip_address(\"172.16.5.9\") in net and ipaddress.ip_address(\"172.16.200.1\") in net)\n",
+      "uses": [
+        "cs.layers"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints True",
+          "expect": "True"
+        }
+      ],
+      "hints": [
+        "Check both addresses."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is longest-prefix matching?",
+      "back": "Routers pick the most specific route that matches the destination."
+    }
+  ]
+}

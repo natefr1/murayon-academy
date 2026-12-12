@@ -1,0 +1,237 @@
+{
+  "id": "sw-m17-l02",
+  "course": "swift",
+  "module": "sw-m17",
+  "title": "Test doubles",
+  "minutes": 18,
+  "lang": "swift",
+  "teaches": [
+    "sw.doubles"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Replacing dependencies",
+      "body": "Code that calls the network, the clock or the disk is hard to test. **Inject** the dependency through a protocol and pass a double in tests:\n\n- **stub**: returns canned answers\n- **spy**: records how it was called\n- **fake**: a working lightweight version (in-memory store)\n- **mock**: a spy with built-in expectations\n\n```swift\nprotocol Clock { var now: Int { get } }\nstruct Timer { let clock: Clock; ... }\n```"
+    },
+    {
+      "type": "read",
+      "title": "Injecting a clock",
+      "lines": [
+        {
+          "code": "protocol Clock { var now: Double { get } }",
+          "explain": ""
+        },
+        {
+          "code": "struct FixedClock: Clock { var now: Double }",
+          "explain": "A stub: time stands still."
+        },
+        {
+          "code": "struct LapTimer {",
+          "explain": ""
+        },
+        {
+          "code": "    let clock: Clock",
+          "explain": ""
+        },
+        {
+          "code": "    let start: Double",
+          "explain": ""
+        },
+        {
+          "code": "    var elapsed: Double { clock.now - start }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "let timer = LapTimer(clock: FixedClock(now: 160.5), start: 100)",
+          "explain": ""
+        },
+        {
+          "code": "print(timer.elapsed)",
+          "explain": "Deterministic: no waiting, no flakiness."
+        }
+      ],
+      "output": "60.5"
+    },
+    {
+      "type": "teach",
+      "title": "Spies",
+      "body": "A spy records calls so the test can check that the right thing happened."
+    },
+    {
+      "type": "read",
+      "title": "A spy notifier",
+      "lines": [
+        {
+          "code": "protocol Notifier { func send(_ msg: String) }",
+          "explain": ""
+        },
+        {
+          "code": "final class SpyNotifier: Notifier {",
+          "explain": "A class, so the test can read what was recorded."
+        },
+        {
+          "code": "    private(set) var sent: [String] = []",
+          "explain": ""
+        },
+        {
+          "code": "    func send(_ msg: String) { sent.append(msg) }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "func checkOil(temp: Int, notifier: Notifier) { if temp > 120 { notifier.send(\"Oil hot: \\(temp)\") } }",
+          "explain": ""
+        },
+        {
+          "code": "let spy = SpyNotifier()",
+          "explain": ""
+        },
+        {
+          "code": "checkOil(temp: 110, notifier: spy)",
+          "explain": ""
+        },
+        {
+          "code": "checkOil(temp: 125, notifier: spy)",
+          "explain": ""
+        },
+        {
+          "code": "print(spy.sent)",
+          "explain": ""
+        }
+      ],
+      "output": "[\"Oil hot: 125\"]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does a spy do?",
+          "options": [
+            "Records how it was called",
+            "Returns random data"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why inject a Clock instead of reading the real time?",
+          "options": [
+            "So tests are deterministic",
+            "It is faster in production"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Testing a price service",
+      "goal": "```\nquote: 990\nfetched: [\"turbo\"]\n```",
+      "file": "main.swift",
+      "start": "",
+      "uses": [
+        "sw.doubles",
+        "sw.protocols",
+        "sw.classes"
+      ],
+      "steps": [
+        {
+          "goal": "A PriceSource protocol and a stub that records lookups",
+          "why": "",
+          "hint": "",
+          "line": "protocol PriceSource {\n    func price(of part: String) -> Int\n}\n\nfinal class StubPrices: PriceSource {\n    private(set) var fetched: [String] = []\n    func price(of part: String) -> Int {\n        fetched.append(part)\n        return 900\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "stub",
+              "regex": "class\\s+StubPrices\\s*:\\s*PriceSource",
+              "say": "Conform the stub."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        },
+        {
+          "goal": "A Quoter that adds 10% and uses the injected source",
+          "why": "",
+          "hint": "",
+          "line": "struct Quoter {\n    let source: PriceSource\n    func quote(_ part: String) -> Int { source.price(of: part) * 110 / 100 }\n}\n\nlet stub = StubPrices()\nprint(\"quote: \\(Quoter(source: stub).quote(\"turbo\"))\")\nprint(\"fetched: \\(stub.fetched)\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "quote",
+              "expect": "quote: 990\nfetched: [\"turbo\"]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|System\\.out|println!?\\s*\\(|std::cout",
+              "say": "Swift prints with `print(value)`."
+            },
+            {
+              "regex": "\\blet\\s+mut\\b|\\bvar\\s+\\w+\\s*:=",
+              "say": "Swift uses `let` for constants and `var` for variables: `var count = 0`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Swift lines don't need semicolons."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Fake store",
+      "prompt": "Write `protocol Store { mutating func save(_ s: String); var all: [String] { get } }` and `struct MemoryStore: Store`. Save `\"a\"` and `\"b\"` and print `all`.",
+      "requirements": [
+        "Prints `[\"a\", \"b\"]`"
+      ],
+      "file": "main.swift",
+      "start": "",
+      "solution": "protocol Store {\n    mutating func save(_ s: String)\n    var all: [String] { get }\n}\n\nstruct MemoryStore: Store {\n    private(set) var all: [String] = []\n    mutating func save(_ s: String) { all.append(s) }\n}\n\nvar store = MemoryStore()\nstore.save(\"a\")\nstore.save(\"b\")\nprint(store.all)\n",
+      "uses": [
+        "sw.doubles"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `[\"a\", \"b\"]`",
+          "expect": "[\"a\", \"b\"]"
+        }
+      ],
+      "hints": [
+        "A fake is a real, simple implementation."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Stub vs spy?",
+      "back": "A stub returns canned answers; a spy records the calls it received."
+    }
+  ]
+}

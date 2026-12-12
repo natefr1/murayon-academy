@@ -1,0 +1,244 @@
+{
+  "id": "cs-m15-l03",
+  "course": "cs",
+  "module": "cs-m15",
+  "title": "Rolling hashes",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "cs.rabin-karp"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Compare numbers, not strings",
+      "body": "**Rabin-Karp** hashes the pattern and each window of the text. A **rolling hash** updates the window's hash in O(1) when it slides: subtract the leaving character, multiply, add the entering one (mod a prime). Compare strings only when hashes match. Expected O(n + m); great for searching many patterns or finding duplicate substrings."
+    },
+    {
+      "type": "read",
+      "title": "Rolling update",
+      "lines": [
+        {
+          "code": "B, M = 256, 1_000_000_007",
+          "explain": ""
+        },
+        {
+          "code": "def h(s):",
+          "explain": ""
+        },
+        {
+          "code": "    v = 0",
+          "explain": ""
+        },
+        {
+          "code": "    for ch in s: v = (v * B + ord(ch)) % M",
+          "explain": ""
+        },
+        {
+          "code": "    return v",
+          "explain": ""
+        },
+        {
+          "code": "t, m = \"turbo\", 3",
+          "explain": ""
+        },
+        {
+          "code": "cur = h(t[:m]); high = pow(B, m - 1, M)",
+          "explain": ""
+        },
+        {
+          "code": "cur = ((cur - ord(t[0]) * high) * B + ord(t[m])) % M",
+          "explain": "Slide from \"tur\" to \"urb\"."
+        },
+        {
+          "code": "print(cur == h(\"urb\"))",
+          "explain": "",
+          "predict": {
+            "question": "Does the rolled hash match?",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "True"
+    },
+    {
+      "type": "teach",
+      "title": "False positives",
+      "body": "Different strings can share a hash (collision), so always verify a hash match by comparing the actual strings."
+    },
+    {
+      "type": "read",
+      "title": "Verify on match",
+      "lines": [
+        {
+          "code": "B, M = 256, 101",
+          "explain": "A tiny modulus makes collisions likely."
+        },
+        {
+          "code": "def h(s):",
+          "explain": ""
+        },
+        {
+          "code": "    v = 0",
+          "explain": ""
+        },
+        {
+          "code": "    for ch in s: v = (v * B + ord(ch)) % M",
+          "explain": ""
+        },
+        {
+          "code": "    return v",
+          "explain": ""
+        },
+        {
+          "code": "words = [chr(x) + chr(y) for x in range(97, 123) for y in range(97, 123)]",
+          "explain": "Every two-letter string."
+        },
+        {
+          "code": "twin = next(w for w in words if w != \"ab\" and h(w) == h(\"ab\"))",
+          "explain": "Find one that collides with \"ab\"."
+        },
+        {
+          "code": "print(twin, h(twin) == h(\"ab\"), twin == \"ab\")",
+          "explain": "",
+          "predict": {
+            "question": "Are the strings equal?",
+            "options": [
+              "No: same hash, different text",
+              "Yes"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "ju True False"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What makes Rabin-Karp fast?",
+          "options": [
+            "O(1) rolling hash updates",
+            "Sorting"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why verify on a hash match?",
+          "options": [
+            "Collisions are possible",
+            "It is not needed"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Rabin-Karp search",
+      "goal": "```\n24930\n[0, 14]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "cs.rabin-karp"
+      ],
+      "steps": [
+        {
+          "goal": "Hash setup",
+          "why": "",
+          "hint": "",
+          "line": "B, M = 256, 1_000_000_007\n\ndef h(s):\n    v = 0\n    for ch in s:\n        v = (v * B + ord(ch)) % M\n    return v\n\nprint(h(\"ab\"))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step1",
+              "expect": "24930"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Slide a window, verify matches",
+          "why": "",
+          "hint": "",
+          "line": "def rk(t, p):\n    m = len(p)\n    if m > len(t):\n        return []\n    target, cur, high = h(p), h(t[:m]), pow(B, m - 1, M)\n    hits = []\n    for i in range(len(t) - m + 1):\n        if cur == target and t[i:i + m] == p:\n            hits.append(i)\n        if i + m < len(t):\n            cur = ((cur - ord(t[i]) * high) * B + ord(t[i + m])) % M\n    return hits\n\nprint(rk(\"seal seat sea seal\", \"seal\"))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "24930\n[0, 14]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Duplicate window",
+      "prompt": "Find whether any length-3 substring appears twice in `\"rotorotor\"` using a set of window hashes (Python `hash` of the slice is fine) and print the answer.",
+      "requirements": [
+        "Prints True"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "s, k = \"rotorotor\", 3\nseen = set()\ndup = False\nfor i in range(len(s) - k + 1):\n    w = s[i:i + k]\n    if w in seen:\n        dup = True\n        break\n    seen.add(w)\nprint(dup)\n",
+      "uses": [
+        "cs.rabin-karp"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints True",
+          "expect": "True"
+        }
+      ],
+      "hints": [
+        "A set of windows."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a rolling hash?",
+      "back": "A hash that updates in O(1) as a window slides over the text."
+    }
+  ]
+}

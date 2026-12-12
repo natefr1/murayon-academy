@@ -1,0 +1,234 @@
+{
+  "id": "cs-m20-l03",
+  "course": "cs",
+  "module": "cs-m20",
+  "title": "Interpreters, compilers and types",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "cs.interp"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Running the tree",
+      "body": "- An **interpreter** walks the AST (or bytecode) and executes it directly.\n- A **compiler** translates it to another language, often machine code, ahead of time. **JIT** compilers do it at runtime for hot code.\n- Python compiles to **bytecode** for its virtual machine (`dis` shows it).\n\n**Type systems** catch errors before running: **static** (C, Rust, TypeScript) vs **dynamic** (Python, Lua); **strong** vs **weak** conversions; **inference** fills in types for you."
+    },
+    {
+      "type": "read",
+      "title": "Python bytecode",
+      "lines": [
+        {
+          "code": "import dis",
+          "explain": ""
+        },
+        {
+          "code": "def power(hp, boost): return hp * (1 + boost / 14.7)",
+          "explain": ""
+        },
+        {
+          "code": "ops = [i.opname for i in dis.get_instructions(power)]",
+          "explain": ""
+        },
+        {
+          "code": "print(\"RETURN_VALUE\" in ops, any(o.startswith(\"BINARY\") for o in ops))",
+          "explain": "Exact names vary by Python version.",
+          "predict": {
+            "question": "Does Python compile to bytecode?",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "True True"
+    },
+    {
+      "type": "teach",
+      "title": "A type checker",
+      "body": "A checker walks the AST computing a type for each node and reports mismatches before execution."
+    },
+    {
+      "type": "read",
+      "title": "Tiny type check",
+      "lines": [
+        {
+          "code": "def typeof(node):",
+          "explain": ""
+        },
+        {
+          "code": "    if isinstance(node, int): return \"int\"",
+          "explain": ""
+        },
+        {
+          "code": "    if isinstance(node, str): return \"str\"",
+          "explain": ""
+        },
+        {
+          "code": "    op, l, r = node",
+          "explain": ""
+        },
+        {
+          "code": "    lt, rt = typeof(l), typeof(r)",
+          "explain": ""
+        },
+        {
+          "code": "    if lt != rt: raise TypeError(f\"cannot {op} {lt} and {rt}\")",
+          "explain": ""
+        },
+        {
+          "code": "    return lt",
+          "explain": ""
+        },
+        {
+          "code": "print(typeof((\"+\", 1, (\"*\", 2, 3))))",
+          "explain": ""
+        },
+        {
+          "code": "try: typeof((\"+\", 1, \"rx\"))",
+          "explain": ""
+        },
+        {
+          "code": "except TypeError as e: print(\"type error:\", e)",
+          "explain": "",
+          "predict": {
+            "question": "Caught before running?",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "int\ntype error: cannot + int and str"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Interpreter vs compiler?",
+          "options": [
+            "Executes directly vs translates ahead of time",
+            "Same thing"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Static typing checks types when?",
+          "options": [
+            "Before the program runs",
+            "Only at runtime"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "A tiny language",
+      "goal": "```\ninterpreter ready\n255\n400\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "cs.interp",
+        "cs.parsing",
+        "cs.lexing"
+      ],
+      "steps": [
+        {
+          "goal": "An evaluator for let/print statements",
+          "why": "",
+          "hint": "",
+          "line": "import re\n\ndef run(program):\n    env = {}\n    for line in program.strip().splitlines():\n        toks = re.findall(r\"\\d+|[a-z_]\\w*|[-+*/=]\", line)\n        if toks[0] == \"let\":\n            env[toks[1]] = evaluate(toks[3:], env)\n        elif toks[0] == \"print\":\n            print(evaluate(toks[1:], env))\n\ndef evaluate(toks, env):\n    value = lambda t: int(t) if t.isdigit() else env[t]\n    total = value(toks[0])\n    for op, t in zip(toks[1::2], toks[2::2]):\n        total = {\"+\": total + value(t), \"-\": total - value(t), \"*\": total * value(t)}[op]\n    return total\n\nprint(\"interpreter ready\")",
+          "explain": "Left-to-right evaluation keeps it short (no precedence).",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step1",
+              "expect": "interpreter ready"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Run a program",
+          "why": "",
+          "hint": "",
+          "line": "run(\"\"\"\nlet hp = 200\nlet gain = 55\nprint hp + gain\nprint hp * 2\n\"\"\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "interpreter ready\n255\n400"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(\"hi\")`."
+            },
+            {
+              "regex": "console\\.log|System\\.out|cout|echo ",
+              "say": "In Python, show output with `print(...)`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Constant folding",
+      "prompt": "A compiler optimisation: replace `(\"+\", 2, 3)` with `5`. Write `fold(node)` that recursively folds tuples of `(\"+\"|\"*\", a, b)` when both sides become ints, and print `fold((\"*\", (\"+\", 2, 3), 4))`.",
+      "requirements": [
+        "Prints 20"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "def fold(n):\n    if not isinstance(n, tuple):\n        return n\n    op, a, b = n[0], fold(n[1]), fold(n[2])\n    if isinstance(a, int) and isinstance(b, int):\n        return a + b if op == \"+\" else a * b\n    return (op, a, b)\n\nprint(fold((\"*\", (\"+\", 2, 3), 4)))\n",
+      "uses": [
+        "cs.interp"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints 20",
+          "expect": "20"
+        }
+      ],
+      "hints": [
+        "Fold children first."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Stages of a language implementation?",
+      "back": "Lexer, parser, checker, then interpreter or compiler."
+    }
+  ]
+}
