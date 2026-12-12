@@ -1,0 +1,237 @@
+{
+  "id": "cpp-m16-l01",
+  "course": "cpp",
+  "module": "cpp-m16",
+  "title": "Bits",
+  "minutes": 15,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.bits"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Working at the bit level",
+      "body": "Hardware registers, network protocols and CAN-bus car data pack values into bits. Operators: `&` and, `|` or, `^` xor, `~` not, `<<` `>>` shifts.\n\n```cpp\n#include <cstdint>\nstd::uint8_t flags = 0;\nflags |= 1u << 2;          // set bit 2\nbool on = flags & (1u << 2);\nflags &= ~(1u << 2);       // clear bit 2\n```\n\nUse fixed-width types (`std::uint8_t`, `std::uint32_t`) when the size matters."
+    },
+    {
+      "type": "read",
+      "title": "Flags",
+      "lines": [
+        {
+          "code": "#include <cstdint>",
+          "explain": ""
+        },
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    std::uint8_t status = 0;",
+          "explain": ""
+        },
+        {
+          "code": "    status |= 1u << 0;",
+          "explain": "bit 0: engine on"
+        },
+        {
+          "code": "    status |= 1u << 3;",
+          "explain": "bit 3: turbo spooled"
+        },
+        {
+          "code": "    std::cout << int(status) << \" \" << bool(status & (1u << 3)) << \"\\n\";",
+          "explain": "`int(...)` so it prints as a number, not a char.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`9 1`",
+              "`8 1`"
+            ],
+            "answer": 0,
+            "why": "1 + 8."
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "9 1"
+    },
+    {
+      "type": "teach",
+      "title": "Extracting fields",
+      "body": "To read bits 4–7 of a byte: shift right, then mask: `(b >> 4) & 0xF`. `std::bitset<8>` prints a value in binary for debugging."
+    },
+    {
+      "type": "read",
+      "title": "bitset",
+      "lines": [
+        {
+          "code": "#include <bitset>",
+          "explain": ""
+        },
+        {
+          "code": "#include <cstdint>",
+          "explain": ""
+        },
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    std::uint8_t b = 0xA5;",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << std::bitset<8>(b) << \" high=\" << ((b >> 4) & 0xF) << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`10100101 high=10`",
+              "`10100101 high=5`"
+            ],
+            "answer": 0,
+            "why": "0xA = 10."
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "10100101 high=10"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Set bit n?",
+          "options": [
+            "`x |= 1u << n`",
+            "`x &= 1u << n`"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Clear bit n?",
+          "options": [
+            "`x &= ~(1u << n)`",
+            "`x ^= 0`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "CAN frame decoder",
+      "goal": "```\nrpm 6500, gear 3, brake 1\n```",
+      "file": "main.cpp",
+      "start": "#include <cstdint>\n#include <iostream>\n",
+      "uses": [
+        "cpp.bits"
+      ],
+      "steps": [
+        {
+          "goal": "A 32-bit frame packs rpm (bits 0–15), gear (bits 16–19), brake (bit 20). Write `decode(std::uint32_t f)` printing all three",
+          "why": "",
+          "hint": "",
+          "line": "void decode(std::uint32_t f) {\n    std::uint32_t rpm = f & 0xFFFF;\n    std::uint32_t gear = (f >> 16) & 0xF;\n    bool brake = (f >> 20) & 1u;\n    std::cout << \"rpm \" << rpm << \", gear \" << gear << \", brake \" << brake << \"\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "decode",
+              "regex": "\\(\\s*f\\s*>>\\s*16\\s*\\)\\s*&\\s*0xF",
+              "say": "Shift then mask the gear."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Build a frame with `|` and `<<` (6500, gear 3, brake on) and decode it",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    std::uint32_t frame = 6500u | (3u << 16) | (1u << 20);\n    decode(frame);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "can",
+              "expect": "rpm 6500, gear 3, brake 1"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Count set bits",
+      "prompt": "Write `int popcount(std::uint32_t x)` counting 1 bits with a loop (`x & 1`, `x >>= 1`). Print `popcount(0xF0F0)`.",
+      "requirements": [
+        "Prints `8`"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <cstdint>\n#include <iostream>\n\nint popcount(std::uint32_t x) {\n    int n = 0;\n    while (x) {\n        n += x & 1u;\n        x >>= 1;\n    }\n    return n;\n}\n\nint main() {\n    std::cout << popcount(0xF0F0) << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.bits"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `8`",
+          "expect": "8"
+        }
+      ],
+      "hints": [
+        "Check the low bit, then shift."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you test bit n?",
+      "back": "`x & (1u << n)`."
+    }
+  ]
+}

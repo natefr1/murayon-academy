@@ -1,0 +1,250 @@
+{
+  "id": "cpp-m16-l02",
+  "course": "cpp",
+  "module": "cpp-m16",
+  "title": "Files",
+  "minutes": 15,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.files"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "fstream",
+      "body": "```cpp\n#include <fstream>\nstd::ofstream out(\"laps.csv\");\nout << \"Ava,58\\n\";\nout.close();                 // or let RAII close it\n\nstd::ifstream in(\"laps.csv\");\nstd::string line;\nwhile (std::getline(in, line)) { ... }\n```\n\nAlways check that the file opened: `if (!in) { /* error */ }`. `<filesystem>` handles paths, existence and directory listing."
+    },
+    {
+      "type": "read",
+      "title": "Write then read",
+      "lines": [
+        {
+          "code": "#include <fstream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    { std::ofstream out(\"laps.txt\"); out << \"58\\n61\\n57\\n\"; }",
+          "explain": "Closed at the end of the braces."
+        },
+        {
+          "code": "    std::ifstream in(\"laps.txt\");",
+          "explain": ""
+        },
+        {
+          "code": "    int t, sum = 0;",
+          "explain": ""
+        },
+        {
+          "code": "    while (in >> t) sum += t;",
+          "explain": "`>>` stops at end of file."
+        },
+        {
+          "code": "    std::cout << sum << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`176`",
+              "`0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "176"
+    },
+    {
+      "type": "teach",
+      "title": "Parsing CSV lines",
+      "body": "Read a line with `getline`, then split with a `std::istringstream` and `getline(ss, field, ',')`. For real CSV (quotes, commas inside fields) use a library."
+    },
+    {
+      "type": "read",
+      "title": "Splitting",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <sstream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <string>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    std::istringstream ss(\"Ava,58,soft\");",
+          "explain": ""
+        },
+        {
+          "code": "    std::string name, secs, tyre;",
+          "explain": ""
+        },
+        {
+          "code": "    std::getline(ss, name, ','); std::getline(ss, secs, ','); std::getline(ss, tyre, ',');",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << tyre << \" \" << std::stoi(secs) + 1 << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`soft 59`",
+              "`soft 581`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "soft 59"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "How do you check a file opened?",
+          "options": [
+            "`if (!in)`",
+            "You can't"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Read a file line by line with...",
+          "options": [
+            "`std::getline(in, line)`",
+            "`in >> line` only"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Session file",
+      "goal": "```\n3 laps, best Sam 57\n```",
+      "file": "main.cpp",
+      "start": "#include <fstream>\n#include <iostream>\n#include <sstream>\n#include <string>\n",
+      "uses": [
+        "cpp.files",
+        "cpp.string"
+      ],
+      "steps": [
+        {
+          "goal": "Write `session.csv` with three `name,secs` lines",
+          "why": "",
+          "hint": "",
+          "line": "void writeSession() {\n    std::ofstream out(\"session.csv\");\n    out << \"Ava,58\\nSam,57\\nLee,60\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "write",
+              "regex": "std::ofstream",
+              "say": "Use std::ofstream."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Read it back line by line, splitting on commas, and print the count and the best",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    writeSession();\n    std::ifstream in(\"session.csv\");\n    if (!in) {\n        std::cout << \"cannot open\\n\";\n        return 1;\n    }\n    std::string line, bestName;\n    int count = 0, best = 1 << 30;\n    while (std::getline(in, line)) {\n        std::istringstream ss(line);\n        std::string name, secs;\n        std::getline(ss, name, ',');\n        std::getline(ss, secs, ',');\n        ++count;\n        if (std::stoi(secs) < best) {\n            best = std::stoi(secs);\n            bestName = name;\n        }\n    }\n    std::cout << count << \" laps, best \" << bestName << \" \" << best << \"\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "file",
+              "expect": "3 laps, best Sam 57"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Line counter",
+      "prompt": "Write three lines (`a`, `b`, `c`) to `notes.txt`, then reopen it and print how many lines it has: `3 lines`.",
+      "requirements": [
+        "Prints `3 lines`"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <fstream>\n#include <iostream>\n#include <string>\n\nint main() {\n    {\n        std::ofstream out(\"notes.txt\");\n        out << \"a\\nb\\nc\\n\";\n    }\n    std::ifstream in(\"notes.txt\");\n    std::string line;\n    int n = 0;\n    while (std::getline(in, line)) ++n;\n    std::cout << n << \" lines\\n\";\n}\n",
+      "uses": [
+        "cpp.files"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `3 lines`",
+          "expect": "3 lines"
+        }
+      ],
+      "hints": [
+        "Close the writer (braces) before reading."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Which classes read and write files?",
+      "back": "std::ifstream and std::ofstream."
+    }
+  ]
+}

@@ -1,0 +1,207 @@
+{
+  "id": "cpp-m15-l03",
+  "course": "cpp",
+  "module": "cpp-m15",
+  "title": "Thread pools",
+  "minutes": 15,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.pool"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Reuse threads",
+      "body": "Creating a thread costs microseconds. Servers and engines keep a **pool**: N worker threads (often `std::thread::hardware_concurrency()`) pulling tasks from a shared queue.\n\n```text\nsubmit(task) → [queue] → worker 1\n                      → worker 2\n                      → worker N\n```\n\nEach task is a `std::function<void()>`. Destroying the pool closes the queue and joins the workers."
+    },
+    {
+      "type": "read",
+      "title": "Cores",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <thread>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    unsigned n = std::thread::hardware_concurrency();",
+          "explain": "May be 0 if unknown."
+        },
+        {
+          "code": "    std::cout << (n >= 1 ? \"has cores\" : \"unknown\") << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints on any normal machine?",
+            "options": [
+              "`has cores`",
+              "`unknown`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "has cores"
+    },
+    {
+      "type": "teach",
+      "title": "Tasks, not threads",
+      "body": "Think in **tasks** (\"simulate this setup\", \"render this tile\") and let the pool map them to cores. Libraries: Intel TBB, BS::thread_pool, or C++26 `std::execution`."
+    },
+    {
+      "type": "read",
+      "title": "Pool worker loop (reference)",
+      "lines": [
+        {
+          "code": "while (auto task = queue.pop()) {   // optional<function<void()>>",
+          "explain": ""
+        },
+        {
+          "code": "    (*task)();                       // run it",
+          "explain": ""
+        },
+        {
+          "code": "}                                    // pop returns nullopt when closed",
+          "explain": ""
+        }
+      ],
+      "intro": "Read along."
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why use a thread pool?",
+          "options": [
+            "Avoid creating threads per task",
+            "To use one core"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Typical worker count?",
+          "options": [
+            "About the number of hardware threads",
+            "1000"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Mini thread pool",
+      "goal": "```\ntasks done: 20, total 210\n```",
+      "file": "main.cpp",
+      "start": "#include <atomic>\n#include <condition_variable>\n#include <functional>\n#include <iostream>\n#include <mutex>\n#include <queue>\n#include <thread>\n#include <utility>\n#include <vector>\n",
+      "uses": [
+        "cpp.pool",
+        "cpp.condvar",
+        "cpp.atomic",
+        "cpp.lambda"
+      ],
+      "steps": [
+        {
+          "goal": "Write `class Pool` with a task queue (mutex + condition_variable), `submit(std::function<void()>)`, worker jthreads, and a destructor that closes and joins",
+          "why": "",
+          "hint": "",
+          "line": "class Pool {\n    std::mutex m;\n    std::condition_variable cv;\n    std::queue<std::function<void()>> tasks;\n    bool closed = false;\n    std::vector<std::jthread> workers;\npublic:\n    explicit Pool(int n) {\n        for (int i = 0; i < n; ++i) {\n            workers.emplace_back([this] {\n                while (true) {\n                    std::function<void()> task;\n                    {\n                        std::unique_lock lock(m);\n                        cv.wait(lock, [this] { return closed || !tasks.empty(); });\n                        if (tasks.empty()) return;\n                        task = std::move(tasks.front());\n                        tasks.pop();\n                    }\n                    task();\n                }\n            });\n        }\n    }\n    void submit(std::function<void()> f) {\n        { std::lock_guard lock(m); tasks.push(std::move(f)); }\n        cv.notify_one();\n    }\n    ~Pool() {\n        { std::lock_guard lock(m); closed = true; }\n        cv.notify_all();\n    }\n};",
+          "explain": "Members are destroyed after the destructor body, so workers are joined after close.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "pool",
+              "regex": "class\\s+Pool",
+              "say": "Write the pool."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Submit 20 tasks adding i to an atomic total, then print once the pool is gone",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    std::atomic<int> done{0}, total{0};\n    {\n        Pool pool(4);\n        for (int i = 1; i <= 20; ++i) {\n            pool.submit([&done, &total, i] {\n                total += i;\n                ++done;\n            });\n        }\n    }\n    std::cout << \"tasks done: \" << done << \", total \" << total << \"\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "pool",
+              "expect": "tasks done: 20, total 210"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Count cores",
+      "prompt": "Print `workers: N` where N is `std::max(1u, std::thread::hardware_concurrency())` compared to 1: print `workers: ok` if N ≥ 1.",
+      "requirements": [
+        "Prints `workers: ok`"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <algorithm>\n#include <iostream>\n#include <thread>\n\nint main() {\n    unsigned n = std::max(1u, std::thread::hardware_concurrency());\n    std::cout << \"workers: \" << (n >= 1 ? \"ok\" : \"none\") << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.pool"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `workers: ok`",
+          "expect": "workers: ok"
+        }
+      ],
+      "hints": [
+        "`std::max(1u, ...)`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a thread pool?",
+      "back": "A fixed set of worker threads running tasks from a shared queue."
+    }
+  ]
+}

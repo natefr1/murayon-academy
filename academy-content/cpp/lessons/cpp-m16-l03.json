@@ -1,0 +1,235 @@
+{
+  "id": "cpp-m16-l03",
+  "course": "cpp",
+  "module": "cpp-m16",
+  "title": "Binary data",
+  "minutes": 15,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.binary"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Bytes, not text",
+      "body": "Telemetry logs, game saves and network packets are **binary**: compact and fast. Write raw bytes with `std::ios::binary` and `write`:\n\n```cpp\nout.write(reinterpret_cast<const char*>(&sample), sizeof(sample));\n```\n\nWatch out:\n\n- **Padding**: the compiler may insert gaps between struct fields (`sizeof` can be bigger than the sum).\n- **Endianness**: x86/ARM are little-endian; network byte order is big-endian."
+    },
+    {
+      "type": "read",
+      "title": "Padding",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "struct Sample { char gear; int rpm; };",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << sizeof(Sample) << \"\\n\";",
+          "explain": "char(1) + 3 padding + int(4).",
+          "predict": {
+            "question": "What prints (typical x86-64)?",
+            "options": [
+              "`8`",
+              "`5`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "8"
+    },
+    {
+      "type": "teach",
+      "title": "Explicit serialisation",
+      "body": "For files that must work across machines, write each field yourself in a fixed byte order instead of dumping structs. `std::memcpy` safely copies bytes between objects."
+    },
+    {
+      "type": "read",
+      "title": "Little-endian bytes",
+      "lines": [
+        {
+          "code": "#include <cstdint>",
+          "explain": ""
+        },
+        {
+          "code": "#include <cstring>",
+          "explain": ""
+        },
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    std::uint32_t x = 0x11223344;",
+          "explain": ""
+        },
+        {
+          "code": "    unsigned char b[4];",
+          "explain": ""
+        },
+        {
+          "code": "    std::memcpy(b, &x, 4);",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << std::hex << int(b[0]) << \"\\n\";",
+          "explain": "On little-endian machines the lowest byte comes first.",
+          "predict": {
+            "question": "What prints on x86?",
+            "options": [
+              "`44`",
+              "`11`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "44"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why might sizeof(struct) exceed its fields?",
+          "options": [
+            "Padding for alignment",
+            "Debug info"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Network byte order is...",
+          "options": [
+            "big-endian",
+            "little-endian"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Binary log",
+      "goal": "```\nwrote 3 samples (24 bytes)\nread back: 4000 6500 9000\n```",
+      "file": "main.cpp",
+      "start": "#include <cstdint>\n#include <fstream>\n#include <iostream>\n#include <vector>\n",
+      "uses": [
+        "cpp.binary",
+        "cpp.files",
+        "cpp.vector"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `struct Sample { std::int32_t rpm; std::int32_t speed; };` (8 bytes, no padding)",
+          "why": "",
+          "hint": "",
+          "line": "struct Sample {\n    std::int32_t rpm;\n    std::int32_t speed;\n};",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "struct",
+              "regex": "struct\\s+Sample",
+              "say": "Declare Sample."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Write 3 samples with `write`, then read them back with `read` and print the rpms",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    std::vector<Sample> out{{4000, 80}, {6500, 120}, {9000, 180}};\n    {\n        std::ofstream f(\"log.bin\", std::ios::binary);\n        f.write(reinterpret_cast<const char*>(out.data()), out.size() * sizeof(Sample));\n    }\n    std::cout << \"wrote \" << out.size() << \" samples (\" << out.size() * sizeof(Sample) << \" bytes)\\n\";\n    std::vector<Sample> in(3);\n    std::ifstream f(\"log.bin\", std::ios::binary);\n    f.read(reinterpret_cast<char*>(in.data()), in.size() * sizeof(Sample));\n    std::cout << \"read back:\";\n    for (const Sample& s : in) std::cout << \" \" << s.rpm;\n    std::cout << \"\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "bin",
+              "expect": "wrote 3 samples (24 bytes)\nread back: 4000 6500 9000"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Big-endian bytes",
+      "prompt": "Write `void toBigEndian(std::uint32_t x, unsigned char out[4])` using shifts (`out[0] = x >> 24` ...). For `0x11223344` print the four bytes in hex separated by spaces: `11 22 33 44`.",
+      "requirements": [
+        "Prints `11 22 33 44`"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <cstdint>\n#include <iostream>\n\nvoid toBigEndian(std::uint32_t x, unsigned char out[4]) {\n    out[0] = static_cast<unsigned char>(x >> 24);\n    out[1] = static_cast<unsigned char>(x >> 16);\n    out[2] = static_cast<unsigned char>(x >> 8);\n    out[3] = static_cast<unsigned char>(x);\n}\n\nint main() {\n    unsigned char b[4];\n    toBigEndian(0x11223344, b);\n    std::cout << std::hex << int(b[0]) << \" \" << int(b[1]) << \" \" << int(b[2]) << \" \" << int(b[3]) << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.binary"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `11 22 33 44`",
+          "expect": "11 22 33 44"
+        }
+      ],
+      "hints": [
+        "Shift by 24, 16, 8, 0."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why serialise fields explicitly?",
+      "back": "To control byte order and avoid padding differences between machines."
+    }
+  ]
+}

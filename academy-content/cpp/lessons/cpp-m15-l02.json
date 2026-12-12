@@ -1,0 +1,242 @@
+{
+  "id": "cpp-m15-l02",
+  "course": "cpp",
+  "module": "cpp-m15",
+  "title": "Futures and async",
+  "minutes": 12,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.future"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Tasks that return values",
+      "body": "`std::async` runs a function (possibly on another thread) and gives back a `std::future<T>`; `get()` waits for the result:\n\n```cpp\nauto f = std::async(std::launch::async, [] { return simulateLap(); });\n// ... do other work ...\ndouble t = f.get();\n```\n\nExceptions thrown inside the task are re-thrown by `get()`. `std::promise` lets you set a future's value manually."
+    },
+    {
+      "type": "read",
+      "title": "Two tasks",
+      "lines": [
+        {
+          "code": "#include <future>",
+          "explain": ""
+        },
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    auto a = std::async(std::launch::async, [] { return 255; });",
+          "explain": ""
+        },
+        {
+          "code": "    auto b = std::async(std::launch::async, [] { return 205; });",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << a.get() + b.get() << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`460`",
+              "`0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "460"
+    },
+    {
+      "type": "teach",
+      "title": "get() once",
+      "body": "A `std::future` can be read only once. Use `std::shared_future` if several threads need the result."
+    },
+    {
+      "type": "read",
+      "title": "Exceptions travel",
+      "lines": [
+        {
+          "code": "#include <future>",
+          "explain": ""
+        },
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdexcept>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    auto f = std::async(std::launch::async, []() -> int { throw std::runtime_error(\"sensor offline\"); });",
+          "explain": ""
+        },
+        {
+          "code": "    try { f.get(); } catch (const std::exception& e) { std::cout << e.what() << \"\\n\"; }",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`sensor offline`",
+              "A crash"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "sensor offline"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `future.get()` do?",
+          "options": [
+            "Waits and returns the result (or rethrows)",
+            "Starts the task"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How many times can you get() a std::future?",
+          "options": [
+            "Once",
+            "Any"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Parallel simulations",
+      "goal": "```\nbest of 3: 57.5\n```",
+      "file": "main.cpp",
+      "start": "#include <future>\n#include <iostream>\n#include <vector>\n",
+      "uses": [
+        "cpp.future",
+        "cpp.lambda",
+        "cpp.vector"
+      ],
+      "steps": [
+        {
+          "goal": "Write `double simulate(double setup)` returning `60 - setup * 2.5`",
+          "why": "",
+          "hint": "",
+          "line": "double simulate(double setup) {\n    return 60 - setup * 2.5;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "sim",
+              "regex": "double\\s+simulate\\s*\\(\\s*double\\s+setup\\s*\\)",
+              "say": "Write simulate."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Launch three `std::async` tasks for setups 0, 1, 0.4, collect futures in a vector, and print the minimum",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    std::vector<std::future<double>> runs;\n    for (double s : {0.0, 1.0, 0.4}) {\n        runs.push_back(std::async(std::launch::async, [s] { return simulate(s); }));\n    }\n    double best = 1e9;\n    for (auto& f : runs) {\n        double t = f.get();\n        if (t < best) best = t;\n    }\n    std::cout << \"best of 3: \" << best << \"\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "async",
+              "expect": "best of 3: 57.5"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Async square",
+      "prompt": "Use `std::async(std::launch::async, ...)` to compute `12 * 12` and print the result from `get()`.",
+      "requirements": [
+        "Prints `144`",
+        "Uses std::async"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <future>\n#include <iostream>\n\nint main() {\n    auto f = std::async(std::launch::async, [] { return 12 * 12; });\n    std::cout << f.get() << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.future"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `144`",
+          "expect": "144"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses std::async",
+          "regex": "std::async",
+          "say": "Use std::async."
+        }
+      ],
+      "hints": [
+        "`.get()`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a future?",
+      "back": "A handle to a result that will be available later."
+    }
+  ]
+}

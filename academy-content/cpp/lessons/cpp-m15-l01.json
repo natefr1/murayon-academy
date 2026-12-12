@@ -1,0 +1,240 @@
+{
+  "id": "cpp-m15-l01",
+  "course": "cpp",
+  "module": "cpp-m15",
+  "title": "Producer / consumer",
+  "minutes": 15,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.condvar"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Waiting without spinning",
+      "body": "A consumer thread shouldn't loop checking \"is there work yet?\" and burn a core. A `std::condition_variable` lets it **sleep** until notified:\n\n```cpp\nstd::unique_lock lock(m);\ncv.wait(lock, [&] { return !queue.empty() || done; });\n```\n\nThe producer pushes under the lock, then calls `cv.notify_one()`. The predicate guards against spurious wake-ups. This is the core of every job queue, logger thread and network server."
+    },
+    {
+      "type": "read",
+      "title": "Waiting for a value",
+      "lines": [
+        {
+          "code": "#include <condition_variable>",
+          "explain": ""
+        },
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <mutex>",
+          "explain": ""
+        },
+        {
+          "code": "#include <thread>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    std::mutex m; std::condition_variable cv; bool ready = false; int data = 0;",
+          "explain": ""
+        },
+        {
+          "code": "    std::jthread consumer([&] { std::unique_lock lock(m); cv.wait(lock, [&] { return ready; }); std::cout << \"got \" << data << \"\\n\"; });",
+          "explain": "Sleeps until ready is true."
+        },
+        {
+          "code": "    { std::lock_guard lock(m); data = 58; ready = true; }",
+          "explain": ""
+        },
+        {
+          "code": "    cv.notify_one();",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`got 58`",
+              "`got 0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "got 58"
+    },
+    {
+      "type": "teach",
+      "title": "A blocking queue",
+      "body": "Wrap the pattern in a class: `push` adds and notifies; `pop` waits and returns `std::optional<T>` (empty once closed and drained). Close it to tell consumers to finish."
+    },
+    {
+      "type": "read",
+      "title": "BlockingQueue::pop (reference)",
+      "lines": [
+        {
+          "code": "std::optional<T> pop() {",
+          "explain": ""
+        },
+        {
+          "code": "    std::unique_lock lock(m);",
+          "explain": ""
+        },
+        {
+          "code": "    cv.wait(lock, [&] { return !q.empty() || closed; });",
+          "explain": ""
+        },
+        {
+          "code": "    if (q.empty()) return std::nullopt;   // closed and drained",
+          "explain": ""
+        },
+        {
+          "code": "    T x = std::move(q.front()); q.pop();",
+          "explain": ""
+        },
+        {
+          "code": "    return x;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "intro": "Read along."
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why the predicate in `cv.wait`?",
+          "options": [
+            "To handle spurious wake-ups and missed notifications",
+            "Speed"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "cv.wait needs which lock type?",
+          "options": [
+            "`std::unique_lock`",
+            "`std::lock_guard`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Telemetry pipeline",
+      "goal": "```\nconsumed 5 samples, sum 30000\n```",
+      "file": "main.cpp",
+      "start": "#include <condition_variable>\n#include <iostream>\n#include <mutex>\n#include <optional>\n#include <queue>\n#include <thread>\n",
+      "uses": [
+        "cpp.condvar",
+        "cpp.mutex",
+        "cpp.thread",
+        "cpp.optional"
+      ],
+      "steps": [
+        {
+          "goal": "Write `class BlockingQueue` (int) with `push`, `close` and `std::optional<int> pop()`",
+          "why": "",
+          "hint": "",
+          "line": "class BlockingQueue {\n    std::mutex m;\n    std::condition_variable cv;\n    std::queue<int> q;\n    bool closed = false;\npublic:\n    void push(int x) {\n        { std::lock_guard lock(m); q.push(x); }\n        cv.notify_one();\n    }\n    void close() {\n        { std::lock_guard lock(m); closed = true; }\n        cv.notify_all();\n    }\n    std::optional<int> pop() {\n        std::unique_lock lock(m);\n        cv.wait(lock, [&] { return !q.empty() || closed; });\n        if (q.empty()) return std::nullopt;\n        int x = q.front();\n        q.pop();\n        return x;\n    }\n};",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "queue",
+              "regex": "cv\\.wait\\s*\\(\\s*lock",
+              "say": "Wait on the condition variable."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Start a consumer jthread that sums until `pop` returns nullopt; produce 5 rpm samples, close, then print",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    BlockingQueue q;\n    int count = 0, sum = 0;\n    {\n        std::jthread consumer([&] {\n            while (auto x = q.pop()) {\n                ++count;\n                sum += *x;\n            }\n        });\n        for (int rpm : {4000, 5000, 6000, 7000, 8000}) q.push(rpm);\n        q.close();\n    }\n    std::cout << \"consumed \" << count << \" samples, sum \" << sum << \"\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "pipe",
+              "expect": "consumed 5 samples, sum 30000"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Ready signal",
+      "prompt": "Using a mutex, a condition_variable and `bool go = false`, start a jthread that waits for `go` and then prints `green flag`. In main print `waiting`, set go under the lock, and notify.",
+      "requirements": [
+        "Prints `waiting` then `green flag`"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <condition_variable>\n#include <iostream>\n#include <mutex>\n#include <thread>\n\nint main() {\n    std::mutex m;\n    std::condition_variable cv;\n    bool go = false;\n    std::cout << \"waiting\\n\";\n    std::jthread racer([&] {\n        std::unique_lock lock(m);\n        cv.wait(lock, [&] { return go; });\n        std::cout << \"green flag\\n\";\n    });\n    {\n        std::lock_guard lock(m);\n        go = true;\n    }\n    cv.notify_one();\n}\n",
+      "uses": [
+        "cpp.condvar",
+        "cpp.thread"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `waiting` then `green flag`",
+          "expect": "waiting\ngreen flag"
+        }
+      ],
+      "hints": [
+        "Print `waiting` before starting the thread."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a condition variable for?",
+      "back": "Letting threads sleep until a condition becomes true."
+    }
+  ]
+}
