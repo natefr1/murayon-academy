@@ -1,0 +1,398 @@
+{
+  "id": "py-m18-l04",
+  "course": "python",
+  "module": "py-m18",
+  "title": "Health checks and metrics",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.health"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Is it alive? Is it healthy?",
+      "body": "Servers expose a **health check**, usually `GET /health`, that load balancers and monitors call every few seconds. It returns 200 when the app and its dependencies (database, disk) are OK.\n\n**Metrics** are numbers tracked over time: request counts, error counts, response times. Dashboards and alerts are built on them."
+    },
+    {
+      "type": "read",
+      "title": "A dependency-aware check",
+      "lines": [
+        {
+          "code": "import sqlite3",
+          "explain": ""
+        },
+        {
+          "code": "def health(db):",
+          "explain": ""
+        },
+        {
+          "code": "    try:",
+          "explain": ""
+        },
+        {
+          "code": "        db.execute(\"SELECT 1\")",
+          "explain": "Cheapest possible query."
+        },
+        {
+          "code": "        return {\"status\": \"ok\"}",
+          "explain": ""
+        },
+        {
+          "code": "    except sqlite3.Error:",
+          "explain": ""
+        },
+        {
+          "code": "        return {\"status\": \"db down\"}",
+          "explain": ""
+        },
+        {
+          "code": "db = sqlite3.connect(\":memory:\")",
+          "explain": ""
+        },
+        {
+          "code": "print(health(db))",
+          "explain": ""
+        },
+        {
+          "code": "db.close()",
+          "explain": "Simulate the database going away."
+        },
+        {
+          "code": "print(health(db))",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`{'status': 'db down'}`",
+              "`{'status': 'ok'}`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "{'status': 'ok'}\n{'status': 'db down'}"
+    },
+    {
+      "type": "teach",
+      "title": "Counting and timing with a decorator",
+      "body": "A decorator can record metrics for any function without touching its code: count calls, count errors, sum time.\n\nReal systems export these to **Prometheus**, **Grafana** or a cloud monitor; the counting idea is the same."
+    },
+    {
+      "type": "read",
+      "title": "A metrics dictionary",
+      "lines": [
+        {
+          "code": "from collections import Counter",
+          "explain": "`Counter` is a dict that starts every count at 0."
+        },
+        {
+          "code": "metrics = Counter()",
+          "explain": ""
+        },
+        {
+          "code": "metrics[\"requests\"] += 1",
+          "explain": "`+=` is shorthand for `x = x + ...`."
+        },
+        {
+          "code": "metrics[\"requests\"] += 1",
+          "explain": ""
+        },
+        {
+          "code": "metrics[\"errors\"] += 1",
+          "explain": ""
+        },
+        {
+          "code": "print(dict(metrics))",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`{'requests': 2, 'errors': 1}`",
+              "`{'requests': 1}`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "{'requests': 2, 'errors': 1}"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does a health check report?",
+          "options": [
+            "Code style",
+            "Whether the app and its dependencies are working"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "What are metrics?",
+          "options": [
+            "Log lines",
+            "Numbers tracked over time, like request and error counts"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Instrumented function",
+      "goal": "We'll add a metrics decorator to a function and check the counts after some calls:\n\n```\n{'calls': 3, 'errors': 1}\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.health",
+        "py.decorator-args",
+        "py.decorator",
+        "py.args",
+        "py.try",
+        "py.raise",
+        "py.from-import",
+        "py.def",
+        "py.return",
+        "py.print"
+      ],
+      "steps": [
+        {
+          "goal": "Import `Counter` and `functools`; make `metrics = Counter()`",
+          "why": "",
+          "hint": "",
+          "line": "from collections import Counter\nimport functools\nmetrics = Counter()",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "metrics",
+              "probe": "print(\"@@\" + repr(dict(metrics)))",
+              "expect": "{}",
+              "say": "Create `metrics`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Define decorator `measured(func)`: count `\"calls\"`; if the function raises, count `\"errors\"` and re-raise",
+          "why": "`raise` on its own inside `except` re-raises the same error.",
+          "hint": "",
+          "line": "def measured(func):\n    @functools.wraps(func)\n    def wrapper(*args, **kwargs):\n        metrics[\"calls\"] += 1\n        try:\n            return func(*args, **kwargs)\n        except Exception:\n            metrics[\"errors\"] += 1\n            raise\n    return wrapper",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "measured",
+              "regex": "metrics\\[\"calls\"\\]\\s*\\+=\\s*1[\\s\\S]*except\\s+Exception\\s*:\\s*\\n\\s+metrics\\[\"errors\"\\]\\s*\\+=\\s*1\\s*\\n\\s+raise",
+              "say": "Count calls and errors, then re-raise."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Decorate `fuel(laps)` that raises `ValueError` for `laps <= 0`, else returns `laps * 3`",
+          "why": "",
+          "hint": "",
+          "line": "@measured\ndef fuel(laps):\n    if laps <= 0:\n        raise ValueError(\"bad laps\")\n    return laps * 3",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "fuel",
+              "probe": "print(\"@@\" + repr(fuel(2)))",
+              "expect": "6",
+              "say": "Decorate `fuel`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Call `fuel(10)`, `fuel(5)`, and `fuel(0)` (catching ValueError), then show `dict(metrics)`",
+          "why": "",
+          "hint": "",
+          "line": "fuel(10)\nfuel(5)\ntry:\n    fuel(0)\nexcept ValueError:\n    pass\nprint(dict(metrics))",
+          "explain": "`pass` means \"do nothing\".",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "metrics",
+              "expect": "{'calls': 3, 'errors': 1}"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Health with SQLite",
+      "prompt": "Import `sqlite3`. Define `health(db)` returning `{\"status\": \"ok\"}` if `db.execute(\"SELECT 1\")` works, or `{\"status\": \"db down\"}` on `sqlite3.Error`. Connect to `\":memory:\"`, show `health(db)`, close it, show `health(db)` again.",
+      "requirements": [
+        "Shows `{'status': 'ok'}` then `{'status': 'db down'}`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import sqlite3\ndef health(db):\n    try:\n        db.execute(\"SELECT 1\")\n        return {\"status\": \"ok\"}\n    except sqlite3.Error:\n        return {\"status\": \"db down\"}\ndb = sqlite3.connect(\":memory:\")\nprint(health(db))\ndb.close()\nprint(health(db))\n",
+      "uses": [
+        "py.health",
+        "py.try",
+        "py.def",
+        "py.return",
+        "py.print"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `{'status': 'ok'}` then `{'status': 'db down'}`",
+          "expect": "{'status': 'ok'}\n{'status': 'db down'}"
+        }
+      ],
+      "hints": [
+        "The read-along shows the exact function."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What should /health check?",
+      "back": "That the app and its key dependencies respond."
+    }
+  ]
+}

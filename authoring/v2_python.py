@@ -652,6 +652,7 @@ exec(open(os.path.join(os.path.dirname(__file__) or '.', 'v2_py_m14.py')).read()
 exec(open(os.path.join(os.path.dirname(__file__) or '.', 'v2_py_m15.py')).read())  # Module 15
 exec(open(os.path.join(os.path.dirname(__file__) or '.', 'v2_py_m16.py')).read())  # Module 16
 exec(open(os.path.join(os.path.dirname(__file__) or '.', 'v2_py_m17.py')).read())  # Module 17
+exec(open(os.path.join(os.path.dirname(__file__) or '.', 'v2_py_m18.py')).read())  # Module 18
 
 def write():
     cf = f'{ROOT}/python/course.json'

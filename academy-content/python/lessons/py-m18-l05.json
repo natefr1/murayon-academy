@@ -1,0 +1,294 @@
+{
+  "id": "py-m18-l05",
+  "course": "python",
+  "module": "py-m18",
+  "title": "Containers",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.docker"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Ship the whole environment",
+      "body": "\"It works on my machine\" happens because machines differ. A **container** packages your app **with** its Python version and libraries, so it runs the same everywhere.\n\nA **Dockerfile** is the recipe:\n\n```dockerfile\nFROM python:3.13-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install -r requirements.txt\nCOPY . .\nCMD [\"fastapi\", \"run\", \"main.py\", \"--port\", \"8000\"]\n```"
+    },
+    {
+      "type": "read",
+      "title": "Building and running (terminal)",
+      "lines": [
+        {
+          "code": "docker build -t lapkit .",
+          "explain": "Builds an image from the Dockerfile in this folder."
+        },
+        {
+          "code": "docker run -p 8000:8000 -e API_KEY=abc lapkit",
+          "explain": "Runs it; maps port 8000; passes config as env vars."
+        },
+        {
+          "code": "docker ps",
+          "explain": "Lists running containers."
+        }
+      ],
+      "intro": "Terminal commands: read along (Docker must be installed)."
+    },
+    {
+      "type": "teach",
+      "title": "Why the order matters",
+      "body": "Docker caches each step. Copy `requirements.txt` and install **before** copying your code: then editing code doesn't re-install every library, and builds take seconds.\n\nNever bake secrets into images. Pass them at run time with `-e` or your platform's secret store, the config lesson in action."
+    },
+    {
+      "type": "read",
+      "title": "Generating a Dockerfile",
+      "lines": [
+        {
+          "code": "lines = [\"FROM python:3.13-slim\", \"WORKDIR /app\", \"COPY requirements.txt .\", \"RUN pip install -r requirements.txt\", \"COPY . .\"]",
+          "explain": ""
+        },
+        {
+          "code": "print(lines.index(\"COPY . .\") > lines.index(\"RUN pip install -r requirements.txt\"))",
+          "explain": "Code is copied after installing deps.",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`True`",
+              "`False`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "True"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What problem do containers solve?",
+          "options": [
+            "Slow code",
+            "\"Works on my machine\": different environments"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Why install requirements before copying code?",
+          "options": [
+            "Required by Docker",
+            "So code edits reuse the cached install step"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Dockerfile generator",
+      "goal": "We'll write a function that generates a good Dockerfile from a few settings, save it, and check it:\n\n```\nFROM python:3.13-slim\n6\nTrue\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.docker",
+        "py.pathlib",
+        "py.split",
+        "py.list",
+        "py.def",
+        "py.default",
+        "py.return",
+        "py.fstring",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Define `dockerfile(app=\"main.py\", port=8000, python=\"3.13\")` returning the six Dockerfile lines joined with newlines (CMD runs `fastapi run` on `app` and `port`)",
+          "why": "",
+          "hint": "",
+          "line": "def dockerfile(app=\"main.py\", port=8000, python=\"3.13\"):\n    lines = [\n        f\"FROM python:{python}-slim\",\n        \"WORKDIR /app\",\n        \"COPY requirements.txt .\",\n        \"RUN pip install -r requirements.txt\",\n        \"COPY . .\",\n        f'CMD [\"fastapi\", \"run\", \"{app}\", \"--port\", \"{port}\"]',\n    ]\n    return \"\\n\".join(lines) + \"\\n\"",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "dockerfile",
+              "probe": "print(\"@@\" + repr(dockerfile().splitlines()[0]))",
+              "expect": "'FROM python:3.13-slim'",
+              "say": "Define the generator."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write it to `Dockerfile` with pathlib; show the first line and the number of lines",
+          "why": "",
+          "hint": "",
+          "line": "from pathlib import Path\nPath(\"Dockerfile\").write_text(dockerfile())\ntext = Path(\"Dockerfile\").read_text().splitlines()\nprint(text[0])\nprint(len(text))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "written",
+              "expect": "FROM python:3.13-slim\n6"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Show whether the install line comes before `COPY . .`",
+          "why": "The caching rule.",
+          "hint": "",
+          "line": "print(text.index(\"RUN pip install -r requirements.txt\") < text.index(\"COPY . .\"))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "order",
+              "expect": "FROM python:3.13-slim\n6\nTrue"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Custom image",
+      "prompt": "Using the same `dockerfile(...)` function, show the last line of `dockerfile(app=\"api.py\", port=9000)`.",
+      "requirements": [
+        "Shows `CMD [\"fastapi\", \"run\", \"api.py\", \"--port\", \"9000\"]`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "def dockerfile(app=\"main.py\", port=8000, python=\"3.13\"):\n    lines = [\n        f\"FROM python:{python}-slim\",\n        \"WORKDIR /app\",\n        \"COPY requirements.txt .\",\n        \"RUN pip install -r requirements.txt\",\n        \"COPY . .\",\n        f'CMD [\"fastapi\", \"run\", \"{app}\", \"--port\", \"{port}\"]',\n    ]\n    return \"\\n\".join(lines) + \"\\n\"\nprint(dockerfile(app=\"api.py\", port=9000).splitlines()[-1])\n",
+      "uses": [
+        "py.docker",
+        "py.split",
+        "py.list",
+        "py.def",
+        "py.default",
+        "py.return",
+        "py.fstring",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `CMD [\"fastapi\", \"run\", \"api.py\", \"--port\", \"9000\"]`",
+          "expect": "CMD [\"fastapi\", \"run\", \"api.py\", \"--port\", \"9000\"]"
+        }
+      ],
+      "hints": [
+        "`.splitlines()[-1]` is the last line."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a Dockerfile?",
+      "back": "The recipe for building a container image of your app."
+    }
+  ]
+}

@@ -1,0 +1,337 @@
+{
+  "id": "py-m18-l06",
+  "course": "python",
+  "module": "py-m18",
+  "title": "Versioning and maintenance",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.maintenance"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Semantic versioning",
+      "body": "Versions like `2.4.1` follow **semver**: `MAJOR.MINOR.PATCH`.\n\n- **PATCH** (2.4.**1**): bug fixes only.\n- **MINOR** (2.**4**.0): new features, nothing breaks.\n- **MAJOR** (**2**.0.0): breaking changes.\n\nUsers can then upgrade patches and minors without fear. (This app uses it too: each update bumps the version.)"
+    },
+    {
+      "type": "read",
+      "title": "Comparing versions correctly",
+      "lines": [
+        {
+          "code": "print(\"2.10.0\" > \"2.9.0\")",
+          "explain": "Compared as text, letter by letter: \"1\" < \"9\"."
+        },
+        {
+          "code": "def parse(v):",
+          "explain": ""
+        },
+        {
+          "code": "    return tuple(int(p) for p in v.split(\".\"))",
+          "explain": "Numbers, not text."
+        },
+        {
+          "code": "print(parse(\"2.10.0\") > parse(\"2.9.0\"))",
+          "explain": "Tuples compare item by item.",
+          "predict": {
+            "question": "Which is right?",
+            "options": [
+              "The tuple comparison",
+              "The text comparison"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "False\nTrue"
+    },
+    {
+      "type": "teach",
+      "title": "Deprecations",
+      "body": "Don't break users suddenly. Mark old functions **deprecated** first, keep them working for a while, and warn:\n\n```python\nimport warnings\nwarnings.warn(\"use fuel_for() instead\", DeprecationWarning, stacklevel=2)\n```\n\nThen remove them in the next **major** version, and write it in the **changelog** (a file listing what changed in each version)."
+    },
+    {
+      "type": "read",
+      "title": "Catching a warning",
+      "lines": [
+        {
+          "code": "import warnings",
+          "explain": ""
+        },
+        {
+          "code": "def old_fuel(laps):",
+          "explain": ""
+        },
+        {
+          "code": "    warnings.warn(\"use fuel_for\", DeprecationWarning, stacklevel=2)",
+          "explain": ""
+        },
+        {
+          "code": "    return laps * 3",
+          "explain": "Still works."
+        },
+        {
+          "code": "with warnings.catch_warnings(record=True) as caught:",
+          "explain": "Records warnings instead of printing them."
+        },
+        {
+          "code": "    warnings.simplefilter(\"always\")",
+          "explain": ""
+        },
+        {
+          "code": "    result = old_fuel(2)",
+          "explain": ""
+        },
+        {
+          "code": "print(result, caught[0].category.__name__)",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`6 DeprecationWarning`",
+              "`6`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "6 DeprecationWarning"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "A new feature that breaks nothing bumps which part?",
+          "options": [
+            "MAJOR",
+            "MINOR",
+            "PATCH"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Why deprecate before removing?",
+          "options": [
+            "Tradition",
+            "So users have time to switch without sudden breakage"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Version bump tool",
+      "goal": "We'll write a semver bump function and a version comparison:\n\n```\n2.5.0\n3.0.0\nTrue\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.maintenance",
+        "py.split",
+        "py.tuple",
+        "py.comprehension",
+        "py.raise",
+        "py.def",
+        "py.return",
+        "py.if",
+        "py.fstring",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Define `parse(v)` returning a tuple of ints from `\"a.b.c\"`",
+          "why": "",
+          "hint": "",
+          "line": "def parse(v):\n    return tuple(int(p) for p in v.split(\".\"))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "parse",
+              "probe": "print(\"@@\" + repr(parse(\"1.2.3\")))",
+              "expect": "(1, 2, 3)",
+              "say": "Define `parse`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Define `bump(v, part)`: for `\"major\"`, `\"minor\"` or `\"patch\"`, return the bumped version (resetting lower parts); otherwise raise `ValueError`",
+          "why": "",
+          "hint": "",
+          "line": "def bump(v, part):\n    major, minor, patch = parse(v)\n    if part == \"major\":\n        return f\"{major + 1}.0.0\"\n    if part == \"minor\":\n        return f\"{major}.{minor + 1}.0\"\n    if part == \"patch\":\n        return f\"{major}.{minor}.{patch + 1}\"\n    raise ValueError(part)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "bump",
+              "probe": "print(\"@@\" + repr(bump(\"1.2.3\", \"patch\")))",
+              "expect": "'1.2.4'",
+              "say": "Define `bump`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Show `bump(\"2.4.1\", \"minor\")`, `bump(\"2.4.1\", \"major\")`, and whether `parse(\"2.10.0\") > parse(\"2.9.3\")`",
+          "why": "",
+          "hint": "",
+          "line": "print(bump(\"2.4.1\", \"minor\"))\nprint(bump(\"2.4.1\", \"major\"))\nprint(parse(\"2.10.0\") > parse(\"2.9.3\"))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "bumps",
+              "expect": "2.5.0\n3.0.0\nTrue"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Patch release",
+      "prompt": "Define `parse(v)` and `bump(v, part)` exactly as in the walkthrough. Show `bump(\"0.2.14\", \"patch\")` and `bump(\"0.2.14\", \"minor\")`.",
+      "requirements": [
+        "Shows `0.2.15` then `0.3.0`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "def parse(v):\n    return tuple(int(p) for p in v.split(\".\"))\ndef bump(v, part):\n    major, minor, patch = parse(v)\n    if part == \"major\":\n        return f\"{major + 1}.0.0\"\n    if part == \"minor\":\n        return f\"{major}.{minor + 1}.0\"\n    if part == \"patch\":\n        return f\"{major}.{minor}.{patch + 1}\"\n    raise ValueError(part)\nprint(bump(\"0.2.14\", \"patch\"))\nprint(bump(\"0.2.14\", \"minor\"))\n",
+      "uses": [
+        "py.maintenance",
+        "py.split",
+        "py.tuple",
+        "py.comprehension",
+        "py.raise",
+        "py.def",
+        "py.return",
+        "py.if",
+        "py.fstring",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `0.2.15` then `0.3.0`",
+          "expect": "0.2.15\n0.3.0"
+        }
+      ],
+      "hints": [
+        "The same two functions as the walkthrough."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does a MAJOR version bump signal?",
+      "back": "Breaking changes."
+    }
+  ]
+}

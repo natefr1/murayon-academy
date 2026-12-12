@@ -1,0 +1,375 @@
+{
+  "id": "py-m18-l01",
+  "course": "python",
+  "module": "py-m18",
+  "title": "Logging",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.logging"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "print is for users, logging is for you",
+      "body": "Production code uses **logging**: messages with a **level** and a source, which can be filtered and sent to files or monitoring systems.\n\nLevels, lowest to highest: `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`.\n\n```python\nimport logging\nlog = logging.getLogger(\"telemetry\")\nlog.warning(\"coolant at %s C\", 112)\n```\n\n`%s` placeholders are filled only if the message is actually shown."
+    },
+    {
+      "type": "read",
+      "title": "Configuring and logging",
+      "lines": [
+        {
+          "code": "import logging, sys",
+          "explain": ""
+        },
+        {
+          "code": "logging.basicConfig(level=logging.INFO, format=\"%(levelname)s %(name)s: %(message)s\", stream=sys.stdout, force=True)",
+          "explain": "Show INFO and above, in a simple format, on standard output."
+        },
+        {
+          "code": "log = logging.getLogger(\"garage\")",
+          "explain": "One logger per module, named after it."
+        },
+        {
+          "code": "log.debug(\"not shown\")",
+          "explain": "Below INFO, filtered out."
+        },
+        {
+          "code": "log.info(\"engine started\")",
+          "explain": ""
+        },
+        {
+          "code": "log.error(\"misfire on cyl %s\", 3)",
+          "explain": "",
+          "predict": {
+            "question": "Which lines appear?",
+            "options": [
+              "INFO and ERROR",
+              "All three"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "INFO garage: engine started\nERROR garage: misfire on cyl 3"
+    },
+    {
+      "type": "teach",
+      "title": "Logging exceptions",
+      "body": "Inside `except`, `log.exception(\"message\")` logs at ERROR **plus the full traceback**, exactly what you need when a server fails at 3 a.m.\n\nIn real apps, configure logging **once** at startup (level from config) and use `getLogger(__name__)` everywhere else."
+    },
+    {
+      "type": "read",
+      "title": "Changing the level",
+      "lines": [
+        {
+          "code": "import logging, sys",
+          "explain": ""
+        },
+        {
+          "code": "logging.basicConfig(level=logging.WARNING, format=\"%(levelname)s %(message)s\", stream=sys.stdout, force=True)",
+          "explain": "Only WARNING and above."
+        },
+        {
+          "code": "log = logging.getLogger(\"x\")",
+          "explain": ""
+        },
+        {
+          "code": "log.info(\"hidden\")",
+          "explain": ""
+        },
+        {
+          "code": "log.warning(\"tire pressure low\")",
+          "explain": "",
+          "predict": {
+            "question": "What appears?",
+            "options": [
+              "`WARNING tire pressure low`",
+              "Both lines"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "WARNING tire pressure low"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which level is more severe?",
+          "options": [
+            "INFO",
+            "ERROR"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "What does `log.exception` add?",
+          "options": [
+            "Colour",
+            "The full traceback"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Session logger",
+      "goal": "We'll log a session's events at the right levels:\n\n```\nINFO session: started with 3 laps\nWARNING session: lap 2 slow: 64s\nINFO session: done\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.logging",
+        "py.import",
+        "py.for-list",
+        "py.enumerate-zip",
+        "py.if",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Import `logging, sys`; configure INFO level with format `\"%(levelname)s %(name)s: %(message)s\"` to stdout; get logger `\"session\"` as `log`",
+          "why": "",
+          "hint": "",
+          "line": "import logging, sys\nlogging.basicConfig(level=logging.INFO, format=\"%(levelname)s %(name)s: %(message)s\", stream=sys.stdout, force=True)\nlog = logging.getLogger(\"session\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "config",
+              "regex": "logging\\.basicConfig\\([\\s\\S]*level\\s*=\\s*logging\\.INFO",
+              "say": "Configure logging at INFO."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Store `laps = [58, 64, 59]`; log INFO `\"started with %s laps\"` with `len(laps)`",
+          "why": "",
+          "hint": "",
+          "line": "laps = [58, 64, 59]\nlog.info(\"started with %s laps\", len(laps))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "started",
+              "expect": "INFO session: started with 3 laps"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "For each lap (numbered from 1), log WARNING `\"lap %s slow: %ss\"` if over `60`",
+          "why": "",
+          "hint": "",
+          "line": "for n, t in enumerate(laps, 1):\n    if t > 60:\n        log.warning(\"lap %s slow: %ss\", n, t)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "warned",
+              "expect": "INFO session: started with 3 laps\nWARNING session: lap 2 slow: 64s"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Log INFO `\"done\"`",
+          "why": "",
+          "hint": "",
+          "line": "log.info(\"done\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "all",
+              "expect": "INFO session: started with 3 laps\nWARNING session: lap 2 slow: 64s\nINFO session: done"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Temperature log",
+      "prompt": "Configure logging exactly like the walkthrough, with logger `\"temps\"`. For readings `[90, 115, 95]`, log ERROR `\"overheat: %s\"` for any over `110`, then INFO `\"checked %s readings\"`.",
+      "requirements": [
+        "Shows `ERROR temps: overheat: 115` then `INFO temps: checked 3 readings`",
+        "Uses logging"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import logging, sys\nlogging.basicConfig(level=logging.INFO, format=\"%(levelname)s %(name)s: %(message)s\", stream=sys.stdout, force=True)\nlog = logging.getLogger(\"temps\")\nreadings = [90, 115, 95]\nfor t in readings:\n    if t > 110:\n        log.error(\"overheat: %s\", t)\nlog.info(\"checked %s readings\", len(readings))\n",
+      "uses": [
+        "py.logging",
+        "py.import",
+        "py.for-list",
+        "py.if",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `ERROR temps: overheat: 115` then `INFO temps: checked 3 readings`",
+          "expect": "ERROR temps: overheat: 115\nINFO temps: checked 3 readings"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses logging",
+          "regex": "log\\.error\\(",
+          "say": "Log with `log.error`."
+        }
+      ],
+      "hints": [
+        "Use `%s` placeholders."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why logging over print?",
+      "back": "Levels, filtering, and routing to files/monitoring."
+    }
+  ]
+}

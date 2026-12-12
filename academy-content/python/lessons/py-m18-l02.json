@@ -1,0 +1,376 @@
+{
+  "id": "py-m18-l02",
+  "course": "python",
+  "module": "py-m18",
+  "title": "Configuration",
+  "minutes": 12,
+  "lang": "python",
+  "teaches": [
+    "py.config"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Settings outside the code",
+      "body": "Ports, database URLs and API keys differ between your laptop and the server, and secrets must never be committed. Read them from **environment variables**:\n\n```python\nimport os\nport = int(os.environ.get(\"PORT\", \"8000\"))\n```\n\n`.get(name, default)` falls back when the variable isn't set. Environment values are always **text**, so convert."
+    },
+    {
+      "type": "read",
+      "title": "Defaults and overrides",
+      "lines": [
+        {
+          "code": "import os",
+          "explain": ""
+        },
+        {
+          "code": "os.environ[\"APP_MODE\"] = \"prod\"",
+          "explain": "Normally set by the server; set here for the demo."
+        },
+        {
+          "code": "mode = os.environ.get(\"APP_MODE\", \"dev\")",
+          "explain": ""
+        },
+        {
+          "code": "workers = int(os.environ.get(\"WORKERS\", \"2\"))",
+          "explain": "Not set, so the default."
+        },
+        {
+          "code": "print(mode, workers)",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`prod 2`",
+              "`dev 2`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "prod 2"
+    },
+    {
+      "type": "teach",
+      "title": "One settings object",
+      "body": "Load config **once** into a single object and pass it around, instead of reading `os.environ` all over the code:\n\n```python\n@dataclass\nclass Settings:\n    port: int\n    debug: bool\n```\n\nFail at startup if a required setting (like an API key) is missing: a clear error beats a mysterious crash later."
+    },
+    {
+      "type": "read",
+      "title": "Booleans from text",
+      "lines": [
+        {
+          "code": "import os",
+          "explain": ""
+        },
+        {
+          "code": "os.environ[\"DEBUG\"] = \"true\"",
+          "explain": ""
+        },
+        {
+          "code": "debug = os.environ.get(\"DEBUG\", \"false\").lower() in (\"1\", \"true\", \"yes\")",
+          "explain": "Text \"false\" would be truthy as a string, so compare explicitly."
+        },
+        {
+          "code": "print(debug)",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`True`",
+              "`true`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "True"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What type are environment variable values?",
+          "options": [
+            "Whatever you set",
+            "Always text (str)"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Why load config once at startup?",
+          "options": [
+            "Speed only",
+            "One place to validate, and fail early if something is missing"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Settings loader",
+      "goal": "We'll load app settings from the environment into a dataclass, failing clearly on a missing key:\n\n```\nSettings(port=9000, debug=False, api_key='abc123')\nmissing API_KEY\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.config",
+        "py.dataclass",
+        "py.raise",
+        "py.except-as",
+        "py.try",
+        "py.import",
+        "py.def",
+        "py.return",
+        "py.if",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Import `os` and `dataclass`; define `@dataclass class Settings` with `port: int`, `debug: bool`, `api_key: str`",
+          "why": "",
+          "hint": "",
+          "line": "import os\nfrom dataclasses import dataclass\n@dataclass\nclass Settings:\n    port: int\n    debug: bool\n    api_key: str",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "settings",
+              "probe": "print(\"@@\" + repr(Settings(1, False, \"k\").port))",
+              "expect": "1",
+              "say": "Define the dataclass."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Define `load()`: read `API_KEY` (raise `RuntimeError(\"missing API_KEY\")` if absent), `PORT` (default `\"8000\"`, as int), `DEBUG` (default `\"false\"`, true if \"1\"/\"true\"/\"yes\")",
+          "why": "",
+          "hint": "",
+          "line": "def load():\n    key = os.environ.get(\"API_KEY\")\n    if not key:\n        raise RuntimeError(\"missing API_KEY\")\n    port = int(os.environ.get(\"PORT\", \"8000\"))\n    debug = os.environ.get(\"DEBUG\", \"false\").lower() in (\"1\", \"true\", \"yes\")\n    return Settings(port, debug, key)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "load",
+              "regex": "raise\\s+RuntimeError\\(\\s*\"missing API_KEY\"\\s*\\)",
+              "say": "Raise when API_KEY is missing."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Set `PORT` to `\"9000\"` and `API_KEY` to `\"abc123\"` in `os.environ`; show `load()`",
+          "why": "",
+          "hint": "",
+          "line": "os.environ[\"PORT\"] = \"9000\"\nos.environ[\"API_KEY\"] = \"abc123\"\nprint(load())",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "loaded",
+              "expect": "Settings(port=9000, debug=False, api_key='abc123')"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Delete `API_KEY` from `os.environ`; try `load()` and show the error message",
+          "why": "`del os.environ[\"X\"]` removes a variable.",
+          "hint": "",
+          "line": "del os.environ[\"API_KEY\"]\ntry:\n    load()\nexcept RuntimeError as e:\n    print(e)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "both",
+              "expect": "Settings(port=9000, debug=False, api_key='abc123')\nmissing API_KEY"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Database settings",
+      "prompt": "Define `@dataclass class DB` with `url: str` and `pool: int`. Define `load_db()` that raises `RuntimeError(\"missing DB_URL\")` if `DB_URL` is absent, and reads `POOL` (default `\"5\"`). Set `DB_URL` to `\"sqlite:///lap.db\"` and show `load_db()`.",
+      "requirements": [
+        "Shows `DB(url='sqlite:///lap.db', pool=5)`",
+        "Raises when DB_URL is missing"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import os\nfrom dataclasses import dataclass\n@dataclass\nclass DB:\n    url: str\n    pool: int\ndef load_db():\n    url = os.environ.get(\"DB_URL\")\n    if not url:\n        raise RuntimeError(\"missing DB_URL\")\n    return DB(url, int(os.environ.get(\"POOL\", \"5\")))\nos.environ[\"DB_URL\"] = \"sqlite:///lap.db\"\nprint(load_db())\n",
+      "uses": [
+        "py.config",
+        "py.dataclass",
+        "py.raise",
+        "py.import",
+        "py.def",
+        "py.return",
+        "py.if",
+        "py.print",
+        "py.string"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `DB(url='sqlite:///lap.db', pool=5)`",
+          "expect": "DB(url='sqlite:///lap.db', pool=5)"
+        },
+        {
+          "kind": "pattern",
+          "name": "Raises when DB_URL is missing",
+          "regex": "raise\\s+RuntimeError\\(\\s*\"missing DB_URL\"\\s*\\)",
+          "say": "Raise `RuntimeError(\"missing DB_URL\")`."
+        }
+      ],
+      "hints": [
+        "Same shape as `load`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Where should secrets and per-server settings live?",
+      "back": "Environment variables, loaded once at startup."
+    }
+  ]
+}

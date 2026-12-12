@@ -1,0 +1,336 @@
+{
+  "id": "py-m18-l03",
+  "course": "python",
+  "module": "py-m18",
+  "title": "Command-line tools",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "py.argparse"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Programs with options",
+      "body": "`argparse` turns `python laps.py report --driver Ava --limit 3` into easy-to-use values, with automatic `--help`:\n\n```python\nimport argparse\nparser = argparse.ArgumentParser(description=\"Lap tools\")\nparser.add_argument(\"command\")\nparser.add_argument(\"--limit\", type=int, default=5)\nargs = parser.parse_args()\n```\n\nPositional arguments are required; `--options` are optional."
+    },
+    {
+      "type": "read",
+      "title": "Parsing a list of arguments",
+      "lines": [
+        {
+          "code": "import argparse",
+          "explain": ""
+        },
+        {
+          "code": "parser = argparse.ArgumentParser()",
+          "explain": ""
+        },
+        {
+          "code": "parser.add_argument(\"driver\")",
+          "explain": "Positional."
+        },
+        {
+          "code": "parser.add_argument(\"--limit\", type=int, default=5)",
+          "explain": "Optional, converted to int."
+        },
+        {
+          "code": "args = parser.parse_args([\"Ava\", \"--limit\", \"3\"])",
+          "explain": "Passing a list lets us test without a terminal."
+        },
+        {
+          "code": "print(args.driver, args.limit + 1)",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`Ava 4`",
+              "`Ava 31`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "Ava 4"
+    },
+    {
+      "type": "teach",
+      "title": "Flags and choices",
+      "body": "- `action=\"store_true\"`: a flag that is False unless given (`--verbose`).\n- `choices=[\"csv\", \"json\"]`: only these values allowed; anything else prints an error.\n\nPut the CLI in a `main(argv=None)` function and call it under the main guard; tests can then call `main([...])` directly."
+    },
+    {
+      "type": "read",
+      "title": "A flag",
+      "lines": [
+        {
+          "code": "import argparse",
+          "explain": ""
+        },
+        {
+          "code": "p = argparse.ArgumentParser()",
+          "explain": ""
+        },
+        {
+          "code": "p.add_argument(\"--verbose\", action=\"store_true\")",
+          "explain": ""
+        },
+        {
+          "code": "p.add_argument(\"--fmt\", choices=[\"csv\", \"json\"], default=\"csv\")",
+          "explain": ""
+        },
+        {
+          "code": "a = p.parse_args([\"--verbose\"])",
+          "explain": ""
+        },
+        {
+          "code": "print(a.verbose, a.fmt)",
+          "explain": "",
+          "predict": {
+            "question": "What does this show?",
+            "options": [
+              "`True csv`",
+              "`False csv`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "True csv"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `action=\"store_true\"` make?",
+          "options": [
+            "A required argument",
+            "An on/off flag"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Why `parse_args(list)` in tests?",
+          "options": [
+            "Faster",
+            "To pass arguments without a real terminal"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "laps CLI",
+      "goal": "We'll build a small CLI with a `main(argv)` function and call it like a test would:\n\n```\nAva: 58, 60\nAva: 58\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "py.argparse",
+        "py.import",
+        "py.dict",
+        "py.slice",
+        "py.split",
+        "py.comprehension",
+        "py.def",
+        "py.default",
+        "py.fstring",
+        "py.print",
+        "py.string"
+      ],
+      "steps": [
+        {
+          "goal": "Import `argparse`; store `LAPS = {\"Ava\": [58, 60, 62], \"Sam\": [57]}`",
+          "why": "",
+          "hint": "",
+          "line": "import argparse\nLAPS = {\"Ava\": [58, 60, 62], \"Sam\": [57]}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "laps",
+              "probe": "print(\"@@\" + repr(LAPS[\"Sam\"]))",
+              "expect": "[57]",
+              "say": "Create LAPS."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Define `main(argv=None)`: a parser with positional `driver` and `--limit` (int, default 2); print `driver: ` and the first `limit` laps joined with `\", \"`",
+          "why": "",
+          "hint": "",
+          "line": "def main(argv=None):\n    p = argparse.ArgumentParser(description=\"Show laps\")\n    p.add_argument(\"driver\")\n    p.add_argument(\"--limit\", type=int, default=2)\n    args = p.parse_args(argv)\n    laps = LAPS[args.driver][:args.limit]\n    print(f\"{args.driver}: \" + \", \".join(str(t) for t in laps))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "main",
+              "regex": "def\\s+main\\(\\s*argv\\s*=\\s*None\\s*\\)[\\s\\S]*parse_args\\(\\s*argv\\s*\\)",
+              "say": "Define `main` and parse `argv`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Call `main([\"Ava\"])` then `main([\"Ava\", \"--limit\", \"1\"])`",
+          "why": "",
+          "hint": "",
+          "line": "main([\"Ava\"])\nmain([\"Ava\", \"--limit\", \"1\"])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "cli",
+              "expect": "Ava: 58, 60\nAva: 58"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(?m)^\\s*(if|elif|while|for)\\b[^:\\n]*$|(?m)^\\s*else\\s*$",
+              "say": "A line that starts a block (`if`, `elif`, `else`, `while`, `for`) must end with a colon `:`."
+            },
+            {
+              "regex": "(?m)^\\s*(if|elif|while)\\b[^\\n]*[^=!<>]=[^=][^\\n]*:",
+              "say": "Inside a check, use `==` to compare. A single `=` stores a value."
+            },
+            {
+              "regex": "(?m):[ \\t]*\\n\\S",
+              "say": "The line under a colon must be indented: start it with 4 spaces."
+            },
+            {
+              "regex": "\\btrue\\b|\\bfalse\\b",
+              "say": "`True` and `False` start with a capital letter."
+            },
+            {
+              "regex": "print\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, Python thinks the words are names of things."
+            },
+            {
+              "regex": "\\bPrint\\(",
+              "say": "Python is case-sensitive: it is `print`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "print\\s+[\"\\']",
+              "say": "`print` needs round brackets around what you want to show: `print(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Converter CLI",
+      "prompt": "Define `main(argv=None)` with positional `value` (`type=float`) and `--to` (choices `\"km\"`, `\"mi\"`, default `\"km\"`). For `km` print `value * 1.6`; for `mi` print `value / 1.6`. Call `main([\"10\"])` and `main([\"16\", \"--to\", \"mi\"])`.",
+      "requirements": [
+        "Shows `16.0` then `10.0`",
+        "Uses argparse"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import argparse\ndef main(argv=None):\n    p = argparse.ArgumentParser()\n    p.add_argument(\"value\", type=float)\n    p.add_argument(\"--to\", choices=[\"km\", \"mi\"], default=\"km\")\n    args = p.parse_args(argv)\n    if args.to == \"km\":\n        print(args.value * 1.6)\n    else:\n        print(args.value / 1.6)\nmain([\"10\"])\nmain([\"16\", \"--to\", \"mi\"])\n",
+      "uses": [
+        "py.argparse",
+        "py.import",
+        "py.def",
+        "py.default",
+        "py.print"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `16.0` then `10.0`",
+          "expect": "16.0\n10.0"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses argparse",
+          "regex": "argparse\\.ArgumentParser\\(",
+          "say": "Use `argparse.ArgumentParser`."
+        }
+      ],
+      "hints": [
+        "`choices=[\"km\", \"mi\"]` on the option."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you test a CLI?",
+      "back": "Put it in main(argv) and call main([...])."
+    }
+  ]
+}
