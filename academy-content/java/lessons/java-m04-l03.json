@@ -1,0 +1,234 @@
+{
+  "id": "java-m04-l03",
+  "course": "java",
+  "module": "java-m04",
+  "title": "Records",
+  "minutes": 12,
+  "lang": "java",
+  "teaches": [
+    "java.record"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Data classes in one line",
+      "body": "A **record** (Java 16+) is an immutable data carrier with constructor, getters, `equals`, `hashCode` and `toString` generated:\n\n```java\nrecord Lap(String driver, int secs) {}\nLap l = new Lap(\"Ava\", 58);\nl.driver();       // accessor\nl.toString();     // Lap[driver=Ava, secs=58]\n```\n\nUse records for values: results, DTOs, coordinates. Add validation in a compact constructor."
+    },
+    {
+      "type": "read",
+      "title": "Record features",
+      "lines": [
+        {
+          "code": "public class Main {",
+          "explain": ""
+        },
+        {
+          "code": "    record Lap(String driver, int secs) {}",
+          "explain": ""
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        Lap a = new Lap(\"Ava\", 58);",
+          "explain": ""
+        },
+        {
+          "code": "        Lap b = new Lap(\"Ava\", 58);",
+          "explain": ""
+        },
+        {
+          "code": "        System.out.println(a + \" \" + a.equals(b));",
+          "explain": "equals compares fields.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`Lap[driver=Ava, secs=58] true`",
+              "`Lap@1a2b false`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "Lap[driver=Ava, secs=58] true"
+    },
+    {
+      "type": "teach",
+      "title": "Compact constructors",
+      "body": "```java\nrecord Lap(String driver, int secs) {\n    Lap {\n        if (secs <= 0) throw new IllegalArgumentException(\"secs must be positive\");\n    }\n}\n```\n\nPlain classes need `equals`/`hashCode`/`toString` written by hand (or IDE-generated) to behave like values."
+    },
+    {
+      "type": "read",
+      "title": "Validation",
+      "lines": [
+        {
+          "code": "public class Main {",
+          "explain": ""
+        },
+        {
+          "code": "    record Lap(String driver, int secs) { Lap { if (secs <= 0) throw new IllegalArgumentException(\"secs must be positive\"); } }",
+          "explain": ""
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        try { new Lap(\"Sam\", -1); } catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`secs must be positive`",
+              "Nothing"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "secs must be positive"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Are record fields mutable?",
+          "options": [
+            "No, records are immutable",
+            "Yes"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How do you read a record field?",
+          "options": [
+            "`lap.secs()`",
+            "`lap.getSecs()`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Results with records",
+      "goal": "```\nResult[driver=Sam, secs=57]\nsame: true\n```",
+      "file": "Main.java",
+      "start": "public class Main {",
+      "uses": [
+        "java.record",
+        "java.loops"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `record Result(String driver, int secs)` with a compact constructor rejecting secs ≤ 0",
+          "why": "",
+          "hint": "",
+          "line": "    record Result(String driver, int secs) {\n        Result {\n            if (secs <= 0) throw new IllegalArgumentException(\"secs must be positive\");\n        }\n    }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "record",
+              "regex": "record\\s+Result\\s*\\(\\s*String\\s+driver\\s*,\\s*int\\s+secs\\s*\\)",
+              "say": "Declare the record."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "Find the fastest of three results, print it, and compare two equal records",
+          "why": "",
+          "hint": "",
+          "line": "    public static void main(String[] args) {\n        Result[] rs = { new Result(\"Ava\", 58), new Result(\"Sam\", 57), new Result(\"Lee\", 60) };\n        Result best = rs[0];\n        for (Result r : rs) if (r.secs() < best.secs()) best = r;\n        System.out.println(best);\n        System.out.println(\"same: \" + best.equals(new Result(\"Sam\", 57)));\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "records",
+              "expect": "Result[driver=Sam, secs=57]\nsame: true"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Point record",
+      "prompt": "Declare `record Point(int x, int y)` with a method `int manhattan()` returning `Math.abs(x) + Math.abs(y)`. Print `new Point(3, -4)` and its manhattan distance.",
+      "requirements": [
+        "Prints `Point[x=3, y=-4]` then `7`"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "public class Main {\n    record Point(int x, int y) {\n        int manhattan() {\n            return Math.abs(x) + Math.abs(y);\n        }\n    }\n\n    public static void main(String[] args) {\n        Point p = new Point(3, -4);\n        System.out.println(p);\n        System.out.println(p.manhattan());\n    }\n}\n",
+      "uses": [
+        "java.record"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `Point[x=3, y=-4]` then `7`",
+          "expect": "Point[x=3, y=-4]\n7"
+        }
+      ],
+      "hints": [
+        "Records can have methods."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does a record generate?",
+      "back": "Constructor, accessors, equals, hashCode and toString."
+    }
+  ]
+}

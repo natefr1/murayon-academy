@@ -1,0 +1,259 @@
+{
+  "id": "java-m04-l02",
+  "course": "java",
+  "module": "java-m04",
+  "title": "Encapsulation",
+  "minutes": 15,
+  "lang": "java",
+  "teaches": [
+    "java.encapsulation"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Protect the rules",
+      "body": "Make fields `private` and expose methods that enforce **invariants**:\n\n```java\nstatic class FuelTank {\n    private final double capacity;\n    private double level;\n    FuelTank(double capacity) { this.capacity = capacity; }\n    void fill(double l) { if (l > 0) level = Math.min(capacity, level + l); }\n    double getLevel() { return level; }\n}\n```\n\nOutside code can't set a negative level. `final` fields can only be set once (in the constructor)."
+    },
+    {
+      "type": "read",
+      "title": "Rules enforced",
+      "lines": [
+        {
+          "code": "public class Main {",
+          "explain": ""
+        },
+        {
+          "code": "    static class FuelTank {",
+          "explain": ""
+        },
+        {
+          "code": "        private final double capacity; private double level;",
+          "explain": ""
+        },
+        {
+          "code": "        FuelTank(double c) { capacity = c; }",
+          "explain": ""
+        },
+        {
+          "code": "        void fill(double l) { if (l > 0) level = Math.min(capacity, level + l); }",
+          "explain": ""
+        },
+        {
+          "code": "        double getLevel() { return level; }",
+          "explain": ""
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        FuelTank t = new FuelTank(60);",
+          "explain": ""
+        },
+        {
+          "code": "        t.fill(80);",
+          "explain": "Clamped to capacity."
+        },
+        {
+          "code": "        t.fill(-5);",
+          "explain": "Ignored."
+        },
+        {
+          "code": "        System.out.println(t.getLevel());",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`60.0`",
+              "`75.0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "60.0"
+    },
+    {
+      "type": "teach",
+      "title": "Validate in constructors",
+      "body": "Throw for invalid arguments so a bad object can never exist:\n\n```java\nif (capacity <= 0) throw new IllegalArgumentException(\"capacity must be positive\");\n```"
+    },
+    {
+      "type": "read",
+      "title": "Rejecting bad input",
+      "lines": [
+        {
+          "code": "public class Main {",
+          "explain": ""
+        },
+        {
+          "code": "    static class Tank { Tank(double c) { if (c <= 0) throw new IllegalArgumentException(\"capacity must be positive\"); } }",
+          "explain": ""
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        try { new Tank(-1); } catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`capacity must be positive`",
+              "Nothing"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "capacity must be positive"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why make fields private?",
+          "options": [
+            "So only the class's methods can enforce its rules",
+            "Speed"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "`final` field means...",
+          "options": [
+            "set once, never reassigned",
+            "static"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Lap timer class",
+      "goal": "```\n2 laps, best 57\n```",
+      "file": "Main.java",
+      "start": "import java.util.ArrayList;\n\npublic class Main {",
+      "uses": [
+        "java.encapsulation",
+        "java.class"
+      ],
+      "steps": [
+        {
+          "goal": "Write `static class LapTimer` with a private `ArrayList<Integer> laps`, `add(int secs)` ignoring non-positive, `count()` and `best()`",
+          "why": "`ArrayList` is a growable list (Module 6).",
+          "hint": "",
+          "line": "    static class LapTimer {\n        private final ArrayList<Integer> laps = new ArrayList<>();\n\n        void add(int secs) {\n            if (secs > 0) laps.add(secs);\n        }\n\n        int count() {\n            return laps.size();\n        }\n\n        int best() {\n            int b = Integer.MAX_VALUE;\n            for (int t : laps) b = Math.min(b, t);\n            return b;\n        }\n    }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "private",
+              "regex": "private\\s+final\\s+ArrayList",
+              "say": "Keep the list private."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "Add 58, -1, 57 and print the summary",
+          "why": "",
+          "hint": "",
+          "line": "    public static void main(String[] args) {\n        LapTimer t = new LapTimer();\n        t.add(58);\n        t.add(-1);\n        t.add(57);\n        System.out.println(t.count() + \" laps, best \" + t.best());\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "timer",
+              "expect": "2 laps, best 57"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Bank account",
+      "prompt": "Write `static class Account` with a private `long balance`, `deposit(long x)` (ignore ≤ 0), `boolean withdraw(long x)` (false if not enough), and `getBalance()`. Deposit 100, withdraw 30, try to withdraw 500, then print the balance `70`.",
+      "requirements": [
+        "Prints `70`"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "public class Main {\n    static class Account {\n        private long balance;\n\n        void deposit(long x) {\n            if (x > 0) balance += x;\n        }\n\n        boolean withdraw(long x) {\n            if (x > balance) return false;\n            balance -= x;\n            return true;\n        }\n\n        long getBalance() {\n            return balance;\n        }\n    }\n\n    public static void main(String[] args) {\n        Account a = new Account();\n        a.deposit(100);\n        a.withdraw(30);\n        a.withdraw(500);\n        System.out.println(a.getBalance());\n    }\n}\n",
+      "uses": [
+        "java.encapsulation",
+        "java.class"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `70`",
+          "expect": "70"
+        }
+      ],
+      "hints": [
+        "Rules inside the methods."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is encapsulation?",
+      "back": "Private data changed only through methods that keep it valid."
+    }
+  ]
+}
