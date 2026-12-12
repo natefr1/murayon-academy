@@ -1,0 +1,257 @@
+{
+  "id": "cpp-m03-l03",
+  "course": "cpp",
+  "module": "cpp-m03",
+  "title": "Overloading and defaults",
+  "minutes": 12,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.overload"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Same name, different parameters",
+      "body": "**Overloads** share a name but differ in parameter types or count; the compiler picks the best match:\n\n```cpp\ndouble area(double r);              // circle\ndouble area(double w, double h);    // rectangle\n```\n\n**Default arguments** fill in missing values: `int fuel(int laps, int perLap = 3);`. Defaults go in the declaration and must be at the end."
+    },
+    {
+      "type": "read",
+      "title": "Overloads",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <string>",
+          "explain": ""
+        },
+        {
+          "code": "std::string describe(int) { return \"int\"; }",
+          "explain": "Unnamed parameter: only the type matters here."
+        },
+        {
+          "code": "std::string describe(double) { return \"double\"; }",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << describe(255) << \" / \" << describe(58.4) << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`int / double`",
+              "`int / int`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "int / double"
+    },
+    {
+      "type": "teach",
+      "title": "Ambiguity",
+      "body": "If two overloads match equally well, the call is an error (\"ambiguous\"). Keep overload sets obvious; when they'd confuse readers, use different names instead."
+    },
+    {
+      "type": "read",
+      "title": "Default argument",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "int fuel(int laps, int perLap = 3) { return laps * perLap; }",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << fuel(10) << \" \" << fuel(10, 4) << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`30 40`",
+              "`10 40`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "30 40"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What must overloads differ in?",
+          "options": [
+            "Parameter types or count",
+            "Return type only"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Where do default arguments go?",
+          "options": [
+            "At the end of the parameter list",
+            "Anywhere"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Formatting overloads",
+      "goal": "```\n58s\n58.40s\nLap 3: 58s\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n#include <string>\n#include <sstream>\n#include <iomanip>\n",
+      "uses": [
+        "cpp.overload",
+        "cpp.functions",
+        "cpp.arith"
+      ],
+      "steps": [
+        {
+          "goal": "Write `std::string fmt(int secs)` and `std::string fmt(double secs)` (2 decimals using `std::to_string` trimmed: use an `std::ostringstream` with `setprecision`)",
+          "why": "",
+          "hint": "",
+          "line": "std::string fmt(int secs) {\n    return std::to_string(secs) + \"s\";\n}\n\nstd::string fmt(double secs) {\n    std::ostringstream out;\n    out << std::fixed << std::setprecision(2) << secs << \"s\";\n    return out.str();\n}",
+          "explain": "`ostringstream` is a cout that writes into a string.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "overloads",
+              "regex": "std::string\\s+fmt\\s*\\(\\s*int[\\s\\S]*std::string\\s+fmt\\s*\\(\\s*double",
+              "say": "Write both overloads."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `std::string lapLine(int secs, int lap = 1)` returning `Lap N: ` + fmt(secs)",
+          "why": "",
+          "hint": "",
+          "line": "std::string lapLine(int secs, int lap = 1) {\n    return \"Lap \" + std::to_string(lap) + \": \" + fmt(secs);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "default",
+              "regex": "int\\s+lap\\s*=\\s*1",
+              "say": "Default lap to 1."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Print `fmt(58)`, `fmt(58.4)`, `lapLine(58, 3)`",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    std::cout << fmt(58) << \"\\n\";\n    std::cout << fmt(58.4) << \"\\n\";\n    std::cout << lapLine(58, 3) << \"\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "fmt",
+              "expect": "58s\n58.40s\nLap 3: 58s"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Greet overloads",
+      "prompt": "Write `std::string greet(const std::string& name)` returning `Hi NAME` and `std::string greet(const std::string& name, int times)` repeating `Hi NAME ` `times` times (trailing space trimmed is not needed: build `Hi Ava Hi Ava`). Print `greet(\"Ava\")` and `greet(\"Ava\", 2)`.",
+      "requirements": [
+        "Prints `Hi Ava` then `Hi Ava Hi Ava`"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n#include <string>\n\nstd::string greet(const std::string& name) {\n    return \"Hi \" + name;\n}\n\nstd::string greet(const std::string& name, int times) {\n    std::string out;\n    for (int i = 0; i < times; ++i) {\n        if (i > 0) out += \" \";\n        out += greet(name);\n    }\n    return out;\n}\n\nint main() {\n    std::cout << greet(\"Ava\") << \"\\n\";\n    std::cout << greet(\"Ava\", 2) << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.overload",
+        "cpp.functions"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `Hi Ava` then `Hi Ava Hi Ava`",
+          "expect": "Hi Ava\nHi Ava Hi Ava"
+        }
+      ],
+      "hints": [
+        "The second can call the first."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is function overloading?",
+      "back": "Several functions with one name but different parameter lists."
+    }
+  ]
+}

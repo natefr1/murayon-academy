@@ -1,0 +1,243 @@
+{
+  "id": "cpp-m04-l04",
+  "course": "cpp",
+  "module": "cpp-m04",
+  "title": "string_view",
+  "minutes": 12,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.string-view"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Looking without copying",
+      "body": "`std::string_view` (C++17) is a lightweight **view** of characters owned by someone else: a pointer plus a length. Passing one never copies:\n\n```cpp\nbool isRotary(std::string_view model) {\n    return model.starts_with(\"RX\");   // C++20\n}\nisRotary(\"RX-8\");            // works with literals\nisRotary(someStdString);     // and strings\n```\n\nDanger: a view must not outlive the text it points to."
+    },
+    {
+      "type": "read",
+      "title": "Views of a string",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <string>",
+          "explain": ""
+        },
+        {
+          "code": "#include <string_view>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    std::string full = \"2026-12-12\";",
+          "explain": ""
+        },
+        {
+          "code": "    std::string_view year = std::string_view(full).substr(0, 4);",
+          "explain": "substr on a view makes another view: no allocation."
+        },
+        {
+          "code": "    std::cout << year << \" \" << year.size() << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`2026 4`",
+              "`2026-12-12 10`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "2026 4"
+    },
+    {
+      "type": "teach",
+      "title": "Parameters",
+      "body": "Rule of thumb for read-only text parameters: take `std::string_view` by value. Store data as `std::string` (owning). Never return a view of a local string."
+    },
+    {
+      "type": "read",
+      "title": "starts_with",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <string_view>",
+          "explain": ""
+        },
+        {
+          "code": "bool isRotary(std::string_view m) { return m.starts_with(\"RX\"); }",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << isRotary(\"RX-7\") << isRotary(\"S13\") << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`10`",
+              "`11`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "10"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does a string_view own?",
+          "options": [
+            "Nothing: it views someone else's text",
+            "Its own copy"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Danger with string_view?",
+          "options": [
+            "It can outlive the text it points to",
+            "It is slow"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Parse a time",
+      "goal": "```\nminutes 1, seconds 58.4\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n#include <string>\n#include <string_view>\n",
+      "uses": [
+        "cpp.string-view",
+        "cpp.string",
+        "cpp.functions"
+      ],
+      "steps": [
+        {
+          "goal": "Write `void parse(std::string_view t)` splitting on `:` with `find`/`substr`, converting each part with `std::stoi`/`std::stod` (via `std::string(...)`)",
+          "why": "",
+          "hint": "",
+          "line": "void parse(std::string_view t) {\n    std::size_t colon = t.find(':');\n    int minutes = std::stoi(std::string(t.substr(0, colon)));\n    double seconds = std::stod(std::string(t.substr(colon + 1)));\n    std::cout << \"minutes \" << minutes << \", seconds \" << seconds << \"\\n\";\n}",
+          "explain": "`stoi` needs a std::string, so convert the view.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "view",
+              "regex": "void\\s+parse\\s*\\(\\s*std::string_view\\s+t\\s*\\)",
+              "say": "Take a string_view."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Call `parse(\"1:58.4\")` in main",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    parse(\"1:58.4\");\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "parse",
+              "expect": "minutes 1, seconds 58.4"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Extension check",
+      "prompt": "Write `bool isCpp(std::string_view file)` returning `file.ends_with(\".cpp\")`. Print `isCpp(\"main.cpp\")` and `isCpp(\"main.py\")` on one line separated by a space.",
+      "requirements": [
+        "Prints `1 0`",
+        "Takes a string_view"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n#include <string_view>\n\nbool isCpp(std::string_view file) {\n    return file.ends_with(\".cpp\");\n}\n\nint main() {\n    std::cout << isCpp(\"main.cpp\") << \" \" << isCpp(\"main.py\") << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.string-view",
+        "cpp.functions"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `1 0`",
+          "expect": "1 0"
+        },
+        {
+          "kind": "pattern",
+          "name": "Takes a string_view",
+          "regex": "std::string_view\\s+file",
+          "say": "Use std::string_view."
+        }
+      ],
+      "hints": [
+        "`ends_with` is C++20."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "When use string_view?",
+      "back": "For read-only text parameters, to avoid copying."
+    }
+  ]
+}

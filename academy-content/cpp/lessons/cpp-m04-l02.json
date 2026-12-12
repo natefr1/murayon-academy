@@ -1,0 +1,239 @@
+{
+  "id": "cpp-m04-l02",
+  "course": "cpp",
+  "module": "cpp-m04",
+  "title": "std::vector",
+  "minutes": 15,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.vector"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Growable arrays",
+      "body": "`std::vector<T>` is the default container in C++: contiguous like an array, but it grows:\n\n```cpp\nstd::vector<int> laps;\nlaps.push_back(58);\nlaps.push_back(61);\nlaps.size();     // 2\nlaps.back();     // 61\nlaps.pop_back();\n```\n\nWhen it runs out of room it allocates a bigger block and moves elements. `reserve(n)` pre-allocates if you know the size."
+    },
+    {
+      "type": "read",
+      "title": "Growing",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <vector>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    std::vector<int> laps{58, 61};",
+          "explain": ""
+        },
+        {
+          "code": "    laps.push_back(57);",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << laps.size() << \" \" << laps.front() << \" \" << laps.back() << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`3 58 57`",
+              "`2 58 61`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "3 58 57"
+    },
+    {
+      "type": "teach",
+      "title": "Passing vectors",
+      "body": "Pass by `const std::vector<int>&` to read without copying, by `std::vector<int>&` to modify. Returning a vector by value is cheap (it's moved, Module 9)."
+    },
+    {
+      "type": "read",
+      "title": "Vector function",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <vector>",
+          "explain": ""
+        },
+        {
+          "code": "int sum(const std::vector<int>& v) { int s = 0; for (int x : v) s += x; return s; }",
+          "explain": "const& avoids a copy."
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    std::vector<int> laps{58, 61, 57};",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << sum(laps) << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`176`",
+              "`3`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "176"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Add to the end of a vector?",
+          "options": [
+            "`push_back`",
+            "`append`"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Best way to pass a vector you only read?",
+          "options": [
+            "`const std::vector<T>&`",
+            "by value"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Lap log",
+      "goal": "Input `5 58 61 -1 57 59`, output:\n\n```\n4 valid laps, best 57\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n#include <vector>\n",
+      "uses": [
+        "cpp.vector",
+        "cpp.loops",
+        "cpp.refs",
+        "cpp.cin"
+      ],
+      "steps": [
+        {
+          "goal": "Write `int best(const std::vector<int>& v)` returning the minimum",
+          "why": "",
+          "hint": "",
+          "line": "int best(const std::vector<int>& v) {\n    int b = v[0];\n    for (int x : v) {\n        if (x < b) b = x;\n    }\n    return b;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "best",
+              "regex": "int\\s+best\\s*\\(\\s*const\\s+std::vector\\s*<\\s*int\\s*>\\s*&",
+              "say": "Take the vector by const reference."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "In main read n values, `push_back` only positive ones, then print the count and best",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    int n;\n    std::cin >> n;\n    std::vector<int> laps;\n    for (int i = 0; i < n; ++i) {\n        int t;\n        std::cin >> t;\n        if (t > 0) laps.push_back(t);\n    }\n    std::cout << laps.size() << \" valid laps, best \" << best(laps) << \"\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "log",
+              "expect": "4 valid laps, best 57",
+              "stdin": "5 58 61 -1 57 59\n"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Parts total",
+      "prompt": "Write `int total(const std::vector<int>& prices)`. In main build `std::vector<int> prices{900, 300}`, `push_back(150)`, and print `Items: 3, total: 1350`.",
+      "requirements": [
+        "Prints `Items: 3, total: 1350`"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n#include <vector>\n\nint total(const std::vector<int>& prices) {\n    int s = 0;\n    for (int p : prices) s += p;\n    return s;\n}\n\nint main() {\n    std::vector<int> prices{900, 300};\n    prices.push_back(150);\n    std::cout << \"Items: \" << prices.size() << \", total: \" << total(prices) << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.vector",
+        "cpp.refs",
+        "cpp.loops"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `Items: 3, total: 1350`",
+          "expect": "Items: 3, total: 1350"
+        }
+      ],
+      "hints": [
+        "Same as best()."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is std::vector?",
+      "back": "A contiguous, growable array: the default C++ container."
+    }
+  ]
+}

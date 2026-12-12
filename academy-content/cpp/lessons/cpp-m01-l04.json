@@ -1,0 +1,255 @@
+{
+  "id": "cpp-m01-l04",
+  "course": "cpp",
+  "module": "cpp-m01",
+  "title": "Declarations and headers",
+  "minutes": 15,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.headers"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Declare before use",
+      "body": "The compiler reads top to bottom. A function must be **declared** before it's called. A declaration (prototype) gives the signature; the **definition** gives the body:\n\n```cpp\nint boost(int hp);          // declaration\nint main() { std::cout << boost(255); }\nint boost(int hp) { return hp + 50; }   // definition\n```\n\nIn real projects, declarations live in **header files** (`engine.h`) that other files `#include`."
+    },
+    {
+      "type": "read",
+      "title": "Prototype first",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "int boost(int hp);",
+          "explain": "Declaration: the signature only."
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << boost(255) << \"\\n\";",
+          "explain": "Works because boost was declared above main.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`305`",
+              "An error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "int boost(int hp) { return hp + 50; }",
+          "explain": "Definition: the body, after main."
+        }
+      ],
+      "output": "305"
+    },
+    {
+      "type": "teach",
+      "title": "Header files",
+      "body": "```cpp\n// engine.h\n#pragma once\nint boost(int hp);\n\n// engine.cpp\n#include \"engine.h\"\nint boost(int hp) { return hp + 50; }\n\n// main.cpp\n#include \"engine.h\"\n```\n\n`#pragma once` stops a header being pasted twice. Your own headers use quotes; standard ones use `< >`. Forgetting `engine.cpp` when linking gives \"undefined reference to boost\"."
+    },
+    {
+      "type": "read",
+      "title": "A header (reference)",
+      "lines": [
+        {
+          "code": "#pragma once",
+          "explain": "Include this header at most once per file."
+        },
+        {
+          "code": "#include <string>",
+          "explain": ""
+        },
+        {
+          "code": "std::string describe(int hp);",
+          "explain": "Declarations only: no bodies."
+        },
+        {
+          "code": "int boost(int hp);",
+          "explain": ""
+        }
+      ],
+      "intro": "engine.h: read along."
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "A declaration contains...",
+          "options": [
+            "the signature only",
+            "the body"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does `#pragma once` do?",
+          "options": [
+            "Prevents double inclusion",
+            "Runs code once"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Your own headers are included with...",
+          "options": [
+            "quotes \"engine.h\"",
+            "angle brackets"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Declare, use, define",
+      "goal": "```\nStock: 255 hp\nTuned: 305 hp\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n",
+      "uses": [
+        "cpp.headers",
+        "cpp.main"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `int boost(int hp);`",
+          "why": "Like a header would.",
+          "hint": "",
+          "line": "int boost(int hp);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "decl",
+              "regex": "int\\s+boost\\s*\\(\\s*int\\s+hp\\s*\\)\\s*;",
+              "say": "Write the declaration ending in `;`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `main` printing stock and tuned power using `boost(255)`",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    std::cout << \"Stock: \" << 255 << \" hp\\n\";\n    std::cout << \"Tuned: \" << boost(255) << \" hp\\n\";\n}",
+          "explain": "It compiles but won't link yet: boost has no body.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "main",
+              "regex": "boost\\s*\\(\\s*255\\s*\\)",
+              "say": "Call boost(255)."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Define `boost` below main, returning `hp + 50`",
+          "why": "",
+          "hint": "",
+          "line": "int boost(int hp) {\n    return hp + 50;\n}",
+          "explain": "Now it links and runs.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "runs",
+              "expect": "Stock: 255 hp\nTuned: 305 hp"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Declared helper",
+      "prompt": "Declare `int doubleIt(int n);` above `main`, call it in `main` to print `doubleIt(21)`, and define it below `main`.",
+      "requirements": [
+        "Prints `42`",
+        "Declares before main and defines after"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n\nint doubleIt(int n);\n\nint main() {\n    std::cout << doubleIt(21) << \"\\n\";\n}\n\nint doubleIt(int n) {\n    return n * 2;\n}\n",
+      "uses": [
+        "cpp.headers",
+        "cpp.main"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `42`",
+          "expect": "42"
+        },
+        {
+          "kind": "pattern",
+          "name": "Declares before main and defines after",
+          "regex": "int\\s+doubleIt\\s*\\(\\s*int\\s+n\\s*\\)\\s*;[\\s\\S]*int\\s+main[\\s\\S]*int\\s+doubleIt\\s*\\(\\s*int\\s+n\\s*\\)\\s*\\{",
+          "say": "Declaration above main, definition below."
+        }
+      ],
+      "hints": [
+        "Same pattern as boost."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why do headers exist?",
+      "back": "To share declarations between .cpp files."
+    }
+  ]
+}
