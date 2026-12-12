@@ -1,0 +1,238 @@
+{
+  "id": "c-m17-l02",
+  "course": "c",
+  "module": "c-m17",
+  "title": "Integer overflow",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.int-overflow"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Small numbers, big holes",
+      "body": "`malloc(count * size)` overflows if count is huge: it wraps to a small number, the allocation succeeds, and later writes overflow the heap. Check before multiplying:\n\n```c\nif (count > SIZE_MAX / size) return NULL;   // would overflow\nvoid *p = malloc(count * size);\n```\n\n(`calloc(count, size)` does this check for you.) GCC/Clang's `__builtin_mul_overflow` reports overflow directly."
+    },
+    {
+      "type": "read",
+      "title": "Detecting overflow",
+      "lines": [
+        {
+          "code": "#include <stdint.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    size_t count = SIZE_MAX / 2 + 1, size = 4;",
+          "explain": "A malicious count from a file header."
+        },
+        {
+          "code": "    if (count > SIZE_MAX / size) printf(\"rejected: too large\\n\");",
+          "explain": ""
+        },
+        {
+          "code": "    else printf(\"ok\\n\");",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`rejected: too large`",
+              "`ok`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "rejected: too large"
+    },
+    {
+      "type": "teach",
+      "title": "Signed overflow is UB",
+      "body": "`INT_MAX + 1` is undefined: the compiler may assume it never happens and delete your check! Check with `if (a > INT_MAX - b)` before adding, or do the maths in a wider or unsigned type."
+    },
+    {
+      "type": "read",
+      "title": "Checked add",
+      "lines": [
+        {
+          "code": "#include <limits.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    int a = INT_MAX - 5, b = 10;",
+          "explain": ""
+        },
+        {
+          "code": "    if (b > 0 && a > INT_MAX - b) printf(\"overflow avoided\\n\"); else printf(\"%d\\n\", a + b);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`overflow avoided`",
+              "A negative number"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "overflow avoided"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why is `malloc(count * size)` dangerous?",
+          "options": [
+            "The product can overflow to a small value",
+            "malloc is slow"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Is signed integer overflow defined in C?",
+          "options": [
+            "No, it is undefined behaviour",
+            "Yes, it wraps"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Safe array allocation",
+      "goal": "```\nallocated 1000 samples\nrejected huge request\n```",
+      "file": "main.c",
+      "start": "#include <stdint.h>\n#include <stdio.h>\n#include <stdlib.h>\n",
+      "uses": [
+        "c.int-overflow",
+        "c.malloc"
+      ],
+      "steps": [
+        {
+          "goal": "Write `void *alloc_array(size_t count, size_t size)` returning NULL if `count * size` would overflow",
+          "why": "",
+          "hint": "",
+          "line": "void *alloc_array(size_t count, size_t size) {\n    if (size != 0 && count > SIZE_MAX / size) return NULL;\n    return malloc(count * size);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "check",
+              "regex": "count\\s*>\\s*SIZE_MAX\\s*/\\s*size",
+              "say": "Check before multiplying."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Allocate 1000 doubles (ok) and SIZE_MAX/4 doubles (rejected)",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    double *a = alloc_array(1000, sizeof *a);\n    if (a) printf(\"allocated 1000 samples\\n\");\n    free(a);\n    double *b = alloc_array(SIZE_MAX / 4, sizeof *b);\n    if (!b) printf(\"rejected huge request\\n\");\n    free(b);\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "alloc",
+              "expect": "allocated 1000 samples\nrejected huge request"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Checked multiply",
+      "prompt": "Write `int mul_ok(unsigned a, unsigned b, unsigned *out)` that returns 0 (and writes nothing) when `a * b` would overflow `UINT_MAX`. Print the result for 70000 × 70000 (`overflow`) and 1000 × 1000 (`1000000`).",
+      "requirements": [
+        "Prints `overflow` then `1000000`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <limits.h>\n#include <stdio.h>\n\nint mul_ok(unsigned a, unsigned b, unsigned *out) {\n    if (b != 0 && a > UINT_MAX / b) return 0;\n    *out = a * b;\n    return 1;\n}\n\nint main(void) {\n    unsigned r;\n    if (!mul_ok(70000, 70000, &r)) printf(\"overflow\\n\");\n    if (mul_ok(1000, 1000, &r)) printf(\"%u\\n\", r);\n    return 0;\n}\n",
+      "uses": [
+        "c.int-overflow"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `overflow` then `1000000`",
+          "expect": "overflow\n1000000"
+        }
+      ],
+      "hints": [
+        "Same check as alloc_array."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you check a multiplication for overflow?",
+      "back": "Before multiplying: a > MAX / b means it would overflow."
+    }
+  ]
+}

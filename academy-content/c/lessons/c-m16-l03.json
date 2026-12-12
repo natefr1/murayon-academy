@@ -1,0 +1,225 @@
+{
+  "id": "c-m16-l03",
+  "course": "c",
+  "module": "c-m16",
+  "title": "The memory hierarchy",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.memory-hierarchy"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Fast and small, slow and big",
+      "body": "| level | size | latency |\n|---|---|---|\n| registers | bytes | ~0 cycles |\n| L1 cache | ~32 KB | ~4 cycles |\n| L2 / L3 | MB | 12-40 cycles |\n| RAM | GB | ~200 cycles |\n| SSD | TB | ~100,000 cycles |\n\nCaches load 64-byte **lines**. Programs that walk memory sequentially use every byte fetched; programs that jump around waste most of each line. That's why arrays beat linked lists and why loop order matters."
+    },
+    {
+      "type": "read",
+      "title": "Row-major order",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    static int grid[3][4] = {{1, 2, 3, 4}, {5, 6, 7, 8}, {9, 10, 11, 12}};",
+          "explain": "Stored row after row."
+        },
+        {
+          "code": "    int *flat = &grid[0][0];",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%d %d\\n\", flat[5], grid[1][1]);",
+          "explain": "Element 5 in memory is row 1, column 1.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`6 6`",
+              "`5 6`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "6 6"
+    },
+    {
+      "type": "teach",
+      "title": "Loop order",
+      "body": "For `grid[row][col]`, put `row` in the outer loop and `col` in the inner loop so you move through memory sequentially. Swapping them can be several times slower on large arrays, with identical results."
+    },
+    {
+      "type": "read",
+      "title": "Counting cache lines touched",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    const int line = 64 / (int)sizeof(int);",
+          "explain": "16 ints per 64-byte line."
+        },
+        {
+          "code": "    int seq_lines = 1000 / line + (1000 % line != 0);",
+          "explain": "Sequential: neighbours share lines."
+        },
+        {
+          "code": "    printf(\"%d ints per line, ~%d lines for 1000 sequential ints\\n\", line, seq_lines);",
+          "explain": ""
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "16 ints per line, ~63 lines for 1000 sequential ints"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "How big is a typical cache line?",
+          "options": [
+            "64 bytes",
+            "4 KB"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why are arrays faster than linked lists to traverse?",
+          "options": [
+            "Sequential memory uses cache lines fully",
+            "Fewer instructions"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Same result, better order",
+      "goal": "```\nrow-major sum 78, column-major sum 78\n```",
+      "file": "main.c",
+      "start": "#include <stdio.h>\n",
+      "uses": [
+        "c.memory-hierarchy",
+        "c.arrays"
+      ],
+      "steps": [
+        {
+          "goal": "Write `long sum_rows(int g[3][4])` (rows outer) and `long sum_cols(int g[3][4])` (columns outer)",
+          "why": "Both give the same answer; on large grids row order is much faster.",
+          "hint": "",
+          "line": "long sum_rows(int g[3][4]) {\n    long s = 0;\n    for (int r = 0; r < 3; r++)\n        for (int c = 0; c < 4; c++) s += g[r][c];\n    return s;\n}\n\nlong sum_cols(int g[3][4]) {\n    long s = 0;\n    for (int c = 0; c < 4; c++)\n        for (int r = 0; r < 3; r++) s += g[r][c];\n    return s;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "both",
+              "regex": "long\\s+sum_rows[\\s\\S]*long\\s+sum_cols",
+              "say": "Write both."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Call both on a 3×4 grid of 1..12",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    int g[3][4] = {{1, 2, 3, 4}, {5, 6, 7, 8}, {9, 10, 11, 12}};\n    printf(\"row-major sum %ld, column-major sum %ld\\n\", sum_rows(g), sum_cols(g));\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "order",
+              "expect": "row-major sum 78, column-major sum 78"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Flat index",
+      "prompt": "For a 3×4 grid stored in a flat `int g[12]` (values 1..12), write `int at(const int *g, int r, int c)` returning `g[r * 4 + c]` and print `at(g, 2, 3)`.",
+      "requirements": [
+        "Prints `12`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdio.h>\n\nint at(const int *g, int r, int c) {\n    return g[r * 4 + c];\n}\n\nint main(void) {\n    int g[12];\n    for (int i = 0; i < 12; i++) g[i] = i + 1;\n    printf(\"%d\\n\", at(g, 2, 3));\n    return 0;\n}\n",
+      "uses": [
+        "c.memory-hierarchy"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `12`",
+          "expect": "12"
+        }
+      ],
+      "hints": [
+        "row * width + col."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why does loop order matter for 2D arrays?",
+      "back": "Iterating in storage order uses each cache line fully."
+    }
+  ]
+}

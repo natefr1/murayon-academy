@@ -1,0 +1,234 @@
+{
+  "id": "c-m16-l02",
+  "course": "c",
+  "module": "c-m16",
+  "title": "Alignment and padding",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.alignment"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Where fields land",
+      "body": "CPUs read data fastest (or only) at addresses aligned to its size: a 4-byte int at a multiple of 4. The compiler inserts **padding** in structs to keep fields aligned:\n\n```c\nstruct A { char c; int i; char d; };   // 12 bytes: 1 + 3 pad + 4 + 1 + 3 pad\nstruct B { int i; char c; char d; };   //  8 bytes: reordered\n```\n\nOrdering fields from largest to smallest saves memory, which matters for millions of particles or packets. `offsetof` and `_Alignof` let you inspect layouts."
+    },
+    {
+      "type": "read",
+      "title": "Reordering fields",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "struct A { char c; int i; char d; };",
+          "explain": ""
+        },
+        {
+          "code": "struct B { int i; char c; char d; };",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%zu %zu\\n\", sizeof(struct A), sizeof(struct B));",
+          "explain": "",
+          "predict": {
+            "question": "What prints (typical)?",
+            "options": [
+              "`12 8`",
+              "`6 6`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "12 8"
+    },
+    {
+      "type": "teach",
+      "title": "offsetof",
+      "body": "`offsetof(struct A, i)` gives the byte offset of a field (in `<stddef.h>`): essential when parsing binary formats or talking to hardware."
+    },
+    {
+      "type": "read",
+      "title": "Offsets",
+      "lines": [
+        {
+          "code": "#include <stddef.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "struct A { char c; int i; char d; };",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%zu %zu %zu\\n\", offsetof(struct A, c), offsetof(struct A, i), offsetof(struct A, d));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`0 4 8`",
+              "`0 1 5`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "0 4 8"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why does the compiler add padding?",
+          "options": [
+            "To keep fields aligned for fast access",
+            "For security"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How do you usually shrink a struct?",
+          "options": [
+            "Order fields from largest to smallest",
+            "Use more chars"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Packet layout",
+      "goal": "```\nloose: 24 bytes\ntight: 16 bytes\nsaved for 1M samples: 8000000 bytes\n```",
+      "file": "main.c",
+      "start": "#include <stdint.h>\n#include <stdio.h>\n",
+      "uses": [
+        "c.alignment",
+        "c.structs"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `struct Loose { uint8_t gear; double speed; uint16_t rpm; uint8_t flags; }` and a reordered `struct Tight`",
+          "why": "",
+          "hint": "",
+          "line": "struct Loose {\n    uint8_t gear;\n    double speed;\n    uint16_t rpm;\n    uint8_t flags;\n};\n\nstruct Tight {\n    double speed;\n    uint16_t rpm;\n    uint8_t gear;\n    uint8_t flags;\n};",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "structs",
+              "regex": "struct\\s+Loose[\\s\\S]*struct\\s+Tight",
+              "say": "Declare both."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Print both sizes and the saving for a million samples",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    printf(\"loose: %zu bytes\\n\", sizeof(struct Loose));\n    printf(\"tight: %zu bytes\\n\", sizeof(struct Tight));\n    printf(\"saved for 1M samples: %zu bytes\\n\", (sizeof(struct Loose) - sizeof(struct Tight)) * 1000000u);\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "layout",
+              "expect": "loose: 24 bytes\ntight: 16 bytes\nsaved for 1M samples: 8000000 bytes"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Alignment of double",
+      "prompt": "Print `_Alignof(double)` and `sizeof(struct { char c; double d; })` on one line: `8 16`.",
+      "requirements": [
+        "Prints `8 16`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdio.h>\n\nstruct S {\n    char c;\n    double d;\n};\n\nint main(void) {\n    printf(\"%zu %zu\\n\", _Alignof(double), sizeof(struct S));\n    return 0;\n}\n",
+      "uses": [
+        "c.alignment"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `8 16`",
+          "expect": "8 16"
+        }
+      ],
+      "hints": [
+        "7 bytes of padding after c."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is struct padding?",
+      "back": "Unused bytes the compiler inserts to keep fields aligned."
+    }
+  ]
+}

@@ -1,0 +1,205 @@
+{
+  "id": "c-m16-l01",
+  "course": "c",
+  "module": "c-m16",
+  "title": "Number representation",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.representation"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "How numbers are stored",
+      "body": "- **Two's complement** for signed integers: -1 is all ones (`0xFF` in 8 bits). Range of int8: -128..127.\n- **IEEE 754** floats: sign, exponent, mantissa. Most decimals (0.1) can't be represented exactly, so `0.1 + 0.2 != 0.3`.\n\nConsequences: never compare floats with `==`; never use floats for money; watch signed/unsigned mixing (`-1 < 1u` is false!)."
+    },
+    {
+      "type": "read",
+      "title": "Two's complement",
+      "lines": [
+        {
+          "code": "#include <stdint.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    int8_t x = -1;",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%02X %d\\n\", (uint8_t)x, (int8_t)0x80);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`FF -128`",
+              "`01 128`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "FF -128"
+    },
+    {
+      "type": "teach",
+      "title": "Float comparison",
+      "body": "Compare with a tolerance: `fabs(a - b) < 1e-9`. Integers in cents or milli-units avoid the problem entirely."
+    },
+    {
+      "type": "read",
+      "title": "0.1 + 0.2",
+      "lines": [
+        {
+          "code": "#include <math.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    double s = 0.1 + 0.2;",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%d %d %.17f\\n\", s == 0.3, fabs(s - 0.3) < 1e-9, s);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`0 1 0.30000000000000004`",
+              "`1 1 0.3`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "0 1 0.30000000000000004"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "-1 in 8-bit two's complement?",
+          "options": [
+            "`0xFF`",
+            "`0x81`"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Should money use double?",
+          "options": [
+            "No: use integer cents",
+            "Yes"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Signed/unsigned trap",
+      "goal": "```\n-1 < 1u is 0\nfixed: -1 < 1 is 1\n```",
+      "file": "main.c",
+      "start": "#include <stdio.h>\n",
+      "uses": [
+        "c.representation",
+        "c.types"
+      ],
+      "steps": [
+        {
+          "goal": "Show that `-1 < 1u` is false (the -1 converts to a huge unsigned value), then fix it by casting",
+          "why": "Compile with -Wextra and gcc warns about this comparison.",
+          "hint": "",
+          "line": "int main(void) {\n    int a = -1;\n    unsigned b = 1u;\n    printf(\"-1 < 1u is %d\\n\", (unsigned)a < b);\n    printf(\"fixed: -1 < 1 is %d\\n\", a < (int)b);\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "trap",
+              "expect": "-1 < 1u is 0\nfixed: -1 < 1 is 1"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Close enough",
+      "prompt": "Write `int nearly_equal(double a, double b)` using `fabs(a - b) < 1e-9` and print `nearly_equal(0.1 + 0.2, 0.3)` and `nearly_equal(1.0, 1.1)`.",
+      "requirements": [
+        "Prints `1` then `0`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <math.h>\n#include <stdio.h>\n\nint nearly_equal(double a, double b) {\n    return fabs(a - b) < 1e-9;\n}\n\nint main(void) {\n    printf(\"%d\\n\", nearly_equal(0.1 + 0.2, 0.3));\n    printf(\"%d\\n\", nearly_equal(1.0, 1.1));\n    return 0;\n}\n",
+      "uses": [
+        "c.representation"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `1` then `0`",
+          "expect": "1\n0"
+        }
+      ],
+      "hints": [
+        "A tolerance compare."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why is 0.1 + 0.2 != 0.3 in floating point?",
+      "back": "Most decimal fractions cannot be represented exactly in binary."
+    }
+  ]
+}

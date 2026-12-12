@@ -1,0 +1,229 @@
+{
+  "id": "c-m17-l03",
+  "course": "c",
+  "module": "c-m17",
+  "title": "Format strings and input",
+  "minutes": 12,
+  "lang": "c",
+  "teaches": [
+    "c.format-strings"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Never let input become a format",
+      "body": "`printf(user_input)` is a security hole: `%x %x %n` in the input reads or even writes memory. Always:\n\n```c\nprintf(\"%s\", user_input);\n```\n\nCompile with `-Wformat=2` / `-Wformat-security` to catch it. The same principle applies to SQL, shell commands and HTML: data must never be interpreted as code."
+    },
+    {
+      "type": "read",
+      "title": "Data stays data",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    const char *name = \"Ava %d %s\";",
+          "explain": "Pretend this came from a user."
+        },
+        {
+          "code": "    printf(\"%s\\n\", name);",
+          "explain": "Printed literally, never interpreted.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`Ava %d %s`",
+              "Garbage"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "Ava %d %s"
+    },
+    {
+      "type": "teach",
+      "title": "Allow-lists",
+      "body": "Validate input against what's allowed (letters, digits, a max length) rather than trying to block bad characters. Reject early with a clear error."
+    },
+    {
+      "type": "read",
+      "title": "Allow-list check",
+      "lines": [
+        {
+          "code": "#include <ctype.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <string.h>",
+          "explain": ""
+        },
+        {
+          "code": "int valid_name(const char *s) { size_t n = strlen(s); if (n == 0 || n > 16) return 0; for (size_t i = 0; i < n; i++) if (!isalnum((unsigned char)s[i]) && s[i] != '_') return 0; return 1; }",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    const char *names[] = {\"Ava_7\", \"rm -rf /\", \"Sam\"};",
+          "explain": ""
+        },
+        {
+          "code": "    for (int i = 0; i < 3; i++) printf(\"%s: %s\\n\", names[i], valid_name(names[i]) ? \"ok\" : \"rejected\");",
+          "explain": ""
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "Ava_7: ok\nrm -rf /: rejected\nSam: ok"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is wrong with `printf(user_input)`?",
+          "options": [
+            "Input becomes a format string attackers control",
+            "Nothing"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Allow-list or block-list?",
+          "options": [
+            "Allow-list: accept only known-good input",
+            "Block-list"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Username validator",
+      "goal": "```\nnathan_19: accepted\n<script>: rejected\na_very_long_username_here: rejected\n```",
+      "file": "main.c",
+      "start": "#include <ctype.h>\n#include <stdio.h>\n#include <string.h>\n",
+      "uses": [
+        "c.format-strings",
+        "c.strings"
+      ],
+      "steps": [
+        {
+          "goal": "Write `int valid_user(const char *s)`: 3..16 chars of letters, digits or `_`",
+          "why": "",
+          "hint": "",
+          "line": "int valid_user(const char *s) {\n    size_t n = strlen(s);\n    if (n < 3 || n > 16) return 0;\n    for (size_t i = 0; i < n; i++) {\n        unsigned char c = (unsigned char)s[i];\n        if (!isalnum(c) && c != '_') return 0;\n    }\n    return 1;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "valid",
+              "regex": "int\\s+valid_user",
+              "say": "Write valid_user."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Check three inputs, always printing them with `%s`",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    const char *inputs[] = {\"nathan_19\", \"<script>\", \"a_very_long_username_here\"};\n    for (int i = 0; i < 3; i++) printf(\"%s: %s\\n\", inputs[i], valid_user(inputs[i]) ? \"accepted\" : \"rejected\");\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "users",
+              "expect": "nathan_19: accepted\n<script>: rejected\na_very_long_username_here: rejected"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Digits only",
+      "prompt": "Write `int all_digits(const char *s)` (non-empty, only `isdigit`) and print it for `\"2026\"` and `\"20x6\"`.",
+      "requirements": [
+        "Prints `1` then `0`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <ctype.h>\n#include <stdio.h>\n\nint all_digits(const char *s) {\n    if (!*s) return 0;\n    for (; *s; s++) {\n        if (!isdigit((unsigned char)*s)) return 0;\n    }\n    return 1;\n}\n\nint main(void) {\n    printf(\"%d\\n\", all_digits(\"2026\"));\n    printf(\"%d\\n\", all_digits(\"20x6\"));\n    return 0;\n}\n",
+      "uses": [
+        "c.format-strings"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `1` then `0`",
+          "expect": "1\n0"
+        }
+      ],
+      "hints": [
+        "Empty strings are invalid."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Golden rule of secure input handling?",
+      "back": "Data must never be interpreted as code or format."
+    }
+  ]
+}
