@@ -1,0 +1,206 @@
+{
+  "id": "lua-m07-l01",
+  "course": "lua",
+  "module": "lua-m07",
+  "title": "The game loop",
+  "minutes": 15,
+  "lang": "lua",
+  "teaches": [
+    "lua.gameloop"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "update, draw, repeat",
+      "body": "Every game runs a loop: read input → **update** the world → **draw** it, many times a second. Frameworks like LÖVE call your functions for you:\n\n```lua\nfunction love.update(dt) player.x = player.x + player.speed * dt end\nfunction love.draw() love.graphics.rectangle(\"fill\", player.x, 100, 20, 20) end\n```\n\n`dt` (delta time) is the seconds since the last frame. Multiplying by `dt` makes movement the same speed at 30 or 144 FPS."
+    },
+    {
+      "type": "read",
+      "title": "Frame-rate independence",
+      "lines": [
+        {
+          "code": "local function simulate(fps, seconds) local x, speed = 0, 100 local dt = 1 / fps for _ = 1, fps * seconds do x = x + speed * dt end return x end",
+          "explain": ""
+        },
+        {
+          "code": "print(string.format(\"%.1f %.1f\", simulate(30, 2), simulate(144, 2)))",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`200.0 200.0`",
+              "`60.0 288.0`"
+            ],
+            "answer": 0,
+            "why": "Same distance at any frame rate."
+          }
+        }
+      ],
+      "output": "200.0 200.0"
+    },
+    {
+      "type": "teach",
+      "title": "Fixed timestep",
+      "body": "Physics is more stable with a **fixed** step (say 1/60 s). Accumulate real time and run as many fixed steps as fit:\n\n```lua\nacc = acc + dt\nwhile acc >= STEP do physics(STEP) acc = acc - STEP end\n```"
+    },
+    {
+      "type": "read",
+      "title": "Accumulator",
+      "lines": [
+        {
+          "code": "local STEP, acc, steps = 1 / 60, 0, 0",
+          "explain": ""
+        },
+        {
+          "code": "for _, dt in ipairs({0.016, 0.040, 0.010}) do acc = acc + dt while acc >= STEP do steps = steps + 1 acc = acc - STEP end end",
+          "explain": "A slow frame (40 ms) runs two physics steps."
+        },
+        {
+          "code": "print(\"physics steps:\", steps)",
+          "explain": "",
+          "predict": {
+            "question": "How many?",
+            "options": [
+              "3",
+              "4"
+            ],
+            "answer": 0,
+            "why": "0.066 s total holds three 1/60 s steps."
+          }
+        }
+      ],
+      "output": "physics steps:\t3"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why multiply movement by dt?",
+          "options": [
+            "Same speed at any frame rate",
+            "To slow the game down"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why a fixed physics step?",
+          "options": [
+            "Stable, repeatable physics",
+            "Fewer draw calls"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Mini game loop",
+      "goal": "```\nframe 1: x=50.0\nframe 2: x=100.0\nframe 3: x=150.0\n```",
+      "file": "main.lua",
+      "start": "",
+      "uses": [
+        "lua.gameloop",
+        "lua.dicts"
+      ],
+      "steps": [
+        {
+          "goal": "Create a player and `update(dt)`",
+          "why": "",
+          "hint": "",
+          "line": "local player = {x = 0, speed = 100}\nlocal function update(dt)\n  player.x = player.x + player.speed * dt\nend",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "update",
+              "regex": "local\\s+function\\s+update\\s*\\(\\s*dt\\s*\\)",
+              "say": "Define update(dt)."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        },
+        {
+          "goal": "Run three frames of 0.5 s, \"drawing\" each",
+          "why": "",
+          "hint": "",
+          "line": "for frame = 1, 3 do\n  update(0.5)\n  print(string.format(\"frame %d: x=%.1f\", frame, player.x))\nend",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "loop",
+              "expect": "frame 1: x=50.0\nframe 2: x=100.0\nframe 3: x=150.0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Timer",
+      "prompt": "A cooldown starts at 1.0 seconds. Subtract dt = 0.25 each frame and print the frame number when it reaches 0 or below: `ready at frame 4`.",
+      "requirements": [
+        "Prints `ready at frame 4`"
+      ],
+      "file": "main.lua",
+      "start": "",
+      "solution": "local cooldown = 1.0\nlocal frame = 0\nwhile cooldown > 0 do\n  frame = frame + 1\n  cooldown = cooldown - 0.25\nend\nprint(\"ready at frame \" .. frame)\n",
+      "uses": [
+        "lua.gameloop"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `ready at frame 4`",
+          "expect": "ready at frame 4"
+        }
+      ],
+      "hints": [
+        "Loop while cooldown > 0."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is delta time?",
+      "back": "Seconds since the last frame; multiply movement by it."
+    }
+  ]
+}

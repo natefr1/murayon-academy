@@ -1,0 +1,206 @@
+{
+  "id": "lua-m07-l03",
+  "course": "lua",
+  "module": "lua-m07",
+  "title": "Entities and input",
+  "minutes": 15,
+  "lang": "lua",
+  "teaches": [
+    "lua.entities"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Entity-component style",
+      "body": "Instead of deep class trees, games compose **entities** from components:\n\n```lua\nlocal e = {pos = {x = 0, y = 0}, vel = {x = 5, y = 0}, sprite = \"car\"}\n```\n\n**Systems** loop over every entity that has the components they need: a movement system handles anything with `pos` and `vel`."
+    },
+    {
+      "type": "read",
+      "title": "A movement system",
+      "lines": [
+        {
+          "code": "local world = {{name = \"car\", pos = {x = 0}, vel = {x = 5}}, {name = \"cone\", pos = {x = 9}}}",
+          "explain": "The cone has no vel."
+        },
+        {
+          "code": "local function move(dt) for _, e in ipairs(world) do if e.pos and e.vel then e.pos.x = e.pos.x + e.vel.x * dt end end end",
+          "explain": ""
+        },
+        {
+          "code": "move(2)",
+          "explain": ""
+        },
+        {
+          "code": "for _, e in ipairs(world) do print(e.name, e.pos.x) end",
+          "explain": "",
+          "predict": {
+            "question": "Where is the cone?",
+            "options": [
+              "9",
+              "19"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "car\t10\ncone\t9"
+    },
+    {
+      "type": "teach",
+      "title": "Input mapping",
+      "body": "Map physical keys to **actions** (`\"space\" → \"jump\"`), so players can rebind keys and gamepads work too. Game logic only asks \"is jump pressed?\"."
+    },
+    {
+      "type": "read",
+      "title": "Action map",
+      "lines": [
+        {
+          "code": "local bindings = {w = \"throttle\", s = \"brake\", space = \"handbrake\"}",
+          "explain": ""
+        },
+        {
+          "code": "local pressed = {\"w\", \"space\", \"x\"}",
+          "explain": "Keys this frame; x is unbound."
+        },
+        {
+          "code": "for _, k in ipairs(pressed) do print(k, bindings[k] or \"unbound\") end",
+          "explain": ""
+        }
+      ],
+      "output": "w\tthrottle\nspace\thandbrake\nx\tunbound"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does a system act on?",
+          "options": [
+            "Entities with the components it needs",
+            "One class"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why map keys to actions?",
+          "options": [
+            "Rebinding and multiple devices",
+            "Speed"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Drift controller",
+      "goal": "```\nthrottle -> speed 10\nthrottle -> speed 20\nhandbrake -> drift!\nbrake -> speed 10\n```",
+      "file": "main.lua",
+      "start": "",
+      "uses": [
+        "lua.entities",
+        "lua.dicts",
+        "lua.functions"
+      ],
+      "steps": [
+        {
+          "goal": "Create a car entity, bindings and action handlers",
+          "why": "",
+          "hint": "",
+          "line": "local car = {speed = 0}\nlocal bindings = {w = \"throttle\", s = \"brake\", space = \"handbrake\"}\nlocal actions = {\n  throttle = function(e) e.speed = e.speed + 10 return \"speed \" .. e.speed end,\n  brake = function(e) e.speed = math.max(0, e.speed - 10) return \"speed \" .. e.speed end,\n  handbrake = function(e) return \"drift!\" end,\n}",
+          "explain": "Functions stored in a table by action name.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "actions",
+              "regex": "local\\s+actions\\s*=",
+              "say": "Create the actions table."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        },
+        {
+          "goal": "Feed a key sequence through the bindings",
+          "why": "",
+          "hint": "",
+          "line": "for _, key in ipairs({\"w\", \"w\", \"space\", \"s\"}) do\n  local action = bindings[key]\n  print(action .. \" -> \" .. actions[action](car))\nend",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "drift",
+              "expect": "throttle -> speed 10\nthrottle -> speed 20\nhandbrake -> drift!\nbrake -> speed 10"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Count by component",
+      "prompt": "Given entities `{ {hp = 10}, {hp = 5, ai = true}, {ai = true} }`, print how many have `ai`: `2`.",
+      "requirements": [
+        "Prints `2`"
+      ],
+      "file": "main.lua",
+      "start": "",
+      "solution": "local world = {{hp = 10}, {hp = 5, ai = true}, {ai = true}}\nlocal n = 0\nfor _, e in ipairs(world) do\n  if e.ai then n = n + 1 end\nend\nprint(n)\n",
+      "uses": [
+        "lua.entities"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `2`",
+          "expect": "2"
+        }
+      ],
+      "hints": [
+        "Check the field exists."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is an entity in an ECS?",
+      "back": "An object made of components, processed by systems."
+    }
+  ]
+}

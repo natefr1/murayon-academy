@@ -1,0 +1,210 @@
+{
+  "id": "lua-m09-l01",
+  "course": "lua",
+  "module": "lua-m09",
+  "title": "Lua inside a host",
+  "minutes": 15,
+  "lang": "lua",
+  "teaches": [
+    "lua.embedding"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Why engines embed Lua",
+      "body": "A game or app written in C/C++/Rust embeds the Lua interpreter so designers and modders can change behaviour without recompiling. The host talks to Lua through a **virtual stack**:\n\n```c\nlua_State *L = luaL_newstate();\nluaL_openlibs(L);\nlua_getglobal(L, \"on_hit\");     // push the function\nlua_pushinteger(L, 25);         // push an argument\nlua_pcall(L, 1, 1, 0);          // call: 1 arg, 1 result\nint hp = lua_tointeger(L, -1);  // read the result from the top\n```\n\nIndex -1 is the top of the stack. The C side can also register functions that scripts call."
+    },
+    {
+      "type": "read",
+      "title": "Script side of that call",
+      "lines": [
+        {
+          "code": "function on_hit(damage) local hp = 100 - damage return hp end",
+          "explain": "A global the host looks up by name."
+        },
+        {
+          "code": "print(on_hit(25))",
+          "explain": "Here we call it ourselves, as the host would.",
+          "predict": {
+            "question": "What would the host read from the stack?",
+            "options": [
+              "75",
+              "25"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "75"
+    },
+    {
+      "type": "teach",
+      "title": "Simulating the stack",
+      "body": "The stack is just push, pop and index-from-top. Modelling it in Lua helps the C API make sense."
+    },
+    {
+      "type": "read",
+      "title": "A toy stack",
+      "lines": [
+        {
+          "code": "local stack = {}",
+          "explain": ""
+        },
+        {
+          "code": "local function push(v) stack[#stack + 1] = v end",
+          "explain": ""
+        },
+        {
+          "code": "local function at(i) return i < 0 and stack[#stack + 1 + i] or stack[i] end",
+          "explain": "Negative indexes count from the top, like the C API."
+        },
+        {
+          "code": "push(\"on_hit\") push(25) print(at(-1), at(1), #stack)",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`25\ton_hit\t2`",
+              "`on_hit\t25\t2`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "25\ton_hit\t2"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "How do C and Lua exchange values?",
+          "options": [
+            "Through a virtual stack",
+            "Shared global memory"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "In the C API, what is index -1?",
+          "options": [
+            "The top of the stack",
+            "The bottom"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Host callback",
+      "goal": "```\nhost: calling on_lap(3, 61.4)\nscript: lap 3 in 61.4\nhost: script returned PB\n```",
+      "file": "main.lua",
+      "start": "",
+      "uses": [
+        "lua.embedding",
+        "lua.functions"
+      ],
+      "steps": [
+        {
+          "goal": "Define the script's global `on_lap`",
+          "why": "",
+          "hint": "",
+          "line": "function on_lap(n, t)\n  print(\"script: lap \" .. n .. \" in \" .. t)\n  if t < 62 then return \"PB\" end\n  return \"slow\"\nend",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "global",
+              "regex": "^function\\s+on_lap",
+              "say": "Define a global function."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        },
+        {
+          "goal": "Act as the host: look up the global by name and call it",
+          "why": "`_G` is the table of globals.",
+          "hint": "",
+          "line": "local fn = _G[\"on_lap\"]\nprint(\"host: calling on_lap(3, 61.4)\")\nlocal result = fn(3, 61.4)\nprint(\"host: script returned \" .. result)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "host",
+              "expect": "host: calling on_lap(3, 61.4)\nscript: lap 3 in 61.4\nhost: script returned PB"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Optional hook",
+      "prompt": "A host calls `on_start` only if the script defined it. Without defining it, print `no on_start hook` using `if _G.on_start then ... else ... end`.",
+      "requirements": [
+        "Prints `no on_start hook`"
+      ],
+      "file": "main.lua",
+      "start": "",
+      "solution": "if _G.on_start then\n  on_start()\nelse\n  print(\"no on_start hook\")\nend\n",
+      "uses": [
+        "lua.embedding"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `no on_start hook`",
+          "expect": "no on_start hook"
+        }
+      ],
+      "hints": [
+        "Missing globals are nil."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why embed Lua in an engine?",
+      "back": "So behaviour can change through scripts without recompiling the host."
+    }
+  ]
+}

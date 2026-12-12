@@ -1,0 +1,213 @@
+{
+  "id": "lua-m10-l01",
+  "course": "lua",
+  "module": "lua-m10",
+  "title": "Environments",
+  "minutes": 15,
+  "lang": "lua",
+  "teaches": [
+    "lua.env"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Where globals live",
+      "body": "Global variables are just fields of a table. In Lua 5.4 every chunk sees its globals through `_ENV`; normally `_ENV` is `_G`, the global table.\n\n`load(code, name, \"t\", env)` runs code with **its own** environment table: the code can only see what you put in `env`. That's the foundation of sandboxing."
+    },
+    {
+      "type": "read",
+      "title": "Separate globals",
+      "lines": [
+        {
+          "code": "local env = {print = print}",
+          "explain": ""
+        },
+        {
+          "code": "load(\"speed = 99 print('inside:', speed)\", \"mod\", \"t\", env)()",
+          "explain": ""
+        },
+        {
+          "code": "print(\"outside:\", speed, \"env:\", env.speed)",
+          "explain": "",
+          "predict": {
+            "question": "What is `speed` outside?",
+            "options": [
+              "nil",
+              "99"
+            ],
+            "answer": 0,
+            "why": "The global went into env, not _G."
+          }
+        }
+      ],
+      "output": "inside:\t99\noutside:\tnil\tenv:\t99"
+    },
+    {
+      "type": "teach",
+      "title": "Reading through to defaults",
+      "body": "Give the environment a metatable with `__index = safe_globals` so scripts can read allowed functions while their own globals stay separate."
+    },
+    {
+      "type": "read",
+      "title": "Env with fallback",
+      "lines": [
+        {
+          "code": "local safe = {print = print, math = math}",
+          "explain": ""
+        },
+        {
+          "code": "local env = setmetatable({}, {__index = safe})",
+          "explain": ""
+        },
+        {
+          "code": "load(\"x = math.floor(7.9) print(x)\", \"m\", \"t\", env)()",
+          "explain": ""
+        },
+        {
+          "code": "print(rawget(env, \"x\"), rawget(env, \"math\"))",
+          "explain": "",
+          "predict": {
+            "question": "What prints second?",
+            "options": [
+              "`7\tnil`",
+              "`7\ttable`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "7\n7\tnil"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What table holds globals normally?",
+          "options": [
+            "`_G`",
+            "`_LOCAL`"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does load's 4th argument set?",
+          "options": [
+            "The environment the code sees",
+            "The timeout"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Isolated mods",
+      "goal": "```\nmodA score 10\nmodB score 99\nmodA still 10\n```",
+      "file": "main.lua",
+      "start": "",
+      "uses": [
+        "lua.env",
+        "lua.load"
+      ],
+      "steps": [
+        {
+          "goal": "Run two mods that both set a global `score`, each in its own env",
+          "why": "",
+          "hint": "",
+          "line": "local a = {print = print}\nlocal b = {print = print}\nload(\"score = 10 print('modA score ' .. score)\", \"A\", \"t\", a)()\nload(\"score = 99 print('modB score ' .. score)\", \"B\", \"t\", b)()",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "mods",
+              "expect": "modA score 10\nmodB score 99"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        },
+        {
+          "goal": "Show modA was not affected",
+          "why": "",
+          "hint": "",
+          "line": "print(\"modA still \" .. a.score)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "isolated",
+              "expect": "modA score 10\nmodB score 99\nmodA still 10"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Missing function",
+      "prompt": "Run `load(\"print(os)\", \"m\", \"t\", {print = print})()` to show a script with no `os` in its environment: prints `nil`.",
+      "requirements": [
+        "Prints `nil`"
+      ],
+      "file": "main.lua",
+      "start": "",
+      "solution": "load(\"print(os)\", \"m\", \"t\", {print = print})()\n",
+      "uses": [
+        "lua.env"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `nil`",
+          "expect": "nil"
+        }
+      ],
+      "hints": [
+        "Only print is visible."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is _ENV?",
+      "back": "The table a chunk uses for its global variables."
+    }
+  ]
+}

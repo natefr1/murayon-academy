@@ -1,0 +1,210 @@
+{
+  "id": "lua-m11-l03",
+  "course": "lua",
+  "module": "lua-m11",
+  "title": "Fast Lua habits",
+  "minutes": 15,
+  "lang": "lua",
+  "teaches": [
+    "lua.perf"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "What matters in hot loops",
+      "body": "- **Locals are faster than globals**: `local floor = math.floor` outside the loop.\n- Build strings with `table.concat`, not repeated `..`.\n- Preallocate and reuse tables; avoid closures created per frame.\n- `t[#t + 1] = v` is cheaper than `table.insert(t, v)`.\n\n**LuaJIT** (Lua 5.1 + JIT compiler) can be 10-50× faster for numeric code and has an FFI for calling C directly; LÖVE uses it. Roblox's Luau has its own fast interpreter and native code generation."
+    },
+    {
+      "type": "read",
+      "title": "Caching a global",
+      "lines": [
+        {
+          "code": "local floor = math.floor",
+          "explain": "One lookup instead of two per iteration."
+        },
+        {
+          "code": "local s = 0 for i = 1, 10 do s = s + floor(i / 3) end",
+          "explain": ""
+        },
+        {
+          "code": "print(s)",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`15`",
+              "`10`"
+            ],
+            "answer": 0,
+            "why": "0+0+1+1+1+2+2+2+3+3."
+          }
+        }
+      ],
+      "output": "15"
+    },
+    {
+      "type": "teach",
+      "title": "Algorithm first",
+      "body": "As in every language, a better algorithm beats micro-tricks. A lookup table (`set[x] = true`) turns an O(n) search into O(1)."
+    },
+    {
+      "type": "read",
+      "title": "Set lookup",
+      "lines": [
+        {
+          "code": "local banned = {} for _, w in ipairs({\"cheat\", \"hack\"}) do banned[w] = true end",
+          "explain": ""
+        },
+        {
+          "code": "local msg = {\"nice\", \"hack\", \"drift\"}",
+          "explain": ""
+        },
+        {
+          "code": "for _, w in ipairs(msg) do if banned[w] then print(\"blocked: \" .. w) end end",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`blocked: hack`",
+              "Nothing"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "blocked: hack"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why cache `math.floor` in a local?",
+          "options": [
+            "Locals are faster than global lookups",
+            "It changes the result"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Which Lua runtime adds a JIT compiler?",
+          "options": [
+            "LuaJIT",
+            "Lua 5.4"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Particle update",
+      "goal": "```\nalive 3, x of first 5.0\n```",
+      "file": "main.lua",
+      "start": "",
+      "uses": [
+        "lua.perf",
+        "lua.arrays"
+      ],
+      "steps": [
+        {
+          "goal": "Create particles in a preallocated array with cached math functions",
+          "why": "",
+          "hint": "",
+          "line": "local max, min = math.max, math.min\nlocal ps = {}\nfor i = 1, 4 do\n  ps[i] = {x = i, vx = 1.5, life = i}\nend",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "locals",
+              "regex": "local\\s+max\\s*,\\s*min\\s*=\\s*math\\.max",
+              "say": "Cache the functions."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        },
+        {
+          "goal": "Update in place, compacting dead particles without allocating",
+          "why": "",
+          "hint": "",
+          "line": "local n = 0\nfor i = 1, #ps do\n  local p = ps[i]\n  p.life = p.life - 1\n  if p.life > 0 then\n    p.x = min(100, max(0, p.x + p.vx * 2))\n    n = n + 1\n    ps[n] = p\n  end\nend\nfor i = #ps, n + 1, -1 do ps[i] = nil end\nprint(\"alive \" .. #ps .. \", x of first \" .. ps[1].x)",
+          "explain": "Survivors are moved to the front; the tail is cleared.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "particles",
+              "expect": "alive 3, x of first 5.0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Fast join",
+      "prompt": "Build the string `\"1,2,3,4,5\"` with a table and `table.concat` and print it.",
+      "requirements": [
+        "Prints `1,2,3,4,5`"
+      ],
+      "file": "main.lua",
+      "start": "",
+      "solution": "local t = {}\nfor i = 1, 5 do t[#t + 1] = i end\nprint(table.concat(t, \",\"))\n",
+      "uses": [
+        "lua.perf"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `1,2,3,4,5`",
+          "expect": "1,2,3,4,5"
+        }
+      ],
+      "hints": [
+        "t[#t + 1] = i, then concat."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Fastest way to build a long string in Lua?",
+      "back": "Collect pieces in a table, then table.concat."
+    }
+  ]
+}

@@ -1,0 +1,219 @@
+{
+  "id": "lua-m12-l02",
+  "course": "lua",
+  "module": "lua-m12",
+  "title": "Mod loading",
+  "minutes": 15,
+  "lang": "lua",
+  "teaches": [
+    "lua.modding"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Many mods, one game",
+      "body": "A mod loader:\n\n1. discovers mods and reads their **manifests** (name, version, dependencies)\n2. sorts them so dependencies load first (**topological sort**)\n3. loads each in its own sandbox and registers its hooks\n\nHooks let mods change behaviour without editing each other: each hook is a list of functions the game calls in order."
+    },
+    {
+      "type": "read",
+      "title": "Dependency order",
+      "lines": [
+        {
+          "code": "local mods = {ui = {\"core\"}, core = {}, cars = {\"core\", \"ui\"}}",
+          "explain": "Each mod lists what it needs."
+        },
+        {
+          "code": "local order, seen = {}, {}",
+          "explain": ""
+        },
+        {
+          "code": "local function visit(m) if seen[m] then return end seen[m] = true for _, dep in ipairs(mods[m]) do visit(dep) end order[#order + 1] = m end",
+          "explain": "Depth-first: dependencies are added before the mod."
+        },
+        {
+          "code": "for _, m in ipairs({\"cars\", \"ui\", \"core\"}) do visit(m) end",
+          "explain": ""
+        },
+        {
+          "code": "print(table.concat(order, \" -> \"))",
+          "explain": "",
+          "predict": {
+            "question": "What loads first?",
+            "options": [
+              "`core`",
+              "`cars`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "core -> ui -> cars"
+    },
+    {
+      "type": "teach",
+      "title": "Filter hooks",
+      "body": "A **filter** hook passes a value through every mod in turn, each returning a modified value: perfect for \"modify car stats\" or \"change the price\"."
+    },
+    {
+      "type": "read",
+      "title": "Stat filters",
+      "lines": [
+        {
+          "code": "local filters = {function(hp) return hp + 50 end, function(hp) return hp * 1.1 end}",
+          "explain": "Two mods tweak horsepower."
+        },
+        {
+          "code": "local hp = 200 for _, f in ipairs(filters) do hp = f(hp) end",
+          "explain": ""
+        },
+        {
+          "code": "print(string.format(\"%.0f\", hp))",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`275`",
+              "`270`"
+            ],
+            "answer": 0,
+            "why": "(200 + 50) × 1.1."
+          }
+        }
+      ],
+      "output": "275"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why sort mods topologically?",
+          "options": [
+            "So dependencies load first",
+            "Alphabetical order"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does a filter hook do?",
+          "options": [
+            "Passes a value through each mod in turn",
+            "Removes mods"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Mod loader",
+      "goal": "```\nload core 1.0\nload turbo-pack 0.3\nRX-7 hp: 200 -> 260\n```",
+      "file": "main.lua",
+      "start": "",
+      "uses": [
+        "lua.modding",
+        "lua.sandbox",
+        "lua.hostapi"
+      ],
+      "steps": [
+        {
+          "goal": "Define two mod sources with manifests and a filter hook API",
+          "why": "",
+          "hint": "",
+          "line": "local hooks = {car_hp = {}}\nlocal api = {\n  filter = function(name, fn) table.insert(hooks[name], fn) end,\n}\nlocal mods = {\n  {name = \"turbo-pack\", version = \"0.3\", deps = {\"core\"}, src = \"api.filter('car_hp', function(hp) return hp + 60 end)\"},\n  {name = \"core\", version = \"1.0\", deps = {}, src = \"\"},\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "mods",
+              "regex": "local\\s+mods\\s*=",
+              "say": "Define the mods."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        },
+        {
+          "goal": "Order by dependencies, load each sandboxed, then apply the filter",
+          "why": "",
+          "hint": "",
+          "line": "local byname, done = {}, {}\nfor _, m in ipairs(mods) do byname[m.name] = m end\nlocal function load_mod(m)\n  if done[m.name] then return end\n  done[m.name] = true\n  for _, d in ipairs(m.deps) do load_mod(byname[d]) end\n  print(\"load \" .. m.name .. \" \" .. m.version)\n  assert(load(m.src, m.name, \"t\", {api = api}))()\nend\nfor _, m in ipairs(mods) do load_mod(m) end\nlocal hp = 200\nfor _, f in ipairs(hooks.car_hp) do hp = f(hp) end\nprint(\"RX-7 hp: 200 -> \" .. hp)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "loader",
+              "expect": "load core 1.0\nload turbo-pack 0.3\nRX-7 hp: 200 -> 260"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Load order",
+      "prompt": "With `deps = {app = {\"lib\"}, lib = {\"base\"}, base = {}}`, visit `app` depth-first and print the load order: `base lib app`.",
+      "requirements": [
+        "Prints `base lib app`"
+      ],
+      "file": "main.lua",
+      "start": "",
+      "solution": "local deps = {app = {\"lib\"}, lib = {\"base\"}, base = {}}\nlocal order, seen = {}, {}\nlocal function visit(m)\n  if seen[m] then return end\n  seen[m] = true\n  for _, d in ipairs(deps[m]) do visit(d) end\n  order[#order + 1] = m\nend\nvisit(\"app\")\nprint(table.concat(order, \" \"))\n",
+      "uses": [
+        "lua.modding"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `base lib app`",
+          "expect": "base lib app"
+        }
+      ],
+      "hints": [
+        "Add the mod after its dependencies."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does a mod manifest contain?",
+      "back": "Name, version and dependencies."
+    }
+  ]
+}

@@ -1,0 +1,207 @@
+{
+  "id": "lua-m10-l02",
+  "course": "lua",
+  "module": "lua-m10",
+  "title": "Building a sandbox",
+  "minutes": 15,
+  "lang": "lua",
+  "teaches": [
+    "lua.sandbox"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Allow-list, never block-list",
+      "body": "Untrusted scripts (mods, user formulas) must not reach `os.execute`, `io.open`, `load`, `require`, `debug` or `setmetatable` on your tables. Build the environment from an **allow-list**:\n\n```lua\nlocal safe = {\n  print = print, pairs = pairs, ipairs = ipairs, tostring = tostring,\n  math = {floor = math.floor, max = math.max, min = math.min},\n  string = {format = string.format, upper = string.upper},\n}\n```\n\nCopy sub-tables so scripts can't modify the real `math` or `string`."
+    },
+    {
+      "type": "read",
+      "title": "Blocked access",
+      "lines": [
+        {
+          "code": "local safe = {print = print, math = {floor = math.floor}}",
+          "explain": ""
+        },
+        {
+          "code": "local ok, err = pcall(load(\"os.execute('rm -rf /')\", \"evil\", \"t\", safe))",
+          "explain": ""
+        },
+        {
+          "code": "print(ok, err)",
+          "explain": "",
+          "predict": {
+            "question": "Does the attack run?",
+            "options": [
+              "No: os is nil there",
+              "Yes"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "false\t[string \"evil\"]:1: attempt to index a nil value (global 'os')"
+    },
+    {
+      "type": "teach",
+      "title": "Text mode only",
+      "body": "The third argument `\"t\"` refuses precompiled **bytecode**, which can crash the VM if malicious. Always pass `\"t\"` for untrusted code."
+    },
+    {
+      "type": "read",
+      "title": "Bytecode refused",
+      "lines": [
+        {
+          "code": "local bc = string.dump(function() return 1 end)",
+          "explain": "Precompiled code."
+        },
+        {
+          "code": "print(load(bc, \"x\", \"t\"))",
+          "explain": "",
+          "predict": {
+            "question": "What happens?",
+            "options": [
+              "load refuses it",
+              "It runs"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "nil\tattempt to load a binary chunk (mode is 't')"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Should a sandbox use an allow-list?",
+          "options": [
+            "Yes",
+            "No, a block-list"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why pass \"t\" to load?",
+          "options": [
+            "Refuse binary bytecode",
+            "Enable tracing"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Formula sandbox",
+      "goal": "```\nboost(14) = 1.95 bar\nblocked: attempt to index a nil value (global 'io')\n```",
+      "file": "main.lua",
+      "start": "",
+      "uses": [
+        "lua.sandbox",
+        "lua.env",
+        "lua.errors"
+      ],
+      "steps": [
+        {
+          "goal": "Build an allow-listed environment",
+          "why": "",
+          "hint": "",
+          "line": "local function make_env()\n  return {\n    math = {floor = math.floor, max = math.max, min = math.min},\n    string = {format = string.format},\n    tostring = tostring,\n  }\nend",
+          "explain": "A fresh copy per script.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "env",
+              "regex": "local\\s+function\\s+make_env",
+              "say": "Define make_env."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        },
+        {
+          "goal": "Run a safe formula and a hostile one",
+          "why": "",
+          "hint": "",
+          "line": "local function run(src)\n  local f, err = load(src, \"formula\", \"t\", make_env())\n  if not f then return nil, err end\n  local ok, res = pcall(f)\n  if not ok then return nil, (res:gsub(\"^%b[]:%d+: \", \"\")) end\n  return res\nend\nprint(run(\"return string.format('boost(14) = %.2f bar', 14 * 0.0689 * 2.02)\"))\nlocal _, err = run(\"return io.open('secrets.txt')\")\nprint(\"blocked: \" .. err)",
+          "explain": "`%b[]` matches the bracketed chunk name so we can strip it.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "sandbox",
+              "expect": "boost(14) = 1.95 bar\nblocked: attempt to index a nil value (global 'io')"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Safe math only",
+      "prompt": "Run `return math.max(3, 9)` in an environment containing only `math = {max = math.max}` and print `9`.",
+      "requirements": [
+        "Prints `9`"
+      ],
+      "file": "main.lua",
+      "start": "",
+      "solution": "local env = {math = {max = math.max}}\nprint(load(\"return math.max(3, 9)\", \"m\", \"t\", env)())\n",
+      "uses": [
+        "lua.sandbox"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `9`",
+          "expect": "9"
+        }
+      ],
+      "hints": [
+        "load(..., \"t\", env)()."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Three rules for a Lua sandbox?",
+      "back": "Allow-list the environment, copy sub-tables, load in \"t\" mode."
+    }
+  ]
+}

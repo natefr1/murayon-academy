@@ -1,0 +1,239 @@
+{
+  "id": "lua-m12-l03",
+  "course": "lua",
+  "module": "lua-m12",
+  "title": "Capstone: a scripted race",
+  "minutes": 20,
+  "lang": "lua",
+  "teaches": [
+    "lua.capstone"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Everything together",
+      "body": "The capstone combines the course: classes for cars, a fixed-timestep loop, an FSM for race states, an event bus, and a sandboxed mod that reacts to events. This is how real engines split work between host code and scripts."
+    },
+    {
+      "type": "read",
+      "title": "Race FSM",
+      "lines": [
+        {
+          "code": "local race = {grid = {go = \"racing\"}, racing = {finish = \"done\"}}",
+          "explain": ""
+        },
+        {
+          "code": "local s = \"grid\" s = race[s].go print(s)",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`racing`",
+              "`grid`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "racing"
+    },
+    {
+      "type": "teach",
+      "title": "Deterministic simulation",
+      "body": "Fixed timesteps and no randomness make a simulation **deterministic**: the same inputs give the same results, which makes replays, networking and tests possible."
+    },
+    {
+      "type": "read",
+      "title": "Same inputs, same result",
+      "lines": [
+        {
+          "code": "local function sim(speed) local x = 0 for _ = 1, 10 do x = x + speed * 0.1 end return x end",
+          "explain": ""
+        },
+        {
+          "code": "print(sim(50) == sim(50), string.format(\"%.1f\", sim(50)))",
+          "explain": "",
+          "predict": {
+            "question": "Is it repeatable?",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "true\t50.0"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why keep simulations deterministic?",
+          "options": [
+            "Replays, networking and tests",
+            "Better graphics"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What connects mods to game events?",
+          "options": [
+            "An event bus",
+            "Global variables"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Drag race",
+      "goal": "```\nrace: racing\n[commentary] RX-7 crosses 400 m at t=5.5\n[commentary] S13 crosses 400 m at t=6.3\nrace: done\nwinner: RX-7\n```",
+      "file": "main.lua",
+      "start": "",
+      "uses": [
+        "lua.capstone",
+        "lua.classes",
+        "lua.fsm",
+        "lua.hostapi",
+        "lua.sandbox",
+        "lua.gameloop"
+      ],
+      "steps": [
+        {
+          "goal": "A Car class with `update(dt)`",
+          "why": "",
+          "hint": "",
+          "line": "local Car = {}\nCar.__index = Car\nfunction Car.new(name, accel)\n  return setmetatable({name = name, accel = accel, v = 0, x = 0, done = false}, Car)\nend\nfunction Car:update(dt)\n  self.v = self.v + self.accel * dt\n  self.x = self.x + self.v * dt\nend",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "car",
+              "regex": "function\\s+Car:update",
+              "say": "Define Car:update."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        },
+        {
+          "goal": "Event bus, race FSM, and a sandboxed commentary mod",
+          "why": "",
+          "hint": "",
+          "line": "local handlers = {}\nlocal function on(ev, fn) handlers[ev] = handlers[ev] or {} table.insert(handlers[ev], fn) end\nlocal function emit(ev, ...) for _, fn in ipairs(handlers[ev] or {}) do fn(...) end end\nlocal fsm = {grid = {go = \"racing\"}, racing = {finish = \"done\"}}\nlocal state = \"grid\"\nlocal function event(ev)\n  state = fsm[state][ev] or state\n  print(\"race: \" .. state)\nend\nlocal mod = \"on('cross', function(name, t) print(string.format('[commentary] %s crosses 400 m at t=%.1f', name, t)) end)\"\nassert(load(mod, \"commentary\", \"t\", {on = on, print = print, string = {format = string.format}}))()",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "mod",
+              "regex": "load\\(mod,",
+              "say": "Load the mod sandboxed."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        },
+        {
+          "goal": "Run the fixed-step race until both cars finish",
+          "why": "",
+          "hint": "",
+          "line": "local cars = {Car.new(\"RX-7\", 26), Car.new(\"S13\", 20)}\nlocal t, DT, winner = 0, 0.1, nil\nevent(\"go\")\nwhile state == \"racing\" do\n  t = t + DT\n  local finished = 0\n  for _, c in ipairs(cars) do\n    if not c.done then\n      c:update(DT)\n      if c.x >= 400 then\n        c.done = true\n        winner = winner or c.name\n        emit(\"cross\", c.name, t)\n      end\n    end\n    if c.done then finished = finished + 1 end\n  end\n  if finished == #cars then event(\"finish\") end\nend\nprint(\"winner: \" .. winner)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "race",
+              "expect": "race: racing\n[commentary] RX-7 crosses 400 m at t=5.5\n[commentary] S13 crosses 400 m at t=6.3\nrace: done\nwinner: RX-7"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Lap counter mod",
+      "prompt": "With an event bus, load a sandboxed mod that counts `lap` events and prints `laps: 3` when it receives `finish`. Emit `lap` three times, then `finish`.",
+      "requirements": [
+        "Prints `laps: 3`"
+      ],
+      "file": "main.lua",
+      "start": "",
+      "solution": "local handlers = {}\nlocal function on(ev, fn)\n  handlers[ev] = handlers[ev] or {}\n  table.insert(handlers[ev], fn)\nend\nlocal function emit(ev)\n  for _, fn in ipairs(handlers[ev] or {}) do fn() end\nend\nlocal src = \"local n = 0 on('lap', function() n = n + 1 end) on('finish', function() print('laps: ' .. n) end)\"\nassert(load(src, \"laps\", \"t\", {on = on, print = print}))()\nfor _ = 1, 3 do emit(\"lap\") end\nemit(\"finish\")\n",
+      "uses": [
+        "lua.capstone"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `laps: 3`",
+          "expect": "laps: 3"
+        }
+      ],
+      "hints": [
+        "The mod keeps its own local counter."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do engines split work between host and scripts?",
+      "back": "The host runs the loop and physics; scripts react to events through a small API."
+    }
+  ]
+}

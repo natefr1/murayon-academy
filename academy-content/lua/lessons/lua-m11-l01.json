@@ -1,0 +1,222 @@
+{
+  "id": "lua-m11-l01",
+  "course": "lua",
+  "module": "lua-m11",
+  "title": "Garbage collection",
+  "minutes": 15,
+  "lang": "lua",
+  "teaches": [
+    "lua.gc"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Automatic memory",
+      "body": "Lua frees tables, strings and closures when nothing references them. `collectgarbage(\"count\")` reports memory in KB; `collectgarbage()` forces a full collection.\n\nIn games, GC pauses cause stutter. Reduce garbage: reuse tables, avoid building strings in hot loops, and keep long-lived caches small."
+    },
+    {
+      "type": "read",
+      "title": "Memory goes down after collection",
+      "lines": [
+        {
+          "code": "local before = collectgarbage(\"count\")",
+          "explain": ""
+        },
+        {
+          "code": "local junk = {} for i = 1, 100000 do junk[i] = {i} end",
+          "explain": "Allocate lots of small tables."
+        },
+        {
+          "code": "local during = collectgarbage(\"count\")",
+          "explain": ""
+        },
+        {
+          "code": "junk = nil collectgarbage()",
+          "explain": "Drop the only reference and collect."
+        },
+        {
+          "code": "print(during > before, collectgarbage(\"count\") < during)",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`true\ttrue`",
+              "`true\tfalse`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "true\ttrue"
+    },
+    {
+      "type": "teach",
+      "title": "Weak tables",
+      "body": "A cache that holds objects keeps them alive forever. A **weak** table (`setmetatable(t, {__mode = \"k\"})` for weak keys, `\"v\"` for weak values) doesn't count as a reference, so entries vanish when the object is otherwise unused."
+    },
+    {
+      "type": "read",
+      "title": "Weak cache",
+      "lines": [
+        {
+          "code": "local cache = setmetatable({}, {__mode = \"k\"})",
+          "explain": ""
+        },
+        {
+          "code": "local obj = {} cache[obj] = \"metadata\"",
+          "explain": ""
+        },
+        {
+          "code": "obj = nil collectgarbage()",
+          "explain": ""
+        },
+        {
+          "code": "local n = 0 for _ in pairs(cache) do n = n + 1 end print(n)",
+          "explain": "",
+          "predict": {
+            "question": "How many entries remain?",
+            "options": [
+              "0",
+              "1"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "0"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `collectgarbage(\"count\")` return?",
+          "options": [
+            "Memory in use, in KB",
+            "Number of objects"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does `__mode = \"k\"` do?",
+          "options": [
+            "Makes keys weak",
+            "Makes keys read-only"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Object pool",
+      "goal": "```\ncreated 2, reused 3\n```",
+      "file": "main.lua",
+      "start": "",
+      "uses": [
+        "lua.gc",
+        "lua.closures"
+      ],
+      "steps": [
+        {
+          "goal": "Write a bullet pool with `get()` and `release(b)`",
+          "why": "Reusing tables avoids garbage in the game loop.",
+          "hint": "",
+          "line": "local pool, created, reused = {}, 0, 0\nlocal function get()\n  local b = table.remove(pool)\n  if b then reused = reused + 1 else created = created + 1 b = {} end\n  return b\nend\nlocal function release(b)\n  b.x, b.y = nil, nil\n  pool[#pool + 1] = b\nend",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "pool",
+              "regex": "local\\s+function\\s+release",
+              "say": "Define release."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        },
+        {
+          "goal": "Fire five bullets, releasing each pair",
+          "why": "",
+          "hint": "",
+          "line": "for _ = 1, 2 do\n  local a, b = get(), get()\n  release(a) release(b)\nend\nrelease(get())\nprint(\"created \" .. created .. \", reused \" .. reused)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "pool",
+              "expect": "created 2, reused 3"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Weak values",
+      "prompt": "Make a weak-valued table (`__mode = \"v\"`), store a new table under key `\"a\"`, drop your reference, collect, and print `t.a`: `nil`.",
+      "requirements": [
+        "Prints `nil`"
+      ],
+      "file": "main.lua",
+      "start": "",
+      "solution": "local t = setmetatable({}, {__mode = \"v\"})\nlocal v = {}\nt.a = v\nv = nil\ncollectgarbage()\nprint(t.a)\n",
+      "uses": [
+        "lua.gc"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `nil`",
+          "expect": "nil"
+        }
+      ],
+      "hints": [
+        "Weak values disappear when unreferenced."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you avoid GC stutter in games?",
+      "back": "Create less garbage: reuse tables, pool objects."
+    }
+  ]
+}

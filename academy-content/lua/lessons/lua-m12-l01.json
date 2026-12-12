@@ -1,0 +1,198 @@
+{
+  "id": "lua-m12-l01",
+  "course": "lua",
+  "module": "lua-m12",
+  "title": "Lua vs Luau",
+  "minutes": 15,
+  "lang": "lua",
+  "teaches": [
+    "lua.luau"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Roblox's dialect",
+      "body": "**Luau** (Roblox) starts from Lua 5.1 and adds:\n\n| Luau | Lua 5.4 equivalent |\n|---|---|\n| `x += 1` | `x = x + 1` |\n| `continue` | `goto continue` |\n| `local n: number = 5` | no type annotations |\n| `` `hi {name}` `` string interpolation | `\"hi \" .. name` |\n| `task.wait(1)` | your own scheduler |\n\nLua 5.4 has things Luau lacks: integers vs floats, `//`, `goto`, `<const>` locals. Knowing both lets you move between Roblox, LÖVE, Neovim and engine scripting."
+    },
+    {
+      "type": "read",
+      "title": "goto continue (5.4)",
+      "lines": [
+        {
+          "code": "for i = 1, 5 do if i % 2 == 0 then goto continue end io.write(i, \" \") ::continue:: end print()",
+          "explain": "What Luau writes as `continue`.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`1 3 5 `",
+              "`2 4 `"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "local MAX <const> = 7500 print(MAX)",
+          "explain": "`<const>` locals can't be reassigned."
+        }
+      ],
+      "output": "1 3 5 \n7500"
+    },
+    {
+      "type": "teach",
+      "title": "Integers in 5.4",
+      "body": "Lua 5.4 keeps integers and floats separate: `3 // 2` is `1`, `3 / 2` is `1.5`, `math.type(3)` is `\"integer\"`. Luau has only one number type (a double)."
+    },
+    {
+      "type": "read",
+      "title": "math.type",
+      "lines": [
+        {
+          "code": "print(math.type(3), math.type(3.0), 7 // 2, 2^53 == 2^53 + 1)",
+          "explain": "",
+          "predict": {
+            "question": "What is math.type(3.0)?",
+            "options": [
+              "`float`",
+              "`integer`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "integer\tfloat\t3\ttrue"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "How does Lua 5.4 write Luau's `x += 1`?",
+          "options": [
+            "`x = x + 1`",
+            "`x += 1`"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Which has separate integer and float types?",
+          "options": [
+            "Lua 5.4",
+            "Luau"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Port Luau to Lua",
+      "goal": "```\n3 targets hit, score 300\n```",
+      "file": "main.lua",
+      "start": "",
+      "uses": [
+        "lua.luau",
+        "lua.control"
+      ],
+      "steps": [
+        {
+          "goal": "Translate `local score: number = 0` and a list of hits",
+          "why": "",
+          "hint": "",
+          "line": "local score = 0\nlocal hits = {true, false, true, true}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "score",
+              "regex": "local\\s+score\\s*=\\s*0",
+              "say": "No type annotation in Lua 5.4."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        },
+        {
+          "goal": "Translate the loop that uses `continue` and `score += 100`",
+          "why": "",
+          "hint": "",
+          "line": "local count = 0\nfor _, hit in ipairs(hits) do\n  if not hit then goto continue end\n  score = score + 100\n  count = count + 1\n  ::continue::\nend\nprint(count .. \" targets hit, score \" .. score)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "port",
+              "expect": "3 targets hit, score 300"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Interpolation by hand",
+      "prompt": "Luau's `` `{name} ran {laps} laps` `` becomes `string.format` in Lua 5.4. With `name = \"Ava\"` and `laps = 12`, print `Ava ran 12 laps`.",
+      "requirements": [
+        "Prints `Ava ran 12 laps`"
+      ],
+      "file": "main.lua",
+      "start": "",
+      "solution": "local name, laps = \"Ava\", 12\nprint(string.format(\"%s ran %d laps\", name, laps))\n",
+      "uses": [
+        "lua.luau"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `Ava ran 12 laps`",
+          "expect": "Ava ran 12 laps"
+        }
+      ],
+      "hints": [
+        "%s and %d."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Name two Luau additions missing from Lua 5.4.",
+      "back": "Compound assignment (+=) and continue; also type annotations."
+    }
+  ]
+}

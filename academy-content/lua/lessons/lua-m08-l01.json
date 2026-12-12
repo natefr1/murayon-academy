@@ -1,0 +1,210 @@
+{
+  "id": "lua-m08-l01",
+  "course": "lua",
+  "module": "lua-m08",
+  "title": "State machines",
+  "minutes": 15,
+  "lang": "lua",
+  "teaches": [
+    "lua.fsm"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "One state at a time",
+      "body": "A **finite-state machine** has states (`patrol`, `chase`, `attack`) and transitions triggered by events. In Lua each state can be a table of functions:\n\n```lua\nlocal states = {\n  patrol = {update = function(npc) if npc.sees_player then return \"chase\" end end},\n  chase  = {update = function(npc) if npc.dist < 2 then return \"attack\" end end},\n}\n```\n\n`update` returns the next state name, or nil to stay."
+    },
+    {
+      "type": "read",
+      "title": "Transition table",
+      "lines": [
+        {
+          "code": "local fsm = {idle = {start = \"running\"}, running = {pause = \"paused\", stop = \"idle\"}, paused = {resume = \"running\"}}",
+          "explain": "state → event → next state."
+        },
+        {
+          "code": "local s = \"idle\"",
+          "explain": ""
+        },
+        {
+          "code": "for _, ev in ipairs({\"start\", \"pause\", \"resume\", \"stop\"}) do s = fsm[s][ev] or s io.write(s, \" \") end print()",
+          "explain": "",
+          "predict": {
+            "question": "Final state?",
+            "options": [
+              "`idle`",
+              "`running`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "running paused running idle "
+    },
+    {
+      "type": "teach",
+      "title": "Ignoring bad events",
+      "body": "An event with no transition leaves the state unchanged (`fsm[s][ev] or s`). This keeps NPCs from breaking on unexpected input."
+    },
+    {
+      "type": "read",
+      "title": "Invalid event",
+      "lines": [
+        {
+          "code": "local fsm = {idle = {start = \"running\"}, running = {stop = \"idle\"}}",
+          "explain": ""
+        },
+        {
+          "code": "local s = \"idle\" s = fsm[s][\"stop\"] or s",
+          "explain": "idle has no stop transition."
+        },
+        {
+          "code": "print(s)",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`idle`",
+              "An error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "idle"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "How many states is an FSM in at once?",
+          "options": [
+            "One",
+            "All of them"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What happens on an event with no transition here?",
+          "options": [
+            "The state stays the same",
+            "It crashes"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Guard NPC",
+      "goal": "```\ntick 1: patrol\ntick 2: chase\ntick 3: attack\ntick 4: patrol\n```",
+      "file": "main.lua",
+      "start": "",
+      "uses": [
+        "lua.fsm",
+        "lua.functions"
+      ],
+      "steps": [
+        {
+          "goal": "Define states whose update returns the next state",
+          "why": "",
+          "hint": "",
+          "line": "local states = {\n  patrol = function(w) if w.sees then return \"chase\" end end,\n  chase = function(w) if w.dist < 2 then return \"attack\" end end,\n  attack = function(w) if not w.sees then return \"patrol\" end end,\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "states",
+              "regex": "local\\s+states\\s*=",
+              "say": "Define the states."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        },
+        {
+          "goal": "Run four ticks of world data",
+          "why": "",
+          "hint": "",
+          "line": "local state = \"patrol\"\nlocal world = {\n  {sees = false, dist = 9},\n  {sees = true, dist = 5},\n  {sees = true, dist = 1},\n  {sees = false, dist = 9},\n}\nfor tick, w in ipairs(world) do\n  state = states[state](w) or state\n  print(\"tick \" .. tick .. \": \" .. state)\nend",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "guard",
+              "expect": "tick 1: patrol\ntick 2: chase\ntick 3: attack\ntick 4: patrol"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Door FSM",
+      "prompt": "Build a door FSM `{closed = {open = \"opened\"}, opened = {close = \"closed\"}}`. Starting closed, apply `open`, `open`, `close` and print the final state: `closed`.",
+      "requirements": [
+        "Prints `closed`"
+      ],
+      "file": "main.lua",
+      "start": "",
+      "solution": "local fsm = {closed = {open = \"opened\"}, opened = {close = \"closed\"}}\nlocal s = \"closed\"\nfor _, ev in ipairs({\"open\", \"open\", \"close\"}) do\n  s = fsm[s][ev] or s\nend\nprint(s)\n",
+      "uses": [
+        "lua.fsm"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `closed`",
+          "expect": "closed"
+        }
+      ],
+      "hints": [
+        "fsm[s][ev] or s."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a finite-state machine?",
+      "back": "A system in exactly one of a set of states, switching on events."
+    }
+  ]
+}

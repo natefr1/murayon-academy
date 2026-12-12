@@ -1,0 +1,219 @@
+{
+  "id": "lua-m09-l03",
+  "course": "lua",
+  "module": "lua-m09",
+  "title": "Designing a host API",
+  "minutes": 15,
+  "lang": "lua",
+  "teaches": [
+    "lua.hostapi"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "A small, stable surface",
+      "body": "Good scripting APIs:\n\n- expose a few **verbs** (`spawn`, `play_sound`, `on(\"event\", fn)`), not engine internals\n- use **events/callbacks** so scripts react instead of polling\n- validate arguments at the boundary and give clear errors\n- version the API so old mods keep working"
+    },
+    {
+      "type": "read",
+      "title": "Event bus",
+      "lines": [
+        {
+          "code": "local handlers = {}",
+          "explain": ""
+        },
+        {
+          "code": "local function on(ev, fn) handlers[ev] = handlers[ev] or {} table.insert(handlers[ev], fn) end",
+          "explain": ""
+        },
+        {
+          "code": "local function emit(ev, ...) for _, fn in ipairs(handlers[ev] or {}) do fn(...) end end",
+          "explain": ""
+        },
+        {
+          "code": "on(\"lap\", function(n) print(\"HUD: lap \" .. n) end) on(\"lap\", function(n) print(\"audio: beep\") end)",
+          "explain": ""
+        },
+        {
+          "code": "emit(\"lap\", 2) emit(\"crash\")",
+          "explain": "No crash handlers: nothing happens.",
+          "predict": {
+            "question": "How many lines print?",
+            "options": [
+              "2",
+              "3"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "HUD: lap 2\naudio: beep"
+    },
+    {
+      "type": "teach",
+      "title": "Validating at the boundary",
+      "body": "Check types where script calls enter the host and raise errors that point at the **script's** line (`error(msg, 2)`), not the engine's."
+    },
+    {
+      "type": "read",
+      "title": "Argument checks",
+      "lines": [
+        {
+          "code": "local function spawn(kind, x) if type(kind) ~= \"string\" then error(\"spawn: kind must be a string\", 2) end return kind .. \"@\" .. x end",
+          "explain": ""
+        },
+        {
+          "code": "print(spawn(\"cone\", 5))",
+          "explain": ""
+        },
+        {
+          "code": "print(select(2, pcall(spawn, 42, 1)))",
+          "explain": "",
+          "predict": {
+            "question": "What is the message about?",
+            "options": [
+              "kind must be a string",
+              "x is nil"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "cone@5\nspawn: kind must be a string"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why use events instead of polling?",
+          "options": [
+            "Scripts react only when something happens",
+            "Polling is impossible in Lua"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why `error(msg, 2)`?",
+          "options": [
+            "The error points at the caller",
+            "It retries twice"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Mod API",
+      "goal": "```\n[mod] loaded drift-scoring\n[mod] drift score +120\n[mod] drift score +80\ntotal drift score 200\n```",
+      "file": "main.lua",
+      "start": "",
+      "uses": [
+        "lua.hostapi",
+        "lua.load",
+        "lua.closures"
+      ],
+      "steps": [
+        {
+          "goal": "Build the host API: `on`, `emit` and a `log` function",
+          "why": "",
+          "hint": "",
+          "line": "local handlers = {}\nlocal api = {}\nfunction api.on(ev, fn)\n  handlers[ev] = handlers[ev] or {}\n  table.insert(handlers[ev], fn)\nend\nfunction api.log(msg) print(\"[mod] \" .. msg) end\nlocal function emit(ev, ...)\n  for _, fn in ipairs(handlers[ev] or {}) do fn(...) end\nend",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "api",
+              "regex": "function\\s+api\\.on",
+              "say": "Define api.on."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        },
+        {
+          "goal": "Load a mod from a string, giving it only the API, then emit events",
+          "why": "`load`'s 4th argument is the environment the code sees.",
+          "hint": "",
+          "line": "local mod_src = [[\nlocal total = 0\napi.log(\"loaded drift-scoring\")\napi.on(\"drift\", function(pts)\n  total = total + pts\n  api.log(\"drift score +\" .. pts)\nend)\napi.on(\"finish\", function() print(\"total drift score \" .. total) end)\n]]\nload(mod_src, \"mod\", \"t\", {api = api, print = print})()\nemit(\"drift\", 120)\nemit(\"drift\", 80)\nemit(\"finish\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "mod",
+              "expect": "[mod] loaded drift-scoring\n[mod] drift score +120\n[mod] drift score +80\ntotal drift score 200"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Once handler",
+      "prompt": "Using an event bus, register a handler for `start` that prints `go`, emit `start` twice, and print `go` twice.",
+      "requirements": [
+        "Prints `go` twice"
+      ],
+      "file": "main.lua",
+      "start": "",
+      "solution": "local handlers = {}\nlocal function on(ev, fn)\n  handlers[ev] = handlers[ev] or {}\n  table.insert(handlers[ev], fn)\nend\nlocal function emit(ev)\n  for _, fn in ipairs(handlers[ev] or {}) do fn() end\nend\non(\"start\", function() print(\"go\") end)\nemit(\"start\")\nemit(\"start\")\n",
+      "uses": [
+        "lua.hostapi"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `go` twice",
+          "expect": "go\ngo"
+        }
+      ],
+      "hints": [
+        "Handlers stay registered."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What makes a good scripting API?",
+      "back": "A small set of verbs, events, validation at the boundary, and versioning."
+    }
+  ]
+}

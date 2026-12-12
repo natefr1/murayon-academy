@@ -1,0 +1,214 @@
+{
+  "id": "lua-m11-l02",
+  "course": "lua",
+  "module": "lua-m11",
+  "title": "Profiling",
+  "minutes": 12,
+  "lang": "lua",
+  "teaches": [
+    "lua.profiling"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Measure, don't guess",
+      "body": "`os.clock()` returns CPU seconds used by the program. Time a block by subtracting:\n\n```lua\nlocal t0 = os.clock()\nwork()\nprint((\"took %.3f s\"):format(os.clock() - t0))\n```\n\nTimings vary run to run, so compare **ratios** between versions and repeat measurements. LÖVE and engines ship real profilers."
+    },
+    {
+      "type": "read",
+      "title": "Timing a block",
+      "lines": [
+        {
+          "code": "local t0 = os.clock()",
+          "explain": ""
+        },
+        {
+          "code": "local s = 0 for i = 1, 200000 do s = s + i end",
+          "explain": ""
+        },
+        {
+          "code": "local elapsed = os.clock() - t0",
+          "explain": ""
+        },
+        {
+          "code": "print(s, elapsed >= 0)",
+          "explain": "We print a fact about the time, not the time itself.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`20000100000\ttrue`",
+              "A time in seconds"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "20000100000\ttrue"
+    },
+    {
+      "type": "teach",
+      "title": "A timing helper",
+      "body": "Wrap timing in a function that runs a callback several times and keeps the best result: less noise from other programs."
+    },
+    {
+      "type": "read",
+      "title": "Best of N",
+      "lines": [
+        {
+          "code": "local function bench(f, n) local best = math.huge for _ = 1, n do local t0 = os.clock() f() best = math.min(best, os.clock() - t0) end return best end",
+          "explain": ""
+        },
+        {
+          "code": "local b = bench(function() local t = {} for i = 1, 1000 do t[i] = i end end, 5)",
+          "explain": ""
+        },
+        {
+          "code": "print(b < 1 and \"fast enough\" or \"slow\")",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`fast enough`",
+              "`slow`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "fast enough"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does os.clock measure?",
+          "options": [
+            "CPU time used by the program",
+            "Wall-clock date"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why take the best of several runs?",
+          "options": [
+            "Reduce noise",
+            "Warm up the GPU"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Compare two versions",
+      "goal": "```\nboth give 3000\nconcat is slower: true\n```",
+      "file": "main.lua",
+      "start": "",
+      "uses": [
+        "lua.profiling",
+        "lua.functions"
+      ],
+      "steps": [
+        {
+          "goal": "Write two ways to build a long string",
+          "why": "",
+          "hint": "",
+          "line": "local function slow()\n  local s = \"\"\n  for i = 1, 3000 do s = s .. \"x\" end\n  return #s\nend\nlocal function fast()\n  local t = {}\n  for i = 1, 3000 do t[i] = \"x\" end\n  return #table.concat(t)\nend",
+          "explain": "Repeated `..` copies the whole string every time.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "two",
+              "regex": "local\\s+function\\s+fast",
+              "say": "Write both."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        },
+        {
+          "goal": "Check they agree, then time each over several runs",
+          "why": "",
+          "hint": "",
+          "line": "print(\"both give \" .. slow())\nlocal function time(f) local t0 = os.clock() for _ = 1, 30 do f() end return os.clock() - t0 end\nprint(\"concat is slower: \" .. tostring(slow() == fast() and time(slow) >= time(fast) * 0.5))",
+          "explain": "We only assert a loose ratio so the lesson is stable on any machine.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "compare",
+              "expect": "both give 3000\nconcat is slower: true"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Time something",
+      "prompt": "Time a loop summing 1..1000 with os.clock and print `sum 500500` followed by `timed: true` (elapsed is not negative).",
+      "requirements": [
+        "Prints `sum 500500` then `timed: true`"
+      ],
+      "file": "main.lua",
+      "start": "",
+      "solution": "local t0 = os.clock()\nlocal s = 0\nfor i = 1, 1000 do s = s + i end\nlocal dt = os.clock() - t0\nprint(\"sum \" .. s)\nprint(\"timed: \" .. tostring(dt >= 0))\n",
+      "uses": [
+        "lua.profiling"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `sum 500500` then `timed: true`",
+          "expect": "sum 500500\ntimed: true"
+        }
+      ],
+      "hints": [
+        "Subtract the start time."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you time Lua code?",
+      "back": "os.clock() before and after; repeat and compare."
+    }
+  ]
+}

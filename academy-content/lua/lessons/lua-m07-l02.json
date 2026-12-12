@@ -1,0 +1,210 @@
+{
+  "id": "lua-m07-l02",
+  "course": "lua",
+  "module": "lua-m07",
+  "title": "Physics",
+  "minutes": 15,
+  "lang": "lua",
+  "teaches": [
+    "lua.physics"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Velocity and gravity",
+      "body": "Each step (Euler integration):\n\n```lua\nvy = vy + gravity * dt     -- acceleration changes velocity\ny  = y  + vy * dt          -- velocity changes position\n```\n\nA bounce flips velocity and loses some energy: `vy = -vy * 0.6`."
+    },
+    {
+      "type": "read",
+      "title": "Falling",
+      "lines": [
+        {
+          "code": "local y, vy, g, dt = 0, 0, 10, 0.5",
+          "explain": "y grows downward, like screen coordinates."
+        },
+        {
+          "code": "for _ = 1, 3 do vy = vy + g * dt y = y + vy * dt end",
+          "explain": ""
+        },
+        {
+          "code": "print(y, vy)",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`15.0\t15.0`",
+              "`45.0\t30.0`"
+            ],
+            "answer": 0,
+            "why": "vy: 5, 10, 15; y: 2.5, 7.5, 15."
+          }
+        }
+      ],
+      "output": "15.0\t15.0"
+    },
+    {
+      "type": "teach",
+      "title": "AABB collisions",
+      "body": "Most 2D games test **axis-aligned bounding boxes**: two rectangles overlap if they overlap on both x and y.\n\n```lua\na.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h\n```"
+    },
+    {
+      "type": "read",
+      "title": "Overlap test",
+      "lines": [
+        {
+          "code": "local function hit(a, b) return a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h end",
+          "explain": ""
+        },
+        {
+          "code": "local car = {x = 0, y = 0, w = 4, h = 2}",
+          "explain": ""
+        },
+        {
+          "code": "print(hit(car, {x = 3, y = 1, w = 2, h = 2}), hit(car, {x = 5, y = 0, w = 1, h = 1}))",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`true\tfalse`",
+              "`false\tfalse`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "true\tfalse"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What changes velocity each step?",
+          "options": [
+            "Acceleration",
+            "Position"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "When do two AABBs overlap?",
+          "options": [
+            "When they overlap on both axes",
+            "When their centres match"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Bouncing ball",
+      "goal": "```\nbounce 1 at step 3\nbounce 2 at step 5\n```",
+      "file": "main.lua",
+      "start": "",
+      "uses": [
+        "lua.physics",
+        "lua.control"
+      ],
+      "steps": [
+        {
+          "goal": "Set up a ball above the ground",
+          "why": "",
+          "hint": "",
+          "line": "local ball = {y = 0, vy = 0}\nlocal GROUND, G, DT = 10, 10, 0.5\nlocal bounces = 0",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "ball",
+              "regex": "local\\s+ball\\s*=",
+              "say": "Create the ball."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        },
+        {
+          "goal": "Step physics, bouncing with 50% energy loss, until two bounces",
+          "why": "",
+          "hint": "",
+          "line": "local step = 0\nwhile bounces < 2 do\n  step = step + 1\n  ball.vy = ball.vy + G * DT\n  ball.y = ball.y + ball.vy * DT\n  if ball.y >= GROUND then\n    ball.y = GROUND\n    ball.vy = -ball.vy * 0.5\n    bounces = bounces + 1\n    print(\"bounce \" .. bounces .. \" at step \" .. step)\n  end\nend",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "bounce",
+              "expect": "bounce 1 at step 3\nbounce 2 at step 5"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Point in box",
+      "prompt": "Write `inside(p, box)` for a point `{x, y}` and print the results for `{x = 2, y = 2}` and `{x = 9, y = 2}` against `{x = 0, y = 0, w = 5, h = 5}`: `true` then `false`.",
+      "requirements": [
+        "Prints `true` then `false`"
+      ],
+      "file": "main.lua",
+      "start": "",
+      "solution": "local function inside(p, b)\n  return p.x >= b.x and p.x <= b.x + b.w and p.y >= b.y and p.y <= b.y + b.h\nend\nlocal box = {x = 0, y = 0, w = 5, h = 5}\nprint(inside({x = 2, y = 2}, box))\nprint(inside({x = 9, y = 2}, box))\n",
+      "uses": [
+        "lua.physics"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `true` then `false`",
+          "expect": "true\nfalse"
+        }
+      ],
+      "hints": [
+        "Check both axes."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is Euler integration?",
+      "back": "velocity += acceleration*dt; position += velocity*dt each step."
+    }
+  ]
+}

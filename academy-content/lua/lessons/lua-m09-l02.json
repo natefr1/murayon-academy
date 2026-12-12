@@ -1,0 +1,206 @@
+{
+  "id": "lua-m09-l02",
+  "course": "lua",
+  "module": "lua-m09",
+  "title": "Running code with load",
+  "minutes": 12,
+  "lang": "lua",
+  "teaches": [
+    "lua.load"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Code as data",
+      "body": "`load(text)` compiles a string into a function (or returns `nil, err`). Hosts use it to run mod files and console commands:\n\n```lua\nlocal f, err = load(\"return 2 + 3\")\nprint(f())        -- 5\n```\n\nAlways check `err`: user code can have syntax errors. Run it with `pcall` to catch runtime errors."
+    },
+    {
+      "type": "read",
+      "title": "load",
+      "lines": [
+        {
+          "code": "local f = load(\"return 6 * 7\")",
+          "explain": ""
+        },
+        {
+          "code": "print(f())",
+          "explain": ""
+        },
+        {
+          "code": "print(load(\"return +\"))",
+          "explain": "Syntax error: nil and a message.",
+          "predict": {
+            "question": "What is the first value?",
+            "options": [
+              "`nil`",
+              "`false`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "42\nnil\t[string \"return +\"]:1: unexpected symbol near '+'"
+    },
+    {
+      "type": "teach",
+      "title": "A developer console",
+      "body": "A console reads a line, wraps it in `return ...` so expressions show their value, and runs it with pcall."
+    },
+    {
+      "type": "read",
+      "title": "Console",
+      "lines": [
+        {
+          "code": "local function run(line) local f, err = load(\"return \" .. line) if not f then return \"syntax error\" end local ok, res = pcall(f) return ok and tostring(res) or \"error: \" .. res end",
+          "explain": ""
+        },
+        {
+          "code": "print(run(\"1 + 1\")) print(run(\"1 +\")) print(run(\"nil + 1\"))",
+          "explain": "",
+          "predict": {
+            "question": "What prints second?",
+            "options": [
+              "`syntax error`",
+              "`2`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "2\nsyntax error\nerror: [string \"return nil + 1\"]:1: attempt to perform arithmetic on a nil value"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does load return on a syntax error?",
+          "options": [
+            "nil and a message",
+            "It raises an error"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why wrap loaded code in pcall?",
+          "options": [
+            "To catch runtime errors",
+            "To make it faster"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Formula runner",
+      "goal": "```\nhp = 270\ntorque = 240\nbad: syntax error\n```",
+      "file": "main.lua",
+      "start": "",
+      "uses": [
+        "lua.load",
+        "lua.errors"
+      ],
+      "steps": [
+        {
+          "goal": "Write `eval(expr)` that loads `\"return \" .. expr` safely",
+          "why": "",
+          "hint": "",
+          "line": "local function eval(expr)\n  local f = load(\"return \" .. expr)\n  if not f then return nil, \"syntax error\" end\n  local ok, v = pcall(f)\n  if not ok then return nil, \"runtime error\" end\n  return v\nend",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "eval",
+              "regex": "local\\s+function\\s+eval",
+              "say": "Define eval."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        },
+        {
+          "goal": "Evaluate three formulas from a \"tuning file\"",
+          "why": "",
+          "hint": "",
+          "line": "for _, item in ipairs({{\"hp\", \"200 * 1.35\"}, {\"torque\", \"160 * 1.5\"}, {\"bad\", \"10 *\"}}) do\n  local v, err = eval(item[2])\n  if v then print(item[1] .. \" = \" .. string.format(\"%.0f\", v)) else print(item[1] .. \": \" .. err) end\nend",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "formulas",
+              "expect": "hp = 270\ntorque = 240\nbad: syntax error"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Count valid",
+      "prompt": "Count how many of `{\"1+1\", \"2*\", \"3\"}` compile with `load(\"return \" .. s)` and print `2`.",
+      "requirements": [
+        "Prints `2`"
+      ],
+      "file": "main.lua",
+      "start": "",
+      "solution": "local n = 0\nfor _, s in ipairs({\"1+1\", \"2*\", \"3\"}) do\n  if load(\"return \" .. s) then n = n + 1 end\nend\nprint(n)\n",
+      "uses": [
+        "lua.load"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `2`",
+          "expect": "2"
+        }
+      ],
+      "hints": [
+        "load returns nil for bad code."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does load do?",
+      "back": "Compiles a string of Lua into a function."
+    }
+  ]
+}

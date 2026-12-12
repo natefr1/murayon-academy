@@ -1,0 +1,210 @@
+{
+  "id": "lua-m08-l02",
+  "course": "lua",
+  "module": "lua-m08",
+  "title": "Steering and paths",
+  "minutes": 15,
+  "lang": "lua",
+  "teaches": [
+    "lua.steering"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Seek and arrive",
+      "body": "**Seek**: move towards a target at max speed. Direction = target - position, normalised.\n\n**Arrive**: slow down when close, so the NPC doesn't overshoot. Distance: `math.sqrt(dx*dx + dy*dy)`."
+    },
+    {
+      "type": "read",
+      "title": "Seek step",
+      "lines": [
+        {
+          "code": "local function seek(p, t, speed) local dx, dy = t.x - p.x, t.y - p.y local d = math.sqrt(dx * dx + dy * dy) if d <= speed then return {x = t.x, y = t.y} end return {x = p.x + dx / d * speed, y = p.y + dy / d * speed} end",
+          "explain": ""
+        },
+        {
+          "code": "local p = seek({x = 0, y = 0}, {x = 6, y = 8}, 5)",
+          "explain": "Distance 10, step 5."
+        },
+        {
+          "code": "print(p.x, p.y)",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`3.0\t4.0`",
+              "`6\t8`"
+            ],
+            "answer": 0,
+            "why": "Halfway along the 3-4-5 triangle."
+          }
+        }
+      ],
+      "output": "3.0\t4.0"
+    },
+    {
+      "type": "teach",
+      "title": "Grid paths with BFS",
+      "body": "On a tile grid, **breadth-first search** finds the shortest path: explore neighbours in waves from the start, remembering where each tile came from. (A* adds a distance estimate to explore fewer tiles.)"
+    },
+    {
+      "type": "read",
+      "title": "BFS distance",
+      "lines": [
+        {
+          "code": "local grid = {\"..#\", \".##\", \"...\"}",
+          "explain": "`#` is a wall."
+        },
+        {
+          "code": "local function bfs(sr, sc, tr, tc) local q, dist = {{sr, sc}}, {[sr .. \",\" .. sc] = 0} local head = 1 while q[head] do local r, c = q[head][1], q[head][2] head = head + 1 if r == tr and c == tc then return dist[r .. \",\" .. c] end for _, d in ipairs({{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) do local nr, nc = r + d[1], c + d[2] local row = grid[nr] if row and nc >= 1 and nc <= #row and row:sub(nc, nc) == \".\" and not dist[nr .. \",\" .. nc] then dist[nr .. \",\" .. nc] = dist[r .. \",\" .. c] + 1 q[#q + 1] = {nr, nc} end end end end",
+          "explain": ""
+        },
+        {
+          "code": "print(bfs(1, 1, 3, 3))",
+          "explain": "",
+          "predict": {
+            "question": "Shortest path length?",
+            "options": [
+              "4",
+              "2"
+            ],
+            "answer": 0,
+            "why": "Down, down, right, right."
+          }
+        }
+      ],
+      "output": "4"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does \"arrive\" add to seek?",
+          "options": [
+            "Slowing down near the target",
+            "Avoiding walls"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Which search finds shortest paths on an unweighted grid?",
+          "options": [
+            "BFS",
+            "DFS"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Chasing drone",
+      "goal": "```\nstep 1: 4.0, 3.0 (dist 5.0)\nstep 2: 8.0, 6.0 (dist 0.0)\n```",
+      "file": "main.lua",
+      "start": "",
+      "uses": [
+        "lua.steering",
+        "lua.functions"
+      ],
+      "steps": [
+        {
+          "goal": "Write `seek(p, t, speed)` that never overshoots",
+          "why": "",
+          "hint": "",
+          "line": "local function seek(p, t, speed)\n  local dx, dy = t.x - p.x, t.y - p.y\n  local d = math.sqrt(dx * dx + dy * dy)\n  if d <= speed then return {x = t.x + 0.0, y = t.y + 0.0} end\n  return {x = p.x + dx / d * speed, y = p.y + dy / d * speed}\nend",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "seek",
+              "regex": "local\\s+function\\s+seek",
+              "say": "Define seek."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        },
+        {
+          "goal": "Move a drone from (0,0) to (8,6) at speed 5",
+          "why": "",
+          "hint": "",
+          "line": "local p, target = {x = 0, y = 0}, {x = 8, y = 6}\nfor step = 1, 2 do\n  p = seek(p, target, 5)\n  local d = math.sqrt((target.x - p.x) ^ 2 + (target.y - p.y) ^ 2)\n  print(string.format(\"step %d: %.1f, %.1f (dist %.1f)\", step, p.x, p.y, d))\nend",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "drone",
+              "expect": "step 1: 4.0, 3.0 (dist 5.0)\nstep 2: 8.0, 6.0 (dist 0.0)"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log|printf\\(|\\becho\\b",
+              "say": "In Lua, print with `print(...)`."
+            },
+            {
+              "regex": "!=",
+              "say": "Lua spells \"not equal\" as `~=`."
+            },
+            {
+              "regex": "\\+\\+|\\+=",
+              "say": "Lua has no `++` or `+=`: write `x = x + 1`."
+            },
+            {
+              "regex": "\\)\\s*\\{\\s*$",
+              "say": "Lua blocks use `then`/`do` ... `end`, not braces."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Distance",
+      "prompt": "Write `dist(a, b)` and print the distance from `{x = 1, y = 1}` to `{x = 4, y = 5}`: `5.0`.",
+      "requirements": [
+        "Prints `5.0`"
+      ],
+      "file": "main.lua",
+      "start": "",
+      "solution": "local function dist(a, b)\n  return math.sqrt((b.x - a.x) ^ 2 + (b.y - a.y) ^ 2)\nend\nprint(dist({x = 1, y = 1}, {x = 4, y = 5}))\n",
+      "uses": [
+        "lua.steering"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `5.0`",
+          "expect": "5.0"
+        }
+      ],
+      "hints": [
+        "Pythagoras."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is seek steering?",
+      "back": "Moving straight toward a target at max speed."
+    }
+  ]
+}
