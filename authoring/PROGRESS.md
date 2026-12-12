@@ -11,8 +11,13 @@ Rules: (teach, read)+ → quiz → type-along → assignment. Teach ≤120 words
 - [x] M09 typing (7)  - [x] M10 packaging (7)  - [x] M11 testing (7)  - [x] M12 concurrency (7)  - [x] M13 networking (6)
 - [x] M14 backend (7)  - [x] M15 data (7)  - [x] M16 AI (7)  - [x] M17 performance (6)  - [x] M18 production (6)
 
-## Other MK1 courses (not started in v2)
-Foundations, Bash, SQL, HTML, CSS, JavaScript, TypeScript, C++, C, Rust, Java, Swift, Lua, SVL, Computer Science, Debugging, Interview Prep
+## Other courses
+Generic helpers: `authoring/v2lib.py`. Each course has `authoring/v2_<course>.py` (sets COURSE, COMMON mistakes, probe format)
+and module files in `authoring/<short>/mNN.py`, included in name order. Verify: `npm run content:check -- academy-content --course <id>`.
+
+- JavaScript (`v2_javascript.py`, `js/`): [x] M01 essentials (8)  [ ] M02 control flow ... M18
+- Not started: Foundations, Bash, SQL, HTML, CSS, TypeScript, C++, C, Rust, Java, Swift, Lua, SVL, Computer Science, Debugging, Interview Prep
+- Priority order (Nathan's MK1 list first): JavaScript, TypeScript, C++, Java, Rust, C, Bash, Lua, Swift, SVL, SQL, HTML, CSS, then CS, Debugging, Interviews, Foundations
 
 ## Majors (after coding MK1)
 Math (needs numeric-answer + mental-math drill steps), Physics, Chemistry, Chemical eng., Mechanical eng.

@@ -2,8 +2,8 @@
 # Usage: authoring/ship.sh 0.2.3 "message"  -> regenerate, verify, bump, commit, push (release is automatic)
 set -euo pipefail
 cd "$(dirname "$0")/.."
-python3 authoring/v2_python.py
-cargo run -q --manifest-path app/src-tauri/Cargo.toml --bin content-check -- academy-content --course python | tail -2
+for g in authoring/v2_*.py; do python3 "$g"; done
+cargo run -q --manifest-path app/src-tauri/Cargo.toml --bin content-check -- academy-content | tail -2
 node scripts/bump.mjs "$1"
 echo "{\"version\": \"$(date -u +%Y.%m.%d)-$1\"}" > academy-content/bundle.json
 cargo build -q --manifest-path app/src-tauri/Cargo.toml
