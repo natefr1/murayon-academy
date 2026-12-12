@@ -50,4 +50,12 @@ for f in (css_out, cread, cwalks, cassign):
 
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cssc', 'x')
 v2lib.include(HERE, *sorted(f for f in os.listdir(os.path.dirname(HERE)) if f.startswith('m') and f.endswith('.py')))
+# Show the final runner output in each type-along goal.
+import re as _re
+for _l in LESSONS:
+    for _st in _l['steps']:
+        if _st['type'] == 'type':
+            _outs = [c['expect'] for w in _st['steps'] for c in w['checks'] if c['kind'] == 'output']
+            if _outs and '```' not in _st['goal']:
+                _st['goal'] += '\n\nFinal output:\n\n```\n' + _outs[-1] + '\n```'
 write_course()
