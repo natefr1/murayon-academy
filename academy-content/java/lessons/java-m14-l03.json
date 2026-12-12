@@ -1,0 +1,240 @@
+{
+  "id": "java-m14-l03",
+  "course": "java",
+  "module": "java-m14",
+  "title": "Validation and errors",
+  "minutes": 15,
+  "lang": "java",
+  "teaches": [
+    "java.validation"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Reject bad input at the edge",
+      "body": "Spring uses **Bean Validation**:\n\n```java\nrecord NewLap(@NotBlank String driver, @Positive int secs) {}\n@PostMapping ResponseEntity<?> create(@Valid @RequestBody NewLap body) { ... }\n```\n\nInvalid requests never reach your service. A `@RestControllerAdvice` turns exceptions into consistent error JSON:\n\n```json\n{ \"status\": 400, \"errors\": [\"secs must be positive\"] }\n```"
+    },
+    {
+      "type": "read",
+      "title": "Collecting errors",
+      "lines": [
+        {
+          "code": "import java.util.ArrayList;",
+          "explain": ""
+        },
+        {
+          "code": "import java.util.List;",
+          "explain": ""
+        },
+        {
+          "code": "public class Main {",
+          "explain": ""
+        },
+        {
+          "code": "    static List<String> validate(String driver, int secs) { List<String> e = new ArrayList<>(); if (driver.isBlank()) e.add(\"driver required\"); if (secs <= 0) e.add(\"secs must be positive\"); return e; }",
+          "explain": ""
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        List<String> errors = validate(\"\", -3);",
+          "explain": ""
+        },
+        {
+          "code": "        System.out.println(errors);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`[driver required, secs must be positive]`",
+              "`[]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "[driver required, secs must be positive]"
+    },
+    {
+      "type": "teach",
+      "title": "Never leak internals",
+      "body": "Map known exceptions (`NotFoundException` → 404, validation → 400) and log unknown ones with a 500 and a generic message. Stack traces in responses help attackers, not users."
+    },
+    {
+      "type": "read",
+      "title": "Mapping exceptions",
+      "lines": [
+        {
+          "code": "public class Main {",
+          "explain": ""
+        },
+        {
+          "code": "    static int toStatus(Exception e) { return e instanceof IllegalArgumentException ? 400 : 500; }",
+          "explain": ""
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        System.out.println(toStatus(new IllegalArgumentException(\"bad\")) + \" \" + toStatus(new NullPointerException()));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`400 500`",
+              "`500 500`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "400 500"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does @Valid trigger?",
+          "options": [
+            "Bean Validation of the request body",
+            "Authentication"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What should a 500 response contain?",
+          "options": [
+            "A generic message (details only in logs)",
+            "The stack trace"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Validated endpoint",
+      "goal": "```\n201 {\"driver\":\"Ava\",\"secs\":58}\n400 {\"errors\":[\"driver required\",\"secs must be positive\"]}\n```",
+      "file": "Main.java",
+      "start": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {",
+      "uses": [
+        "java.validation",
+        "java.record",
+        "java.list"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `record NewLap(String driver, int secs)` with `List<String> errors()` returning validation messages",
+          "why": "",
+          "hint": "",
+          "line": "    record NewLap(String driver, int secs) {\n        List<String> errors() {\n            List<String> e = new ArrayList<>();\n            if (driver == null || driver.isBlank()) e.add(\"driver required\");\n            if (secs <= 0) e.add(\"secs must be positive\");\n            return e;\n        }\n    }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "errs",
+              "regex": "List\\s*<\\s*String\\s*>\\s+errors\\s*\\(",
+              "say": "Add errors()."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "Write `static String create(NewLap body)` returning `201 {json}` or `400 {\"errors\":[...]}`; call it twice",
+          "why": "",
+          "hint": "",
+          "line": "    static String create(NewLap body) {\n        List<String> errs = body.errors();\n        if (!errs.isEmpty()) {\n            List<String> quoted = new ArrayList<>();\n            for (String e : errs) quoted.add(\"\\\"\" + e + \"\\\"\");\n            return \"400 {\\\"errors\\\":[\" + String.join(\",\", quoted) + \"]}\";\n        }\n        return \"201 {\\\"driver\\\":\\\"\" + body.driver() + \"\\\",\\\"secs\\\":\" + body.secs() + \"}\";\n    }\n\n    public static void main(String[] args) {\n        System.out.println(create(new NewLap(\"Ava\", 58)));\n        System.out.println(create(new NewLap(\"\", -1)));\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "valid",
+              "expect": "201 {\"driver\":\"Ava\",\"secs\":58}\n400 {\"errors\":[\"driver required\",\"secs must be positive\"]}"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Signup validation",
+      "prompt": "Write `static List<String> check(String email, int age)` with errors `email invalid` (no `@`) and `must be 18+`. Print `check(\"n@x.com\", 19)` and `check(\"nope\", 12)`.",
+      "requirements": [
+        "Prints `[]` then `[email invalid, must be 18+]`"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    static List<String> check(String email, int age) {\n        List<String> e = new ArrayList<>();\n        if (!email.contains(\"@\")) e.add(\"email invalid\");\n        if (age < 18) e.add(\"must be 18+\");\n        return e;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(check(\"n@x.com\", 19));\n        System.out.println(check(\"nope\", 12));\n    }\n}\n",
+      "uses": [
+        "java.validation",
+        "java.list"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `[]` then `[email invalid, must be 18+]`",
+          "expect": "[]\n[email invalid, must be 18+]"
+        }
+      ],
+      "hints": [
+        "Collect every problem."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Where should request validation happen?",
+      "back": "At the edge, before the service layer."
+    }
+  ]
+}

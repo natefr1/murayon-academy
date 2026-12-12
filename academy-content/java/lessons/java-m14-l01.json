@@ -1,0 +1,243 @@
+{
+  "id": "java-m14-l01",
+  "course": "java",
+  "module": "java-m14",
+  "title": "Dependency injection",
+  "minutes": 15,
+  "lang": "java",
+  "teaches": [
+    "java.spring-di"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Spring wires your objects",
+      "body": "**Spring Boot** is the most common way to build Java backends. Classes marked `@Service`, `@Repository` or `@Component` become **beans**; Spring creates them and passes them into constructors:\n\n```java\n@Service\nclass LapService {\n    private final LapRepository repo;\n    LapService(LapRepository repo) { this.repo = repo; }   // injected\n}\n```\n\nYou never call `new LapService(...)` yourself. To see what Spring does, you'll build the same wiring by hand."
+    },
+    {
+      "type": "read",
+      "title": "Manual wiring",
+      "lines": [
+        {
+          "code": "import java.util.ArrayList;",
+          "explain": ""
+        },
+        {
+          "code": "import java.util.Collections;",
+          "explain": ""
+        },
+        {
+          "code": "import java.util.List;",
+          "explain": ""
+        },
+        {
+          "code": "public class Main {",
+          "explain": ""
+        },
+        {
+          "code": "    interface LapRepository { void save(int secs); List<Integer> all(); }",
+          "explain": ""
+        },
+        {
+          "code": "    static class InMemoryRepo implements LapRepository { final List<Integer> data = new ArrayList<>(); public void save(int s) { data.add(s); } public List<Integer> all() { return data; } }",
+          "explain": ""
+        },
+        {
+          "code": "    record LapService(LapRepository repo) { void record(int s) { repo.save(s); } int best() { return Collections.min(repo.all()); } }",
+          "explain": ""
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        LapRepository repo = new InMemoryRepo();",
+          "explain": "What Spring would create..."
+        },
+        {
+          "code": "        LapService service = new LapService(repo);",
+          "explain": "...and inject."
+        },
+        {
+          "code": "        service.record(58); service.record(57);",
+          "explain": ""
+        },
+        {
+          "code": "        System.out.println(service.best());",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`57`",
+              "`58`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "57"
+    },
+    {
+      "type": "teach",
+      "title": "Starting a Spring Boot app",
+      "body": "```java\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) { SpringApplication.run(Main.class, args); }\n}\n```\n\nstart.spring.io generates a project with Gradle/Maven, `spring-boot-starter-web` and an embedded Tomcat server."
+    },
+    {
+      "type": "read",
+      "title": "Spring stereotypes (reference)",
+      "lines": [
+        {
+          "code": "@RestController   // HTTP endpoints",
+          "explain": ""
+        },
+        {
+          "code": "@Service          // business logic",
+          "explain": ""
+        },
+        {
+          "code": "@Repository       // data access",
+          "explain": ""
+        },
+        {
+          "code": "@Configuration + @Bean   // hand-built beans",
+          "explain": ""
+        }
+      ],
+      "intro": "Read along."
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Who creates beans in Spring?",
+          "options": [
+            "The Spring container",
+            "You, with new"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Preferred injection style?",
+          "options": [
+            "Constructor injection",
+            "Static fields"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "A tiny container",
+      "goal": "```\nregistered: repo, service\nbest lap 57\n```",
+      "file": "Main.java",
+      "start": "import java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.LinkedHashMap;\nimport java.util.List;\nimport java.util.Map;\n\npublic class Main {",
+      "uses": [
+        "java.spring-di",
+        "java.interface",
+        "java.map"
+      ],
+      "steps": [
+        {
+          "goal": "Write `static class Container` with a `LinkedHashMap<String, Object>` and generic `register(String name, T bean)` / `get(String name, Class<T> type)`",
+          "why": "A miniature of what Spring does.",
+          "hint": "",
+          "line": "    static class Container {\n        private final Map<String, Object> beans = new LinkedHashMap<>();\n\n        <T> T register(String name, T bean) {\n            beans.put(name, bean);\n            return bean;\n        }\n\n        <T> T get(String name, Class<T> type) {\n            return type.cast(beans.get(name));\n        }\n\n        String names() {\n            return String.join(\", \", beans.keySet());\n        }\n    }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "container",
+              "regex": "static\\s+class\\s+Container",
+              "say": "Write the container."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "Declare the repository/service types, register them (service gets the repo), then use the service from the container",
+          "why": "",
+          "hint": "",
+          "line": "    interface LapRepository {\n        void save(int secs);\n\n        List<Integer> all();\n    }\n\n    static class InMemoryRepo implements LapRepository {\n        private final List<Integer> data = new ArrayList<>();\n\n        public void save(int secs) {\n            data.add(secs);\n        }\n\n        public List<Integer> all() {\n            return data;\n        }\n    }\n\n    record LapService(LapRepository repo) {\n        void record(int secs) {\n            repo.save(secs);\n        }\n\n        int best() {\n            return Collections.min(repo.all());\n        }\n    }\n\n    public static void main(String[] args) {\n        Container c = new Container();\n        LapRepository repo = c.register(\"repo\", new InMemoryRepo());\n        c.register(\"service\", new LapService(repo));\n        System.out.println(\"registered: \" + c.names());\n        LapService s = c.get(\"service\", LapService.class);\n        s.record(58);\n        s.record(57);\n        System.out.println(\"best lap \" + s.best());\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "di",
+              "expect": "registered: repo, service\nbest lap 57"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Injected greeter",
+      "prompt": "Declare `interface Clock { int hour(); }` and `record Greeter(Clock clock) { String greet() {...} }` returning `Morning` before 12 else `Evening`. Inject a lambda clock returning 15 and print `greet()`.",
+      "requirements": [
+        "Prints `Evening`"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "public class Main {\n    interface Clock {\n        int hour();\n    }\n\n    record Greeter(Clock clock) {\n        String greet() {\n            return clock.hour() < 12 ? \"Morning\" : \"Evening\";\n        }\n    }\n\n    public static void main(String[] args) {\n        Greeter g = new Greeter(() -> 15);\n        System.out.println(g.greet());\n    }\n}\n",
+      "uses": [
+        "java.spring-di",
+        "java.interface"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `Evening`",
+          "expect": "Evening"
+        }
+      ],
+      "hints": [
+        "Constructor injection via the record."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is dependency injection?",
+      "back": "Objects receive their dependencies (usually via constructors) instead of creating them."
+    }
+  ]
+}

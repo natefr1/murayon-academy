@@ -1,0 +1,255 @@
+{
+  "id": "java-m13-l03",
+  "course": "java",
+  "module": "java-m13",
+  "title": "CompletableFuture and virtual threads",
+  "minutes": 15,
+  "lang": "java",
+  "teaches": [
+    "java.async"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Composing async work",
+      "body": "`CompletableFuture` chains steps without blocking:\n\n```java\nCompletableFuture<Integer> hp = CompletableFuture.supplyAsync(() -> fetchHp(\"RX-7\"));\nhp.thenApply(h -> h + 50)\n  .thenAccept(System.out::println)\n  .join();\nCompletableFuture.allOf(a, b).join();   // wait for several\n```\n\n**Virtual threads** (Java 21) are cheap threads managed by the JVM: `Executors.newVirtualThreadPerTaskExecutor()` lets a server handle 100,000 blocking requests with simple code."
+    },
+    {
+      "type": "read",
+      "title": "Chaining",
+      "lines": [
+        {
+          "code": "import java.util.concurrent.CompletableFuture;",
+          "explain": ""
+        },
+        {
+          "code": "public class Main {",
+          "explain": "Every Java program lives in a class; the file is Main.java."
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        int r = CompletableFuture.supplyAsync(() -> 255).thenApply(h -> h + 50).thenCombine(CompletableFuture.supplyAsync(() -> 5), Integer::sum).join();",
+          "explain": ""
+        },
+        {
+          "code": "        System.out.println(r);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`310`",
+              "`305`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "310"
+    },
+    {
+      "type": "teach",
+      "title": "Handling failures",
+      "body": "`.exceptionally(ex -> fallback)` recovers; `.orTimeout(2, SECONDS)` fails slow calls. Exceptions inside are wrapped in `CompletionException` by `join()`."
+    },
+    {
+      "type": "read",
+      "title": "Virtual threads",
+      "lines": [
+        {
+          "code": "import java.util.concurrent.ExecutorService;",
+          "explain": ""
+        },
+        {
+          "code": "import java.util.concurrent.Executors;",
+          "explain": ""
+        },
+        {
+          "code": "import java.util.concurrent.atomic.AtomicInteger;",
+          "explain": ""
+        },
+        {
+          "code": "public class Main {",
+          "explain": "Every Java program lives in a class; the file is Main.java."
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        AtomicInteger done = new AtomicInteger();",
+          "explain": ""
+        },
+        {
+          "code": "        try (ExecutorService ex = Executors.newVirtualThreadPerTaskExecutor()) {",
+          "explain": ""
+        },
+        {
+          "code": "            for (int i = 0; i < 10_000; i++) ex.submit(() -> { done.incrementAndGet(); });",
+          "explain": "Ten thousand threads, cheaply."
+        },
+        {
+          "code": "        }",
+          "explain": ""
+        },
+        {
+          "code": "        System.out.println(done.get());",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`10000`",
+              "OutOfMemoryError"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "10000"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does thenApply do?",
+          "options": [
+            "Transforms the result when ready",
+            "Blocks the thread"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Main benefit of virtual threads?",
+          "options": [
+            "Huge numbers of cheap blocking threads",
+            "Faster maths"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Parallel lookups",
+      "goal": "```\nRX-7 255 hp, S13 205 hp\nCivic: unknown\n```",
+      "file": "Main.java",
+      "start": "import java.util.Map;\nimport java.util.concurrent.CompletableFuture;\n\npublic class Main {",
+      "uses": [
+        "java.async",
+        "java.map",
+        "java.lambda"
+      ],
+      "steps": [
+        {
+          "goal": "Write `static CompletableFuture<Integer> hp(String model)` using a `Map.of` catalog that fails with `IllegalArgumentException` for unknown models",
+          "why": "",
+          "hint": "",
+          "line": "    static final Map<String, Integer> HP = Map.of(\"RX-7\", 255, \"S13\", 205);\n\n    static CompletableFuture<Integer> hp(String model) {\n        return CompletableFuture.supplyAsync(() -> {\n            Integer h = HP.get(model);\n            if (h == null) throw new IllegalArgumentException(\"unknown\");\n            return h;\n        });\n    }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "cf",
+              "regex": "CompletableFuture\\s*<\\s*Integer\\s*>\\s+hp",
+              "say": "Return CompletableFuture<Integer>."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "Combine RX-7 and S13 with `thenCombine`; look up Civic with `exceptionally` returning -1",
+          "why": "",
+          "hint": "",
+          "line": "    public static void main(String[] args) {\n        String both = hp(\"RX-7\").thenCombine(hp(\"S13\"), (a, b) -> \"RX-7 \" + a + \" hp, S13 \" + b + \" hp\").join();\n        System.out.println(both);\n        int civic = hp(\"Civic\").exceptionally(ex -> -1).join();\n        System.out.println(\"Civic: \" + (civic < 0 ? \"unknown\" : civic + \" hp\"));\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "cf",
+              "expect": "RX-7 255 hp, S13 205 hp\nCivic: unknown"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Async price",
+      "prompt": "Use `CompletableFuture.supplyAsync(() -> 900)` and `.thenApply(p -> p * 2)`, then `join()` and print the result.",
+      "requirements": [
+        "Prints `1800`"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "import java.util.concurrent.CompletableFuture;\n\npublic class Main {\n    public static void main(String[] args) {\n        int r = CompletableFuture.supplyAsync(() -> 900).thenApply(p -> p * 2).join();\n        System.out.println(r);\n    }\n}\n",
+      "uses": [
+        "java.async"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `1800`",
+          "expect": "1800"
+        }
+      ],
+      "hints": [
+        "`join()` waits."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What are virtual threads for?",
+      "back": "Running very many blocking tasks cheaply with simple code."
+    }
+  ]
+}

@@ -1,0 +1,283 @@
+{
+  "id": "java-m13-l01",
+  "course": "java",
+  "module": "java-m13",
+  "title": "Executors",
+  "minutes": 15,
+  "lang": "java",
+  "teaches": [
+    "java.executors"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Don't manage threads by hand",
+      "body": "An **ExecutorService** runs tasks on a pool of threads and hands back `Future`s:\n\n```java\ntry (ExecutorService pool = Executors.newFixedThreadPool(4)) {\n    Future<Integer> f = pool.submit(() -> simulateLap());\n    int secs = f.get();          // waits for the result\n}                                // Java 21: close() waits for tasks\n```\n\n`Callable` returns a value; `Runnable` doesn't."
+    },
+    {
+      "type": "read",
+      "title": "Futures",
+      "lines": [
+        {
+          "code": "import java.util.concurrent.ExecutorService;",
+          "explain": ""
+        },
+        {
+          "code": "import java.util.concurrent.Executors;",
+          "explain": ""
+        },
+        {
+          "code": "import java.util.concurrent.Future;",
+          "explain": ""
+        },
+        {
+          "code": "public class Main {",
+          "explain": "Every Java program lives in a class; the file is Main.java."
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        try (ExecutorService pool = Executors.newFixedThreadPool(2)) {",
+          "explain": ""
+        },
+        {
+          "code": "            Future<Integer> a = pool.submit(() -> 255);",
+          "explain": ""
+        },
+        {
+          "code": "            Future<Integer> b = pool.submit(() -> 205);",
+          "explain": ""
+        },
+        {
+          "code": "            System.out.println(a.get() + b.get());",
+          "explain": ""
+        },
+        {
+          "code": "        } catch (Exception e) { System.out.println(\"failed\"); }",
+          "explain": "`get()` throws checked exceptions.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`460`",
+              "`failed`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "460"
+    },
+    {
+      "type": "teach",
+      "title": "invokeAll",
+      "body": "`pool.invokeAll(listOfCallables)` runs a batch and returns their futures in order: perfect for \"simulate these 8 setups in parallel\"."
+    },
+    {
+      "type": "read",
+      "title": "invokeAll",
+      "lines": [
+        {
+          "code": "import java.util.List;",
+          "explain": ""
+        },
+        {
+          "code": "import java.util.concurrent.Callable;",
+          "explain": ""
+        },
+        {
+          "code": "import java.util.concurrent.ExecutorService;",
+          "explain": ""
+        },
+        {
+          "code": "import java.util.concurrent.Executors;",
+          "explain": ""
+        },
+        {
+          "code": "import java.util.concurrent.Future;",
+          "explain": ""
+        },
+        {
+          "code": "public class Main {",
+          "explain": "Every Java program lives in a class; the file is Main.java."
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        List<Callable<Integer>> jobs = List.of(() -> 1, () -> 2, () -> 3);",
+          "explain": ""
+        },
+        {
+          "code": "        int sum = 0;",
+          "explain": ""
+        },
+        {
+          "code": "        try (ExecutorService pool = Executors.newFixedThreadPool(3)) { for (Future<Integer> f : pool.invokeAll(jobs)) sum += f.get(); }",
+          "explain": ""
+        },
+        {
+          "code": "        catch (Exception e) { sum = -1; }",
+          "explain": ""
+        },
+        {
+          "code": "        System.out.println(sum);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`6`",
+              "`-1`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "6"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `future.get()` do?",
+          "options": [
+            "Waits for and returns the result",
+            "Starts the task"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Callable vs Runnable?",
+          "options": [
+            "Callable returns a value",
+            "Runnable returns a value"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Parallel simulations",
+      "goal": "```\nbest setup 2: 57.5s\n```",
+      "file": "Main.java",
+      "start": "import java.util.ArrayList;\nimport java.util.List;\nimport java.util.concurrent.ExecutorService;\nimport java.util.concurrent.Executors;\nimport java.util.concurrent.Future;\n\npublic class Main {",
+      "uses": [
+        "java.executors",
+        "java.lambda",
+        "java.list"
+      ],
+      "steps": [
+        {
+          "goal": "Write `static double simulate(double setup)` returning `60 - setup * 2.5`",
+          "why": "",
+          "hint": "",
+          "line": "    static double simulate(double setup) {\n        return 60 - setup * 2.5;\n    }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "sim",
+              "regex": "static\\s+double\\s+simulate",
+              "say": "Write simulate."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "Submit setups 0, 1, 0.4 to a fixed pool, collect futures, print the best index (1-based) and time",
+          "why": "",
+          "hint": "",
+          "line": "    public static void main(String[] args) throws Exception {\n        double[] setups = {0.0, 1.0, 0.4};\n        List<Future<Double>> runs = new ArrayList<>();\n        try (ExecutorService pool = Executors.newFixedThreadPool(3)) {\n            for (double s : setups) runs.add(pool.submit(() -> simulate(s)));\n            int best = 0;\n            for (int i = 1; i < runs.size(); i++) if (runs.get(i).get() < runs.get(best).get()) best = i;\n            System.out.println(\"best setup \" + (best + 1) + \": \" + runs.get(best).get() + \"s\");\n        }\n    }\n}",
+          "explain": "`throws Exception` covers get()'s checked exceptions.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "sims",
+              "expect": "best setup 2: 57.5s"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Two tasks",
+      "prompt": "In `main(...) throws Exception`, submit `() -> 12 * 12` and `() -> 5 * 5` to a fixed pool of 2 and print the sum of their results.",
+      "requirements": [
+        "Prints `169`"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "import java.util.concurrent.ExecutorService;\nimport java.util.concurrent.Executors;\nimport java.util.concurrent.Future;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        try (ExecutorService pool = Executors.newFixedThreadPool(2)) {\n            Future<Integer> a = pool.submit(() -> 12 * 12);\n            Future<Integer> b = pool.submit(() -> 5 * 5);\n            System.out.println(a.get() + b.get());\n        }\n    }\n}\n",
+      "uses": [
+        "java.executors"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `169`",
+          "expect": "169"
+        }
+      ],
+      "hints": [
+        "Two submits, two gets."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why use an ExecutorService?",
+      "back": "It manages a pool of threads and returns futures for task results."
+    }
+  ]
+}

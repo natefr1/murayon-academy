@@ -1,0 +1,276 @@
+{
+  "id": "java-m13-l02",
+  "course": "java",
+  "module": "java-m13",
+  "title": "Shared state",
+  "minutes": 15,
+  "lang": "java",
+  "teaches": [
+    "java.sync"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Races and fixes",
+      "body": "`count++` from many threads loses updates (read, add, write can interleave). Fixes:\n\n- `synchronized` methods/blocks: one thread at a time.\n- `AtomicInteger` / `LongAdder` for counters.\n- Concurrent collections: `ConcurrentHashMap`, `CopyOnWriteArrayList`, `BlockingQueue`.\n- Best: don't share; give each task its own data and combine results."
+    },
+    {
+      "type": "read",
+      "title": "AtomicInteger",
+      "lines": [
+        {
+          "code": "import java.util.concurrent.ExecutorService;",
+          "explain": ""
+        },
+        {
+          "code": "import java.util.concurrent.Executors;",
+          "explain": ""
+        },
+        {
+          "code": "import java.util.concurrent.atomic.AtomicInteger;",
+          "explain": ""
+        },
+        {
+          "code": "public class Main {",
+          "explain": "Every Java program lives in a class; the file is Main.java."
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        AtomicInteger hits = new AtomicInteger();",
+          "explain": ""
+        },
+        {
+          "code": "        try (ExecutorService pool = Executors.newFixedThreadPool(4)) {",
+          "explain": ""
+        },
+        {
+          "code": "            for (int t = 0; t < 4; t++) pool.submit(() -> { for (int i = 0; i < 25_000; i++) hits.incrementAndGet(); });",
+          "explain": ""
+        },
+        {
+          "code": "        }",
+          "explain": "close() waits for all tasks."
+        },
+        {
+          "code": "        System.out.println(hits.get());",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`100000`",
+              "Something random"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "100000"
+    },
+    {
+      "type": "teach",
+      "title": "ConcurrentHashMap",
+      "body": "`map.merge(key, 1, Integer::sum)` on a `ConcurrentHashMap` is atomic per key, so many threads can tally safely."
+    },
+    {
+      "type": "read",
+      "title": "Concurrent tally",
+      "lines": [
+        {
+          "code": "import java.util.concurrent.ConcurrentHashMap;",
+          "explain": ""
+        },
+        {
+          "code": "import java.util.concurrent.ExecutorService;",
+          "explain": ""
+        },
+        {
+          "code": "import java.util.concurrent.Executors;",
+          "explain": ""
+        },
+        {
+          "code": "public class Main {",
+          "explain": "Every Java program lives in a class; the file is Main.java."
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        ConcurrentHashMap<String, Integer> sold = new ConcurrentHashMap<>();",
+          "explain": ""
+        },
+        {
+          "code": "        try (ExecutorService pool = Executors.newFixedThreadPool(4)) {",
+          "explain": ""
+        },
+        {
+          "code": "            for (int t = 0; t < 4; t++) pool.submit(() -> { for (int i = 0; i < 1000; i++) sold.merge(\"turbo\", 1, Integer::sum); });",
+          "explain": ""
+        },
+        {
+          "code": "        }",
+          "explain": ""
+        },
+        {
+          "code": "        System.out.println(sold.get(\"turbo\"));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`4000`",
+              "Less than 4000"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "4000"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why does `count++` race?",
+          "options": [
+            "Read-modify-write steps interleave",
+            "It is slow"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Thread-safe map?",
+          "options": [
+            "ConcurrentHashMap",
+            "HashMap"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Synchronized account",
+      "goal": "```\nbalance 4000\n```",
+      "file": "Main.java",
+      "start": "import java.util.concurrent.ExecutorService;\nimport java.util.concurrent.Executors;\n\npublic class Main {",
+      "uses": [
+        "java.sync",
+        "java.executors",
+        "java.encapsulation"
+      ],
+      "steps": [
+        {
+          "goal": "Write `static class Account` with a private `long balance` and `synchronized` `deposit` and `get`",
+          "why": "",
+          "hint": "",
+          "line": "    static class Account {\n        private long balance;\n\n        synchronized void deposit(long x) {\n            balance += x;\n        }\n\n        synchronized long get() {\n            return balance;\n        }\n    }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "sync",
+              "regex": "synchronized\\s+void\\s+deposit",
+              "say": "Make deposit synchronized."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "Have 4 pool tasks deposit 1, 1000 times each; print the balance",
+          "why": "",
+          "hint": "",
+          "line": "    public static void main(String[] args) {\n        Account acct = new Account();\n        try (ExecutorService pool = Executors.newFixedThreadPool(4)) {\n            for (int t = 0; t < 4; t++) {\n                pool.submit(() -> {\n                    for (int i = 0; i < 1000; i++) acct.deposit(1);\n                });\n            }\n        }\n        System.out.println(\"balance \" + acct.get());\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "acct",
+              "expect": "balance 4000"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Atomic sum",
+      "prompt": "Use an `AtomicLong total` and a pool of 2 tasks, each adding 1..1000 with `addAndGet`. Print the total (`1001000`).",
+      "requirements": [
+        "Prints `1001000`"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "import java.util.concurrent.ExecutorService;\nimport java.util.concurrent.Executors;\nimport java.util.concurrent.atomic.AtomicLong;\n\npublic class Main {\n    public static void main(String[] args) {\n        AtomicLong total = new AtomicLong();\n        try (ExecutorService pool = Executors.newFixedThreadPool(2)) {\n            for (int t = 0; t < 2; t++) {\n                pool.submit(() -> {\n                    for (int i = 1; i <= 1000; i++) total.addAndGet(i);\n                });\n            }\n        }\n        System.out.println(total.get());\n    }\n}\n",
+      "uses": [
+        "java.sync",
+        "java.executors"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `1001000`",
+          "expect": "1001000"
+        }
+      ],
+      "hints": [
+        "2 × 500500."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Best way to avoid races?",
+      "back": "Don't share mutable state; otherwise synchronize or use atomics."
+    }
+  ]
+}

@@ -1,0 +1,232 @@
+{
+  "id": "java-m14-l02",
+  "course": "java",
+  "module": "java-m14",
+  "title": "REST controllers",
+  "minutes": 15,
+  "lang": "java",
+  "teaches": [
+    "java.rest"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "HTTP endpoints",
+      "body": "```java\n@RestController\n@RequestMapping(\"/laps\")\nclass LapController {\n    private final LapService service;\n    LapController(LapService service) { this.service = service; }\n\n    @GetMapping(\"/{driver}\")\n    List<Lap> byDriver(@PathVariable String driver) { return service.byDriver(driver); }\n\n    @PostMapping\n    ResponseEntity<Lap> create(@RequestBody NewLap body) { ... }\n}\n```\n\nSpring maps URLs to methods and converts records to/from JSON (with Jackson). Under the hood it's a **router**: match method + path, extract parameters, call a function."
+    },
+    {
+      "type": "read",
+      "title": "A routing table",
+      "lines": [
+        {
+          "code": "import java.util.LinkedHashMap;",
+          "explain": ""
+        },
+        {
+          "code": "import java.util.Map;",
+          "explain": ""
+        },
+        {
+          "code": "import java.util.function.Function;",
+          "explain": ""
+        },
+        {
+          "code": "public class Main {",
+          "explain": "Every Java program lives in a class; the file is Main.java."
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        Map<String, Function<String, String>> routes = new LinkedHashMap<>();",
+          "explain": ""
+        },
+        {
+          "code": "        routes.put(\"GET /laps/\", driver -> \"[58, 57] for \" + driver);",
+          "explain": ""
+        },
+        {
+          "code": "        String req = \"GET /laps/Ava\";",
+          "explain": ""
+        },
+        {
+          "code": "        String prefix = \"GET /laps/\";",
+          "explain": ""
+        },
+        {
+          "code": "        System.out.println(routes.get(prefix).apply(req.substring(prefix.length())));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`[58, 57] for Ava`",
+              "null"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "[58, 57] for Ava"
+    },
+    {
+      "type": "teach",
+      "title": "Status codes",
+      "body": "200 OK, 201 Created, 400 Bad Request, 404 Not Found, 500 Server Error. Return `ResponseEntity.status(201).body(lap)` or `ResponseEntity.notFound().build()`."
+    },
+    {
+      "type": "read",
+      "title": "Testing a controller (reference)",
+      "lines": [
+        {
+          "code": "mvc.perform(get(\"/laps/Ava\"))",
+          "explain": ""
+        },
+        {
+          "code": "   .andExpect(status().isOk())",
+          "explain": ""
+        },
+        {
+          "code": "   .andExpect(jsonPath(\"$[0].secs\").value(58));",
+          "explain": "MockMvc tests the HTTP layer without a real server."
+        }
+      ],
+      "intro": "Read along."
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `@PathVariable` bind?",
+          "options": [
+            "A part of the URL path",
+            "The JSON body"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Status for \"created\"?",
+          "options": [
+            "201",
+            "200"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Mini router",
+      "goal": "```\n200 Ava: [58, 56]\n201 created lap 3\n404 no route POST /cars\n```",
+      "file": "Main.java",
+      "start": "import java.util.ArrayList;\nimport java.util.LinkedHashMap;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport java.util.function.Function;\n\npublic class Main {",
+      "uses": [
+        "java.rest",
+        "java.map",
+        "java.lambda",
+        "java.record"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `record Response(int status, String body) {}` and `static class Router` mapping `\"METHOD /prefix\"` to `Function<String, Response>` with `handle(method, path)`",
+          "why": "",
+          "hint": "",
+          "line": "    record Response(int status, String body) {}\n\n    static class Router {\n        private final Map<String, Function<String, Response>> routes = new LinkedHashMap<>();\n\n        void on(String method, String prefix, Function<String, Response> h) {\n            routes.put(method + \" \" + prefix, h);\n        }\n\n        Response handle(String method, String path) {\n            for (var e : routes.entrySet()) {\n                String[] key = e.getKey().split(\" \", 2);\n                if (key[0].equals(method) && path.startsWith(key[1])) return e.getValue().apply(path.substring(key[1].length()));\n            }\n            return new Response(404, \"no route \" + method + \" \" + path);\n        }\n    }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "router",
+              "regex": "static\\s+class\\s+Router",
+              "say": "Write the router."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "Register GET `/laps/` and POST `/laps` routes backed by a map, then handle three requests",
+          "why": "",
+          "hint": "",
+          "line": "    public static void main(String[] args) {\n        Map<String, List<Integer>> laps = new TreeMap<>(Map.of(\"Ava\", new ArrayList<>(List.of(58, 56))));\n        int[] count = {2};\n        Router r = new Router();\n        r.on(\"GET\", \"/laps/\", driver -> new Response(200, driver + \": \" + laps.getOrDefault(driver, List.of())));\n        r.on(\"POST\", \"/laps\", rest -> new Response(201, \"created lap \" + (++count[0])));\n        for (String[] req : new String[][]{{\"GET\", \"/laps/Ava\"}, {\"POST\", \"/laps\"}, {\"POST\", \"/cars\"}}) {\n            Response res = r.handle(req[0], req[1]);\n            System.out.println(res.status() + \" \" + res.body());\n        }\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "router",
+              "expect": "200 Ava: [58, 56]\n201 created lap 3\n404 no route POST /cars"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Health endpoint",
+      "prompt": "Using a `Map<String, Supplier<String>>`, register `\"/health\"` → `\"UP\"` and `\"/version\"` → `\"1.4.0\"`. For paths `/health`, `/version`, `/nope` print the result or `404`.",
+      "requirements": [
+        "Prints `UP`, `1.4.0`, `404`"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "import java.util.Map;\nimport java.util.function.Supplier;\n\npublic class Main {\n    public static void main(String[] args) {\n        Map<String, Supplier<String>> routes = Map.of(\"/health\", () -> \"UP\", \"/version\", () -> \"1.4.0\");\n        for (String p : new String[]{\"/health\", \"/version\", \"/nope\"}) {\n            Supplier<String> h = routes.get(p);\n            System.out.println(h == null ? \"404\" : h.get());\n        }\n    }\n}\n",
+      "uses": [
+        "java.rest",
+        "java.map"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `UP`, `1.4.0`, `404`",
+          "expect": "UP\n1.4.0\n404"
+        }
+      ],
+      "hints": [
+        "A missing key gives null."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does a REST controller do?",
+      "back": "Maps HTTP methods and paths to Java methods and returns responses."
+    }
+  ]
+}
