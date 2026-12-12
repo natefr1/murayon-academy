@@ -1,0 +1,221 @@
+{
+  "id": "rs-m18-l01",
+  "course": "rust",
+  "module": "rs-m18",
+  "title": "macro_rules!",
+  "minutes": 15,
+  "lang": "rust",
+  "teaches": [
+    "rs.macro-rules"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Code that writes code",
+      "body": "Macros expand at compile time. You've used `println!`, `vec!`, `format!`, `assert_eq!`. Write your own:\n\n```rust\nmacro_rules! square {\n    ($x:expr) => { $x * $x };\n}\nsquare!(7)   // 49\n```\n\nEach rule matches a pattern of tokens (`$x:expr` = any expression, `$name:ident` = an identifier, `$t:ty` = a type) and produces code."
+    },
+    {
+      "type": "read",
+      "title": "A simple macro",
+      "lines": [
+        {
+          "code": "macro_rules! square { ($x:expr) => { $x * $x }; }",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{} {}\", square!(7), square!(2 + 1));",
+          "explain": "Expands to (2 + 1) * (2 + 1) because $x:expr keeps grouping.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`49 9`",
+              "`49 5`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "49 9"
+    },
+    {
+      "type": "teach",
+      "title": "When to use macros",
+      "body": "Prefer functions and generics. Use macros for things functions can't do: variable numbers of arguments, generating items (structs, impls), or compile-time checks. Debug expansions with `cargo expand`."
+    },
+    {
+      "type": "read",
+      "title": "Several rules",
+      "lines": [
+        {
+          "code": "macro_rules! max_of {",
+          "explain": ""
+        },
+        {
+          "code": "    ($x:expr) => { $x };",
+          "explain": "One argument."
+        },
+        {
+          "code": "    ($x:expr, $y:expr) => { if $x > $y { $x } else { $y } };",
+          "explain": "Two arguments."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{} {}\", max_of!(3), max_of!(3, 9));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`3 9`",
+              "`9 9`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "3 9"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "When do macros expand?",
+          "options": [
+            "At compile time",
+            "At run time"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "`$x:expr` matches...",
+          "options": [
+            "any expression",
+            "only identifiers"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Logging macro",
+      "goal": "```\n[INFO] lap 3 recorded\n[WARN] coolant 105C\n```",
+      "file": "main.rs",
+      "start": "",
+      "uses": [
+        "rs.macro-rules"
+      ],
+      "steps": [
+        {
+          "goal": "Write `macro_rules! log` with a rule `($level:ident, $($arg:tt)*)` printing `[LEVEL] ` then the formatted message",
+          "why": "`stringify!` turns the identifier into text; `$($arg)*` forwards everything to format!.",
+          "hint": "",
+          "line": "macro_rules! log {\n    ($level:ident, $($arg:tt)*) => {\n        println!(\"[{}] {}\", stringify!($level), format!($($arg)*))\n    };\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "macro",
+              "regex": "macro_rules!\\s*log",
+              "say": "Define the macro."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Use it twice",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let lap = 3;\n    log!(INFO, \"lap {} recorded\", lap);\n    log!(WARN, \"coolant {}C\", 105);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "log",
+              "expect": "[INFO] lap 3 recorded\n[WARN] coolant 105C"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Cube macro",
+      "prompt": "Write `macro_rules! cube { ($x:expr) => { $x * $x * $x }; }` and print `cube!(3)` and `cube!(1 + 1)`.",
+      "requirements": [
+        "Prints `27` then `8`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "macro_rules! cube {\n    ($x:expr) => {\n        $x * $x * $x\n    };\n}\n\nfn main() {\n    println!(\"{}\", cube!(3));\n    println!(\"{}\", cube!(1 + 1));\n}\n",
+      "uses": [
+        "rs.macro-rules"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `27` then `8`",
+          "expect": "27\n8"
+        }
+      ],
+      "hints": [
+        "Same shape as square!."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "When should you write a macro instead of a function?",
+      "back": "When a function can't express it: variadic arguments or generating items."
+    }
+  ]
+}

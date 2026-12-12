@@ -1,0 +1,222 @@
+{
+  "id": "rs-m18-l02",
+  "course": "rust",
+  "module": "rs-m18",
+  "title": "Repetition",
+  "minutes": 15,
+  "lang": "rust",
+  "teaches": [
+    "rs.macro-repeat"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "$( ... ),*",
+      "body": "`$( $x:expr ),*` matches a comma-separated list; the same `$( ... )*` in the output repeats per item:\n\n```rust\nmacro_rules! sum {\n    ( $( $x:expr ),* ) => { 0 $( + $x )* };\n}\nsum!(58, 61, 57)   // 0 + 58 + 61 + 57\n```\n\n`*` = zero or more, `+` = one or more. This is how `vec![...]` works."
+    },
+    {
+      "type": "read",
+      "title": "sum!",
+      "lines": [
+        {
+          "code": "macro_rules! sum { ( $( $x:expr ),* ) => { 0 $( + $x )* }; }",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{} {}\", sum!(58, 61, 57), sum!());",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`176 0`",
+              "A compile error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "176 0"
+    },
+    {
+      "type": "teach",
+      "title": "Generating items",
+      "body": "Macros can generate structs, impls and functions: e.g. one `unit!(Psi)`, `unit!(Rpm)` line per strong type instead of repeating boilerplate."
+    },
+    {
+      "type": "read",
+      "title": "Generating types",
+      "lines": [
+        {
+          "code": "macro_rules! unit { ($name:ident) => { struct $name(f64); impl $name { fn value(&self) -> f64 { self.0 } } }; }",
+          "explain": ""
+        },
+        {
+          "code": "unit!(Psi);",
+          "explain": ""
+        },
+        {
+          "code": "unit!(Rpm);",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    let p = Psi(14.7); let r = Rpm(6500.0);",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{} {}\", p.value(), r.value());",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`14.7 6500`",
+              "A compile error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "14.7 6500"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "`$( ... ),*` matches...",
+          "options": [
+            "a comma-separated list (zero or more)",
+            "exactly one item"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Can macros generate structs?",
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Map literal",
+      "goal": "```\n{\"seat\": 300, \"turbo\": 900}\n```",
+      "file": "main.rs",
+      "start": "use std::collections::BTreeMap;\n",
+      "uses": [
+        "rs.macro-repeat",
+        "rs.hashmap"
+      ],
+      "steps": [
+        {
+          "goal": "Write `macro_rules! map` taking `$( $k:expr => $v:expr ),*` and building a `BTreeMap`",
+          "why": "",
+          "hint": "",
+          "line": "macro_rules! map {\n    ( $( $k:expr => $v:expr ),* ) => {{\n        let mut m = BTreeMap::new();\n        $( m.insert($k, $v); )*\n        m\n    }};\n}",
+          "explain": "Double braces make the expansion a block expression.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "rep",
+              "regex": "\\$\\(\\s*\\$k\\s*:\\s*expr\\s*=>\\s*\\$v\\s*:\\s*expr\\s*\\)\\s*,\\s*\\*",
+              "say": "Match key => value pairs."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Build a price map and print it",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let prices = map!(\"turbo\" => 900, \"seat\" => 300);\n    println!(\"{:?}\", prices);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "map",
+              "expect": "{\"seat\": 300, \"turbo\": 900}"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Max of many",
+      "prompt": "Write `macro_rules! max_all { ($first:expr $(, $rest:expr)*) => {{ let mut m = $first; $( if $rest > m { m = $rest; } )* m }}; }` and print `max_all!(58, 61, 57)`.",
+      "requirements": [
+        "Prints `61`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "macro_rules! max_all {\n    ($first:expr $(, $rest:expr)*) => {{\n        let mut m = $first;\n        $( if $rest > m { m = $rest; } )*\n        m\n    }};\n}\n\nfn main() {\n    println!(\"{}\", max_all!(58, 61, 57));\n}\n",
+      "uses": [
+        "rs.macro-repeat"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `61`",
+          "expect": "61"
+        }
+      ],
+      "hints": [
+        "Repeat an if per extra argument."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How does vec![...] accept any number of items?",
+      "back": "With macro repetition $( ... ),*."
+    }
+  ]
+}

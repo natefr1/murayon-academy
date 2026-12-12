@@ -1,0 +1,219 @@
+{
+  "id": "rs-m19-l03",
+  "course": "rust",
+  "module": "rs-m19",
+  "title": "Data layout",
+  "minutes": 15,
+  "lang": "rust",
+  "teaches": [
+    "rs.layout"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Memory is the bottleneck",
+      "body": "CPUs fetch memory in 64-byte cache lines. Sequential access over contiguous data is fast; pointer chasing (linked lists, `Vec<Box<T>>`) is slow.\n\n- Prefer `Vec<T>` of values over `Vec<Box<T>>`.\n- **Struct of arrays** (separate `Vec<f32>` for x, y, z) when a hot loop touches only some fields.\n- Iterate 2D data row by row.\n- Smaller types (`f32`, `u16`) fit more per cache line."
+    },
+    {
+      "type": "read",
+      "title": "Sizes",
+      "lines": [
+        {
+          "code": "#[allow(dead_code)] struct Particle { pos: [f32; 3], vel: [f32; 3], color: [f32; 4], life: f32, size: f32 }",
+          "explain": "12 floats."
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{} vs {}\", std::mem::size_of::<Particle>(), std::mem::size_of::<f32>() * 3);",
+          "explain": "A position-only loop loads 48 bytes per particle with AoS, 12 with SoA.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`48 vs 12`",
+              "`12 vs 48`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "48 vs 12"
+    },
+    {
+      "type": "teach",
+      "title": "Let the compiler vectorise",
+      "body": "Simple loops over slices (`for (a, b) in xs.iter_mut().zip(vs)`) compile to SIMD instructions in release builds. Bounds checks often disappear when iterating instead of indexing."
+    },
+    {
+      "type": "read",
+      "title": "Row-major",
+      "lines": [
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let w = 4;",
+          "explain": ""
+        },
+        {
+          "code": "    let grid: Vec<u32> = (1..=12).collect();",
+          "explain": "3 rows × 4 columns, stored row after row."
+        },
+        {
+          "code": "    let row1: u32 = grid[w..2 * w].iter().sum();",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{row1}\");",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`26`",
+              "`15`"
+            ],
+            "answer": 0,
+            "why": "5+6+7+8."
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "26"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Faster to iterate?",
+          "options": [
+            "Vec<T>",
+            "Vec<Box<T>>"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "SoA helps when...",
+          "options": [
+            "a hot loop uses only a few fields of many objects",
+            "objects are used whole"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "SoA particles",
+      "goal": "```\n1000 particles, mean x 1.5\n```",
+      "file": "main.rs",
+      "start": "",
+      "uses": [
+        "rs.layout",
+        "rs.structs",
+        "rs.iterators"
+      ],
+      "steps": [
+        {
+          "goal": "Write `struct Particles { x: Vec<f32>, vx: Vec<f32> }` with `add` and `step(dt)` using `iter_mut().zip`",
+          "why": "",
+          "hint": "",
+          "line": "struct Particles {\n    x: Vec<f32>,\n    vx: Vec<f32>,\n}\n\nimpl Particles {\n    fn add(&mut self, x: f32, vx: f32) {\n        self.x.push(x);\n        self.vx.push(vx);\n    }\n\n    fn step(&mut self, dt: f32) {\n        for (x, v) in self.x.iter_mut().zip(&self.vx) {\n            *x += v * dt;\n        }\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "soa",
+              "regex": "x\\s*:\\s*Vec\\s*<\\s*f32\\s*>\\s*,\\s*vx\\s*:\\s*Vec\\s*<\\s*f32\\s*>",
+              "say": "One Vec per field."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Add 1000 particles, step 3 times by 0.5, print the mean x",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let mut p = Particles { x: Vec::with_capacity(1000), vx: Vec::with_capacity(1000) };\n    for _ in 0..1000 {\n        p.add(0.0, 1.0);\n    }\n    for _ in 0..3 {\n        p.step(0.5);\n    }\n    let mean = p.x.iter().sum::<f32>() / p.x.len() as f32;\n    println!(\"{} particles, mean x {}\", p.x.len(), mean);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "soa",
+              "expect": "1000 particles, mean x 1.5"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Row sums",
+      "prompt": "Store a 3×4 grid `1..=12` in one `Vec<u32>` (row-major) and print each row's sum on one line: `10 26 42`.",
+      "requirements": [
+        "Prints `10 26 42`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "fn main() {\n    let w = 4;\n    let grid: Vec<u32> = (1..=12).collect();\n    let sums: Vec<String> = grid.chunks(w).map(|r| r.iter().sum::<u32>().to_string()).collect();\n    println!(\"{}\", sums.join(\" \"));\n}\n",
+      "uses": [
+        "rs.layout"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `10 26 42`",
+          "expect": "10 26 42"
+        }
+      ],
+      "hints": [
+        "`chunks(w)` gives rows."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why prefer contiguous data?",
+      "back": "Sequential memory access uses CPU caches efficiently."
+    }
+  ]
+}

@@ -1,0 +1,221 @@
+{
+  "id": "rs-m19-l01",
+  "course": "rust",
+  "module": "rs-m19",
+  "title": "Measure first",
+  "minutes": 15,
+  "lang": "rust",
+  "teaches": [
+    "rs.measure"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Release builds and benchmarks",
+      "body": "Debug builds can be 10-50× slower. Always measure `cargo build --release` (or `cargo run --release`).\n\n```rust\nlet t = std::time::Instant::now();\nwork();\nprintln!(\"{:?}\", t.elapsed());\n```\n\nFor real benchmarks use **criterion** (statistics, warm-up) and profilers (`perf`, `cargo flamegraph`, Tracy for games). Fix the algorithm before micro-tuning."
+    },
+    {
+      "type": "read",
+      "title": "Counting work",
+      "lines": [
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let n: u64 = 1000;",
+          "explain": ""
+        },
+        {
+          "code": "    let mut ops = 0u64;",
+          "explain": "Counting gives the same answer on every machine."
+        },
+        {
+          "code": "    for i in 0..n { for _ in (i + 1)..n { ops += 1; } }",
+          "explain": "All pairs: O(n²)."
+        },
+        {
+          "code": "    println!(\"{ops}\");",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`499500`",
+              "`1000`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "499500"
+    },
+    {
+      "type": "teach",
+      "title": "Instant",
+      "body": "`Instant` is monotonic (never jumps with clock changes). `std::hint::black_box(x)` stops the optimiser deleting code whose result you ignore in a quick timing."
+    },
+    {
+      "type": "read",
+      "title": "Timing",
+      "lines": [
+        {
+          "code": "use std::hint::black_box;",
+          "explain": ""
+        },
+        {
+          "code": "use std::time::Instant;",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let t = Instant::now();",
+          "explain": ""
+        },
+        {
+          "code": "    let s: u64 = (0..1000u64).map(black_box).sum();",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{} {}\", s, t.elapsed().as_nanos() < u128::MAX);",
+          "explain": "Real durations vary; this just shows the API."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "499500 true"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which build should you benchmark?",
+          "options": [
+            "--release",
+            "debug"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Best crate for statistically sound benchmarks?",
+          "options": [
+            "criterion",
+            "serde"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "O(n²) vs O(n)",
+      "goal": "```\nslow: dup=true ops=19900\nfast: dup=true ops=200\n```",
+      "file": "main.rs",
+      "start": "use std::collections::HashSet;\n",
+      "uses": [
+        "rs.measure",
+        "rs.sets"
+      ],
+      "steps": [
+        {
+          "goal": "Write `fn slow_dup(v: &[u32], ops: &mut u64) -> bool` checking all pairs",
+          "why": "",
+          "hint": "",
+          "line": "fn slow_dup(v: &[u32], ops: &mut u64) -> bool {\n    let mut found = false;\n    for i in 0..v.len() {\n        for j in (i + 1)..v.len() {\n            *ops += 1;\n            if v[i] == v[j] {\n                found = true;\n            }\n        }\n    }\n    found\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "slow",
+              "regex": "fn\\s+slow_dup",
+              "say": "Write slow_dup."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `fn fast_dup` with a HashSet and compare on 200 numbers with one duplicate",
+          "why": "",
+          "hint": "",
+          "line": "fn fast_dup(v: &[u32], ops: &mut u64) -> bool {\n    let mut seen = HashSet::new();\n    let mut found = false;\n    for &x in v {\n        *ops += 1;\n        if !seen.insert(x) {\n            found = true;\n        }\n    }\n    found\n}\n\nfn main() {\n    let mut v: Vec<u32> = (0..200).collect();\n    v[199] = 5;\n    let (mut a, mut b) = (0, 0);\n    let d1 = slow_dup(&v, &mut a);\n    let d2 = fast_dup(&v, &mut b);\n    println!(\"slow: dup={d1} ops={a}\");\n    println!(\"fast: dup={d2} ops={b}\");\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "ops",
+              "expect": "slow: dup=true ops=19900\nfast: dup=true ops=200"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Binary search steps",
+      "prompt": "Write `fn steps(v: &[u32], target: u32) -> u32` counting binary-search iterations. For `0..1024` and target 1023, print `11`.",
+      "requirements": [
+        "Prints `11`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "fn steps(v: &[u32], target: u32) -> u32 {\n    let (mut lo, mut hi) = (0i64, v.len() as i64 - 1);\n    let mut n = 0;\n    while lo <= hi {\n        n += 1;\n        let mid = ((lo + hi) / 2) as usize;\n        if v[mid] == target {\n            break;\n        }\n        if v[mid] < target {\n            lo = mid as i64 + 1;\n        } else {\n            hi = mid as i64 - 1;\n        }\n    }\n    n\n}\n\nfn main() {\n    let v: Vec<u32> = (0..1024).collect();\n    println!(\"{}\", steps(&v, 1023));\n}\n",
+      "uses": [
+        "rs.measure"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `11`",
+          "expect": "11"
+        }
+      ],
+      "hints": [
+        "Signed bounds avoid underflow."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "First rule of optimisation?",
+      "back": "Measure a release build, then fix the algorithm."
+    }
+  ]
+}

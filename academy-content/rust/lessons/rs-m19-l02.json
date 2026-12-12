@@ -1,0 +1,222 @@
+{
+  "id": "rs-m19-l02",
+  "course": "rust",
+  "module": "rs-m19",
+  "title": "Allocations and clones",
+  "minutes": 15,
+  "lang": "rust",
+  "teaches": [
+    "rs.alloc"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Hidden costs",
+      "body": "- `Vec::with_capacity(n)` / `String::with_capacity(n)` avoid repeated growth.\n- Borrow (`&str`, `&[T]`) instead of cloning.\n- Reuse buffers: `buf.clear()` keeps capacity.\n- `Cow<str>` returns borrowed data when nothing changed, owned only when needed.\n- Avoid `format!` in hot loops; `write!` into an existing String."
+    },
+    {
+      "type": "read",
+      "title": "with_capacity",
+      "lines": [
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let mut v: Vec<u32> = Vec::with_capacity(1000);",
+          "explain": ""
+        },
+        {
+          "code": "    let cap = v.capacity();",
+          "explain": ""
+        },
+        {
+          "code": "    for i in 0..1000 { v.push(i); }",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{}\", v.capacity() == cap);",
+          "explain": "No reallocation happened.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`true`",
+              "`false`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "true"
+    },
+    {
+      "type": "teach",
+      "title": "Counting growth",
+      "body": "A Vec doubles its capacity when full, so pushing 1000 items one by one reallocates about 10 times; each reallocation copies everything."
+    },
+    {
+      "type": "read",
+      "title": "Cow",
+      "lines": [
+        {
+          "code": "use std::borrow::Cow;",
+          "explain": ""
+        },
+        {
+          "code": "fn clean(s: &str) -> Cow<'_, str> { if s.contains(' ') { Cow::Owned(s.replace(' ', \"-\")) } else { Cow::Borrowed(s) } }",
+          "explain": "Allocates only when a change is needed."
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{} {}\", clean(\"RX-7\"), clean(\"RX 7\"));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`RX-7 RX-7`",
+              "`RX-7 RX 7`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "RX-7 RX-7"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `buf.clear()` keep?",
+          "options": [
+            "The allocated capacity",
+            "The elements"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "When does Cow allocate?",
+          "options": [
+            "Only when it needs an owned, changed value",
+            "Always"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Counting reallocations",
+      "goal": "```\nwithout capacity: 9 growths\nwith capacity: 0 growths\n```",
+      "file": "main.rs",
+      "start": "",
+      "uses": [
+        "rs.alloc",
+        "rs.vec"
+      ],
+      "steps": [
+        {
+          "goal": "Write `fn growths(reserve: bool) -> u32` pushing 1000 items and counting capacity changes",
+          "why": "",
+          "hint": "",
+          "line": "fn growths(reserve: bool) -> u32 {\n    let mut v: Vec<u32> = if reserve { Vec::with_capacity(1000) } else { Vec::new() };\n    let mut cap = v.capacity();\n    let mut n = 0;\n    for i in 0..1000 {\n        v.push(i);\n        if v.capacity() != cap {\n            n += 1;\n            cap = v.capacity();\n        }\n    }\n    n\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "fn",
+              "regex": "fn\\s+growths",
+              "say": "Write growths."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Print both",
+          "why": "Rust's Vec starts at 4 then doubles: 4, 8, … 1024.",
+          "hint": "",
+          "line": "fn main() {\n    println!(\"without capacity: {} growths\", growths(false));\n    println!(\"with capacity: {} growths\", growths(true));\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "growth",
+              "expect": "without capacity: 9 growths\nwith capacity: 0 growths"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Reuse a buffer",
+      "prompt": "Create `let mut buf = String::with_capacity(64);`. In a loop over `[\"58\", \"61\", \"57\"]`, `clear()` it, `push_str(\"lap \")`, `push_str(t)`, and print it. Then print whether the capacity is still at least 64 (`true`).",
+      "requirements": [
+        "Prints the three lines then `true`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "fn main() {\n    let mut buf = String::with_capacity(64);\n    for t in [\"58\", \"61\", \"57\"] {\n        buf.clear();\n        buf.push_str(\"lap \");\n        buf.push_str(t);\n        println!(\"{buf}\");\n    }\n    println!(\"{}\", buf.capacity() >= 64);\n}\n",
+      "uses": [
+        "rs.alloc"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints the three lines then `true`",
+          "expect": "lap 58\nlap 61\nlap 57\ntrue"
+        }
+      ],
+      "hints": [
+        "clear keeps capacity."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why use with_capacity?",
+      "back": "To allocate once instead of growing repeatedly."
+    }
+  ]
+}

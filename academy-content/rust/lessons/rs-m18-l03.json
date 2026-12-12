@@ -1,0 +1,235 @@
+{
+  "id": "rs-m18-l03",
+  "course": "rust",
+  "module": "rs-m18",
+  "title": "Procedural macros",
+  "minutes": 12,
+  "lang": "rust",
+  "teaches": [
+    "rs.proc-macros"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "derive and attributes",
+      "body": "**Procedural macros** are Rust functions that run at compile time on your code's tokens:\n\n- **derive**: `#[derive(Serialize, Deserialize)]` (serde), `#[derive(Parser)]` (clap).\n- **attribute**: `#[tokio::main]`, `#[test]`, `#[get(\"/laps\")]`.\n- **function-like**: `sqlx::query!(\"SELECT ...\")` (checks SQL at compile time!).\n\nThey live in their own crate (`proc-macro = true`) using `syn` and `quote`. You'll mostly **use** them; write one when a pattern repeats across many types."
+    },
+    {
+      "type": "read",
+      "title": "clap derive (reference)",
+      "lines": [
+        {
+          "code": "#[derive(Parser)]",
+          "explain": "Generates a full command-line parser."
+        },
+        {
+          "code": "struct Args {",
+          "explain": ""
+        },
+        {
+          "code": "    #[arg(long, default_value_t = 2)]",
+          "explain": ""
+        },
+        {
+          "code": "    rotors: u32,",
+          "explain": ""
+        },
+        {
+          "code": "    #[arg(long)]",
+          "explain": ""
+        },
+        {
+          "code": "    boost: f64,",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "let args = Args::parse();   // --rotors 3 --boost 1.2, with --help for free",
+          "explain": ""
+        }
+      ],
+      "intro": "Read along."
+    },
+    {
+      "type": "teach",
+      "title": "Built-in derives you already use",
+      "body": "`Debug`, `Clone`, `Copy`, `PartialEq`, `Eq`, `Hash`, `PartialOrd`, `Ord`, `Default` are derive macros shipped with the compiler."
+    },
+    {
+      "type": "read",
+      "title": "Hash derive for map keys",
+      "lines": [
+        {
+          "code": "use std::collections::HashMap;",
+          "explain": ""
+        },
+        {
+          "code": "#[derive(Debug, PartialEq, Eq, Hash)]",
+          "explain": "Required for HashMap keys."
+        },
+        {
+          "code": "enum Track { Cota, Laguna }",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    let mut best: HashMap<Track, u32> = HashMap::new();",
+          "explain": ""
+        },
+        {
+          "code": "    best.insert(Track::Cota, 128);",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{:?}\", best.get(&Track::Cota));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`Some(128)`",
+              "A compile error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "Some(128)"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which kind is `#[tokio::main]`?",
+          "options": [
+            "An attribute macro",
+            "A derive macro"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Where do proc macros live?",
+          "options": [
+            "In a separate proc-macro crate",
+            "In main.rs"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Derived keys",
+      "goal": "```\nLaguna: 2 laps\nCota: 1 laps\n```",
+      "file": "main.rs",
+      "start": "use std::collections::BTreeMap;\n",
+      "uses": [
+        "rs.proc-macros",
+        "rs.derive",
+        "rs.hashmap"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `#[derive(Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Clone, Copy)] enum Track { Laguna, Cota }`",
+          "why": "Ord lets it be a BTreeMap key; order follows declaration.",
+          "hint": "",
+          "line": "#[derive(Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Clone, Copy)]\nenum Track {\n    Laguna,\n    Cota,\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "derive",
+              "regex": "#\\[derive\\([^)]*Hash[^)]*\\)\\]",
+              "say": "Derive Hash among others."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Count laps per track in a `BTreeMap<Track, u32>` and print",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let laps = [Track::Laguna, Track::Cota, Track::Laguna];\n    let mut counts: BTreeMap<Track, u32> = BTreeMap::new();\n    for t in laps {\n        *counts.entry(t).or_insert(0) += 1;\n    }\n    for (t, n) in &counts {\n        println!(\"{:?}: {} laps\", t, n);\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "derive",
+              "expect": "Laguna: 2 laps\nCota: 1 laps"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Ordered results",
+      "prompt": "Declare `#[derive(Debug, PartialEq, Eq, PartialOrd, Ord)] struct Time(u32);`, sort `vec![Time(61), Time(57)]`, and print it with `{:?}`.",
+      "requirements": [
+        "Prints `[Time(57), Time(61)]`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "#[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]\nstruct Time(u32);\n\nfn main() {\n    let mut v = vec![Time(61), Time(57)];\n    v.sort();\n    println!(\"{:?}\", v);\n}\n",
+      "uses": [
+        "rs.proc-macros",
+        "rs.derive"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `[Time(57), Time(61)]`",
+          "expect": "[Time(57), Time(61)]"
+        }
+      ],
+      "hints": [
+        "Ord comes from derive."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Name three kinds of procedural macros.",
+      "back": "Derive, attribute and function-like."
+    }
+  ]
+}
