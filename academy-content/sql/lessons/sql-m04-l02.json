@@ -1,0 +1,165 @@
+{
+  "id": "sql-m04-l02",
+  "course": "sql",
+  "module": "sql-m04",
+  "title": "GROUP BY",
+  "minutes": 15,
+  "lang": "sql",
+  "teaches": [
+    "sql.groupby"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "One row per group",
+      "body": "`GROUP BY make` splits rows into groups and runs the aggregates per group:\n\n```sql\nSELECT make, COUNT(*), AVG(hp) FROM cars GROUP BY make;\n```\n\nEvery selected column must be either in GROUP BY or inside an aggregate."
+    },
+    {
+      "type": "read",
+      "title": "Per make",
+      "lines": [
+        {
+          "code": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);",
+          "explain": "The sample `cars` table."
+        },
+        {
+          "code": "SELECT make, COUNT(*) AS n, MAX(hp) AS top FROM cars GROUP BY make ORDER BY n DESC, make;",
+          "explain": "",
+          "predict": {
+            "question": "How many Mazdas?",
+            "options": [
+              "3",
+              "2"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "make | n | top\nMazda | 3 | 255\nToyota | 2 | 320\nNissan | 1 | 205"
+    },
+    {
+      "type": "teach",
+      "title": "Grouping by an expression",
+      "body": "Group by a computed value: decade, price band, month of an order date (`substr(date, 1, 7)`)."
+    },
+    {
+      "type": "read",
+      "title": "By decade",
+      "lines": [
+        {
+          "code": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);",
+          "explain": "The sample `cars` table."
+        },
+        {
+          "code": "SELECT ((year / 10) * 10) || 's' AS decade, COUNT(*) AS n FROM cars GROUP BY decade ORDER BY decade;",
+          "explain": "",
+          "predict": {
+            "question": "Cars from the 1990s?",
+            "options": [
+              "4",
+              "2"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "decade | n\n1980s | 2\n1990s | 4"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What must a selected non-aggregate column be?",
+          "options": [
+            "In GROUP BY",
+            "Unique"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How many rows does GROUP BY make return?",
+          "options": [
+            "One per make",
+            "One per car"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Monthly sales",
+      "goal": "```\nmonth | orders | revenue\n2026-11 | 3 | 3950\n2026-12 | 2 | 690\n```",
+      "file": "main.sql",
+      "start": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\nCREATE TABLE customers (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  city TEXT\n);\nINSERT INTO customers (name, city) VALUES\n  ('Ava', 'Houston'), ('Sam', 'Austin'), ('Leo', 'Houston'), ('Mia', 'Dallas');\nCREATE TABLE orders (\n  id INTEGER PRIMARY KEY,\n  customer_id INTEGER REFERENCES customers(id),\n  part TEXT NOT NULL,\n  amount INTEGER NOT NULL,\n  ordered_on TEXT\n);\nINSERT INTO orders (customer_id, part, amount, ordered_on) VALUES\n  (1, 'intake', 250, '2026-11-02'),\n  (1, 'coilovers', 1200, '2026-11-20'),\n  (2, 'turbo', 2500, '2026-11-05'),\n  (3, 'seals', 90, '2026-12-01'),\n  (1, 'exhaust', 600, '2026-12-03');\n\n",
+      "uses": [
+        "sql.groupby",
+        "sql.aggregates"
+      ],
+      "steps": [
+        {
+          "goal": "Group orders by month",
+          "why": "",
+          "hint": "",
+          "line": "SELECT substr(ordered_on, 1, 7) AS month, COUNT(*) AS orders, SUM(amount) AS revenue\nFROM orders\nGROUP BY month\nORDER BY month;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "monthly",
+              "expect": "month | orders | revenue\n2026-11 | 3 | 3950\n2026-12 | 2 | 690"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Average price per make",
+      "prompt": "Select `make` and the average price as an integer (`CAST(AVG(price) AS INTEGER) AS avg_price`), ordered by make.",
+      "requirements": [
+        "Shows three makes with average prices"
+      ],
+      "file": "main.sql",
+      "start": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\n\n",
+      "solution": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\nSELECT make, CAST(AVG(price) AS INTEGER) AS avg_price FROM cars GROUP BY make ORDER BY make;\n",
+      "uses": [
+        "sql.groupby"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows three makes with average prices",
+          "expect": "make | avg_price\nMazda | 24000\nNissan | 15000\nToyota | 47500"
+        }
+      ],
+      "hints": [
+        "GROUP BY make."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does GROUP BY do?",
+      "back": "Splits rows into groups so aggregates run per group."
+    }
+  ]
+}

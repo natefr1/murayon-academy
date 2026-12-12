@@ -1,0 +1,165 @@
+{
+  "id": "sql-m04-l01",
+  "course": "sql",
+  "module": "sql-m04",
+  "title": "Aggregate functions",
+  "minutes": 12,
+  "lang": "sql",
+  "teaches": [
+    "sql.aggregates"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Many rows, one answer",
+      "body": "Aggregates collapse rows into a single value:\n\n```sql\nSELECT COUNT(*), AVG(hp), MIN(price), MAX(price), SUM(price) FROM cars;\n```\n\nThey ignore NULLs (except `COUNT(*)`). `COUNT(DISTINCT make)` counts different values."
+    },
+    {
+      "type": "read",
+      "title": "Fleet stats",
+      "lines": [
+        {
+          "code": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);",
+          "explain": "The sample `cars` table."
+        },
+        {
+          "code": "SELECT COUNT(*) AS cars, COUNT(DISTINCT make) AS makes, MAX(hp) AS top_hp, SUM(price) AS total FROM cars;",
+          "explain": "",
+          "predict": {
+            "question": "How many makes?",
+            "options": [
+              "3",
+              "6"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "cars | makes | top_hp | total\n6 | 3 | 320 | 182000"
+    },
+    {
+      "type": "teach",
+      "title": "Averages and rounding",
+      "body": "`AVG` returns a decimal; wrap it in `round(…, 1)` for display."
+    },
+    {
+      "type": "read",
+      "title": "Average power",
+      "lines": [
+        {
+          "code": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);",
+          "explain": "The sample `cars` table."
+        },
+        {
+          "code": "SELECT round(AVG(hp), 1) AS avg_hp FROM cars;",
+          "explain": "",
+          "predict": {
+            "question": "About what?",
+            "options": [
+              "204",
+              "320"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "avg_hp\n204"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Do aggregates count NULLs?",
+          "options": [
+            "No, except COUNT(*)",
+            "Yes"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How do you count different makes?",
+          "options": [
+            "`COUNT(DISTINCT make)`",
+            "`COUNT(make)`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Mazda summary",
+      "goal": "```\nmazdas | cheapest | priciest\n3 | 9000 | 45000\n```",
+      "file": "main.sql",
+      "start": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\n\n",
+      "uses": [
+        "sql.aggregates",
+        "sql.where"
+      ],
+      "steps": [
+        {
+          "goal": "Count Mazdas and show their price range",
+          "why": "",
+          "hint": "",
+          "line": "SELECT COUNT(*) AS mazdas, MIN(price) AS cheapest, MAX(price) AS priciest\nFROM cars\nWHERE make = 'Mazda';",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "mazda",
+              "expect": "mazdas | cheapest | priciest\n3 | 9000 | 45000"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Total power",
+      "prompt": "Select the sum of `hp` for cars built before 1991 as `total_hp`.",
+      "requirements": [
+        "Shows `total_hp` = 444"
+      ],
+      "file": "main.sql",
+      "start": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\n\n",
+      "solution": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\nSELECT SUM(hp) AS total_hp FROM cars WHERE year < 1991;\n",
+      "uses": [
+        "sql.aggregates"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `total_hp` = 444",
+          "expect": "total_hp\n444"
+        }
+      ],
+      "hints": [
+        "SUM with a WHERE."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Name five aggregate functions.",
+      "back": "COUNT, SUM, AVG, MIN, MAX."
+    }
+  ]
+}

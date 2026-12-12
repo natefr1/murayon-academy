@@ -1,0 +1,228 @@
+{
+  "id": "sql-m15-l03",
+  "course": "sql",
+  "module": "sql-m15",
+  "title": "Capstone: shop analytics",
+  "minutes": 20,
+  "lang": "sql",
+  "teaches": [
+    "sql.capstone"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Everything together",
+      "body": "The capstone builds a small analytics layer for the shop: a normalized schema with constraints, data loaded in a transaction, an index for the main filter, a view, and a report using joins, CTEs and window functions."
+    },
+    {
+      "type": "read",
+      "title": "Month-over-month with LAG",
+      "lines": [
+        {
+          "code": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\nCREATE TABLE customers (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  city TEXT\n);\nINSERT INTO customers (name, city) VALUES\n  ('Ava', 'Houston'), ('Sam', 'Austin'), ('Leo', 'Houston'), ('Mia', 'Dallas');\nCREATE TABLE orders (\n  id INTEGER PRIMARY KEY,\n  customer_id INTEGER REFERENCES customers(id),\n  part TEXT NOT NULL,\n  amount INTEGER NOT NULL,\n  ordered_on TEXT\n);\nINSERT INTO orders (customer_id, part, amount, ordered_on) VALUES\n  (1, 'intake', 250, '2026-11-02'),\n  (1, 'coilovers', 1200, '2026-11-20'),\n  (2, 'turbo', 2500, '2026-11-05'),\n  (3, 'seals', 90, '2026-12-01'),\n  (1, 'exhaust', 600, '2026-12-03');",
+          "explain": "Sample shop data."
+        },
+        {
+          "code": "WITH m AS (SELECT substr(ordered_on, 1, 7) AS month, SUM(amount) AS revenue FROM orders GROUP BY month) SELECT month, revenue, revenue - LAG(revenue) OVER (ORDER BY month) AS change FROM m;",
+          "explain": "",
+          "predict": {
+            "question": "December change?",
+            "options": [
+              "-3260",
+              "690"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "month | revenue | change\n2026-11 | 3950 | NULL\n2026-12 | 690 | -3260"
+    },
+    {
+      "type": "teach",
+      "title": "Report quality",
+      "body": "Name columns clearly, round money, order results, and make sure totals reconcile with the raw data."
+    },
+    {
+      "type": "read",
+      "title": "Reconcile",
+      "lines": [
+        {
+          "code": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\nCREATE TABLE customers (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  city TEXT\n);\nINSERT INTO customers (name, city) VALUES\n  ('Ava', 'Houston'), ('Sam', 'Austin'), ('Leo', 'Houston'), ('Mia', 'Dallas');\nCREATE TABLE orders (\n  id INTEGER PRIMARY KEY,\n  customer_id INTEGER REFERENCES customers(id),\n  part TEXT NOT NULL,\n  amount INTEGER NOT NULL,\n  ordered_on TEXT\n);\nINSERT INTO orders (customer_id, part, amount, ordered_on) VALUES\n  (1, 'intake', 250, '2026-11-02'),\n  (1, 'coilovers', 1200, '2026-11-20'),\n  (2, 'turbo', 2500, '2026-11-05'),\n  (3, 'seals', 90, '2026-12-01'),\n  (1, 'exhaust', 600, '2026-12-03');",
+          "explain": ""
+        },
+        {
+          "code": "SELECT (SELECT SUM(amount) FROM orders) AS raw, (SELECT SUM(s) FROM (SELECT SUM(amount) AS s FROM orders GROUP BY customer_id)) AS by_customer;",
+          "explain": "",
+          "predict": {
+            "question": "Do they match?",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "raw | by_customer\n4640 | 4640"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why reconcile report totals?",
+          "options": [
+            "To prove the joins did not drop or duplicate rows",
+            "For formatting"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Which feature compares a month to the previous?",
+          "options": [
+            "LAG",
+            "HAVING"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Shop analytics",
+      "goal": "```\ncity | customers | revenue | rank\nAustin | 1 | 2500 | 1\nHouston | 2 | 2140 | 2\nDallas | 1 | 0 | 3\n```",
+      "file": "main.sql",
+      "start": "",
+      "uses": [
+        "sql.capstone",
+        "sql.transactions",
+        "sql.indexes",
+        "sql.views",
+        "sql.cte",
+        "sql.ranking",
+        "sql.leftjoin"
+      ],
+      "steps": [
+        {
+          "goal": "Schema with constraints",
+          "why": "",
+          "hint": "",
+          "line": "CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT NOT NULL, city TEXT NOT NULL);\nCREATE TABLE orders (\n  id INTEGER PRIMARY KEY,\n  customer_id INTEGER NOT NULL REFERENCES customers(id),\n  amount INTEGER NOT NULL CHECK (amount > 0)\n);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "schema",
+              "regex": "CHECK\\s*\\(amount\\s*>\\s*0\\)",
+              "say": "Add the constraints."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        },
+        {
+          "goal": "Load data in one transaction and index the foreign key",
+          "why": "",
+          "hint": "",
+          "line": "BEGIN;\nINSERT INTO customers (name, city) VALUES ('Ava', 'Houston'), ('Sam', 'Austin'), ('Leo', 'Houston'), ('Mia', 'Dallas');\nINSERT INTO orders (customer_id, amount) VALUES (1, 250), (1, 1200), (2, 2500), (3, 90), (1, 600);\nCOMMIT;\nCREATE INDEX idx_orders_customer ON orders(customer_id);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "load",
+              "regex": "COMMIT;",
+              "say": "Commit the load."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        },
+        {
+          "goal": "A per-customer view, then a ranked city report with a CTE",
+          "why": "",
+          "hint": "",
+          "line": "CREATE VIEW customer_revenue AS\nSELECT c.id, c.city, COALESCE(SUM(o.amount), 0) AS revenue\nFROM customers c LEFT JOIN orders o ON o.customer_id = c.id\nGROUP BY c.id;\n\nWITH city AS (\n  SELECT city, COUNT(*) AS customers, SUM(revenue) AS revenue\n  FROM customer_revenue GROUP BY city\n)\nSELECT city, customers, revenue, RANK() OVER (ORDER BY revenue DESC) AS rank\nFROM city\nORDER BY rank;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "report",
+              "expect": "city | customers | revenue | rank\nAustin | 1 | 2500 | 1\nHouston | 2 | 2140 | 2\nDallas | 1 | 0 | 3"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Best month",
+      "prompt": "Using a CTE of monthly revenue from the shop data, select the month with the highest revenue: `month | revenue`.",
+      "requirements": [
+        "Shows 2026-11 | 3950"
+      ],
+      "file": "main.sql",
+      "start": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\nCREATE TABLE customers (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  city TEXT\n);\nINSERT INTO customers (name, city) VALUES\n  ('Ava', 'Houston'), ('Sam', 'Austin'), ('Leo', 'Houston'), ('Mia', 'Dallas');\nCREATE TABLE orders (\n  id INTEGER PRIMARY KEY,\n  customer_id INTEGER REFERENCES customers(id),\n  part TEXT NOT NULL,\n  amount INTEGER NOT NULL,\n  ordered_on TEXT\n);\nINSERT INTO orders (customer_id, part, amount, ordered_on) VALUES\n  (1, 'intake', 250, '2026-11-02'),\n  (1, 'coilovers', 1200, '2026-11-20'),\n  (2, 'turbo', 2500, '2026-11-05'),\n  (3, 'seals', 90, '2026-12-01'),\n  (1, 'exhaust', 600, '2026-12-03');\n\n",
+      "solution": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\nCREATE TABLE customers (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  city TEXT\n);\nINSERT INTO customers (name, city) VALUES\n  ('Ava', 'Houston'), ('Sam', 'Austin'), ('Leo', 'Houston'), ('Mia', 'Dallas');\nCREATE TABLE orders (\n  id INTEGER PRIMARY KEY,\n  customer_id INTEGER REFERENCES customers(id),\n  part TEXT NOT NULL,\n  amount INTEGER NOT NULL,\n  ordered_on TEXT\n);\nINSERT INTO orders (customer_id, part, amount, ordered_on) VALUES\n  (1, 'intake', 250, '2026-11-02'),\n  (1, 'coilovers', 1200, '2026-11-20'),\n  (2, 'turbo', 2500, '2026-11-05'),\n  (3, 'seals', 90, '2026-12-01'),\n  (1, 'exhaust', 600, '2026-12-03');\nWITH m AS (SELECT substr(ordered_on, 1, 7) AS month, SUM(amount) AS revenue FROM orders GROUP BY month) SELECT month, revenue FROM m ORDER BY revenue DESC LIMIT 1;\n",
+      "uses": [
+        "sql.capstone"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows 2026-11 | 3950",
+          "expect": "month | revenue\n2026-11 | 3950"
+        }
+      ],
+      "hints": [
+        "CTE, ORDER BY, LIMIT."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does the SQL capstone combine?",
+      "back": "Schema design, transactions, indexes, views, CTEs and window functions."
+    }
+  ]
+}

@@ -1,0 +1,164 @@
+{
+  "id": "sql-m05-l02",
+  "course": "sql",
+  "module": "sql-m05",
+  "title": "LEFT JOIN",
+  "minutes": 15,
+  "lang": "sql",
+  "teaches": [
+    "sql.leftjoin"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Keep everything on the left",
+      "body": "A `LEFT JOIN` keeps **every** row from the left table; where there's no match, the right side's columns are NULL. Perfect for \"including those with none\":\n\n```sql\nSELECT c.name, COUNT(o.id) AS orders\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nGROUP BY c.id;\n```"
+    },
+    {
+      "type": "read",
+      "title": "Including zero",
+      "lines": [
+        {
+          "code": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\nCREATE TABLE customers (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  city TEXT\n);\nINSERT INTO customers (name, city) VALUES\n  ('Ava', 'Houston'), ('Sam', 'Austin'), ('Leo', 'Houston'), ('Mia', 'Dallas');\nCREATE TABLE orders (\n  id INTEGER PRIMARY KEY,\n  customer_id INTEGER REFERENCES customers(id),\n  part TEXT NOT NULL,\n  amount INTEGER NOT NULL,\n  ordered_on TEXT\n);\nINSERT INTO orders (customer_id, part, amount, ordered_on) VALUES\n  (1, 'intake', 250, '2026-11-02'),\n  (1, 'coilovers', 1200, '2026-11-20'),\n  (2, 'turbo', 2500, '2026-11-05'),\n  (3, 'seals', 90, '2026-12-01'),\n  (1, 'exhaust', 600, '2026-12-03');",
+          "explain": "Sample shop data: cars, customers and orders."
+        },
+        {
+          "code": "SELECT c.name, COUNT(o.id) AS orders FROM customers c LEFT JOIN orders o ON o.customer_id = c.id GROUP BY c.id ORDER BY c.id;",
+          "explain": "",
+          "predict": {
+            "question": "Orders for Mia?",
+            "options": [
+              "0",
+              "She is missing"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "name | orders\nAva | 3\nSam | 1\nLeo | 1\nMia | 0"
+    },
+    {
+      "type": "teach",
+      "title": "Finding missing rows",
+      "body": "\"Customers who never ordered\": LEFT JOIN, then keep rows where the right side IS NULL (an **anti-join**)."
+    },
+    {
+      "type": "read",
+      "title": "Anti-join",
+      "lines": [
+        {
+          "code": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\nCREATE TABLE customers (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  city TEXT\n);\nINSERT INTO customers (name, city) VALUES\n  ('Ava', 'Houston'), ('Sam', 'Austin'), ('Leo', 'Houston'), ('Mia', 'Dallas');\nCREATE TABLE orders (\n  id INTEGER PRIMARY KEY,\n  customer_id INTEGER REFERENCES customers(id),\n  part TEXT NOT NULL,\n  amount INTEGER NOT NULL,\n  ordered_on TEXT\n);\nINSERT INTO orders (customer_id, part, amount, ordered_on) VALUES\n  (1, 'intake', 250, '2026-11-02'),\n  (1, 'coilovers', 1200, '2026-11-20'),\n  (2, 'turbo', 2500, '2026-11-05'),\n  (3, 'seals', 90, '2026-12-01'),\n  (1, 'exhaust', 600, '2026-12-03');",
+          "explain": "Sample shop data: cars, customers and orders."
+        },
+        {
+          "code": "SELECT c.name FROM customers c LEFT JOIN orders o ON o.customer_id = c.id WHERE o.id IS NULL;",
+          "explain": "",
+          "predict": {
+            "question": "Who never ordered?",
+            "options": [
+              "Mia",
+              "Leo"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "name\nMia"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "LEFT JOIN keeps?",
+          "options": [
+            "All left rows, matched or not",
+            "Only matches"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why COUNT(o.id) and not COUNT(*)?",
+          "options": [
+            "COUNT(*) would count the NULL row as 1",
+            "It is faster"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Inactive customers",
+      "goal": "```\nname | city\nMia | Dallas\n```",
+      "file": "main.sql",
+      "start": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\nCREATE TABLE customers (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  city TEXT\n);\nINSERT INTO customers (name, city) VALUES\n  ('Ava', 'Houston'), ('Sam', 'Austin'), ('Leo', 'Houston'), ('Mia', 'Dallas');\nCREATE TABLE orders (\n  id INTEGER PRIMARY KEY,\n  customer_id INTEGER REFERENCES customers(id),\n  part TEXT NOT NULL,\n  amount INTEGER NOT NULL,\n  ordered_on TEXT\n);\nINSERT INTO orders (customer_id, part, amount, ordered_on) VALUES\n  (1, 'intake', 250, '2026-11-02'),\n  (1, 'coilovers', 1200, '2026-11-20'),\n  (2, 'turbo', 2500, '2026-11-05'),\n  (3, 'seals', 90, '2026-12-01'),\n  (1, 'exhaust', 600, '2026-12-03');\n\n",
+      "uses": [
+        "sql.leftjoin"
+      ],
+      "steps": [
+        {
+          "goal": "Find customers with no orders",
+          "why": "",
+          "hint": "",
+          "line": "SELECT c.name, c.city\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nWHERE o.id IS NULL;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "inactive",
+              "expect": "name | city\nMia | Dallas"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Spend with zeros",
+      "prompt": "Select each customer's `name` and total spend as `COALESCE(SUM(o.amount), 0) AS spent`, ordered by customer id.",
+      "requirements": [
+        "Shows all four customers, Mia with 0"
+      ],
+      "file": "main.sql",
+      "start": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\nCREATE TABLE customers (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  city TEXT\n);\nINSERT INTO customers (name, city) VALUES\n  ('Ava', 'Houston'), ('Sam', 'Austin'), ('Leo', 'Houston'), ('Mia', 'Dallas');\nCREATE TABLE orders (\n  id INTEGER PRIMARY KEY,\n  customer_id INTEGER REFERENCES customers(id),\n  part TEXT NOT NULL,\n  amount INTEGER NOT NULL,\n  ordered_on TEXT\n);\nINSERT INTO orders (customer_id, part, amount, ordered_on) VALUES\n  (1, 'intake', 250, '2026-11-02'),\n  (1, 'coilovers', 1200, '2026-11-20'),\n  (2, 'turbo', 2500, '2026-11-05'),\n  (3, 'seals', 90, '2026-12-01'),\n  (1, 'exhaust', 600, '2026-12-03');\n\n",
+      "solution": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\nCREATE TABLE customers (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  city TEXT\n);\nINSERT INTO customers (name, city) VALUES\n  ('Ava', 'Houston'), ('Sam', 'Austin'), ('Leo', 'Houston'), ('Mia', 'Dallas');\nCREATE TABLE orders (\n  id INTEGER PRIMARY KEY,\n  customer_id INTEGER REFERENCES customers(id),\n  part TEXT NOT NULL,\n  amount INTEGER NOT NULL,\n  ordered_on TEXT\n);\nINSERT INTO orders (customer_id, part, amount, ordered_on) VALUES\n  (1, 'intake', 250, '2026-11-02'),\n  (1, 'coilovers', 1200, '2026-11-20'),\n  (2, 'turbo', 2500, '2026-11-05'),\n  (3, 'seals', 90, '2026-12-01'),\n  (1, 'exhaust', 600, '2026-12-03');\nSELECT c.name, COALESCE(SUM(o.amount), 0) AS spent FROM customers c LEFT JOIN orders o ON o.customer_id = c.id GROUP BY c.id ORDER BY c.id;\n",
+      "uses": [
+        "sql.leftjoin"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows all four customers, Mia with 0",
+          "expect": "name | spent\nAva | 2050\nSam | 2500\nLeo | 90\nMia | 0"
+        }
+      ],
+      "hints": [
+        "LEFT JOIN + COALESCE."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you find rows with no match?",
+      "back": "LEFT JOIN, then WHERE right.id IS NULL."
+    }
+  ]
+}

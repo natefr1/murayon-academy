@@ -1,0 +1,172 @@
+{
+  "id": "sql-m09-l01",
+  "course": "sql",
+  "module": "sql-m09",
+  "title": "All or nothing",
+  "minutes": 15,
+  "lang": "sql",
+  "teaches": [
+    "sql.transactions"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Transactions",
+      "body": "A **transaction** groups statements so they all happen or none do:\n\n```sql\nBEGIN;\nUPDATE accounts SET balance = balance - 200 WHERE owner = 'Ava';\nUPDATE accounts SET balance = balance + 200 WHERE owner = 'Sam';\nCOMMIT;\n```\n\n`ROLLBACK` undoes everything since BEGIN. Without a transaction, a crash between the two updates would make money vanish."
+    },
+    {
+      "type": "read",
+      "title": "Commit",
+      "lines": [
+        {
+          "code": "CREATE TABLE accounts (id INTEGER PRIMARY KEY, owner TEXT, balance INTEGER CHECK (balance >= 0));\nINSERT INTO accounts (owner, balance) VALUES ('Ava', 500), ('Sam', 100);",
+          "explain": ""
+        },
+        {
+          "code": "BEGIN; UPDATE accounts SET balance = balance - 200 WHERE owner = 'Ava'; UPDATE accounts SET balance = balance + 200 WHERE owner = 'Sam'; COMMIT;",
+          "explain": ""
+        },
+        {
+          "code": "SELECT owner, balance FROM accounts;",
+          "explain": "",
+          "predict": {
+            "question": "Total money?",
+            "options": [
+              "600, unchanged",
+              "800"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "owner | balance\nAva | 300\nSam | 300"
+    },
+    {
+      "type": "teach",
+      "title": "Rollback",
+      "body": "If something goes wrong partway, roll back and nothing is half-done."
+    },
+    {
+      "type": "read",
+      "title": "Rollback",
+      "lines": [
+        {
+          "code": "CREATE TABLE accounts (id INTEGER PRIMARY KEY, owner TEXT, balance INTEGER CHECK (balance >= 0));\nINSERT INTO accounts (owner, balance) VALUES ('Ava', 500), ('Sam', 100);",
+          "explain": ""
+        },
+        {
+          "code": "BEGIN; UPDATE accounts SET balance = 0 WHERE owner = 'Ava'; ROLLBACK;",
+          "explain": "Changed our mind."
+        },
+        {
+          "code": "SELECT balance FROM accounts WHERE owner = 'Ava';",
+          "explain": "",
+          "predict": {
+            "question": "Balance?",
+            "options": [
+              "500",
+              "0"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "balance\n500"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does ROLLBACK do?",
+          "options": [
+            "Undoes changes since BEGIN",
+            "Deletes the table"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why wrap a transfer in a transaction?",
+          "options": [
+            "So both updates happen or neither does",
+            "For speed only"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Safe transfer",
+      "goal": "```\nowner | balance\nAva | 350\nSam | 250\n```",
+      "file": "main.sql",
+      "start": "CREATE TABLE accounts (id INTEGER PRIMARY KEY, owner TEXT, balance INTEGER CHECK (balance >= 0));\nINSERT INTO accounts (owner, balance) VALUES ('Ava', 500), ('Sam', 100);\n\n",
+      "uses": [
+        "sql.transactions"
+      ],
+      "steps": [
+        {
+          "goal": "Transfer 150 from Ava to Sam inside a transaction, then show balances",
+          "why": "",
+          "hint": "",
+          "line": "BEGIN;\nUPDATE accounts SET balance = balance - 150 WHERE owner = 'Ava';\nUPDATE accounts SET balance = balance + 150 WHERE owner = 'Sam';\nCOMMIT;\nSELECT owner, balance FROM accounts;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "transfer",
+              "expect": "owner | balance\nAva | 350\nSam | 250"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Abort",
+      "prompt": "Begin a transaction, give Sam 1000, roll back, and show Sam's balance.",
+      "requirements": [
+        "Shows 100"
+      ],
+      "file": "main.sql",
+      "start": "CREATE TABLE accounts (id INTEGER PRIMARY KEY, owner TEXT, balance INTEGER CHECK (balance >= 0));\nINSERT INTO accounts (owner, balance) VALUES ('Ava', 500), ('Sam', 100);\n\n",
+      "solution": "CREATE TABLE accounts (id INTEGER PRIMARY KEY, owner TEXT, balance INTEGER CHECK (balance >= 0));\nINSERT INTO accounts (owner, balance) VALUES ('Ava', 500), ('Sam', 100);\nBEGIN;\nUPDATE accounts SET balance = balance + 1000 WHERE owner = 'Sam';\nROLLBACK;\nSELECT balance FROM accounts WHERE owner = 'Sam';\n",
+      "uses": [
+        "sql.transactions"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows 100",
+          "expect": "balance\n100"
+        }
+      ],
+      "hints": [
+        "ROLLBACK undoes it."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a transaction?",
+      "back": "A group of statements that succeed or fail together."
+    }
+  ]
+}

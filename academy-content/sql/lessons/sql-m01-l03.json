@@ -1,0 +1,194 @@
+{
+  "id": "sql-m01-l03",
+  "course": "sql",
+  "module": "sql-m01",
+  "title": "Types and NULL",
+  "minutes": 12,
+  "lang": "sql",
+  "teaches": [
+    "sql.types"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Types and missing values",
+      "body": "Common types: `INTEGER`, `REAL` (decimals), `TEXT`, and dates stored as text like `'2026-12-12'`. Money is best stored as integer cents.\n\n**NULL** means \"unknown / missing\". It isn't zero or empty text, and it never equals anything (not even NULL): test with `IS NULL`. `COALESCE(x, default)` replaces NULL."
+    },
+    {
+      "type": "read",
+      "title": "NULL is not zero",
+      "lines": [
+        {
+          "code": "CREATE TABLE cars (name TEXT, hp INTEGER);",
+          "explain": ""
+        },
+        {
+          "code": "INSERT INTO cars (name) VALUES ('Mystery');",
+          "explain": "hp is left out, so NULL."
+        },
+        {
+          "code": "SELECT name, hp, hp = NULL AS eq, hp IS NULL AS is_null, COALESCE(hp, 0) AS hp0 FROM cars;",
+          "explain": "",
+          "predict": {
+            "question": "What is `hp = NULL`?",
+            "options": [
+              "NULL",
+              "1 (true)"
+            ],
+            "answer": 0,
+            "why": "Comparing with NULL gives NULL."
+          }
+        }
+      ],
+      "output": "name | hp | eq | is_null | hp0\nMystery | NULL | NULL | 1 | 0"
+    },
+    {
+      "type": "teach",
+      "title": "NOT NULL",
+      "body": "`NOT NULL` on a column makes the database refuse rows without that value, catching bugs at the door."
+    },
+    {
+      "type": "read",
+      "title": "typeof",
+      "lines": [
+        {
+          "code": "SELECT typeof(42) AS a, typeof(4.2) AS b, typeof('42') AS c, typeof(NULL) AS d;",
+          "explain": "",
+          "predict": {
+            "question": "Type of `'42'`?",
+            "options": [
+              "text",
+              "integer"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "a | b | c | d\ninteger | real | text | null"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "How do you test for NULL?",
+          "options": [
+            "`IS NULL`",
+            "`= NULL`"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Best way to store money?",
+          "options": [
+            "Integer cents",
+            "REAL dollars"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Service records",
+      "goal": "```\ncar | next_service\nRX-7 | 2027-01-15\nS13 | not scheduled\n```",
+      "file": "main.sql",
+      "start": "",
+      "uses": [
+        "sql.types",
+        "sql.insert-basic"
+      ],
+      "steps": [
+        {
+          "goal": "A table where next_service may be NULL",
+          "why": "",
+          "hint": "",
+          "line": "CREATE TABLE service (car TEXT NOT NULL, next_service TEXT);\nINSERT INTO service VALUES ('RX-7', '2027-01-15'), ('S13', NULL);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "create",
+              "regex": "CREATE\\s+TABLE\\s+service",
+              "say": "Create the table."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        },
+        {
+          "goal": "Show a friendly value for missing dates",
+          "why": "",
+          "hint": "",
+          "line": "SELECT car, COALESCE(next_service, 'not scheduled') AS next_service FROM service;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "service",
+              "expect": "car | next_service\nRX-7 | 2027-01-15\nS13 | not scheduled"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Count missing",
+      "prompt": "Create `t (x INTEGER)`, insert 5, NULL and 7, and select `COUNT(*) AS rows_, COUNT(x) AS known` (COUNT(x) skips NULLs).",
+      "requirements": [
+        "Shows `3 | 2`"
+      ],
+      "file": "main.sql",
+      "start": "",
+      "solution": "CREATE TABLE t (x INTEGER);\nINSERT INTO t VALUES (5), (NULL), (7);\nSELECT COUNT(*) AS rows_, COUNT(x) AS known FROM t;\n",
+      "uses": [
+        "sql.types"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `3 | 2`",
+          "expect": "rows_ | known\n3 | 2"
+        }
+      ],
+      "hints": [
+        "COUNT(column) ignores NULL."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is NULL?",
+      "back": "A missing or unknown value; test it with IS NULL."
+    }
+  ]
+}

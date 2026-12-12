@@ -1,0 +1,201 @@
+{
+  "id": "sql-m10-l01",
+  "course": "sql",
+  "module": "sql-m10",
+  "title": "Indexes",
+  "minutes": 15,
+  "lang": "sql",
+  "teaches": [
+    "sql.indexes"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "A book index for tables",
+      "body": "Without an index, `WHERE customer_id = 42` reads every row (a **full scan**). An **index** is a sorted **B-tree** of a column's values pointing to rows, so lookups take O(log n).\n\n```sql\nCREATE INDEX idx_orders_customer ON orders(customer_id);\n```\n\n`EXPLAIN QUERY PLAN` shows whether a query uses an index."
+    },
+    {
+      "type": "read",
+      "title": "Scan vs search",
+      "lines": [
+        {
+          "code": "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, status TEXT, total INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)\nINSERT INTO orders (customer_id, status, total)\nSELECT i % 200, CASE WHEN i % 10 = 0 THEN 'open' ELSE 'done' END, (i * 37) % 1000 FROM n;",
+          "explain": "2,000 generated orders."
+        },
+        {
+          "code": "EXPLAIN QUERY PLAN SELECT * FROM orders WHERE customer_id = 42;",
+          "explain": "Before indexing."
+        },
+        {
+          "code": "CREATE INDEX idx_orders_customer ON orders(customer_id);",
+          "explain": ""
+        },
+        {
+          "code": "EXPLAIN QUERY PLAN SELECT * FROM orders WHERE customer_id = 42;",
+          "explain": "",
+          "predict": {
+            "question": "What changes?",
+            "options": [
+              "SCAN becomes SEARCH using the index",
+              "Nothing"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "plan\nSCAN orders\n\nplan\nSEARCH orders USING INDEX idx_orders_customer (customer_id=?)"
+    },
+    {
+      "type": "teach",
+      "title": "Primary keys are indexed",
+      "body": "`WHERE id = 5` on an INTEGER PRIMARY KEY is already a fast search."
+    },
+    {
+      "type": "read",
+      "title": "Primary key lookup",
+      "lines": [
+        {
+          "code": "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, status TEXT, total INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)\nINSERT INTO orders (customer_id, status, total)\nSELECT i % 200, CASE WHEN i % 10 = 0 THEN 'open' ELSE 'done' END, (i * 37) % 1000 FROM n;",
+          "explain": ""
+        },
+        {
+          "code": "EXPLAIN QUERY PLAN SELECT * FROM orders WHERE id = 5;",
+          "explain": "",
+          "predict": {
+            "question": "Scan or search?",
+            "options": [
+              "Search",
+              "Scan"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "plan\nSEARCH orders USING INTEGER PRIMARY KEY (rowid=?)"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What structure do most indexes use?",
+          "options": [
+            "B-tree",
+            "Linked list"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How do you see if a query uses an index in SQLite?",
+          "options": [
+            "EXPLAIN QUERY PLAN",
+            "DESCRIBE"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Index the status",
+      "goal": "```\nplan\nSEARCH orders USING INDEX idx_orders_status (status=?)\n```",
+      "file": "main.sql",
+      "start": "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, status TEXT, total INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)\nINSERT INTO orders (customer_id, status, total)\nSELECT i % 200, CASE WHEN i % 10 = 0 THEN 'open' ELSE 'done' END, (i * 37) % 1000 FROM n;\n\n",
+      "uses": [
+        "sql.indexes"
+      ],
+      "steps": [
+        {
+          "goal": "Create an index on status",
+          "why": "",
+          "hint": "",
+          "line": "CREATE INDEX idx_orders_status ON orders(status);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "index",
+              "regex": "CREATE\\s+INDEX\\s+idx_orders_status\\s+ON\\s+orders\\(status\\)",
+              "say": "Create the index."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        },
+        {
+          "goal": "Check the plan for open orders",
+          "why": "",
+          "hint": "",
+          "line": "EXPLAIN QUERY PLAN SELECT * FROM orders WHERE status = 'open';",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "plan",
+              "expect": "plan\nSEARCH orders USING INDEX idx_orders_status (status=?)"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Count open orders",
+      "prompt": "Index `status`, then select `COUNT(*) AS open` for `status = 'open'`.",
+      "requirements": [
+        "Shows 200"
+      ],
+      "file": "main.sql",
+      "start": "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, status TEXT, total INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)\nINSERT INTO orders (customer_id, status, total)\nSELECT i % 200, CASE WHEN i % 10 = 0 THEN 'open' ELSE 'done' END, (i * 37) % 1000 FROM n;\n\n",
+      "solution": "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, status TEXT, total INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)\nINSERT INTO orders (customer_id, status, total)\nSELECT i % 200, CASE WHEN i % 10 = 0 THEN 'open' ELSE 'done' END, (i * 37) % 1000 FROM n;\nCREATE INDEX idx_orders_status ON orders(status);\nSELECT COUNT(*) AS open FROM orders WHERE status = 'open';\n",
+      "uses": [
+        "sql.indexes"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows 200",
+          "expect": "open\n200"
+        }
+      ],
+      "hints": [
+        "Every 10th order is open."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does an index do?",
+      "back": "Lets the database find matching rows without scanning the whole table."
+    }
+  ]
+}

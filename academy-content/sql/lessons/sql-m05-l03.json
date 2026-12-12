@@ -1,0 +1,197 @@
+{
+  "id": "sql-m05-l03",
+  "course": "sql",
+  "module": "sql-m05",
+  "title": "Self and cross joins",
+  "minutes": 15,
+  "lang": "sql",
+  "teaches": [
+    "sql.selfjoin"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Joining a table to itself",
+      "body": "A **self join** relates rows of one table: employees and their managers, cars from the same make. Use two aliases:\n\n```sql\nSELECT a.name, b.name FROM cars a JOIN cars b ON a.make = b.make AND a.id < b.id;\n```\n\nA **cross join** pairs every row with every row (n × m rows): useful for generating combinations, dangerous by accident."
+    },
+    {
+      "type": "read",
+      "title": "Same-make pairs",
+      "lines": [
+        {
+          "code": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);",
+          "explain": "The sample cars table."
+        },
+        {
+          "code": "SELECT a.name AS car, b.name AS rival FROM cars a JOIN cars b ON a.make = b.make AND a.id < b.id ORDER BY a.id, b.id;",
+          "explain": "`a.id < b.id` avoids pairing a car with itself or listing pairs twice.",
+          "predict": {
+            "question": "How many pairs?",
+            "options": [
+              "4",
+              "6"
+            ],
+            "answer": 0,
+            "why": "3 Mazda pairs + 1 Toyota pair."
+          }
+        }
+      ],
+      "output": "car | rival\nRX-7 FC | RX-7 FD\nRX-7 FC | Miata\nRX-7 FD | Miata\nAE86 | Supra"
+    },
+    {
+      "type": "teach",
+      "title": "Cross joins",
+      "body": "Every tyre with every wheel size: `SELECT * FROM tyres CROSS JOIN sizes`."
+    },
+    {
+      "type": "read",
+      "title": "All combinations",
+      "lines": [
+        {
+          "code": "CREATE TABLE colors (c TEXT); INSERT INTO colors VALUES ('red'), ('white');",
+          "explain": ""
+        },
+        {
+          "code": "CREATE TABLE wheels (w TEXT); INSERT INTO wheels VALUES ('15in'), ('17in');",
+          "explain": ""
+        },
+        {
+          "code": "SELECT c, w FROM colors CROSS JOIN wheels ORDER BY c, w;",
+          "explain": "",
+          "predict": {
+            "question": "How many combos?",
+            "options": [
+              "4",
+              "2"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "c | w\nred | 15in\nred | 17in\nwhite | 15in\nwhite | 17in"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why two aliases in a self join?",
+          "options": [
+            "To refer to the table twice",
+            "For speed"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Rows from a cross join of 3 and 4 rows?",
+          "options": [
+            "12",
+            "7"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Mentors",
+      "goal": "```\nmechanic | mentor\nLeo | Ava\nMia | Ava\nSam | Leo\n```",
+      "file": "main.sql",
+      "start": "",
+      "uses": [
+        "sql.selfjoin"
+      ],
+      "steps": [
+        {
+          "goal": "Staff with a mentor_id pointing at another staff row",
+          "why": "",
+          "hint": "",
+          "line": "CREATE TABLE staff (id INTEGER PRIMARY KEY, name TEXT, mentor_id INTEGER REFERENCES staff(id));\nINSERT INTO staff (name, mentor_id) VALUES ('Ava', NULL), ('Leo', 1), ('Mia', 1), ('Sam', 2);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "staff",
+              "regex": "REFERENCES\\s+staff\\(id\\)",
+              "say": "Reference the same table."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        },
+        {
+          "goal": "Join staff to itself to show each mentor",
+          "why": "",
+          "hint": "",
+          "line": "SELECT s.name AS mechanic, m.name AS mentor\nFROM staff s\nJOIN staff m ON m.id = s.mentor_id\nORDER BY s.name;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "mentors",
+              "expect": "mechanic | mentor\nLeo | Ava\nMia | Ava\nSam | Leo"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "More powerful rivals",
+      "prompt": "For each car, list cars of the **same make** with more hp: columns `car`, `stronger`, ordered by car then stronger.",
+      "requirements": [
+        "Shows the four stronger-rival pairs"
+      ],
+      "file": "main.sql",
+      "start": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\n\n",
+      "solution": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\nSELECT a.name AS car, b.name AS stronger FROM cars a JOIN cars b ON a.make = b.make AND b.hp > a.hp ORDER BY a.name, b.name;\n",
+      "uses": [
+        "sql.selfjoin"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows the four stronger-rival pairs",
+          "expect": "car | stronger\nAE86 | Supra\nMiata | RX-7 FC\nMiata | RX-7 FD\nRX-7 FC | RX-7 FD"
+        }
+      ],
+      "hints": [
+        "Self join on make with b.hp > a.hp."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a self join?",
+      "back": "Joining a table to itself with two aliases."
+    }
+  ]
+}

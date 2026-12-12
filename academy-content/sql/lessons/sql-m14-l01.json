@@ -1,0 +1,209 @@
+{
+  "id": "sql-m14-l01",
+  "course": "sql",
+  "module": "sql-m14",
+  "title": "Migrations",
+  "minutes": 15,
+  "lang": "sql",
+  "teaches": [
+    "sql.migrations"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Versioned schema changes",
+      "body": "Schemas evolve. A **migration** is a numbered script that moves the schema from one version to the next (`0003_add_vin.sql`). A `schema_migrations` table records which have run, so every environment ends up identical.\n\nSafe production changes are **additive**: add a nullable column, backfill, then switch code; drop old columns later. Tools: Alembic, Prisma, Flyway, `sqlx migrate`."
+    },
+    {
+      "type": "read",
+      "title": "Tracking versions",
+      "lines": [
+        {
+          "code": "CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT);",
+          "explain": ""
+        },
+        {
+          "code": "CREATE TABLE cars (id INTEGER PRIMARY KEY, name TEXT); INSERT INTO schema_migrations VALUES (1, '2026-12-01');",
+          "explain": "Migration 1."
+        },
+        {
+          "code": "ALTER TABLE cars ADD COLUMN vin TEXT; INSERT INTO schema_migrations VALUES (2, '2026-12-10');",
+          "explain": "Migration 2: additive."
+        },
+        {
+          "code": "SELECT MAX(version) AS current FROM schema_migrations;",
+          "explain": "",
+          "predict": {
+            "question": "Current version?",
+            "options": [
+              "2",
+              "1"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "current\n2"
+    },
+    {
+      "type": "teach",
+      "title": "Expand, migrate, contract",
+      "body": "To rename a column without downtime: add the new column, write to both, backfill old rows, move reads, then drop the old one."
+    },
+    {
+      "type": "read",
+      "title": "Backfill",
+      "lines": [
+        {
+          "code": "CREATE TABLE cars (name TEXT, hp INTEGER); INSERT INTO cars VALUES ('S13', 205), ('FD', 255);",
+          "explain": ""
+        },
+        {
+          "code": "ALTER TABLE cars ADD COLUMN kw INTEGER;",
+          "explain": "Expand."
+        },
+        {
+          "code": "UPDATE cars SET kw = CAST(hp * 0.746 AS INTEGER) WHERE kw IS NULL;",
+          "explain": "Backfill."
+        },
+        {
+          "code": "SELECT name, kw FROM cars;",
+          "explain": "",
+          "predict": {
+            "question": "kW of the FD?",
+            "options": [
+              "190",
+              "255"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "name | kw\nS13 | 152\nFD | 190"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What records applied migrations?",
+          "options": [
+            "A schema_migrations table",
+            "The file names only"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Safest kind of production schema change?",
+          "options": [
+            "Additive",
+            "Dropping columns first"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Run pending migrations",
+      "goal": "```\nversion\n1\n2\n3\n```",
+      "file": "main.sql",
+      "start": "",
+      "uses": [
+        "sql.migrations"
+      ],
+      "steps": [
+        {
+          "goal": "Migration 1: initial schema, recorded",
+          "why": "",
+          "hint": "",
+          "line": "CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY);\nCREATE TABLE parts (id INTEGER PRIMARY KEY, name TEXT);\nINSERT INTO schema_migrations VALUES (1);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "m1",
+              "regex": "INSERT\\s+INTO\\s+schema_migrations\\s+VALUES\\s*\\(1\\)",
+              "say": "Record migration 1."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        },
+        {
+          "goal": "Migrations 2 and 3 (add columns), then list versions",
+          "why": "",
+          "hint": "",
+          "line": "ALTER TABLE parts ADD COLUMN price INTEGER;\nINSERT INTO schema_migrations VALUES (2);\nALTER TABLE parts ADD COLUMN stock INTEGER DEFAULT 0;\nINSERT INTO schema_migrations VALUES (3);\nSELECT version FROM schema_migrations ORDER BY version;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "versions",
+              "expect": "version\n1\n2\n3"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Add a column",
+      "prompt": "Create `drivers(name TEXT)` with Ava, add `team TEXT DEFAULT 'TMS'`, and select both columns.",
+      "requirements": [
+        "Shows Ava | TMS"
+      ],
+      "file": "main.sql",
+      "start": "",
+      "solution": "CREATE TABLE drivers (name TEXT);\nINSERT INTO drivers VALUES ('Ava');\nALTER TABLE drivers ADD COLUMN team TEXT DEFAULT 'TMS';\nSELECT name, team FROM drivers;\n",
+      "uses": [
+        "sql.migrations"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows Ava | TMS",
+          "expect": "name | team\nAva | TMS"
+        }
+      ],
+      "hints": [
+        "Existing rows get the default."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a migration?",
+      "back": "A versioned script that changes the schema."
+    }
+  ]
+}

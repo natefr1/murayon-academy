@@ -51,7 +51,7 @@ const TSC: &[(&str, &[&str])] = &[("tsc", &[])];
 
 const DEFS: &[Def] = &[
     Def { id: "python", name: "Python 3", cands: PY, version: &["--version"], win: "winget install -e --id Python.Python.3.12", linux: "sudo apt install python3", note: None },
-    Def { id: "node", name: "Node.js", cands: &[("node", &[])], version: &["--version"], win: "winget install -e --id OpenJS.NodeJS.LTS", linux: "sudo apt install nodejs", note: None },
+    Def { id: "node", name: "Node.js", cands: &[("node", &[])], version: &["--version"], win: "winget install -e --id OpenJS.NodeJS.LTS", linux: "sudo apt install nodejs", note: Some("Also runs the SQL, HTML and CSS lessons (Node 22.13 or newer).") },
     Def { id: "tsc", name: "TypeScript compiler", cands: TSC, version: &["--version"], win: "npm install -g typescript", linux: "npm install -g typescript", note: None },
     Def { id: "cc", name: "C compiler", cands: &[("gcc", &[]), ("clang", &[])], version: &["--version"], win: "winget install -e --id BrechtSanders.WinLibs.POSIX.UCRT", linux: "sudo apt install build-essential", note: Some("GCC or Clang.") },
     Def { id: "cxx", name: "C++ compiler", cands: &[("g++", &[]), ("clang++", &[])], version: &["--version"], win: "winget install -e --id BrechtSanders.WinLibs.POSIX.UCRT", linux: "sudo apt install build-essential", note: None },

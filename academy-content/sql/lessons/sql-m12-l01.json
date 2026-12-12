@@ -1,0 +1,206 @@
+{
+  "id": "sql-m12-l01",
+  "course": "sql",
+  "module": "sql-m12",
+  "title": "Views",
+  "minutes": 12,
+  "lang": "sql",
+  "teaches": [
+    "sql.views"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Saved queries",
+      "body": "A **view** is a named query you can select from like a table:\n\n```sql\nCREATE VIEW fast_cars AS SELECT name, hp FROM cars WHERE hp > 200;\nSELECT * FROM fast_cars;\n```\n\nViews hide complexity and give apps a stable interface. PostgreSQL also has **materialized views** that store results and refresh on demand (`REFRESH MATERIALIZED VIEW`). This course runs on SQLite; PostgreSQL syntax is shown where it differs."
+    },
+    {
+      "type": "read",
+      "title": "A view",
+      "lines": [
+        {
+          "code": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);",
+          "explain": "The sample cars table."
+        },
+        {
+          "code": "CREATE VIEW fast_cars AS SELECT name, hp FROM cars WHERE hp > 200;",
+          "explain": ""
+        },
+        {
+          "code": "SELECT * FROM fast_cars ORDER BY hp DESC;",
+          "explain": "",
+          "predict": {
+            "question": "Rows?",
+            "options": [
+              "3",
+              "6"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "name | hp\nSupra | 320\nRX-7 FD | 255\nS13 | 205"
+    },
+    {
+      "type": "teach",
+      "title": "Views stay current",
+      "body": "A plain view runs its query each time, so it always reflects the latest data."
+    },
+    {
+      "type": "read",
+      "title": "Live results",
+      "lines": [
+        {
+          "code": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);",
+          "explain": ""
+        },
+        {
+          "code": "CREATE VIEW fast_cars AS SELECT name FROM cars WHERE hp > 200;",
+          "explain": ""
+        },
+        {
+          "code": "UPDATE cars SET hp = 230 WHERE name = 'RX-7 FC';",
+          "explain": ""
+        },
+        {
+          "code": "SELECT COUNT(*) AS n FROM fast_cars;",
+          "explain": "",
+          "predict": {
+            "question": "Count now?",
+            "options": [
+              "4",
+              "3"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "n\n4"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Does a plain view store data?",
+          "options": [
+            "No, it runs its query",
+            "Yes"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "PostgreSQL view that stores results?",
+          "options": [
+            "Materialized view",
+            "Temp table"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Customer summary view",
+      "goal": "```\nname | orders | spent\nAva | 3 | 2050\nSam | 1 | 2500\nLeo | 1 | 90\nMia | 0 | 0\n```",
+      "file": "main.sql",
+      "start": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\nCREATE TABLE customers (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  city TEXT\n);\nINSERT INTO customers (name, city) VALUES\n  ('Ava', 'Houston'), ('Sam', 'Austin'), ('Leo', 'Houston'), ('Mia', 'Dallas');\nCREATE TABLE orders (\n  id INTEGER PRIMARY KEY,\n  customer_id INTEGER REFERENCES customers(id),\n  part TEXT NOT NULL,\n  amount INTEGER NOT NULL,\n  ordered_on TEXT\n);\nINSERT INTO orders (customer_id, part, amount, ordered_on) VALUES\n  (1, 'intake', 250, '2026-11-02'),\n  (1, 'coilovers', 1200, '2026-11-20'),\n  (2, 'turbo', 2500, '2026-11-05'),\n  (3, 'seals', 90, '2026-12-01'),\n  (1, 'exhaust', 600, '2026-12-03');\n\n",
+      "uses": [
+        "sql.views",
+        "sql.leftjoin"
+      ],
+      "steps": [
+        {
+          "goal": "Create a view summarising each customer",
+          "why": "",
+          "hint": "",
+          "line": "CREATE VIEW customer_summary AS\nSELECT c.id, c.name, COUNT(o.id) AS orders, COALESCE(SUM(o.amount), 0) AS spent\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nGROUP BY c.id;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "view",
+              "regex": "CREATE\\s+VIEW\\s+customer_summary",
+              "say": "Create the view."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        },
+        {
+          "goal": "Select from it",
+          "why": "",
+          "hint": "",
+          "line": "SELECT name, orders, spent FROM customer_summary ORDER BY id;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "summary",
+              "expect": "name | orders | spent\nAva | 3 | 2050\nSam | 1 | 2500\nLeo | 1 | 90\nMia | 0 | 0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Classics view",
+      "prompt": "Create view `classics` of cars built before 1990 (name, year) and select from it ordered by year.",
+      "requirements": [
+        "Shows AE86 and RX-7 FC"
+      ],
+      "file": "main.sql",
+      "start": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\n\n",
+      "solution": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\nCREATE VIEW classics AS SELECT name, year FROM cars WHERE year < 1990;\nSELECT * FROM classics ORDER BY year;\n",
+      "uses": [
+        "sql.views"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows AE86 and RX-7 FC",
+          "expect": "name | year\nAE86 | 1985\nRX-7 FC | 1989"
+        }
+      ],
+      "hints": [
+        "CREATE VIEW ... AS SELECT."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a view?",
+      "back": "A named, stored query you select from like a table."
+    }
+  ]
+}

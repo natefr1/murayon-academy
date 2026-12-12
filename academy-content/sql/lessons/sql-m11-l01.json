@@ -1,0 +1,198 @@
+{
+  "id": "sql-m11-l01",
+  "course": "sql",
+  "module": "sql-m11",
+  "title": "Reading plans",
+  "minutes": 15,
+  "lang": "sql",
+  "teaches": [
+    "sql.plans"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "What the database will do",
+      "body": "Before tuning, read the plan. In SQLite's `EXPLAIN QUERY PLAN`:\n\n- `SCAN t`: reads every row\n- `SEARCH t USING INDEX …`: jumps to matching rows\n- `USE TEMP B-TREE FOR ORDER BY`: sorts separately (extra work)\n\nPostgreSQL's `EXPLAIN ANALYZE` also shows real row counts and timings: compare estimated and actual rows to spot bad statistics."
+    },
+    {
+      "type": "read",
+      "title": "A sort the index can avoid",
+      "lines": [
+        {
+          "code": "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, ordered_on TEXT, total INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000)\nINSERT INTO orders (customer_id, ordered_on, total)\nSELECT i % 100, date('2026-01-01', '+' || (i % 365) || ' days'), (i * 37) % 1000 FROM n;\nCREATE INDEX idx_orders_date ON orders(ordered_on);",
+          "explain": "1,000 orders with an index on ordered_on."
+        },
+        {
+          "code": "EXPLAIN QUERY PLAN SELECT * FROM orders ORDER BY total;",
+          "explain": "No index on total.",
+          "predict": {
+            "question": "Extra step?",
+            "options": [
+              "A temp B-tree for ORDER BY",
+              "None"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "EXPLAIN QUERY PLAN SELECT * FROM orders ORDER BY ordered_on;",
+          "explain": "The index is already in date order."
+        }
+      ],
+      "output": "plan\nSCAN orders\nUSE TEMP B-TREE FOR ORDER BY\n\nplan\nSCAN orders USING INDEX idx_orders_date"
+    },
+    {
+      "type": "teach",
+      "title": "Measure, then change",
+      "body": "Change one thing (an index, a rewrite), read the plan again, and time it on realistic data. Tiny test tables can hide problems."
+    },
+    {
+      "type": "read",
+      "title": "Range search",
+      "lines": [
+        {
+          "code": "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, ordered_on TEXT, total INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000)\nINSERT INTO orders (customer_id, ordered_on, total)\nSELECT i % 100, date('2026-01-01', '+' || (i % 365) || ' days'), (i * 37) % 1000 FROM n;\nCREATE INDEX idx_orders_date ON orders(ordered_on);",
+          "explain": ""
+        },
+        {
+          "code": "EXPLAIN QUERY PLAN SELECT * FROM orders WHERE ordered_on BETWEEN '2026-03-01' AND '2026-03-31';",
+          "explain": "",
+          "predict": {
+            "question": "Scan or search?",
+            "options": [
+              "Search",
+              "Scan"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "plan\nSEARCH orders USING INDEX idx_orders_date (ordered_on>? AND ordered_on<?)"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does USE TEMP B-TREE FOR ORDER BY mean?",
+          "options": [
+            "An extra sort step",
+            "An index was used"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What should you compare in EXPLAIN ANALYZE?",
+          "options": [
+            "Estimated vs actual rows",
+            "Column names"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Avoid the sort",
+      "goal": "```\nplan\nSCAN orders USING INDEX idx_orders_total\n```",
+      "file": "main.sql",
+      "start": "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, ordered_on TEXT, total INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000)\nINSERT INTO orders (customer_id, ordered_on, total)\nSELECT i % 100, date('2026-01-01', '+' || (i % 365) || ' days'), (i * 37) % 1000 FROM n;\nCREATE INDEX idx_orders_date ON orders(ordered_on);\n\n",
+      "uses": [
+        "sql.plans",
+        "sql.indexes"
+      ],
+      "steps": [
+        {
+          "goal": "Index total",
+          "why": "",
+          "hint": "",
+          "line": "CREATE INDEX idx_orders_total ON orders(total);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "idx",
+              "regex": "CREATE\\s+INDEX\\s+idx_orders_total",
+              "say": "Create the index."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        },
+        {
+          "goal": "Check that ORDER BY total no longer needs a temp sort",
+          "why": "",
+          "hint": "",
+          "line": "EXPLAIN QUERY PLAN SELECT * FROM orders ORDER BY total;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "plan",
+              "expect": "plan\nSCAN orders USING INDEX idx_orders_total"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "March revenue",
+      "prompt": "Select `SUM(total) AS march` for orders dated in March 2026 using BETWEEN on ordered_on.",
+      "requirements": [
+        "Shows the March total"
+      ],
+      "file": "main.sql",
+      "start": "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, ordered_on TEXT, total INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000)\nINSERT INTO orders (customer_id, ordered_on, total)\nSELECT i % 100, date('2026-01-01', '+' || (i % 365) || ' days'), (i * 37) % 1000 FROM n;\nCREATE INDEX idx_orders_date ON orders(ordered_on);\n\n",
+      "solution": "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, ordered_on TEXT, total INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000)\nINSERT INTO orders (customer_id, ordered_on, total)\nSELECT i % 100, date('2026-01-01', '+' || (i % 365) || ' days'), (i * 37) % 1000 FROM n;\nCREATE INDEX idx_orders_date ON orders(ordered_on);\nSELECT SUM(total) AS march FROM orders WHERE ordered_on BETWEEN '2026-03-01' AND '2026-03-31';\n",
+      "uses": [
+        "sql.plans"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows the March total",
+          "expect": "march\n45599"
+        }
+      ],
+      "hints": [
+        "BETWEEN on the indexed column."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "SCAN vs SEARCH?",
+      "back": "SCAN reads every row; SEARCH uses an index to jump to matches."
+    }
+  ]
+}

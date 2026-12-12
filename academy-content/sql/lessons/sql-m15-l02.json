@@ -1,0 +1,206 @@
+{
+  "id": "sql-m15-l02",
+  "course": "sql",
+  "module": "sql-m15",
+  "title": "Caching and read models",
+  "minutes": 15,
+  "lang": "sql",
+  "teaches": [
+    "sql.caching"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Don't recompute what rarely changes",
+      "body": "At scale, expensive queries are cached:\n\n- an application cache (Redis) in front of the database\n- **summary tables** / materialized views refreshed on a schedule\n- denormalized **read models** built from change events (CQRS)\n\nEvery cache trades **freshness** for speed. Decide how stale each screen may be."
+    },
+    {
+      "type": "read",
+      "title": "A summary table",
+      "lines": [
+        {
+          "code": "CREATE TABLE telemetry (car_id INTEGER, ts TEXT, rpm INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 599)\nINSERT INTO telemetry SELECT i % 3, datetime('2026-12-01', '+' || (i * 2) || ' hours'), 3000 + (i * 97) % 4500 FROM n;",
+          "explain": ""
+        },
+        {
+          "code": "CREATE TABLE daily_max AS SELECT date(ts) AS day, MAX(rpm) AS max_rpm FROM telemetry GROUP BY day;",
+          "explain": "Precomputed once."
+        },
+        {
+          "code": "SELECT COUNT(*) AS days, MAX(max_rpm) AS peak FROM daily_max;",
+          "explain": "",
+          "predict": {
+            "question": "Rows in the summary vs raw?",
+            "options": [
+              "50 vs 600",
+              "600 vs 600"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "days | peak\n50 | 7487"
+    },
+    {
+      "type": "teach",
+      "title": "Refreshing",
+      "body": "Refresh by rebuilding (`DELETE` + `INSERT … SELECT`) or incrementally for new days only."
+    },
+    {
+      "type": "read",
+      "title": "Staleness",
+      "lines": [
+        {
+          "code": "CREATE TABLE telemetry (car_id INTEGER, ts TEXT, rpm INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 599)\nINSERT INTO telemetry SELECT i % 3, datetime('2026-12-01', '+' || (i * 2) || ' hours'), 3000 + (i * 97) % 4500 FROM n;",
+          "explain": ""
+        },
+        {
+          "code": "CREATE TABLE summary AS SELECT COUNT(*) AS n FROM telemetry;",
+          "explain": ""
+        },
+        {
+          "code": "INSERT INTO telemetry VALUES (0, '2027-02-01 00:00:00', 8000);",
+          "explain": "New data arrives."
+        },
+        {
+          "code": "SELECT (SELECT n FROM summary) AS cached, (SELECT COUNT(*) FROM telemetry) AS live;",
+          "explain": "",
+          "predict": {
+            "question": "Is the cache stale?",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "cached | live\n600 | 601"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does every cache trade?",
+          "options": [
+            "Freshness for speed",
+            "Storage for security"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What is a read model?",
+          "options": [
+            "A denormalized table shaped for queries",
+            "A database user"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Incremental refresh",
+      "goal": "```\nday | max_rpm\n2027-02-01 | 8000\n```",
+      "file": "main.sql",
+      "start": "CREATE TABLE telemetry (car_id INTEGER, ts TEXT, rpm INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 599)\nINSERT INTO telemetry SELECT i % 3, datetime('2026-12-01', '+' || (i * 2) || ' hours'), 3000 + (i * 97) % 4500 FROM n;\n\n",
+      "uses": [
+        "sql.caching",
+        "sql.upsert"
+      ],
+      "steps": [
+        {
+          "goal": "Build a daily summary keyed by day",
+          "why": "",
+          "hint": "",
+          "line": "CREATE TABLE daily (day TEXT PRIMARY KEY, max_rpm INTEGER);\nINSERT INTO daily SELECT date(ts), MAX(rpm) FROM telemetry GROUP BY date(ts);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "daily",
+              "regex": "CREATE\\s+TABLE\\s+daily",
+              "say": "Create the summary."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        },
+        {
+          "goal": "New data arrives; refresh only days newer than the summary",
+          "why": "",
+          "hint": "",
+          "line": "INSERT INTO telemetry VALUES (1, '2027-02-01 08:00:00', 8000);\nINSERT INTO daily\nSELECT date(ts), MAX(rpm) FROM telemetry\nWHERE date(ts) > (SELECT MAX(day) FROM daily)\nGROUP BY date(ts)\nON CONFLICT (day) DO UPDATE SET max_rpm = excluded.max_rpm;\nSELECT * FROM daily ORDER BY day DESC LIMIT 1;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "refresh",
+              "expect": "day | max_rpm\n2027-02-01 | 8000"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Cache hit",
+      "prompt": "Create `cache(key TEXT PRIMARY KEY, value INTEGER)` with `('total_cars', 6)` and select the value for `total_cars`.",
+      "requirements": [
+        "Shows 6"
+      ],
+      "file": "main.sql",
+      "start": "",
+      "solution": "CREATE TABLE cache (key TEXT PRIMARY KEY, value INTEGER);\nINSERT INTO cache VALUES ('total_cars', 6);\nSELECT value FROM cache WHERE key = 'total_cars';\n",
+      "uses": [
+        "sql.caching"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows 6",
+          "expect": "value\n6"
+        }
+      ],
+      "hints": [
+        "Primary-key lookup."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do summary tables speed things up?",
+      "back": "Expensive aggregates are computed once and read many times."
+    }
+  ]
+}

@@ -1,0 +1,164 @@
+{
+  "id": "sql-m07-l01",
+  "course": "sql",
+  "module": "sql-m07",
+  "title": "Window functions",
+  "minutes": 15,
+  "lang": "sql",
+  "teaches": [
+    "sql.windows"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Aggregates without collapsing",
+      "body": "A **window function** computes over a set of rows but keeps every row:\n\n```sql\nSELECT driver, lap, secs,\n       AVG(secs) OVER (PARTITION BY driver) AS driver_avg\nFROM laps;\n```\n\n`PARTITION BY` is like GROUP BY for the window; `ORDER BY` inside OVER gives running calculations."
+    },
+    {
+      "type": "read",
+      "title": "Each lap vs the driver average",
+      "lines": [
+        {
+          "code": "CREATE TABLE laps (driver TEXT, lap INTEGER, secs REAL);\nINSERT INTO laps VALUES\n  ('Ava', 1, 61.8), ('Ava', 2, 60.9), ('Ava', 3, 61.4),\n  ('Sam', 1, 62.5), ('Sam', 2, 61.1), ('Sam', 3, 60.7);",
+          "explain": "Lap times for two drivers."
+        },
+        {
+          "code": "SELECT driver, lap, secs, round(AVG(secs) OVER (PARTITION BY driver), 2) AS avg FROM laps WHERE driver = 'Ava';",
+          "explain": "",
+          "predict": {
+            "question": "Rows returned?",
+            "options": [
+              "3",
+              "1"
+            ],
+            "answer": 0,
+            "why": "Windows keep every row."
+          }
+        }
+      ],
+      "output": "driver | lap | secs | avg\nAva | 1 | 61.8 | 61.37\nAva | 2 | 60.9 | 61.37\nAva | 3 | 61.4 | 61.37"
+    },
+    {
+      "type": "teach",
+      "title": "Difference from the best",
+      "body": "Compare each row to its group: `secs - MIN(secs) OVER (PARTITION BY driver)`."
+    },
+    {
+      "type": "read",
+      "title": "Gap to personal best",
+      "lines": [
+        {
+          "code": "CREATE TABLE laps (driver TEXT, lap INTEGER, secs REAL);\nINSERT INTO laps VALUES\n  ('Ava', 1, 61.8), ('Ava', 2, 60.9), ('Ava', 3, 61.4),\n  ('Sam', 1, 62.5), ('Sam', 2, 61.1), ('Sam', 3, 60.7);",
+          "explain": ""
+        },
+        {
+          "code": "SELECT lap, round(secs - MIN(secs) OVER (PARTITION BY driver), 1) AS gap FROM laps WHERE driver = 'Sam';",
+          "explain": "",
+          "predict": {
+            "question": "Sam's gap on lap 3?",
+            "options": [
+              "0",
+              "1.8"
+            ],
+            "answer": 0,
+            "why": "Lap 3 is his best."
+          }
+        }
+      ],
+      "output": "lap | gap\n1 | 1.8\n2 | 0.4\n3 | 0"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "GROUP BY vs window function?",
+          "options": [
+            "Windows keep every row",
+            "They are identical"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does PARTITION BY do?",
+          "options": [
+            "Splits rows into groups for the window",
+            "Sorts the output"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Lap vs field",
+      "goal": "```\ndriver | lap | secs | field_best\nAva | 2 | 60.9 | 60.7\nSam | 3 | 60.7 | 60.7\n```",
+      "file": "main.sql",
+      "start": "CREATE TABLE laps (driver TEXT, lap INTEGER, secs REAL);\nINSERT INTO laps VALUES\n  ('Ava', 1, 61.8), ('Ava', 2, 60.9), ('Ava', 3, 61.4),\n  ('Sam', 1, 62.5), ('Sam', 2, 61.1), ('Sam', 3, 60.7);\n\n",
+      "uses": [
+        "sql.windows"
+      ],
+      "steps": [
+        {
+          "goal": "Show each lap with the overall best (an empty OVER covers all rows), keeping laps under 61",
+          "why": "",
+          "hint": "",
+          "line": "SELECT * FROM (\n  SELECT driver, lap, secs, MIN(secs) OVER () AS field_best FROM laps\n)\nWHERE secs < 61\nORDER BY driver;",
+          "explain": "Filter in an outer query so the window sees every lap.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "field",
+              "expect": "driver | lap | secs | field_best\nAva | 2 | 60.9 | 60.7\nSam | 3 | 60.7 | 60.7"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Count per driver",
+      "prompt": "Select `driver`, `lap` and `COUNT(*) OVER (PARTITION BY driver) AS laps_done` for lap 1 rows, ordered by driver (filter in an outer query).",
+      "requirements": [
+        "Shows Ava and Sam with 3"
+      ],
+      "file": "main.sql",
+      "start": "CREATE TABLE laps (driver TEXT, lap INTEGER, secs REAL);\nINSERT INTO laps VALUES\n  ('Ava', 1, 61.8), ('Ava', 2, 60.9), ('Ava', 3, 61.4),\n  ('Sam', 1, 62.5), ('Sam', 2, 61.1), ('Sam', 3, 60.7);\n\n",
+      "solution": "CREATE TABLE laps (driver TEXT, lap INTEGER, secs REAL);\nINSERT INTO laps VALUES\n  ('Ava', 1, 61.8), ('Ava', 2, 60.9), ('Ava', 3, 61.4),\n  ('Sam', 1, 62.5), ('Sam', 2, 61.1), ('Sam', 3, 60.7);\nSELECT * FROM (SELECT driver, lap, COUNT(*) OVER (PARTITION BY driver) AS laps_done FROM laps) WHERE lap = 1 ORDER BY driver;\n",
+      "uses": [
+        "sql.windows"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows Ava and Sam with 3",
+          "expect": "driver | lap | laps_done\nAva | 1 | 3\nSam | 1 | 3"
+        }
+      ],
+      "hints": [
+        "Window in a subquery."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does OVER () mean?",
+      "back": "The window is all rows of the result."
+    }
+  ]
+}

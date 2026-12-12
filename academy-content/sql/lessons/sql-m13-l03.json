@@ -1,0 +1,206 @@
+{
+  "id": "sql-m13-l03",
+  "course": "sql",
+  "module": "sql-m13",
+  "title": "Least privilege",
+  "minutes": 15,
+  "lang": "sql",
+  "teaches": [
+    "sql.permissions"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Limit the blast radius",
+      "body": "Even with parameters, assume something will go wrong:\n\n- apps connect as a **role** with only the rights they need (`GRANT SELECT, INSERT ON orders TO app;`), never as the superuser\n- read-only reporting users\n- **row-level security** in PostgreSQL limits rows per user (`CREATE POLICY … USING (owner = current_user)`)\n- store **password hashes** (bcrypt/argon2), never passwords\n- encrypt backups\n\nSQLite has no users; access is controlled by file permissions."
+    },
+    {
+      "type": "read",
+      "title": "Exposing only safe columns",
+      "lines": [
+        {
+          "code": "CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, password_hash TEXT, is_admin INTEGER DEFAULT 0);\nINSERT INTO users (name, password_hash, is_admin) VALUES ('ava', 'h1', 1), ('sam', 'h2', 0);",
+          "explain": ""
+        },
+        {
+          "code": "CREATE VIEW public_users AS SELECT id, name FROM users;",
+          "explain": "Apps that only need names never see hashes."
+        },
+        {
+          "code": "SELECT * FROM public_users;",
+          "explain": "",
+          "predict": {
+            "question": "Is password_hash visible?",
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "id | name\n1 | ava\n2 | sam"
+    },
+    {
+      "type": "teach",
+      "title": "Row-level filtering",
+      "body": "A view (or a PostgreSQL policy) can restrict rows to the current user's own data."
+    },
+    {
+      "type": "read",
+      "title": "Own rows only",
+      "lines": [
+        {
+          "code": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\nCREATE TABLE customers (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  city TEXT\n);\nINSERT INTO customers (name, city) VALUES\n  ('Ava', 'Houston'), ('Sam', 'Austin'), ('Leo', 'Houston'), ('Mia', 'Dallas');\nCREATE TABLE orders (\n  id INTEGER PRIMARY KEY,\n  customer_id INTEGER REFERENCES customers(id),\n  part TEXT NOT NULL,\n  amount INTEGER NOT NULL,\n  ordered_on TEXT\n);\nINSERT INTO orders (customer_id, part, amount, ordered_on) VALUES\n  (1, 'intake', 250, '2026-11-02'),\n  (1, 'coilovers', 1200, '2026-11-20'),\n  (2, 'turbo', 2500, '2026-11-05'),\n  (3, 'seals', 90, '2026-12-01'),\n  (1, 'exhaust', 600, '2026-12-03');",
+          "explain": "Sample shop data."
+        },
+        {
+          "code": "CREATE TABLE session (customer_id INTEGER); INSERT INTO session VALUES (2);",
+          "explain": "Pretend Sam is logged in."
+        },
+        {
+          "code": "CREATE VIEW my_orders AS SELECT part, amount FROM orders WHERE customer_id = (SELECT customer_id FROM session);",
+          "explain": ""
+        },
+        {
+          "code": "SELECT * FROM my_orders;",
+          "explain": "",
+          "predict": {
+            "question": "Whose orders?",
+            "options": [
+              "Sam's",
+              "Everyone's"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "part | amount\nturbo | 2500"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Should an app connect as the database superuser?",
+          "options": [
+            "No",
+            "Yes"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How should passwords be stored?",
+          "options": [
+            "As slow, salted hashes",
+            "Encrypted in a column"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Reporting view",
+      "goal": "```\ncity | customers\nAustin | 1\nDallas | 1\nHouston | 2\n```",
+      "file": "main.sql",
+      "start": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\nCREATE TABLE customers (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  city TEXT\n);\nINSERT INTO customers (name, city) VALUES\n  ('Ava', 'Houston'), ('Sam', 'Austin'), ('Leo', 'Houston'), ('Mia', 'Dallas');\nCREATE TABLE orders (\n  id INTEGER PRIMARY KEY,\n  customer_id INTEGER REFERENCES customers(id),\n  part TEXT NOT NULL,\n  amount INTEGER NOT NULL,\n  ordered_on TEXT\n);\nINSERT INTO orders (customer_id, part, amount, ordered_on) VALUES\n  (1, 'intake', 250, '2026-11-02'),\n  (1, 'coilovers', 1200, '2026-11-20'),\n  (2, 'turbo', 2500, '2026-11-05'),\n  (3, 'seals', 90, '2026-12-01'),\n  (1, 'exhaust', 600, '2026-12-03');\n\n",
+      "uses": [
+        "sql.permissions",
+        "sql.views"
+      ],
+      "steps": [
+        {
+          "goal": "A view with aggregated data only (no names)",
+          "why": "",
+          "hint": "",
+          "line": "CREATE VIEW customers_by_city AS\nSELECT city, COUNT(*) AS customers FROM customers GROUP BY city;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "view",
+              "regex": "CREATE\\s+VIEW\\s+customers_by_city",
+              "say": "Create the view."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        },
+        {
+          "goal": "Query it as the reporting user would",
+          "why": "",
+          "hint": "",
+          "line": "SELECT * FROM customers_by_city ORDER BY city;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "report",
+              "expect": "city | customers\nAustin | 1\nDallas | 1\nHouston | 2"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Admins only",
+      "prompt": "Create a view `admins` of user names where `is_admin = 1` and select from it.",
+      "requirements": [
+        "Shows ava"
+      ],
+      "file": "main.sql",
+      "start": "CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, password_hash TEXT, is_admin INTEGER DEFAULT 0);\nINSERT INTO users (name, password_hash, is_admin) VALUES ('ava', 'h1', 1), ('sam', 'h2', 0);\n\n",
+      "solution": "CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, password_hash TEXT, is_admin INTEGER DEFAULT 0);\nINSERT INTO users (name, password_hash, is_admin) VALUES ('ava', 'h1', 1), ('sam', 'h2', 0);\nCREATE VIEW admins AS SELECT name FROM users WHERE is_admin = 1;\nSELECT * FROM admins;\n",
+      "uses": [
+        "sql.permissions"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows ava",
+          "expect": "name\nava"
+        }
+      ],
+      "hints": [
+        "Filter in the view."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is least privilege?",
+      "back": "Giving each user or app only the access it needs."
+    }
+  ]
+}

@@ -1,0 +1,168 @@
+{
+  "id": "sql-m02-l01",
+  "course": "sql",
+  "module": "sql-m02",
+  "title": "WHERE",
+  "minutes": 15,
+  "lang": "sql",
+  "teaches": [
+    "sql.where"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Choosing rows",
+      "body": "`WHERE` keeps only rows that match a condition:\n\n```sql\nSELECT name FROM cars WHERE hp > 200;\nSELECT name FROM cars WHERE make = 'Mazda' AND year < 1992;\nSELECT name FROM cars WHERE make IN ('Toyota', 'Nissan');\nSELECT name FROM cars WHERE price BETWEEN 10000 AND 30000;\nSELECT name FROM cars WHERE name LIKE 'RX%';   -- % = any text\n```"
+    },
+    {
+      "type": "read",
+      "title": "Filtering",
+      "lines": [
+        {
+          "code": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);",
+          "explain": "The sample `cars` table used in this module."
+        },
+        {
+          "code": "SELECT name, hp FROM cars WHERE hp > 200;",
+          "explain": "",
+          "predict": {
+            "question": "How many cars?",
+            "options": [
+              "3",
+              "4"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "SELECT name FROM cars WHERE name LIKE 'RX%';",
+          "explain": ""
+        }
+      ],
+      "output": "name | hp\nRX-7 FD | 255\nS13 | 205\nSupra | 320\n\nname\nRX-7 FC\nRX-7 FD"
+    },
+    {
+      "type": "teach",
+      "title": "AND before OR",
+      "body": "`AND` binds tighter than `OR`. Use parentheses whenever you mix them: `WHERE (make = 'Mazda' OR make = 'Toyota') AND hp > 150`."
+    },
+    {
+      "type": "read",
+      "title": "Parentheses matter",
+      "lines": [
+        {
+          "code": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);",
+          "explain": "The sample `cars` table used in this module."
+        },
+        {
+          "code": "SELECT name FROM cars WHERE (make = 'Mazda' OR make = 'Toyota') AND hp > 150;",
+          "explain": "",
+          "predict": {
+            "question": "Which cars?",
+            "options": [
+              "RX-7 FC, RX-7 FD, Supra",
+              "All Mazdas"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "name\nRX-7 FC\nRX-7 FD\nSupra"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Wildcard for \"any text\" in LIKE?",
+          "options": [
+            "`%`",
+            "`*`"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Which binds tighter?",
+          "options": [
+            "AND",
+            "OR"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Budget shortlist",
+      "goal": "```\nname | price\nRX-7 FC | 18000\nS13 | 15000\n```",
+      "file": "main.sql",
+      "start": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\n\n",
+      "uses": [
+        "sql.where"
+      ],
+      "steps": [
+        {
+          "goal": "Cars between $10k and $20k",
+          "why": "",
+          "hint": "",
+          "line": "SELECT name, price FROM cars\nWHERE price BETWEEN 10000 AND 20000;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "shortlist",
+              "expect": "name | price\nRX-7 FC | 18000\nS13 | 15000"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Nineties Toyotas",
+      "prompt": "Select the `name` of Toyotas built in 1990 or later.",
+      "requirements": [
+        "Shows `Supra`"
+      ],
+      "file": "main.sql",
+      "start": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\n\n",
+      "solution": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\nSELECT name FROM cars WHERE make = 'Toyota' AND year >= 1990;\n",
+      "uses": [
+        "sql.where"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `Supra`",
+          "expect": "name\nSupra"
+        }
+      ],
+      "hints": [
+        "Two conditions with AND."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does LIKE 'RX%' match?",
+      "back": "Text starting with RX."
+    }
+  ]
+}

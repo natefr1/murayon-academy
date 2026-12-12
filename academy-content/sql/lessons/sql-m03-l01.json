@@ -1,0 +1,202 @@
+{
+  "id": "sql-m03-l01",
+  "course": "sql",
+  "module": "sql-m03",
+  "title": "UPDATE and DELETE",
+  "minutes": 12,
+  "lang": "sql",
+  "teaches": [
+    "sql.update"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Changing data",
+      "body": "```sql\nUPDATE cars SET hp = 280 WHERE name = 'RX-7 FD';\nDELETE FROM cars WHERE year < 1986;\n```\n\n**Always write the WHERE first.** `UPDATE cars SET price = 0;` without WHERE changes every row. Run the same WHERE as a SELECT first to see what you'll hit."
+    },
+    {
+      "type": "read",
+      "title": "Tuning a car",
+      "lines": [
+        {
+          "code": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);",
+          "explain": "The sample `cars` table."
+        },
+        {
+          "code": "UPDATE cars SET hp = hp + 25 WHERE name = 'S13';",
+          "explain": "New value from the old one."
+        },
+        {
+          "code": "SELECT name, hp FROM cars WHERE make = 'Nissan';",
+          "explain": "",
+          "predict": {
+            "question": "New hp?",
+            "options": [
+              "230",
+              "25"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "name | hp\nS13 | 230"
+    },
+    {
+      "type": "teach",
+      "title": "Deleting",
+      "body": "`DELETE FROM t WHERE …` removes matching rows. Many apps \"soft delete\" instead (set `deleted_at`) so data can be recovered."
+    },
+    {
+      "type": "read",
+      "title": "Delete",
+      "lines": [
+        {
+          "code": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);",
+          "explain": "The sample `cars` table."
+        },
+        {
+          "code": "DELETE FROM cars WHERE price < 10000;",
+          "explain": ""
+        },
+        {
+          "code": "SELECT COUNT(*) AS left FROM cars;",
+          "explain": "",
+          "predict": {
+            "question": "How many remain?",
+            "options": [
+              "5",
+              "6"
+            ],
+            "answer": 0,
+            "why": "The Miata is gone."
+          }
+        }
+      ],
+      "output": "left\n5"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does UPDATE without WHERE do?",
+          "options": [
+            "Changes every row",
+            "Nothing"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Safe habit before an UPDATE?",
+          "options": [
+            "Run the WHERE as a SELECT first",
+            "Restart the database"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Price drop",
+      "goal": "```\nname | price\nAE86 | 22500\nSupra | 63000\n```",
+      "file": "main.sql",
+      "start": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\n\n",
+      "uses": [
+        "sql.update",
+        "sql.where"
+      ],
+      "steps": [
+        {
+          "goal": "Cut Toyota prices by 10%",
+          "why": "",
+          "hint": "",
+          "line": "UPDATE cars SET price = price * 9 / 10 WHERE make = 'Toyota';",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "update",
+              "regex": "UPDATE\\s+cars\\s+SET\\s+price",
+              "say": "Update price."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        },
+        {
+          "goal": "Show the Toyotas",
+          "why": "",
+          "hint": "",
+          "line": "SELECT name, price FROM cars WHERE make = 'Toyota';",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "prices",
+              "expect": "name | price\nAE86 | 22500\nSupra | 63000"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Remove the Mazdas",
+      "prompt": "Delete every Mazda, then select the remaining car names ordered by name.",
+      "requirements": [
+        "Shows AE86, S13, Supra"
+      ],
+      "file": "main.sql",
+      "start": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\n\n",
+      "solution": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\nDELETE FROM cars WHERE make = 'Mazda';\nSELECT name FROM cars ORDER BY name;\n",
+      "uses": [
+        "sql.update"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows AE86, S13, Supra",
+          "expect": "name\nAE86\nS13\nSupra"
+        }
+      ],
+      "hints": [
+        "DELETE ... WHERE."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a soft delete?",
+      "back": "Marking a row deleted instead of removing it."
+    }
+  ]
+}

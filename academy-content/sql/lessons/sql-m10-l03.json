@@ -1,0 +1,202 @@
+{
+  "id": "sql-m10-l03",
+  "course": "sql",
+  "module": "sql-m10",
+  "title": "Choosing indexes",
+  "minutes": 12,
+  "lang": "sql",
+  "teaches": [
+    "sql.index-choice"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Indexes are not free",
+      "body": "Every index speeds up reads that use it but **slows every write** (the B-tree must be updated) and uses disk. Index:\n\n- foreign keys you join on\n- columns in frequent WHERE / ORDER BY\n- selective columns (many distinct values)\n\nAvoid indexing tiny tables or columns with two values unless queries need the rare one. Functions on a column (`lower(email) = …`) skip a plain index: use an **expression index**."
+    },
+    {
+      "type": "read",
+      "title": "Expression index",
+      "lines": [
+        {
+          "code": "CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT); INSERT INTO users (email) VALUES ('Ava@TMS.dev');",
+          "explain": ""
+        },
+        {
+          "code": "CREATE INDEX idx_email_lower ON users(lower(email));",
+          "explain": ""
+        },
+        {
+          "code": "EXPLAIN QUERY PLAN SELECT id FROM users WHERE lower(email) = 'ava@tms.dev';",
+          "explain": "",
+          "predict": {
+            "question": "Is the index used?",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "plan\nSEARCH users USING COVERING INDEX idx_email_lower (<expr>=?)"
+    },
+    {
+      "type": "teach",
+      "title": "Listing indexes",
+      "body": "`pragma_index_list('table')` shows which indexes exist: review them, and drop unused ones."
+    },
+    {
+      "type": "read",
+      "title": "What exists",
+      "lines": [
+        {
+          "code": "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, status TEXT, total INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)\nINSERT INTO orders (customer_id, status, total)\nSELECT i % 200, CASE WHEN i % 10 = 0 THEN 'open' ELSE 'done' END, (i * 37) % 1000 FROM n;",
+          "explain": ""
+        },
+        {
+          "code": "CREATE INDEX idx_a ON orders(customer_id); CREATE INDEX idx_b ON orders(status);",
+          "explain": ""
+        },
+        {
+          "code": "SELECT name FROM pragma_index_list('orders') ORDER BY name;",
+          "explain": "",
+          "predict": {
+            "question": "How many?",
+            "options": [
+              "2",
+              "0"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "name\nidx_a\nidx_b"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Cost of an index?",
+          "options": [
+            "Slower writes and more storage",
+            "None"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why does `WHERE lower(email) = …` skip an index on email?",
+          "options": [
+            "The function changes the value",
+            "lower is not allowed"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Index the join",
+      "goal": "```\nplan\nSCAN c\nSEARCH o USING INDEX idx_orders_cust (customer_id=?)\n```",
+      "file": "main.sql",
+      "start": "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, status TEXT, total INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)\nINSERT INTO orders (customer_id, status, total)\nSELECT i % 200, CASE WHEN i % 10 = 0 THEN 'open' ELSE 'done' END, (i * 37) % 1000 FROM n;\n\n",
+      "uses": [
+        "sql.index-choice",
+        "sql.innerjoin"
+      ],
+      "steps": [
+        {
+          "goal": "A customers table to join with",
+          "why": "",
+          "hint": "",
+          "line": "CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT);\nINSERT INTO customers (name) VALUES ('Ava');",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "cust",
+              "regex": "CREATE\\s+TABLE\\s+customers",
+              "say": "Create customers."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        },
+        {
+          "goal": "Index the foreign key and check the plan for one customer's orders",
+          "why": "",
+          "hint": "",
+          "line": "CREATE INDEX idx_orders_cust ON orders(customer_id);\nEXPLAIN QUERY PLAN SELECT c.name, o.total FROM customers c JOIN orders o ON o.customer_id = c.id WHERE c.name = 'Ava';",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "plan",
+              "expect": "plan\nSCAN c\nSEARCH o USING INDEX idx_orders_cust (customer_id=?)"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Drop an index",
+      "prompt": "Create `idx_tmp ON orders(total)`, drop it with `DROP INDEX idx_tmp`, and select `COUNT(*) AS indexes FROM pragma_index_list('orders')`.",
+      "requirements": [
+        "Shows 0"
+      ],
+      "file": "main.sql",
+      "start": "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, status TEXT, total INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)\nINSERT INTO orders (customer_id, status, total)\nSELECT i % 200, CASE WHEN i % 10 = 0 THEN 'open' ELSE 'done' END, (i * 37) % 1000 FROM n;\n\n",
+      "solution": "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, status TEXT, total INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)\nINSERT INTO orders (customer_id, status, total)\nSELECT i % 200, CASE WHEN i % 10 = 0 THEN 'open' ELSE 'done' END, (i * 37) % 1000 FROM n;\nCREATE INDEX idx_tmp ON orders(total);\nDROP INDEX idx_tmp;\nSELECT COUNT(*) AS indexes FROM pragma_index_list('orders');\n",
+      "uses": [
+        "sql.index-choice"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows 0",
+          "expect": "indexes\n0"
+        }
+      ],
+      "hints": [
+        "DROP INDEX name."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Which columns deserve indexes?",
+      "back": "Join keys and frequent, selective WHERE/ORDER BY columns."
+    }
+  ]
+}

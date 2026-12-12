@@ -1,0 +1,213 @@
+{
+  "id": "sql-m12-l03",
+  "course": "sql",
+  "module": "sql-m12",
+  "title": "Triggers",
+  "minutes": 15,
+  "lang": "sql",
+  "teaches": [
+    "sql.triggers"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Logic that runs inside the database",
+      "body": "A **trigger** runs automatically on INSERT, UPDATE or DELETE:\n\n```sql\nCREATE TRIGGER log_price AFTER UPDATE OF price ON cars\nBEGIN\n  INSERT INTO price_log (car, old, new) VALUES (OLD.name, OLD.price, NEW.price);\nEND;\n```\n\nGood for audit trails and `updated_at` stamps. Keep them small: hidden logic surprises people. PostgreSQL writes triggers as functions (`plpgsql`)."
+    },
+    {
+      "type": "read",
+      "title": "Audit log",
+      "lines": [
+        {
+          "code": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);",
+          "explain": ""
+        },
+        {
+          "code": "CREATE TABLE price_log (car TEXT, old INTEGER, new INTEGER);",
+          "explain": ""
+        },
+        {
+          "code": "CREATE TRIGGER log_price AFTER UPDATE OF price ON cars BEGIN INSERT INTO price_log VALUES (OLD.name, OLD.price, NEW.price); END;",
+          "explain": ""
+        },
+        {
+          "code": "UPDATE cars SET price = 50000 WHERE name = 'RX-7 FD';",
+          "explain": ""
+        },
+        {
+          "code": "SELECT * FROM price_log;",
+          "explain": "",
+          "predict": {
+            "question": "Old price logged?",
+            "options": [
+              "45000",
+              "50000"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "car | old | new\nRX-7 FD | 45000 | 50000"
+    },
+    {
+      "type": "teach",
+      "title": "Guards",
+      "body": "`RAISE(ABORT, 'message')` in a BEFORE trigger rejects a change."
+    },
+    {
+      "type": "read",
+      "title": "Block deletes",
+      "lines": [
+        {
+          "code": "CREATE TABLE invoices (id INTEGER PRIMARY KEY, paid INTEGER); INSERT INTO invoices VALUES (1, 1), (2, 0);",
+          "explain": ""
+        },
+        {
+          "code": "CREATE TRIGGER keep_paid BEFORE DELETE ON invoices WHEN OLD.paid = 1 BEGIN SELECT RAISE(ABORT, 'paid invoices are kept'); END;",
+          "explain": ""
+        },
+        {
+          "code": "DELETE FROM invoices WHERE id = 2;",
+          "explain": "Unpaid: allowed."
+        },
+        {
+          "code": "SELECT id FROM invoices;",
+          "explain": "",
+          "predict": {
+            "question": "Could invoice 1 be deleted?",
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "id\n1"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What are OLD and NEW?",
+          "options": [
+            "The row before and after the change",
+            "Table names"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Risk of triggers?",
+          "options": [
+            "Hidden logic that surprises people",
+            "They are slow to write"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Stock movements",
+      "goal": "```\nsku | change\nSEAL | 10\nSEAL | -3\n```",
+      "file": "main.sql",
+      "start": "",
+      "uses": [
+        "sql.triggers"
+      ],
+      "steps": [
+        {
+          "goal": "Stock and a movements log",
+          "why": "",
+          "hint": "",
+          "line": "CREATE TABLE stock (sku TEXT PRIMARY KEY, qty INTEGER);\nCREATE TABLE moves (sku TEXT, change INTEGER);\nINSERT INTO stock VALUES ('SEAL', 0);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "tables",
+              "regex": "CREATE\\s+TABLE\\s+moves",
+              "say": "Create both tables."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        },
+        {
+          "goal": "Trigger logging every quantity change, then two updates",
+          "why": "",
+          "hint": "",
+          "line": "CREATE TRIGGER log_move AFTER UPDATE OF qty ON stock\nBEGIN\n  INSERT INTO moves VALUES (NEW.sku, NEW.qty - OLD.qty);\nEND;\nUPDATE stock SET qty = qty + 10 WHERE sku = 'SEAL';\nUPDATE stock SET qty = qty - 3 WHERE sku = 'SEAL';\nSELECT * FROM moves;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "moves",
+              "expect": "sku | change\nSEAL | 10\nSEAL | -3"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Updated stamp",
+      "prompt": "Create `notes(id INTEGER PRIMARY KEY, body TEXT, edits INTEGER DEFAULT 0)` and an AFTER UPDATE OF body trigger that increments `edits`. Update note 1's body twice and select `edits`.",
+      "requirements": [
+        "Shows 2"
+      ],
+      "file": "main.sql",
+      "start": "",
+      "solution": "CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT, edits INTEGER DEFAULT 0);\nINSERT INTO notes (body) VALUES ('v1');\nCREATE TRIGGER count_edits AFTER UPDATE OF body ON notes BEGIN UPDATE notes SET edits = edits + 1 WHERE id = NEW.id; END;\nUPDATE notes SET body = 'v2' WHERE id = 1;\nUPDATE notes SET body = 'v3' WHERE id = 1;\nSELECT edits FROM notes;\n",
+      "uses": [
+        "sql.triggers"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows 2",
+          "expect": "edits\n2"
+        }
+      ],
+      "hints": [
+        "UPDATE OF body only fires on body changes."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a trigger?",
+      "back": "Code the database runs automatically on insert, update or delete."
+    }
+  ]
+}

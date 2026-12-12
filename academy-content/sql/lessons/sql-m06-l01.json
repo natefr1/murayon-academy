@@ -1,0 +1,164 @@
+{
+  "id": "sql-m06-l01",
+  "course": "sql",
+  "module": "sql-m06",
+  "title": "Subqueries",
+  "minutes": 15,
+  "lang": "sql",
+  "teaches": [
+    "sql.subqueries"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Queries inside queries",
+      "body": "A subquery computes a value or list used by the outer query:\n\n```sql\nSELECT name FROM cars WHERE hp > (SELECT AVG(hp) FROM cars);\nSELECT name FROM customers WHERE id IN (SELECT customer_id FROM orders);\n```\n\n`EXISTS (subquery)` is true when the subquery returns any row."
+    },
+    {
+      "type": "read",
+      "title": "Above average",
+      "lines": [
+        {
+          "code": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);",
+          "explain": "The sample cars table."
+        },
+        {
+          "code": "SELECT name, hp FROM cars WHERE hp > (SELECT AVG(hp) FROM cars) ORDER BY hp;",
+          "explain": "",
+          "predict": {
+            "question": "How many?",
+            "options": [
+              "3",
+              "2"
+            ],
+            "answer": 0,
+            "why": "Average is 204."
+          }
+        }
+      ],
+      "output": "name | hp\nS13 | 205\nRX-7 FD | 255\nSupra | 320"
+    },
+    {
+      "type": "teach",
+      "title": "Correlated subqueries",
+      "body": "A subquery can refer to the outer row: \"the most expensive car **of its make**\". It runs once per outer row, so watch performance."
+    },
+    {
+      "type": "read",
+      "title": "Best per make",
+      "lines": [
+        {
+          "code": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);",
+          "explain": "The sample cars table."
+        },
+        {
+          "code": "SELECT make, name, price FROM cars c WHERE price = (SELECT MAX(price) FROM cars WHERE make = c.make) ORDER BY make;",
+          "explain": "",
+          "predict": {
+            "question": "Priciest Toyota?",
+            "options": [
+              "Supra",
+              "AE86"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "make | name | price\nMazda | RX-7 FD | 45000\nNissan | S13 | 15000\nToyota | Supra | 70000"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does IN (subquery) check?",
+          "options": [
+            "Membership in the subquery's results",
+            "Equality with one value"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "A correlated subquery…",
+          "options": [
+            "refers to the outer row",
+            "runs only once"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Customers who ordered",
+      "goal": "```\nname\nAva\nSam\nLeo\n```",
+      "file": "main.sql",
+      "start": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\nCREATE TABLE customers (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  city TEXT\n);\nINSERT INTO customers (name, city) VALUES\n  ('Ava', 'Houston'), ('Sam', 'Austin'), ('Leo', 'Houston'), ('Mia', 'Dallas');\nCREATE TABLE orders (\n  id INTEGER PRIMARY KEY,\n  customer_id INTEGER REFERENCES customers(id),\n  part TEXT NOT NULL,\n  amount INTEGER NOT NULL,\n  ordered_on TEXT\n);\nINSERT INTO orders (customer_id, part, amount, ordered_on) VALUES\n  (1, 'intake', 250, '2026-11-02'),\n  (1, 'coilovers', 1200, '2026-11-20'),\n  (2, 'turbo', 2500, '2026-11-05'),\n  (3, 'seals', 90, '2026-12-01'),\n  (1, 'exhaust', 600, '2026-12-03');\n\n",
+      "uses": [
+        "sql.subqueries"
+      ],
+      "steps": [
+        {
+          "goal": "Customers whose id appears in orders",
+          "why": "",
+          "hint": "",
+          "line": "SELECT name FROM customers\nWHERE id IN (SELECT customer_id FROM orders)\nORDER BY id;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "ordered",
+              "expect": "name\nAva\nSam\nLeo"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Cheaper than average",
+      "prompt": "Select `name` of cars whose price is below the average price, ordered by price.",
+      "requirements": [
+        "Shows Miata, S13, RX-7 FC, AE86"
+      ],
+      "file": "main.sql",
+      "start": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\n\n",
+      "solution": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\nSELECT name FROM cars WHERE price < (SELECT AVG(price) FROM cars) ORDER BY price;\n",
+      "uses": [
+        "sql.subqueries"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows Miata, S13, RX-7 FC, AE86",
+          "expect": "name\nMiata\nS13\nRX-7 FC\nAE86"
+        }
+      ],
+      "hints": [
+        "Scalar subquery with AVG."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a correlated subquery?",
+      "back": "A subquery that uses values from the current outer row."
+    }
+  ]
+}

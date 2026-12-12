@@ -1,0 +1,197 @@
+{
+  "id": "sql-m14-l03",
+  "course": "sql",
+  "module": "sql-m14",
+  "title": "Replication and CDC",
+  "minutes": 15,
+  "lang": "sql",
+  "teaches": [
+    "sql.replication"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Copies that follow the primary",
+      "body": "**Replication** streams changes from a primary to replicas: read scaling and failover. Asynchronous replicas can lag, so a user may not see their own write if you read from a replica (**read-your-writes** problem).\n\n**Change data capture (CDC)** publishes every change as an event (Debezium, logical replication) so search indexes, caches and analytics stay in sync."
+    },
+    {
+      "type": "read",
+      "title": "Changes as events",
+      "lines": [
+        {
+          "code": "CREATE TABLE cars (id INTEGER PRIMARY KEY, name TEXT, price INTEGER); CREATE TABLE changes (seq INTEGER PRIMARY KEY, op TEXT, car_id INTEGER);",
+          "explain": ""
+        },
+        {
+          "code": "CREATE TRIGGER c_ins AFTER INSERT ON cars BEGIN INSERT INTO changes (op, car_id) VALUES ('insert', NEW.id); END; CREATE TRIGGER c_upd AFTER UPDATE ON cars BEGIN INSERT INTO changes (op, car_id) VALUES ('update', NEW.id); END;",
+          "explain": "A tiny CDC log."
+        },
+        {
+          "code": "INSERT INTO cars (name, price) VALUES ('FD', 45000); UPDATE cars SET price = 47000 WHERE id = 1;",
+          "explain": ""
+        },
+        {
+          "code": "SELECT seq, op, car_id FROM changes;",
+          "explain": "",
+          "predict": {
+            "question": "How many events?",
+            "options": [
+              "2",
+              "1"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "seq | op | car_id\n1 | insert | 1\n2 | update | 1"
+    },
+    {
+      "type": "teach",
+      "title": "Replication lag",
+      "body": "A replica that has applied changes up to sequence 1 is one event behind. Route a user's reads to the primary right after they write, or wait for the replica to catch up."
+    },
+    {
+      "type": "read",
+      "title": "Lag in events",
+      "lines": [
+        {
+          "code": "SELECT 2 - 1 AS events_behind;",
+          "explain": "Primary at seq 2, replica at seq 1.",
+          "predict": {
+            "question": "Is the replica current?",
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "events_behind\n1"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is replication lag?",
+          "options": [
+            "Replicas trailing the primary",
+            "Slow queries on the primary"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does CDC provide?",
+          "options": [
+            "A stream of every data change",
+            "Faster joins"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Apply changes to a replica",
+      "goal": "```\nid | name | price\n1 | FD | 47000\n```",
+      "file": "main.sql",
+      "start": "",
+      "uses": [
+        "sql.replication"
+      ],
+      "steps": [
+        {
+          "goal": "A change log and an empty replica table",
+          "why": "",
+          "hint": "",
+          "line": "CREATE TABLE changelog (seq INTEGER PRIMARY KEY, id INTEGER, name TEXT, price INTEGER);\nINSERT INTO changelog (id, name, price) VALUES (1, 'FD', 45000), (1, 'FD', 47000);\nCREATE TABLE replica (id INTEGER PRIMARY KEY, name TEXT, price INTEGER);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "tables",
+              "regex": "CREATE\\s+TABLE\\s+replica",
+              "say": "Create the replica."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        },
+        {
+          "goal": "Replay the log in order with upserts",
+          "why": "`ORDER BY seq` keeps changes in order; the later row wins.",
+          "hint": "",
+          "line": "INSERT INTO replica (id, name, price)\nSELECT id, name, price FROM changelog WHERE true ORDER BY seq\nON CONFLICT (id) DO UPDATE SET name = excluded.name, price = excluded.price;\nSELECT * FROM replica;",
+          "explain": "`WHERE true` is needed by SQLite before ON CONFLICT in INSERT … SELECT.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "replica",
+              "expect": "id | name | price\n1 | FD | 47000"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Count events by type",
+      "prompt": "Given `events(op TEXT)` with insert, update, update, delete, select `op, COUNT(*) AS n` grouped and ordered by op.",
+      "requirements": [
+        "Shows delete 1, insert 1, update 2"
+      ],
+      "file": "main.sql",
+      "start": "",
+      "solution": "CREATE TABLE events (op TEXT);\nINSERT INTO events VALUES ('insert'), ('update'), ('update'), ('delete');\nSELECT op, COUNT(*) AS n FROM events GROUP BY op ORDER BY op;\n",
+      "uses": [
+        "sql.replication"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows delete 1, insert 1, update 2",
+          "expect": "op | n\ndelete | 1\ninsert | 1\nupdate | 2"
+        }
+      ],
+      "hints": [
+        "GROUP BY op."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is the read-your-writes problem?",
+      "back": "A user reading from a lagging replica does not see their own recent write."
+    }
+  ]
+}

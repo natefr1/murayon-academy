@@ -1,0 +1,198 @@
+{
+  "id": "sql-m08-l02",
+  "course": "sql",
+  "module": "sql-m08",
+  "title": "Normalization",
+  "minutes": 15,
+  "lang": "sql",
+  "teaches": [
+    "sql.normalization"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Store each fact once",
+      "body": "Duplicated data drifts: change a customer's city in one row and the other rows still say the old one. **Normalization** splits tables so each fact lives in one place:\n\n- **1NF**: one value per cell (no lists in a column)\n- **2NF/3NF**: every column depends on the key, the whole key, and nothing but the key\n\nSometimes you **denormalize** on purpose for read speed, accepting the update cost."
+    },
+    {
+      "type": "read",
+      "title": "The update anomaly",
+      "lines": [
+        {
+          "code": "CREATE TABLE orders_flat (id INTEGER, customer TEXT, city TEXT, part TEXT); INSERT INTO orders_flat VALUES (1, 'Ava', 'Houston', 'intake'), (2, 'Ava', 'Houston', 'exhaust');",
+          "explain": "City repeated on every order."
+        },
+        {
+          "code": "UPDATE orders_flat SET city = 'Austin' WHERE id = 2;",
+          "explain": "Only one row updated by mistake."
+        },
+        {
+          "code": "SELECT DISTINCT city FROM orders_flat WHERE customer = 'Ava' ORDER BY city;",
+          "explain": "",
+          "predict": {
+            "question": "How many cities does Ava have now?",
+            "options": [
+              "2",
+              "1"
+            ],
+            "answer": 0,
+            "why": "Inconsistent data."
+          }
+        }
+      ],
+      "output": "city\nAustin\nHouston"
+    },
+    {
+      "type": "teach",
+      "title": "1NF: no lists in cells",
+      "body": "`parts = 'turbo,intake'` can't be indexed, joined or validated. Use one row per value instead."
+    },
+    {
+      "type": "read",
+      "title": "Splitting a list column",
+      "lines": [
+        {
+          "code": "CREATE TABLE car_parts (car TEXT, part TEXT); INSERT INTO car_parts VALUES ('S13', 'turbo'), ('S13', 'intake');",
+          "explain": "One row per part."
+        },
+        {
+          "code": "SELECT COUNT(*) AS parts FROM car_parts WHERE car = 'S13';",
+          "explain": "",
+          "predict": {
+            "question": "Count?",
+            "options": [
+              "2",
+              "1"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "parts\n2"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Main goal of normalization?",
+          "options": [
+            "Store each fact once",
+            "Use fewer tables"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "A column holding \"a,b,c\" breaks?",
+          "options": [
+            "1NF",
+            "3NF only"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Normalize orders",
+      "goal": "```\nname | city | part\nAva | Austin | intake\nAva | Austin | exhaust\n```",
+      "file": "main.sql",
+      "start": "",
+      "uses": [
+        "sql.normalization",
+        "sql.relationships"
+      ],
+      "steps": [
+        {
+          "goal": "Split customers from orders",
+          "why": "",
+          "hint": "",
+          "line": "CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT, city TEXT);\nCREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER REFERENCES customers(id), part TEXT);\nINSERT INTO customers (name, city) VALUES ('Ava', 'Houston');\nINSERT INTO orders (customer_id, part) VALUES (1, 'intake'), (1, 'exhaust');",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "split",
+              "regex": "CREATE\\s+TABLE\\s+customers",
+              "say": "Create customers."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        },
+        {
+          "goal": "One UPDATE now changes the city everywhere",
+          "why": "",
+          "hint": "",
+          "line": "UPDATE customers SET city = 'Austin' WHERE id = 1;\nSELECT c.name, c.city, o.part FROM orders o JOIN customers c ON c.id = o.customer_id ORDER BY o.id;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "norm",
+              "expect": "name | city | part\nAva | Austin | intake\nAva | Austin | exhaust"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Makes table",
+      "prompt": "Move makes into `makes(id, name)` and give `cars(id, name, make_id)` a foreign key. Insert Mazda (RX-7, Miata) and select car and make names ordered by car name.",
+      "requirements": [
+        "Shows Miata and RX-7 with Mazda"
+      ],
+      "file": "main.sql",
+      "start": "",
+      "solution": "CREATE TABLE makes (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE cars (id INTEGER PRIMARY KEY, name TEXT, make_id INTEGER REFERENCES makes(id));\nINSERT INTO makes (name) VALUES ('Mazda');\nINSERT INTO cars (name, make_id) VALUES ('RX-7', 1), ('Miata', 1);\nSELECT c.name, m.name AS make FROM cars c JOIN makes m ON m.id = c.make_id ORDER BY c.name;\n",
+      "uses": [
+        "sql.normalization"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows Miata and RX-7 with Mazda",
+          "expect": "name | make\nMiata | Mazda\nRX-7 | Mazda"
+        }
+      ],
+      "hints": [
+        "Join on make_id."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is an update anomaly?",
+      "back": "Duplicated data becoming inconsistent when only some copies change."
+    }
+  ]
+}

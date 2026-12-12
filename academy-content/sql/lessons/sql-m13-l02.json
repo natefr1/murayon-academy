@@ -1,0 +1,193 @@
+{
+  "id": "sql-m13-l02",
+  "course": "sql",
+  "module": "sql-m13",
+  "title": "Parameterized queries",
+  "minutes": 15,
+  "lang": "sql",
+  "teaches": [
+    "sql.params"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Send data separately",
+      "body": "With parameters, the SQL text has placeholders and values travel separately, so they can never become code:\n\n```python\ncur.execute(\"SELECT * FROM users WHERE name = ?\", (name,))      # Python sqlite3\n```\n```js\ndb.prepare(\"SELECT * FROM users WHERE name = ?\").get(name)       // Node\n```\n```sql\n-- PostgreSQL: $1, $2 placeholders\n```\n\nTable and column names can't be parameters: pick them from an allow-list."
+    },
+    {
+      "type": "read",
+      "title": "Input treated as a value",
+      "lines": [
+        {
+          "code": "CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, password_hash TEXT, is_admin INTEGER DEFAULT 0);\nINSERT INTO users (name, password_hash, is_admin) VALUES ('ava', 'h1', 1), ('sam', 'h2', 0);",
+          "explain": ""
+        },
+        {
+          "code": "SELECT COUNT(*) AS n FROM users WHERE name = 'x'' OR ''1''=''1';",
+          "explain": "Equivalent of binding the attack string as a parameter: it's just a strange name.",
+          "predict": {
+            "question": "Matches?",
+            "options": [
+              "0",
+              "2"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "n\n0"
+    },
+    {
+      "type": "teach",
+      "title": "Quoting literals",
+      "body": "Inside a SQL string, a single quote is written twice: `'O''Brien'`. Drivers do this for you when you use parameters."
+    },
+    {
+      "type": "read",
+      "title": "Names with quotes",
+      "lines": [
+        {
+          "code": "CREATE TABLE people (name TEXT); INSERT INTO people VALUES ('O''Brien');",
+          "explain": ""
+        },
+        {
+          "code": "SELECT name FROM people;",
+          "explain": "",
+          "predict": {
+            "question": "Stored name?",
+            "options": [
+              "O'Brien",
+              "O''Brien"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "name\nO'Brien"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Can a table name be a parameter?",
+          "options": [
+            "No: use an allow-list",
+            "Yes"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "PostgreSQL placeholder style?",
+          "options": [
+            "$1, $2",
+            "?"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Safe lookup",
+      "goal": "```\nn\n0\nn\n1\n```",
+      "file": "main.sql",
+      "start": "CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, password_hash TEXT, is_admin INTEGER DEFAULT 0);\nINSERT INTO users (name, password_hash, is_admin) VALUES ('ava', 'h1', 1), ('sam', 'h2', 0);\n\n",
+      "uses": [
+        "sql.params",
+        "sql.injection"
+      ],
+      "steps": [
+        {
+          "goal": "The attack string bound as a value matches nobody",
+          "why": "",
+          "hint": "",
+          "line": "SELECT COUNT(*) AS n FROM users WHERE name = ''' OR 1=1 --';",
+          "explain": "The whole input is one string literal.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "safe",
+              "expect": "n\n0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        },
+        {
+          "goal": "A real name still works",
+          "why": "",
+          "hint": "",
+          "line": "SELECT COUNT(*) AS n FROM users WHERE name = 'sam';",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "real",
+              "expect": "n\n0\n\nn\n1"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Store a quote",
+      "prompt": "Insert `It's tuned` into `notes(body TEXT)` with a doubled quote and select it.",
+      "requirements": [
+        "Shows It's tuned"
+      ],
+      "file": "main.sql",
+      "start": "",
+      "solution": "CREATE TABLE notes (body TEXT);\nINSERT INTO notes VALUES ('It''s tuned');\nSELECT body FROM notes;\n",
+      "uses": [
+        "sql.params"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows It's tuned",
+          "expect": "body\nIt's tuned"
+        }
+      ],
+      "hints": [
+        "'' inside a string is one quote."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why do parameters stop injection?",
+      "back": "Values are sent separately from the SQL text and never parsed as code."
+    }
+  ]
+}

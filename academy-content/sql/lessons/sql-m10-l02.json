@@ -1,0 +1,193 @@
+{
+  "id": "sql-m10-l02",
+  "course": "sql",
+  "module": "sql-m10",
+  "title": "Composite and covering indexes",
+  "minutes": 15,
+  "lang": "sql",
+  "teaches": [
+    "sql.composite"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Several columns",
+      "body": "`CREATE INDEX idx ON orders(customer_id, status);` sorts by customer, then status. It helps queries filtering on **customer_id**, or **customer_id and status**, but not status alone: the **leftmost-prefix** rule (like a phone book sorted by last name, then first).\n\nA **covering** index contains every column the query needs, so the table isn't touched at all."
+    },
+    {
+      "type": "read",
+      "title": "Leftmost prefix",
+      "lines": [
+        {
+          "code": "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, status TEXT, total INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)\nINSERT INTO orders (customer_id, status, total)\nSELECT i % 200, CASE WHEN i % 10 = 0 THEN 'open' ELSE 'done' END, (i * 37) % 1000 FROM n;",
+          "explain": ""
+        },
+        {
+          "code": "CREATE INDEX idx_cs ON orders(customer_id, status);",
+          "explain": ""
+        },
+        {
+          "code": "EXPLAIN QUERY PLAN SELECT id FROM orders WHERE customer_id = 7 AND status = 'open';",
+          "explain": ""
+        }
+      ],
+      "output": "plan\nSEARCH orders USING COVERING INDEX idx_cs (customer_id=? AND status=?)"
+    },
+    {
+      "type": "teach",
+      "title": "Covering",
+      "body": "The plan said COVERING: `id` (the rowid) is stored in every index, so nothing else was needed."
+    },
+    {
+      "type": "read",
+      "title": "Not the leftmost column",
+      "lines": [
+        {
+          "code": "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, status TEXT, total INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)\nINSERT INTO orders (customer_id, status, total)\nSELECT i % 200, CASE WHEN i % 10 = 0 THEN 'open' ELSE 'done' END, (i * 37) % 1000 FROM n;",
+          "explain": ""
+        },
+        {
+          "code": "CREATE INDEX idx_cs ON orders(customer_id, status);",
+          "explain": ""
+        },
+        {
+          "code": "EXPLAIN QUERY PLAN SELECT total FROM orders WHERE status = 'open';",
+          "explain": "Filtering only on the second column.",
+          "predict": {
+            "question": "Can it search the index?",
+            "options": [
+              "No, it scans",
+              "Yes"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "plan\nSCAN orders"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "An index on (a, b) helps a filter on b alone?",
+          "options": [
+            "Usually not",
+            "Always"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What is a covering index?",
+          "options": [
+            "One that holds every column the query needs",
+            "An index on all columns"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Customer history",
+      "goal": "```\nplan\nSEARCH orders USING INDEX idx_cust_total (customer_id=?)\n```",
+      "file": "main.sql",
+      "start": "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, status TEXT, total INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)\nINSERT INTO orders (customer_id, status, total)\nSELECT i % 200, CASE WHEN i % 10 = 0 THEN 'open' ELSE 'done' END, (i * 37) % 1000 FROM n;\n\n",
+      "uses": [
+        "sql.composite",
+        "sql.indexes"
+      ],
+      "steps": [
+        {
+          "goal": "Index customer then total",
+          "why": "",
+          "hint": "",
+          "line": "CREATE INDEX idx_cust_total ON orders(customer_id, total);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "idx",
+              "regex": "orders\\(customer_id,\\s*total\\)",
+              "say": "Two columns."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        },
+        {
+          "goal": "A query filtering by customer and sorting by total uses it",
+          "why": "",
+          "hint": "",
+          "line": "EXPLAIN QUERY PLAN SELECT * FROM orders WHERE customer_id = 3 ORDER BY total;",
+          "explain": "No separate sort step is needed: the index is already in total order.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "plan",
+              "expect": "plan\nSEARCH orders USING INDEX idx_cust_total (customer_id=?)"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Covering count",
+      "prompt": "Create `idx_status_total ON orders(status, total)` and show the plan for `SELECT SUM(total) FROM orders WHERE status = 'open'`.",
+      "requirements": [
+        "The plan uses a covering index"
+      ],
+      "file": "main.sql",
+      "start": "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, status TEXT, total INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)\nINSERT INTO orders (customer_id, status, total)\nSELECT i % 200, CASE WHEN i % 10 = 0 THEN 'open' ELSE 'done' END, (i * 37) % 1000 FROM n;\n\n",
+      "solution": "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, status TEXT, total INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)\nINSERT INTO orders (customer_id, status, total)\nSELECT i % 200, CASE WHEN i % 10 = 0 THEN 'open' ELSE 'done' END, (i * 37) % 1000 FROM n;\nCREATE INDEX idx_status_total ON orders(status, total);\nEXPLAIN QUERY PLAN SELECT SUM(total) FROM orders WHERE status = 'open';\n",
+      "uses": [
+        "sql.composite"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "The plan uses a covering index",
+          "expect": "plan\nSEARCH orders USING COVERING INDEX idx_status_total (status=?)"
+        }
+      ],
+      "hints": [
+        "status first, then total."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is the leftmost-prefix rule?",
+      "back": "A composite index helps only when filtering on its leading columns."
+    }
+  ]
+}

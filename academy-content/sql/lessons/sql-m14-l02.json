@@ -1,0 +1,193 @@
+{
+  "id": "sql-m14-l02",
+  "course": "sql",
+  "module": "sql-m14",
+  "title": "Backups",
+  "minutes": 15,
+  "lang": "sql",
+  "teaches": [
+    "sql.backups"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Backups you have tested",
+      "body": "- **Logical** backups dump SQL (`pg_dump`, `sqlite3 db .dump`): portable, slower to restore.\n- **Physical** backups copy data files plus write-ahead logs for **point-in-time recovery**.\n- Follow **3-2-1**: 3 copies, 2 media, 1 offsite.\n- A backup you haven't restored is a hope, not a backup: schedule restore tests and compare row counts/checksums."
+    },
+    {
+      "type": "read",
+      "title": "Restore check by row counts",
+      "lines": [
+        {
+          "code": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\nCREATE TABLE customers (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  city TEXT\n);\nINSERT INTO customers (name, city) VALUES\n  ('Ava', 'Houston'), ('Sam', 'Austin'), ('Leo', 'Houston'), ('Mia', 'Dallas');\nCREATE TABLE orders (\n  id INTEGER PRIMARY KEY,\n  customer_id INTEGER REFERENCES customers(id),\n  part TEXT NOT NULL,\n  amount INTEGER NOT NULL,\n  ordered_on TEXT\n);\nINSERT INTO orders (customer_id, part, amount, ordered_on) VALUES\n  (1, 'intake', 250, '2026-11-02'),\n  (1, 'coilovers', 1200, '2026-11-20'),\n  (2, 'turbo', 2500, '2026-11-05'),\n  (3, 'seals', 90, '2026-12-01'),\n  (1, 'exhaust', 600, '2026-12-03');",
+          "explain": "The \"production\" data."
+        },
+        {
+          "code": "CREATE TABLE restored_orders AS SELECT * FROM orders;",
+          "explain": "Simulate restoring a copy."
+        },
+        {
+          "code": "SELECT (SELECT COUNT(*) FROM orders) = (SELECT COUNT(*) FROM restored_orders) AS counts_match, (SELECT SUM(amount) FROM orders) = (SELECT SUM(amount) FROM restored_orders) AS totals_match;",
+          "explain": "",
+          "predict": {
+            "question": "Both match?",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "counts_match | totals_match\n1 | 1"
+    },
+    {
+      "type": "teach",
+      "title": "RPO and RTO",
+      "body": "**RPO** (recovery point objective): how much data you can afford to lose. **RTO**: how long recovery may take. Hourly backups mean up to an hour of lost data."
+    },
+    {
+      "type": "read",
+      "title": "Data at risk",
+      "lines": [
+        {
+          "code": "SELECT 24 / 4 AS backups_per_day, 4 * 60 AS worst_case_minutes_lost;",
+          "explain": "Backups every 4 hours.",
+          "predict": {
+            "question": "Worst-case data loss?",
+            "options": [
+              "240 minutes",
+              "4 minutes"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "backups_per_day | worst_case_minutes_lost\n6 | 240"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does 3-2-1 mean?",
+          "options": [
+            "3 copies, 2 media, 1 offsite",
+            "3 backups per day"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How do you know a backup works?",
+          "options": [
+            "Restore it and verify",
+            "Check the file size"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Verify a restore",
+      "goal": "```\ntable_name | match\ncustomers | 1\norders | 1\n```",
+      "file": "main.sql",
+      "start": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\nCREATE TABLE customers (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  city TEXT\n);\nINSERT INTO customers (name, city) VALUES\n  ('Ava', 'Houston'), ('Sam', 'Austin'), ('Leo', 'Houston'), ('Mia', 'Dallas');\nCREATE TABLE orders (\n  id INTEGER PRIMARY KEY,\n  customer_id INTEGER REFERENCES customers(id),\n  part TEXT NOT NULL,\n  amount INTEGER NOT NULL,\n  ordered_on TEXT\n);\nINSERT INTO orders (customer_id, part, amount, ordered_on) VALUES\n  (1, 'intake', 250, '2026-11-02'),\n  (1, 'coilovers', 1200, '2026-11-20'),\n  (2, 'turbo', 2500, '2026-11-05'),\n  (3, 'seals', 90, '2026-12-01'),\n  (1, 'exhaust', 600, '2026-12-03');\n\n",
+      "uses": [
+        "sql.backups"
+      ],
+      "steps": [
+        {
+          "goal": "\"Restore\" both tables into copies",
+          "why": "",
+          "hint": "",
+          "line": "CREATE TABLE r_customers AS SELECT * FROM customers;\nCREATE TABLE r_orders AS SELECT * FROM orders;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "copy",
+              "regex": "CREATE\\s+TABLE\\s+r_orders",
+              "say": "Copy both tables."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        },
+        {
+          "goal": "Compare row counts per table",
+          "why": "",
+          "hint": "",
+          "line": "SELECT 'customers' AS table_name, (SELECT COUNT(*) FROM customers) = (SELECT COUNT(*) FROM r_customers) AS match\nUNION ALL\nSELECT 'orders', (SELECT COUNT(*) FROM orders) = (SELECT COUNT(*) FROM r_orders);",
+          "explain": "`UNION ALL` stacks result rows.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "verify",
+              "expect": "table_name | match\ncustomers | 1\norders | 1"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Detect a bad restore",
+      "prompt": "Copy `orders` into `r` but leave out orders over 1000, then select whether the counts match as `ok`.",
+      "requirements": [
+        "Shows 0"
+      ],
+      "file": "main.sql",
+      "start": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\nCREATE TABLE customers (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  city TEXT\n);\nINSERT INTO customers (name, city) VALUES\n  ('Ava', 'Houston'), ('Sam', 'Austin'), ('Leo', 'Houston'), ('Mia', 'Dallas');\nCREATE TABLE orders (\n  id INTEGER PRIMARY KEY,\n  customer_id INTEGER REFERENCES customers(id),\n  part TEXT NOT NULL,\n  amount INTEGER NOT NULL,\n  ordered_on TEXT\n);\nINSERT INTO orders (customer_id, part, amount, ordered_on) VALUES\n  (1, 'intake', 250, '2026-11-02'),\n  (1, 'coilovers', 1200, '2026-11-20'),\n  (2, 'turbo', 2500, '2026-11-05'),\n  (3, 'seals', 90, '2026-12-01'),\n  (1, 'exhaust', 600, '2026-12-03');\n\n",
+      "solution": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\nCREATE TABLE customers (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  city TEXT\n);\nINSERT INTO customers (name, city) VALUES\n  ('Ava', 'Houston'), ('Sam', 'Austin'), ('Leo', 'Houston'), ('Mia', 'Dallas');\nCREATE TABLE orders (\n  id INTEGER PRIMARY KEY,\n  customer_id INTEGER REFERENCES customers(id),\n  part TEXT NOT NULL,\n  amount INTEGER NOT NULL,\n  ordered_on TEXT\n);\nINSERT INTO orders (customer_id, part, amount, ordered_on) VALUES\n  (1, 'intake', 250, '2026-11-02'),\n  (1, 'coilovers', 1200, '2026-11-20'),\n  (2, 'turbo', 2500, '2026-11-05'),\n  (3, 'seals', 90, '2026-12-01'),\n  (1, 'exhaust', 600, '2026-12-03');\nCREATE TABLE r AS SELECT * FROM orders WHERE amount <= 1000;\nSELECT (SELECT COUNT(*) FROM orders) = (SELECT COUNT(*) FROM r) AS ok;\n",
+      "uses": [
+        "sql.backups"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows 0",
+          "expect": "ok\n0"
+        }
+      ],
+      "hints": [
+        "The counts differ."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "RPO vs RTO?",
+      "back": "RPO: how much data you can lose. RTO: how long recovery may take."
+    }
+  ]
+}

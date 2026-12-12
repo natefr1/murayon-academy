@@ -1,0 +1,164 @@
+{
+  "id": "sql-m13-l01",
+  "course": "sql",
+  "module": "sql-m13",
+  "title": "SQL injection",
+  "minutes": 15,
+  "lang": "sql",
+  "teaches": [
+    "sql.injection"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Data becoming code",
+      "body": "Building SQL by pasting user input into a string lets attackers rewrite the query:\n\n```python\nq = \"SELECT * FROM users WHERE name = '\" + name + \"'\"\n# name = \"x' OR '1'='1\"  →  every user returned\n```\n\nInjection has leaked millions of records. The fix is never \"escape harder\": it's **parameters** (next lesson)."
+    },
+    {
+      "type": "read",
+      "title": "The injected query",
+      "lines": [
+        {
+          "code": "CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, password_hash TEXT, is_admin INTEGER DEFAULT 0);\nINSERT INTO users (name, password_hash, is_admin) VALUES ('ava', 'h1', 1), ('sam', 'h2', 0);",
+          "explain": ""
+        },
+        {
+          "code": "SELECT name FROM users WHERE name = 'x' OR '1'='1';",
+          "explain": "What the pasted input turns the query into.",
+          "predict": {
+            "question": "How many users leak?",
+            "options": [
+              "All of them",
+              "None"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "name\nava\nsam"
+    },
+    {
+      "type": "teach",
+      "title": "Comment tricks",
+      "body": "`--` comments out the rest of a query: input `ava'--` can skip a password check entirely."
+    },
+    {
+      "type": "read",
+      "title": "Skipping the password",
+      "lines": [
+        {
+          "code": "CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, password_hash TEXT, is_admin INTEGER DEFAULT 0);\nINSERT INTO users (name, password_hash, is_admin) VALUES ('ava', 'h1', 1), ('sam', 'h2', 0);",
+          "explain": ""
+        },
+        {
+          "code": "SELECT name FROM users WHERE name = 'ava'--' AND password_hash = 'wrong';",
+          "explain": "Everything after -- is ignored.",
+          "predict": {
+            "question": "Is the password checked?",
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "name\nava"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Root cause of SQL injection?",
+          "options": [
+            "Mixing user data into SQL text",
+            "Weak passwords"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Correct fix?",
+          "options": [
+            "Parameterized queries",
+            "Removing quotes from input"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "See the attack",
+      "goal": "```\nname | is_admin\nava | 1\nsam | 0\n```",
+      "file": "main.sql",
+      "start": "CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, password_hash TEXT, is_admin INTEGER DEFAULT 0);\nINSERT INTO users (name, password_hash, is_admin) VALUES ('ava', 'h1', 1), ('sam', 'h2', 0);\n\n",
+      "uses": [
+        "sql.injection"
+      ],
+      "steps": [
+        {
+          "goal": "The query an attacker produces from input `' OR 1=1 --`",
+          "why": "",
+          "hint": "",
+          "line": "SELECT name, is_admin FROM users WHERE name = '' OR 1=1 --';",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "attack",
+              "expect": "name | is_admin\nava | 1\nsam | 0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Count the leak",
+      "prompt": "Write the injected query `SELECT COUNT(*) AS leaked FROM users WHERE name = 'nobody' OR '1'='1';`.",
+      "requirements": [
+        "Shows 2"
+      ],
+      "file": "main.sql",
+      "start": "CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, password_hash TEXT, is_admin INTEGER DEFAULT 0);\nINSERT INTO users (name, password_hash, is_admin) VALUES ('ava', 'h1', 1), ('sam', 'h2', 0);\n\n",
+      "solution": "CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, password_hash TEXT, is_admin INTEGER DEFAULT 0);\nINSERT INTO users (name, password_hash, is_admin) VALUES ('ava', 'h1', 1), ('sam', 'h2', 0);\nSELECT COUNT(*) AS leaked FROM users WHERE name = 'nobody' OR '1'='1';\n",
+      "uses": [
+        "sql.injection"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows 2",
+          "expect": "leaked\n2"
+        }
+      ],
+      "hints": [
+        "OR '1'='1' is always true."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is SQL injection?",
+      "back": "User input changing the structure of a SQL query."
+    }
+  ]
+}

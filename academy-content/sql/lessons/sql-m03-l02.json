@@ -1,0 +1,209 @@
+{
+  "id": "sql-m03-l02",
+  "course": "sql",
+  "module": "sql-m03",
+  "title": "Constraints",
+  "minutes": 15,
+  "lang": "sql",
+  "teaches": [
+    "sql.constraints"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Let the database guard your data",
+      "body": "| constraint | guarantees |\n|---|---|\n| `NOT NULL` | value present |\n| `UNIQUE` | no duplicates |\n| `CHECK (hp > 0)` | rule holds |\n| `DEFAULT 0` | value when omitted |\n| `REFERENCES other(id)` | foreign key exists |\n\nA bad insert fails with an error instead of corrupting data. (The Academy runner turns on SQLite foreign keys.)"
+    },
+    {
+      "type": "read",
+      "title": "Defaults and checks",
+      "lines": [
+        {
+          "code": "CREATE TABLE parts (id INTEGER PRIMARY KEY, sku TEXT UNIQUE NOT NULL, price INTEGER CHECK (price > 0), stock INTEGER DEFAULT 0);",
+          "explain": ""
+        },
+        {
+          "code": "INSERT INTO parts (sku, price) VALUES ('TURBO-1', 2500);",
+          "explain": ""
+        },
+        {
+          "code": "SELECT sku, price, stock FROM parts;",
+          "explain": "",
+          "predict": {
+            "question": "Stock value?",
+            "options": [
+              "0",
+              "NULL"
+            ],
+            "answer": 0,
+            "why": "The DEFAULT."
+          }
+        }
+      ],
+      "output": "sku | price | stock\nTURBO-1 | 2500 | 0"
+    },
+    {
+      "type": "teach",
+      "title": "Foreign keys",
+      "body": "`customer_id INTEGER REFERENCES customers(id)` means every order must point at a real customer."
+    },
+    {
+      "type": "read",
+      "title": "A rejected row",
+      "lines": [
+        {
+          "code": "CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT);",
+          "explain": ""
+        },
+        {
+          "code": "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER REFERENCES customers(id));",
+          "explain": ""
+        },
+        {
+          "code": "INSERT INTO customers (name) VALUES ('Ava');",
+          "explain": ""
+        },
+        {
+          "code": "INSERT INTO orders (customer_id) VALUES (1);",
+          "explain": "Fine: customer 1 exists."
+        },
+        {
+          "code": "SELECT COUNT(*) AS n FROM orders;",
+          "explain": "",
+          "predict": {
+            "question": "Would customer_id 99 be accepted?",
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "n\n1"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which constraint prevents duplicates?",
+          "options": [
+            "UNIQUE",
+            "CHECK"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does a foreign key guarantee?",
+          "options": [
+            "The referenced row exists",
+            "The value is positive"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Membership table",
+      "goal": "```\nemail | tier\nava@tms.dev | basic\nsam@tms.dev | pro\n```",
+      "file": "main.sql",
+      "start": "",
+      "uses": [
+        "sql.constraints"
+      ],
+      "steps": [
+        {
+          "goal": "A members table with a unique email, a default tier and a check",
+          "why": "",
+          "hint": "",
+          "line": "CREATE TABLE members (\n  id INTEGER PRIMARY KEY,\n  email TEXT UNIQUE NOT NULL,\n  tier TEXT DEFAULT 'basic' CHECK (tier IN ('basic', 'pro'))\n);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "create",
+              "regex": "UNIQUE\\s+NOT\\s+NULL",
+              "say": "Make email unique and required."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        },
+        {
+          "goal": "Insert one with the default and one pro, then list them",
+          "why": "",
+          "hint": "",
+          "line": "INSERT INTO members (email) VALUES ('ava@tms.dev');\nINSERT INTO members (email, tier) VALUES ('sam@tms.dev', 'pro');\nSELECT email, tier FROM members;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "members",
+              "expect": "email | tier\nava@tms.dev | basic\nsam@tms.dev | pro"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Default quantity",
+      "prompt": "Create `cart (item TEXT NOT NULL, qty INTEGER DEFAULT 1)`, insert `'seal'` without a qty, and select both columns.",
+      "requirements": [
+        "Shows `seal | 1`"
+      ],
+      "file": "main.sql",
+      "start": "",
+      "solution": "CREATE TABLE cart (item TEXT NOT NULL, qty INTEGER DEFAULT 1);\nINSERT INTO cart (item) VALUES ('seal');\nSELECT item, qty FROM cart;\n",
+      "uses": [
+        "sql.constraints"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `seal | 1`",
+          "expect": "item | qty\nseal | 1"
+        }
+      ],
+      "hints": [
+        "DEFAULT fills it in."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why use constraints?",
+      "back": "The database rejects bad data before it gets stored."
+    }
+  ]
+}

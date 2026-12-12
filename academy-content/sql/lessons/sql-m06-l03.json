@@ -1,0 +1,160 @@
+{
+  "id": "sql-m06-l03",
+  "course": "sql",
+  "module": "sql-m06",
+  "title": "Recursive CTEs",
+  "minutes": 15,
+  "lang": "sql",
+  "teaches": [
+    "sql.recursive"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Queries that loop",
+      "body": "`WITH RECURSIVE` has a starting query and a step that refers to the CTE itself, repeated until no new rows appear:\n\n```sql\nWITH RECURSIVE n(x) AS (\n  SELECT 1\n  UNION ALL\n  SELECT x + 1 FROM n WHERE x < 5\n)\nSELECT x FROM n;\n```\n\nUses: number series, date calendars, org charts, bills of materials."
+    },
+    {
+      "type": "read",
+      "title": "Counting",
+      "lines": [
+        {
+          "code": "WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n WHERE x < 5) SELECT group_concat(x) AS xs FROM n;",
+          "explain": "`group_concat` joins values with commas.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`1,2,3,4,5`",
+              "`5`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "xs\n1,2,3,4,5"
+    },
+    {
+      "type": "teach",
+      "title": "Walking a tree",
+      "body": "Start at the root and repeatedly join to children, tracking depth."
+    },
+    {
+      "type": "read",
+      "title": "Parts tree",
+      "lines": [
+        {
+          "code": "CREATE TABLE parts (id INTEGER PRIMARY KEY, name TEXT, parent INTEGER); INSERT INTO parts VALUES (1, 'engine', NULL), (2, 'turbo', 1), (3, 'wastegate', 2), (4, 'intake', 1);",
+          "explain": ""
+        },
+        {
+          "code": "WITH RECURSIVE tree(id, name, depth) AS (SELECT id, name, 0 FROM parts WHERE parent IS NULL UNION ALL SELECT p.id, p.name, t.depth + 1 FROM parts p JOIN tree t ON p.parent = t.id) SELECT name, depth FROM tree ORDER BY depth, name;",
+          "explain": "",
+          "predict": {
+            "question": "Depth of wastegate?",
+            "options": [
+              "2",
+              "1"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "name | depth\nengine | 0\nintake | 1\nturbo | 1\nwastegate | 2"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Two parts of a recursive CTE?",
+          "options": [
+            "A starting query and a recursive step",
+            "Two tables"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What stops the recursion?",
+          "options": [
+            "The step returns no new rows",
+            "A LIMIT is required"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Service calendar",
+      "goal": "```\ndue\n2027-01-01\n2027-04-01\n2027-07-01\n2027-10-01\n```",
+      "file": "main.sql",
+      "start": "",
+      "uses": [
+        "sql.recursive"
+      ],
+      "steps": [
+        {
+          "goal": "Generate a service date every 3 months for a year",
+          "why": "`date(d, '+3 months')` adds months.",
+          "hint": "",
+          "line": "WITH RECURSIVE cal(due) AS (\n  SELECT '2027-01-01'\n  UNION ALL\n  SELECT date(due, '+3 months') FROM cal WHERE due < '2027-10-01'\n)\nSELECT due FROM cal;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "calendar",
+              "expect": "due\n2027-01-01\n2027-04-01\n2027-07-01\n2027-10-01"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Powers of two",
+      "prompt": "Use a recursive CTE to list powers of two from 1 up to 64, one per row, in a column `p`.",
+      "requirements": [
+        "Shows 1, 2, 4, 8, 16, 32, 64"
+      ],
+      "file": "main.sql",
+      "start": "",
+      "solution": "WITH RECURSIVE pw(p) AS (SELECT 1 UNION ALL SELECT p * 2 FROM pw WHERE p < 64) SELECT p FROM pw;\n",
+      "uses": [
+        "sql.recursive"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows 1, 2, 4, 8, 16, 32, 64",
+          "expect": "p\n1\n2\n4\n8\n16\n32\n64"
+        }
+      ],
+      "hints": [
+        "Multiply by 2 until 64."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What are recursive CTEs good for?",
+      "back": "Series and hierarchies like trees and org charts."
+    }
+  ]
+}

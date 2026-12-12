@@ -1,0 +1,165 @@
+{
+  "id": "sql-m04-l03",
+  "course": "sql",
+  "module": "sql-m04",
+  "title": "HAVING",
+  "minutes": 12,
+  "lang": "sql",
+  "teaches": [
+    "sql.having"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Filtering groups",
+      "body": "`WHERE` filters **rows** before grouping; `HAVING` filters **groups** after aggregating:\n\n```sql\nSELECT make, COUNT(*) FROM cars\nWHERE year >= 1985\nGROUP BY make\nHAVING COUNT(*) >= 2;\n```\n\nOrder of clauses: SELECT … FROM … WHERE … GROUP BY … HAVING … ORDER BY … LIMIT."
+    },
+    {
+      "type": "read",
+      "title": "Makes with 2+ cars",
+      "lines": [
+        {
+          "code": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);",
+          "explain": "The sample `cars` table."
+        },
+        {
+          "code": "SELECT make, COUNT(*) AS n FROM cars GROUP BY make HAVING COUNT(*) >= 2 ORDER BY make;",
+          "explain": "",
+          "predict": {
+            "question": "Is Nissan included?",
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "answer": 0,
+            "why": "Only one Nissan."
+          }
+        }
+      ],
+      "output": "make | n\nMazda | 3\nToyota | 2"
+    },
+    {
+      "type": "teach",
+      "title": "Both together",
+      "body": "Use WHERE for row-level conditions (cheaper, it shrinks the data first) and HAVING only for conditions on aggregates."
+    },
+    {
+      "type": "read",
+      "title": "WHERE then HAVING",
+      "lines": [
+        {
+          "code": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\nCREATE TABLE customers (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  city TEXT\n);\nINSERT INTO customers (name, city) VALUES\n  ('Ava', 'Houston'), ('Sam', 'Austin'), ('Leo', 'Houston'), ('Mia', 'Dallas');\nCREATE TABLE orders (\n  id INTEGER PRIMARY KEY,\n  customer_id INTEGER REFERENCES customers(id),\n  part TEXT NOT NULL,\n  amount INTEGER NOT NULL,\n  ordered_on TEXT\n);\nINSERT INTO orders (customer_id, part, amount, ordered_on) VALUES\n  (1, 'intake', 250, '2026-11-02'),\n  (1, 'coilovers', 1200, '2026-11-20'),\n  (2, 'turbo', 2500, '2026-11-05'),\n  (3, 'seals', 90, '2026-12-01'),\n  (1, 'exhaust', 600, '2026-12-03');",
+          "explain": "Sample shop data: customers and orders."
+        },
+        {
+          "code": "SELECT customer_id, SUM(amount) AS spent FROM orders WHERE amount > 100 GROUP BY customer_id HAVING SUM(amount) > 1000;",
+          "explain": "",
+          "predict": {
+            "question": "Who qualifies?",
+            "options": [
+              "customers 1 and 2",
+              "only customer 3"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "customer_id | spent\n1 | 2050\n2 | 2500"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "WHERE vs HAVING?",
+          "options": [
+            "WHERE filters rows, HAVING filters groups",
+            "They are the same"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Can WHERE use COUNT(*)?",
+          "options": [
+            "No",
+            "Yes"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Big spenders",
+      "goal": "```\ncustomer_id | orders | spent\n1 | 3 | 2050\n```",
+      "file": "main.sql",
+      "start": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\nCREATE TABLE customers (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  city TEXT\n);\nINSERT INTO customers (name, city) VALUES\n  ('Ava', 'Houston'), ('Sam', 'Austin'), ('Leo', 'Houston'), ('Mia', 'Dallas');\nCREATE TABLE orders (\n  id INTEGER PRIMARY KEY,\n  customer_id INTEGER REFERENCES customers(id),\n  part TEXT NOT NULL,\n  amount INTEGER NOT NULL,\n  ordered_on TEXT\n);\nINSERT INTO orders (customer_id, part, amount, ordered_on) VALUES\n  (1, 'intake', 250, '2026-11-02'),\n  (1, 'coilovers', 1200, '2026-11-20'),\n  (2, 'turbo', 2500, '2026-11-05'),\n  (3, 'seals', 90, '2026-12-01'),\n  (1, 'exhaust', 600, '2026-12-03');\n\n",
+      "uses": [
+        "sql.having",
+        "sql.groupby"
+      ],
+      "steps": [
+        {
+          "goal": "Customers with more than one order",
+          "why": "",
+          "hint": "",
+          "line": "SELECT customer_id, COUNT(*) AS orders, SUM(amount) AS spent\nFROM orders\nGROUP BY customer_id\nHAVING COUNT(*) > 1;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "spenders",
+              "expect": "customer_id | orders | spent\n1 | 3 | 2050"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Powerful makes",
+      "prompt": "Select makes whose maximum hp is over 250, with `MAX(hp) AS top`, ordered by make.",
+      "requirements": [
+        "Shows Mazda 255 and Toyota 320"
+      ],
+      "file": "main.sql",
+      "start": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\n\n",
+      "solution": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\nSELECT make, MAX(hp) AS top FROM cars GROUP BY make HAVING MAX(hp) > 250 ORDER BY make;\n",
+      "uses": [
+        "sql.having"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows Mazda 255 and Toyota 320",
+          "expect": "make | top\nMazda | 255\nToyota | 320"
+        }
+      ],
+      "hints": [
+        "HAVING MAX(hp) > 250."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Order of SQL clauses?",
+      "back": "SELECT, FROM, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT."
+    }
+  ]
+}

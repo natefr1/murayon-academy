@@ -1,0 +1,206 @@
+{
+  "id": "sql-m09-l03",
+  "course": "sql",
+  "module": "sql-m09",
+  "title": "Savepoints and versions",
+  "minutes": 15,
+  "lang": "sql",
+  "teaches": [
+    "sql.savepoints"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Partial rollback",
+      "body": "A **savepoint** marks a point inside a transaction you can roll back to without abandoning everything:\n\n```sql\nBEGIN;\nINSERT …;\nSAVEPOINT step2;\nINSERT …;                -- goes wrong\nROLLBACK TO step2;       -- keep the first insert\nCOMMIT;\n```"
+    },
+    {
+      "type": "read",
+      "title": "Keep the good part",
+      "lines": [
+        {
+          "code": "CREATE TABLE log (msg TEXT);",
+          "explain": ""
+        },
+        {
+          "code": "BEGIN; INSERT INTO log VALUES ('import started'); SAVEPOINT rows; INSERT INTO log VALUES ('bad row'); ROLLBACK TO rows; COMMIT;",
+          "explain": ""
+        },
+        {
+          "code": "SELECT msg FROM log;",
+          "explain": "",
+          "predict": {
+            "question": "What survives?",
+            "options": [
+              "import started",
+              "both rows"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "msg\nimport started"
+    },
+    {
+      "type": "teach",
+      "title": "Optimistic locking",
+      "body": "Web apps can't hold locks while a user edits a form. Instead store a `version`; save with `WHERE id = ? AND version = ?` and bump it. If zero rows change, someone else saved first."
+    },
+    {
+      "type": "read",
+      "title": "Version check",
+      "lines": [
+        {
+          "code": "CREATE TABLE docs (id INTEGER PRIMARY KEY, body TEXT, version INTEGER); INSERT INTO docs VALUES (1, 'v1', 1);",
+          "explain": ""
+        },
+        {
+          "code": "UPDATE docs SET body = 'Ava edit', version = version + 1 WHERE id = 1 AND version = 1;",
+          "explain": "Ava saves first."
+        },
+        {
+          "code": "UPDATE docs SET body = 'Sam edit', version = version + 1 WHERE id = 1 AND version = 1;",
+          "explain": "Sam read version 1 too: no match now."
+        },
+        {
+          "code": "SELECT body, version FROM docs;",
+          "explain": "",
+          "predict": {
+            "question": "Whose edit won?",
+            "options": [
+              "Ava",
+              "Sam"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "body | version\nAva edit | 2"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does ROLLBACK TO savepoint do?",
+          "options": [
+            "Undoes work since the savepoint only",
+            "Ends the transaction"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How does optimistic locking detect a conflict?",
+          "options": [
+            "The versioned UPDATE changes zero rows",
+            "A lock times out"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Batch import with savepoints",
+      "goal": "```\npart\nintake\nexhaust\n```",
+      "file": "main.sql",
+      "start": "",
+      "uses": [
+        "sql.savepoints",
+        "sql.transactions"
+      ],
+      "steps": [
+        {
+          "goal": "A table that rejects empty part names",
+          "why": "",
+          "hint": "",
+          "line": "CREATE TABLE parts (part TEXT CHECK (length(part) > 0));",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "table",
+              "regex": "CREATE\\s+TABLE\\s+parts",
+              "say": "Create parts."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        },
+        {
+          "goal": "Import three rows, rolling back only the bad one",
+          "why": "",
+          "hint": "",
+          "line": "BEGIN;\nINSERT INTO parts VALUES ('intake');\nSAVEPOINT r2;\nINSERT INTO parts VALUES ('rotor-temp');\nROLLBACK TO r2;\nINSERT INTO parts VALUES ('exhaust');\nCOMMIT;\nSELECT part FROM parts;",
+          "explain": "Pretend the second row failed validation in the app.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "import",
+              "expect": "part\nintake\nexhaust"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Stale write",
+      "prompt": "With `docs(id, body, version)` holding `(1, 'draft', 3)`, attempt an update `WHERE id = 1 AND version = 2` and select `changes() AS saved`.",
+      "requirements": [
+        "Shows 0"
+      ],
+      "file": "main.sql",
+      "start": "",
+      "solution": "CREATE TABLE docs (id INTEGER PRIMARY KEY, body TEXT, version INTEGER);\nINSERT INTO docs VALUES (1, 'draft', 3);\nUPDATE docs SET body = 'old', version = version + 1 WHERE id = 1 AND version = 2;\nSELECT changes() AS saved;\n",
+      "uses": [
+        "sql.savepoints"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows 0",
+          "expect": "saved\n0"
+        }
+      ],
+      "hints": [
+        "The stale version matches nothing."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is optimistic locking?",
+      "back": "Detecting conflicting edits with a version column instead of holding locks."
+    }
+  ]
+}

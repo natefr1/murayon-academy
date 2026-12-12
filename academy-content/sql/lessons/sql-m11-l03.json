@@ -1,0 +1,165 @@
+{
+  "id": "sql-m11-l03",
+  "course": "sql",
+  "module": "sql-m11",
+  "title": "N+1 queries",
+  "minutes": 15,
+  "lang": "sql",
+  "teaches": [
+    "sql.nplus1"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "One query, not a thousand",
+      "body": "Application code often does: fetch 100 customers, then for each one run a query for their orders: **101 queries** (N+1). Each round trip costs milliseconds. Replace with one set-based query (a JOIN or GROUP BY) or one `WHERE id IN (…)` batch.\n\nThink in sets: describe the whole result you want, let the database do the loop."
+    },
+    {
+      "type": "read",
+      "title": "One grouped query",
+      "lines": [
+        {
+          "code": "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, ordered_on TEXT, total INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000)\nINSERT INTO orders (customer_id, ordered_on, total)\nSELECT i % 100, date('2026-01-01', '+' || (i % 365) || ' days'), (i * 37) % 1000 FROM n;\nCREATE INDEX idx_orders_date ON orders(ordered_on);",
+          "explain": ""
+        },
+        {
+          "code": "SELECT customer_id, COUNT(*) AS orders, SUM(total) AS spent FROM orders WHERE customer_id < 3 GROUP BY customer_id;",
+          "explain": "Replaces three separate per-customer queries.",
+          "predict": {
+            "question": "How many queries?",
+            "options": [
+              "1",
+              "3"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "customer_id | orders | spent\n0 | 10 | 4500\n1 | 10 | 4870\n2 | 10 | 5240"
+    },
+    {
+      "type": "teach",
+      "title": "Batching with IN",
+      "body": "When you already have a list of ids, fetch them all at once: `WHERE id IN (1, 5, 9)`."
+    },
+    {
+      "type": "read",
+      "title": "Batch fetch",
+      "lines": [
+        {
+          "code": "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, ordered_on TEXT, total INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000)\nINSERT INTO orders (customer_id, ordered_on, total)\nSELECT i % 100, date('2026-01-01', '+' || (i % 365) || ' days'), (i * 37) % 1000 FROM n;\nCREATE INDEX idx_orders_date ON orders(ordered_on);",
+          "explain": ""
+        },
+        {
+          "code": "SELECT id, total FROM orders WHERE id IN (5, 50, 500) ORDER BY id;",
+          "explain": "",
+          "predict": {
+            "question": "Rows?",
+            "options": [
+              "3",
+              "1"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "id | total\n5 | 185\n50 | 850\n500 | 500"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is the N+1 problem?",
+          "options": [
+            "One query per item instead of one for all",
+            "A missing index"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Typical fix?",
+          "options": [
+            "A JOIN or batched IN query",
+            "More servers"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Top customers in one query",
+      "goal": "```\ncustomer_id | spent\n27 | 5490\n54 | 5480\n```",
+      "file": "main.sql",
+      "start": "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, ordered_on TEXT, total INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000)\nINSERT INTO orders (customer_id, ordered_on, total)\nSELECT i % 100, date('2026-01-01', '+' || (i % 365) || ' days'), (i * 37) % 1000 FROM n;\nCREATE INDEX idx_orders_date ON orders(ordered_on);\n\n",
+      "uses": [
+        "sql.nplus1",
+        "sql.groupby"
+      ],
+      "steps": [
+        {
+          "goal": "Total per customer, top two, in a single query",
+          "why": "",
+          "hint": "",
+          "line": "SELECT customer_id, SUM(total) AS spent\nFROM orders\nGROUP BY customer_id\nORDER BY spent DESC\nLIMIT 2;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "top",
+              "expect": "customer_id | spent\n27 | 5490\n54 | 5480"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Last order per customer",
+      "prompt": "For customers 1 and 2, select `customer_id` and `MAX(ordered_on) AS last` in one grouped query.",
+      "requirements": [
+        "Shows both customers' latest dates"
+      ],
+      "file": "main.sql",
+      "start": "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, ordered_on TEXT, total INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000)\nINSERT INTO orders (customer_id, ordered_on, total)\nSELECT i % 100, date('2026-01-01', '+' || (i % 365) || ' days'), (i * 37) % 1000 FROM n;\nCREATE INDEX idx_orders_date ON orders(ordered_on);\n\n",
+      "solution": "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, ordered_on TEXT, total INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000)\nINSERT INTO orders (customer_id, ordered_on, total)\nSELECT i % 100, date('2026-01-01', '+' || (i % 365) || ' days'), (i * 37) % 1000 FROM n;\nCREATE INDEX idx_orders_date ON orders(ordered_on);\nSELECT customer_id, MAX(ordered_on) AS last FROM orders WHERE customer_id IN (1, 2) GROUP BY customer_id;\n",
+      "uses": [
+        "sql.nplus1"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows both customers' latest dates",
+          "expect": "customer_id | last\n1 | 2026-12-03\n2 | 2026-12-04"
+        }
+      ],
+      "hints": [
+        "GROUP BY with IN."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you fix N+1 queries?",
+      "back": "Fetch everything in one set-based query."
+    }
+  ]
+}

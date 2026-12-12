@@ -1,0 +1,201 @@
+{
+  "id": "sql-m08-l01",
+  "course": "sql",
+  "module": "sql-m08",
+  "title": "Relationships",
+  "minutes": 15,
+  "lang": "sql",
+  "teaches": [
+    "sql.relationships"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "How tables relate",
+      "body": "- **One-to-many**: one customer has many orders → `orders.customer_id` references `customers.id`.\n- **Many-to-many**: cars have many parts, parts fit many cars → a **junction table** `car_parts(car_id, part_id)` with a composite primary key.\n- **One-to-one**: rare; usually an optional extension table.\n\nThe foreign key always lives on the \"many\" side."
+    },
+    {
+      "type": "read",
+      "title": "Junction table",
+      "lines": [
+        {
+          "code": "CREATE TABLE cars (id INTEGER PRIMARY KEY, name TEXT); INSERT INTO cars VALUES (1, 'RX-7'), (2, 'S13');",
+          "explain": ""
+        },
+        {
+          "code": "CREATE TABLE parts (id INTEGER PRIMARY KEY, name TEXT); INSERT INTO parts VALUES (1, 'coilovers'), (2, 'turbo');",
+          "explain": ""
+        },
+        {
+          "code": "CREATE TABLE fits (car_id INTEGER REFERENCES cars(id), part_id INTEGER REFERENCES parts(id), PRIMARY KEY (car_id, part_id)); INSERT INTO fits VALUES (1, 1), (2, 1), (2, 2);",
+          "explain": ""
+        },
+        {
+          "code": "SELECT p.name, COUNT(*) AS cars FROM fits f JOIN parts p ON p.id = f.part_id GROUP BY p.id ORDER BY p.id;",
+          "explain": "",
+          "predict": {
+            "question": "How many cars do coilovers fit?",
+            "options": [
+              "2",
+              "1"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "name | cars\ncoilovers | 2\nturbo | 1"
+    },
+    {
+      "type": "teach",
+      "title": "Composite keys",
+      "body": "`PRIMARY KEY (car_id, part_id)` stops the same pair being stored twice."
+    },
+    {
+      "type": "read",
+      "title": "Parts for one car",
+      "lines": [
+        {
+          "code": "CREATE TABLE fits (car TEXT, part TEXT, PRIMARY KEY (car, part)); INSERT INTO fits VALUES ('S13', 'turbo'), ('S13', 'coilovers'), ('RX-7', 'coilovers');",
+          "explain": ""
+        },
+        {
+          "code": "SELECT part FROM fits WHERE car = 'S13' ORDER BY part;",
+          "explain": "",
+          "predict": {
+            "question": "How many?",
+            "options": [
+              "2",
+              "3"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "part\ncoilovers\nturbo"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Where does the foreign key go in one-to-many?",
+          "options": [
+            "On the many side",
+            "On the one side"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How is many-to-many modelled?",
+          "options": [
+            "A junction table",
+            "A comma-separated column"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Drivers and teams",
+      "goal": "```\nteam | drivers\nTrinity | 2\nMurayon | 1\n```",
+      "file": "main.sql",
+      "start": "",
+      "uses": [
+        "sql.relationships"
+      ],
+      "steps": [
+        {
+          "goal": "Teams and drivers (one team has many drivers)",
+          "why": "",
+          "hint": "",
+          "line": "CREATE TABLE teams (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE drivers (id INTEGER PRIMARY KEY, name TEXT, team_id INTEGER REFERENCES teams(id));\nINSERT INTO teams (name) VALUES ('Trinity'), ('Murayon');\nINSERT INTO drivers (name, team_id) VALUES ('Ava', 1), ('Sam', 1), ('Leo', 2);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "fk",
+              "regex": "team_id\\s+INTEGER\\s+REFERENCES\\s+teams\\(id\\)",
+              "say": "Reference teams."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        },
+        {
+          "goal": "Count drivers per team",
+          "why": "",
+          "hint": "",
+          "line": "SELECT t.name AS team, COUNT(d.id) AS drivers\nFROM teams t\nLEFT JOIN drivers d ON d.team_id = t.id\nGROUP BY t.id\nORDER BY drivers DESC;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "teams",
+              "expect": "team | drivers\nTrinity | 2\nMurayon | 1"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Tags",
+      "prompt": "Create `posts(id, title)`, `tags(id, name)` and `post_tags(post_id, tag_id)`. Tag post 1 ('Build log') with 'rotary' and 'turbo', then select the tag names for post 1 ordered by name.",
+      "requirements": [
+        "Shows rotary and turbo"
+      ],
+      "file": "main.sql",
+      "start": "",
+      "solution": "CREATE TABLE posts (id INTEGER PRIMARY KEY, title TEXT);\nCREATE TABLE tags (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE post_tags (post_id INTEGER REFERENCES posts(id), tag_id INTEGER REFERENCES tags(id), PRIMARY KEY (post_id, tag_id));\nINSERT INTO posts (title) VALUES ('Build log');\nINSERT INTO tags (name) VALUES ('turbo'), ('rotary');\nINSERT INTO post_tags VALUES (1, 1), (1, 2);\nSELECT t.name FROM post_tags pt JOIN tags t ON t.id = pt.tag_id WHERE pt.post_id = 1 ORDER BY t.name;\n",
+      "uses": [
+        "sql.relationships"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows rotary and turbo",
+          "expect": "name\nrotary\nturbo"
+        }
+      ],
+      "hints": [
+        "Junction table post_tags."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you model many-to-many?",
+      "back": "With a junction table holding both foreign keys."
+    }
+  ]
+}

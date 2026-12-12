@@ -1,0 +1,202 @@
+{
+  "id": "sql-m09-l02",
+  "course": "sql",
+  "module": "sql-m09",
+  "title": "ACID and isolation",
+  "minutes": 15,
+  "lang": "sql",
+  "teaches": [
+    "sql.acid"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Four guarantees",
+      "body": "- **Atomicity**: all or nothing\n- **Consistency**: constraints always hold\n- **Isolation**: concurrent transactions don't see each other's half-done work\n- **Durability**: committed data survives crashes\n\nIsolation levels trade safety for speed: READ COMMITTED (Postgres default), REPEATABLE READ, SERIALIZABLE (SQLite's behaviour). Weaker levels allow anomalies like **lost updates** and **non-repeatable reads**."
+    },
+    {
+      "type": "read",
+      "title": "Consistency via constraints",
+      "lines": [
+        {
+          "code": "CREATE TABLE accounts (id INTEGER PRIMARY KEY, owner TEXT, balance INTEGER CHECK (balance >= 0));\nINSERT INTO accounts (owner, balance) VALUES ('Ava', 500), ('Sam', 100);",
+          "explain": "balance has CHECK (balance >= 0)."
+        },
+        {
+          "code": "UPDATE accounts SET balance = balance - 50 WHERE owner = 'Sam';",
+          "explain": "Allowed: 100 → 50."
+        },
+        {
+          "code": "SELECT balance FROM accounts WHERE owner = 'Sam';",
+          "explain": "",
+          "predict": {
+            "question": "Would withdrawing 500 succeed?",
+            "options": [
+              "No: the CHECK fails",
+              "Yes"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "balance\n50"
+    },
+    {
+      "type": "teach",
+      "title": "Lost updates",
+      "body": "Two clerks read stock = 5, both sell one and write 4: one sale vanished. Fix with an atomic update (`SET stock = stock - 1`) or locking."
+    },
+    {
+      "type": "read",
+      "title": "Atomic decrement",
+      "lines": [
+        {
+          "code": "CREATE TABLE stock (sku TEXT PRIMARY KEY, qty INTEGER); INSERT INTO stock VALUES ('SEAL', 5);",
+          "explain": ""
+        },
+        {
+          "code": "UPDATE stock SET qty = qty - 1 WHERE sku = 'SEAL'; UPDATE stock SET qty = qty - 1 WHERE sku = 'SEAL';",
+          "explain": "Two sales, each relative to the current value."
+        },
+        {
+          "code": "SELECT qty FROM stock;",
+          "explain": "",
+          "predict": {
+            "question": "Quantity?",
+            "options": [
+              "3",
+              "4"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "qty\n3"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which ACID letter means committed data survives crashes?",
+          "options": [
+            "D",
+            "I"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How do you avoid a lost update on a counter?",
+          "options": [
+            "`SET x = x - 1` in one statement",
+            "Read then write separately"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Oversell guard",
+      "goal": "```\nsku | qty\nSEAL | 0\n```",
+      "file": "main.sql",
+      "start": "",
+      "uses": [
+        "sql.acid",
+        "sql.transactions"
+      ],
+      "steps": [
+        {
+          "goal": "Stock with a non-negative check",
+          "why": "",
+          "hint": "",
+          "line": "CREATE TABLE stock (sku TEXT PRIMARY KEY, qty INTEGER CHECK (qty >= 0));\nINSERT INTO stock VALUES ('SEAL', 2);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "check",
+              "regex": "CHECK\\s*\\(qty\\s*>=\\s*0\\)",
+              "say": "Add the check."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        },
+        {
+          "goal": "Sell only while stock remains (the WHERE guards it), three attempts",
+          "why": "",
+          "hint": "",
+          "line": "UPDATE stock SET qty = qty - 1 WHERE sku = 'SEAL' AND qty > 0;\nUPDATE stock SET qty = qty - 1 WHERE sku = 'SEAL' AND qty > 0;\nUPDATE stock SET qty = qty - 1 WHERE sku = 'SEAL' AND qty > 0;\nSELECT * FROM stock;",
+          "explain": "The third update matches no rows instead of overselling.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "guard",
+              "expect": "sku | qty\nSEAL | 0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Changes count",
+      "prompt": "Create `t(x)` with rows 1, 2, 3, run `UPDATE t SET x = x * 10 WHERE x > 1`, and select `changes() AS changed`.",
+      "requirements": [
+        "Shows 2"
+      ],
+      "file": "main.sql",
+      "start": "",
+      "solution": "CREATE TABLE t (x INTEGER);\nINSERT INTO t VALUES (1), (2), (3);\nUPDATE t SET x = x * 10 WHERE x > 1;\nSELECT changes() AS changed;\n",
+      "uses": [
+        "sql.acid"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows 2",
+          "expect": "changed\n2"
+        }
+      ],
+      "hints": [
+        "changes() reports rows affected by the last statement."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does the I in ACID guarantee?",
+      "back": "Concurrent transactions don't see each other's partial work."
+    }
+  ]
+}

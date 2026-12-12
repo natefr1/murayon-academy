@@ -1,0 +1,165 @@
+{
+  "id": "sql-m07-l03",
+  "course": "sql",
+  "module": "sql-m07",
+  "title": "LAG, LEAD and running totals",
+  "minutes": 15,
+  "lang": "sql",
+  "teaches": [
+    "sql.lag"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Looking at neighbours",
+      "body": "`LAG(x) OVER (ORDER BY …)` reads the previous row's value; `LEAD` the next. Great for change since last lap, day-over-day sales.\n\nA running total: `SUM(x) OVER (ORDER BY date)`."
+    },
+    {
+      "type": "read",
+      "title": "Improvement per lap",
+      "lines": [
+        {
+          "code": "CREATE TABLE laps (driver TEXT, lap INTEGER, secs REAL);\nINSERT INTO laps VALUES\n  ('Ava', 1, 61.8), ('Ava', 2, 60.9), ('Ava', 3, 61.4),\n  ('Sam', 1, 62.5), ('Sam', 2, 61.1), ('Sam', 3, 60.7);",
+          "explain": ""
+        },
+        {
+          "code": "SELECT lap, secs, round(secs - LAG(secs) OVER (ORDER BY lap), 1) AS change FROM laps WHERE driver = 'Sam';",
+          "explain": "",
+          "predict": {
+            "question": "Change on lap 1?",
+            "options": [
+              "NULL",
+              "0"
+            ],
+            "answer": 0,
+            "why": "No previous lap."
+          }
+        }
+      ],
+      "output": "lap | secs | change\n1 | 62.5 | NULL\n2 | 61.1 | -1.4\n3 | 60.7 | -0.4"
+    },
+    {
+      "type": "teach",
+      "title": "Cumulative sums",
+      "body": "Running totals turn daily numbers into progress toward a goal."
+    },
+    {
+      "type": "read",
+      "title": "Running revenue",
+      "lines": [
+        {
+          "code": "CREATE TABLE cars (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  make TEXT NOT NULL,\n  hp INTEGER,\n  year INTEGER,\n  price INTEGER\n);\nINSERT INTO cars (name, make, hp, year, price) VALUES\n  ('RX-7 FC', 'Mazda', 200, 1989, 18000),\n  ('RX-7 FD', 'Mazda', 255, 1993, 45000),\n  ('S13', 'Nissan', 205, 1991, 15000),\n  ('AE86', 'Toyota', 128, 1985, 25000),\n  ('Supra', 'Toyota', 320, 1995, 70000),\n  ('Miata', 'Mazda', 116, 1990, 9000);\nCREATE TABLE customers (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  city TEXT\n);\nINSERT INTO customers (name, city) VALUES\n  ('Ava', 'Houston'), ('Sam', 'Austin'), ('Leo', 'Houston'), ('Mia', 'Dallas');\nCREATE TABLE orders (\n  id INTEGER PRIMARY KEY,\n  customer_id INTEGER REFERENCES customers(id),\n  part TEXT NOT NULL,\n  amount INTEGER NOT NULL,\n  ordered_on TEXT\n);\nINSERT INTO orders (customer_id, part, amount, ordered_on) VALUES\n  (1, 'intake', 250, '2026-11-02'),\n  (1, 'coilovers', 1200, '2026-11-20'),\n  (2, 'turbo', 2500, '2026-11-05'),\n  (3, 'seals', 90, '2026-12-01'),\n  (1, 'exhaust', 600, '2026-12-03');",
+          "explain": "Sample shop data."
+        },
+        {
+          "code": "SELECT ordered_on, amount, SUM(amount) OVER (ORDER BY ordered_on) AS running FROM orders ORDER BY ordered_on;",
+          "explain": "",
+          "predict": {
+            "question": "Final running total?",
+            "options": [
+              "4640",
+              "600"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "ordered_on | amount | running\n2026-11-02 | 250 | 250\n2026-11-05 | 2500 | 2750\n2026-11-20 | 1200 | 3950\n2026-12-01 | 90 | 4040\n2026-12-03 | 600 | 4640"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does LAG return on the first row?",
+          "options": [
+            "NULL",
+            "0"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How do you make a running total?",
+          "options": [
+            "SUM(x) OVER (ORDER BY …)",
+            "GROUP BY"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Cumulative race time",
+      "goal": "```\nlap | secs | total\n1 | 61.8 | 61.8\n2 | 60.9 | 122.7\n3 | 61.4 | 184.1\n```",
+      "file": "main.sql",
+      "start": "CREATE TABLE laps (driver TEXT, lap INTEGER, secs REAL);\nINSERT INTO laps VALUES\n  ('Ava', 1, 61.8), ('Ava', 2, 60.9), ('Ava', 3, 61.4),\n  ('Sam', 1, 62.5), ('Sam', 2, 61.1), ('Sam', 3, 60.7);\n\n",
+      "uses": [
+        "sql.lag",
+        "sql.windows"
+      ],
+      "steps": [
+        {
+          "goal": "Running total of Ava's lap times",
+          "why": "",
+          "hint": "",
+          "line": "SELECT lap, secs, round(SUM(secs) OVER (ORDER BY lap), 1) AS total\nFROM laps\nWHERE driver = 'Ava';",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "total",
+              "expect": "lap | secs | total\n1 | 61.8 | 61.8\n2 | 60.9 | 122.7\n3 | 61.4 | 184.1"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Next lap",
+      "prompt": "For Ava, select `lap` and the next lap's time `LEAD(secs) OVER (ORDER BY lap) AS next_secs`.",
+      "requirements": [
+        "Shows 60.9, 61.4, NULL"
+      ],
+      "file": "main.sql",
+      "start": "CREATE TABLE laps (driver TEXT, lap INTEGER, secs REAL);\nINSERT INTO laps VALUES\n  ('Ava', 1, 61.8), ('Ava', 2, 60.9), ('Ava', 3, 61.4),\n  ('Sam', 1, 62.5), ('Sam', 2, 61.1), ('Sam', 3, 60.7);\n\n",
+      "solution": "CREATE TABLE laps (driver TEXT, lap INTEGER, secs REAL);\nINSERT INTO laps VALUES\n  ('Ava', 1, 61.8), ('Ava', 2, 60.9), ('Ava', 3, 61.4),\n  ('Sam', 1, 62.5), ('Sam', 2, 61.1), ('Sam', 3, 60.7);\nSELECT lap, LEAD(secs) OVER (ORDER BY lap) AS next_secs FROM laps WHERE driver = 'Ava';\n",
+      "uses": [
+        "sql.lag"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows 60.9, 61.4, NULL",
+          "expect": "lap | next_secs\n1 | 60.9\n2 | 61.4\n3 | NULL"
+        }
+      ],
+      "hints": [
+        "LEAD looks ahead."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What do LAG and LEAD do?",
+      "back": "Read the previous or next row's value in a window."
+    }
+  ]
+}

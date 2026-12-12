@@ -1,0 +1,189 @@
+{
+  "id": "sql-m12-l02",
+  "course": "sql",
+  "module": "sql-m12",
+  "title": "JSON in the database",
+  "minutes": 15,
+  "lang": "sql",
+  "teaches": [
+    "sql.json"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Semi-structured data",
+      "body": "Both PostgreSQL (`jsonb`) and SQLite store and query JSON:\n\n| SQLite | PostgreSQL |\n|---|---|\n| `json_extract(data, '$.hp')` | `data->>'hp'` |\n| `json_object('a', 1)` | `jsonb_build_object('a', 1)` |\n| `json_each(data)` | `jsonb_each(data)` |\n\nUse JSON for genuinely variable attributes (car options); keep core fields as real columns so they can be indexed and constrained."
+    },
+    {
+      "type": "read",
+      "title": "Extracting fields",
+      "lines": [
+        {
+          "code": "CREATE TABLE builds (id INTEGER PRIMARY KEY, specs TEXT); INSERT INTO builds (specs) VALUES ('{\"car\": \"RX-7\", \"boost\": 14, \"mods\": [\"turbo\", \"intake\"]}');",
+          "explain": ""
+        },
+        {
+          "code": "SELECT json_extract(specs, '$.car') AS car, json_extract(specs, '$.boost') AS boost, json_array_length(specs, '$.mods') AS mods FROM builds;",
+          "explain": "",
+          "predict": {
+            "question": "Number of mods?",
+            "options": [
+              "2",
+              "3"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "car | boost | mods\nRX-7 | 14 | 2"
+    },
+    {
+      "type": "teach",
+      "title": "Arrays to rows",
+      "body": "`json_each` turns a JSON array into rows you can join and count."
+    },
+    {
+      "type": "read",
+      "title": "json_each",
+      "lines": [
+        {
+          "code": "SELECT value AS mod FROM json_each('[\"turbo\", \"intake\", \"exhaust\"]') ORDER BY value;",
+          "explain": "",
+          "predict": {
+            "question": "First alphabetically?",
+            "options": [
+              "exhaust",
+              "turbo"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "mod\nexhaust\nintake\nturbo"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "When is JSON a good fit?",
+          "options": [
+            "Variable attributes",
+            "Every column"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "PostgreSQL's text extraction operator?",
+          "options": [
+            "`->>`",
+            "`$.`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Build sheet",
+      "goal": "```\ncar | mod\nS13 | coilovers\nS13 | turbo\n```",
+      "file": "main.sql",
+      "start": "",
+      "uses": [
+        "sql.json"
+      ],
+      "steps": [
+        {
+          "goal": "Store a build with a JSON list of mods",
+          "why": "",
+          "hint": "",
+          "line": "CREATE TABLE builds (car TEXT, mods TEXT);\nINSERT INTO builds VALUES ('S13', '[\"turbo\", \"coilovers\"]');",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "json",
+              "regex": "INSERT\\s+INTO\\s+builds",
+              "say": "Insert the build."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        },
+        {
+          "goal": "Expand the mods into rows",
+          "why": "",
+          "hint": "",
+          "line": "SELECT b.car, j.value AS mod\nFROM builds b, json_each(b.mods) j\nORDER BY mod;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "build",
+              "expect": "car | mod\nS13 | coilovers\nS13 | turbo"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Build JSON",
+      "prompt": "Select `json_object('car', 'FD', 'hp', 255) AS doc`.",
+      "requirements": [
+        "Shows the JSON document"
+      ],
+      "file": "main.sql",
+      "start": "",
+      "solution": "SELECT json_object('car', 'FD', 'hp', 255) AS doc;\n",
+      "uses": [
+        "sql.json"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows the JSON document",
+          "expect": "doc\n{\"car\":\"FD\",\"hp\":255}"
+        }
+      ],
+      "hints": [
+        "json_object(key, value, ...)."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you read a JSON field in SQLite?",
+      "back": "json_extract(col, '$.field')."
+    }
+  ]
+}

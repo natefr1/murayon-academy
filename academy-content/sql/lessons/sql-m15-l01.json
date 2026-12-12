@@ -1,0 +1,205 @@
+{
+  "id": "sql-m15-l01",
+  "course": "sql",
+  "module": "sql-m15",
+  "title": "Partitioning",
+  "minutes": 15,
+  "lang": "sql",
+  "teaches": [
+    "sql.partitioning"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Split by time or key",
+      "body": "Billion-row tables are split into **partitions**, usually by time (`telemetry_2026_12`) or by key range. Queries that filter on the partition key touch only the relevant partitions (**partition pruning**), and old data can be dropped instantly by dropping a partition.\n\nPostgreSQL: `CREATE TABLE telemetry (…) PARTITION BY RANGE (ts);`. In SQLite we can mimic it with per-month tables and a `UNION ALL` view."
+    },
+    {
+      "type": "read",
+      "title": "Rows per month",
+      "lines": [
+        {
+          "code": "CREATE TABLE telemetry (car_id INTEGER, ts TEXT, rpm INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 599)\nINSERT INTO telemetry SELECT i % 3, datetime('2026-12-01', '+' || (i * 2) || ' hours'), 3000 + (i * 97) % 4500 FROM n;",
+          "explain": "600 readings every 2 hours from Dec 2026."
+        },
+        {
+          "code": "SELECT substr(ts, 1, 7) AS month, COUNT(*) AS readings FROM telemetry GROUP BY month;",
+          "explain": "",
+          "predict": {
+            "question": "How many months of data?",
+            "options": [
+              "2",
+              "1"
+            ],
+            "answer": 0,
+            "why": "1,200 hours spans into January."
+          }
+        }
+      ],
+      "output": "month | readings\n2026-12 | 372\n2027-01 | 228"
+    },
+    {
+      "type": "teach",
+      "title": "Dropping old data",
+      "body": "Deleting millions of rows is slow and bloats the table; dropping a whole partition is instant. Retention policies are often \"keep 13 months of partitions\"."
+    },
+    {
+      "type": "read",
+      "title": "Manual partitions",
+      "lines": [
+        {
+          "code": "CREATE TABLE telemetry (car_id INTEGER, ts TEXT, rpm INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 599)\nINSERT INTO telemetry SELECT i % 3, datetime('2026-12-01', '+' || (i * 2) || ' hours'), 3000 + (i * 97) % 4500 FROM n;",
+          "explain": ""
+        },
+        {
+          "code": "CREATE TABLE t_2026_12 AS SELECT * FROM telemetry WHERE ts < '2027-01-01'; CREATE TABLE t_2027_01 AS SELECT * FROM telemetry WHERE ts >= '2027-01-01';",
+          "explain": ""
+        },
+        {
+          "code": "CREATE VIEW t_all AS SELECT * FROM t_2026_12 UNION ALL SELECT * FROM t_2027_01;",
+          "explain": ""
+        },
+        {
+          "code": "DROP VIEW t_all; DROP TABLE t_2026_12; CREATE VIEW t_all AS SELECT * FROM t_2027_01;",
+          "explain": "Retention: December expires."
+        },
+        {
+          "code": "SELECT COUNT(*) AS kept FROM t_all;",
+          "explain": "",
+          "predict": {
+            "question": "Rows kept?",
+            "options": [
+              "228",
+              "600"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "kept\n228"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is partition pruning?",
+          "options": [
+            "Skipping partitions a query cannot match",
+            "Deleting old rows"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Fastest way to remove a month of old data?",
+          "options": [
+            "Drop its partition",
+            "DELETE with WHERE"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Monthly partitions",
+      "goal": "```\nmonth | max_rpm\n2026-12 | 7487\n2027-01 | 7470\n```",
+      "file": "main.sql",
+      "start": "CREATE TABLE telemetry (car_id INTEGER, ts TEXT, rpm INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 599)\nINSERT INTO telemetry SELECT i % 3, datetime('2026-12-01', '+' || (i * 2) || ' hours'), 3000 + (i * 97) % 4500 FROM n;\n\n",
+      "uses": [
+        "sql.partitioning"
+      ],
+      "steps": [
+        {
+          "goal": "Split telemetry into two month tables",
+          "why": "",
+          "hint": "",
+          "line": "CREATE TABLE t_2026_12 AS SELECT * FROM telemetry WHERE ts < '2027-01-01';\nCREATE TABLE t_2027_01 AS SELECT * FROM telemetry WHERE ts >= '2027-01-01';",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "split",
+              "regex": "CREATE\\s+TABLE\\s+t_2027_01",
+              "say": "Create both partitions."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        },
+        {
+          "goal": "A UNION ALL view over them, queried per month",
+          "why": "",
+          "hint": "",
+          "line": "CREATE VIEW t_all AS SELECT * FROM t_2026_12 UNION ALL SELECT * FROM t_2027_01;\nSELECT substr(ts, 1, 7) AS month, MAX(rpm) AS max_rpm FROM t_all GROUP BY month;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "parts",
+              "expect": "month | max_rpm\n2026-12 | 7487\n2027-01 | 7470"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Readings per car",
+      "prompt": "Select `car_id, COUNT(*) AS n` from telemetry for January 2027 only, grouped and ordered by car_id.",
+      "requirements": [
+        "Shows three cars with 76 each"
+      ],
+      "file": "main.sql",
+      "start": "CREATE TABLE telemetry (car_id INTEGER, ts TEXT, rpm INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 599)\nINSERT INTO telemetry SELECT i % 3, datetime('2026-12-01', '+' || (i * 2) || ' hours'), 3000 + (i * 97) % 4500 FROM n;\n\n",
+      "solution": "CREATE TABLE telemetry (car_id INTEGER, ts TEXT, rpm INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 599)\nINSERT INTO telemetry SELECT i % 3, datetime('2026-12-01', '+' || (i * 2) || ' hours'), 3000 + (i * 97) % 4500 FROM n;\nSELECT car_id, COUNT(*) AS n FROM telemetry WHERE ts >= '2027-01-01' GROUP BY car_id ORDER BY car_id;\n",
+      "uses": [
+        "sql.partitioning"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows three cars with 76 each",
+          "expect": "car_id | n\n0 | 76\n1 | 76\n2 | 76"
+        }
+      ],
+      "hints": [
+        "Filter on the partition key."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why partition large tables?",
+      "back": "Queries touch less data and old data is dropped instantly."
+    }
+  ]
+}

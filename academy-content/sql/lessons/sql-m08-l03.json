@@ -1,0 +1,199 @@
+{
+  "id": "sql-m08-l03",
+  "course": "sql",
+  "module": "sql-m08",
+  "title": "Designing a schema",
+  "minutes": 15,
+  "lang": "sql",
+  "teaches": [
+    "sql.schema-design"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "From requirements to tables",
+      "body": "1. List the **entities** (nouns): customer, car, appointment, invoice.\n2. List their **attributes** and pick types and constraints.\n3. Work out the **relationships** and where the foreign keys go.\n4. Write the queries you'll need and check the schema answers them.\n5. Add indexes for the common lookups (Module 10)."
+    },
+    {
+      "type": "read",
+      "title": "Inspecting a schema",
+      "lines": [
+        {
+          "code": "CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT NOT NULL, phone TEXT UNIQUE);",
+          "explain": ""
+        },
+        {
+          "code": "SELECT name, type, \"notnull\" AS required FROM pragma_table_info('customers');",
+          "explain": "`pragma_table_info` lists a table's columns.",
+          "predict": {
+            "question": "Is phone required?",
+            "options": [
+              "No (0)",
+              "Yes (1)"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "name | type | required\nid | INTEGER | 0\nname | TEXT | 1\nphone | TEXT | 0"
+    },
+    {
+      "type": "teach",
+      "title": "Naming conventions",
+      "body": "Plural table names, `id` primary keys, `<thing>_id` foreign keys, `created_at` timestamps, snake_case. Consistency makes joins obvious."
+    },
+    {
+      "type": "read",
+      "title": "Timestamps by default",
+      "lines": [
+        {
+          "code": "CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT, created_at TEXT DEFAULT (datetime('now')));",
+          "explain": ""
+        },
+        {
+          "code": "INSERT INTO notes (body) VALUES ('oil change');",
+          "explain": ""
+        },
+        {
+          "code": "SELECT body, created_at IS NOT NULL AS stamped FROM notes;",
+          "explain": "",
+          "predict": {
+            "question": "Was it stamped?",
+            "options": [
+              "Yes (1)",
+              "No"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "body | stamped\noil change | 1"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "First step in schema design?",
+          "options": [
+            "List the entities",
+            "Add indexes"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How do you check a schema answers your needs?",
+          "options": [
+            "Write the queries you will run",
+            "Count the tables"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Garage appointments",
+      "goal": "```\nday | customer | car | job\n2026-12-14 | Ava | RX-7 | apex seals\n2026-12-15 | Sam | S13 | turbo install\n```",
+      "file": "main.sql",
+      "start": "",
+      "uses": [
+        "sql.schema-design",
+        "sql.relationships",
+        "sql.constraints"
+      ],
+      "steps": [
+        {
+          "goal": "Customers, cars (owned by customers) and appointments (for a car)",
+          "why": "",
+          "hint": "",
+          "line": "CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT NOT NULL);\nCREATE TABLE cars (id INTEGER PRIMARY KEY, customer_id INTEGER NOT NULL REFERENCES customers(id), model TEXT NOT NULL);\nCREATE TABLE appointments (id INTEGER PRIMARY KEY, car_id INTEGER NOT NULL REFERENCES cars(id), day TEXT NOT NULL, job TEXT NOT NULL);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "schema",
+              "regex": "CREATE\\s+TABLE\\s+appointments",
+              "say": "Create all three tables."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        },
+        {
+          "goal": "Add data and list the schedule",
+          "why": "",
+          "hint": "",
+          "line": "INSERT INTO customers (name) VALUES ('Ava'), ('Sam');\nINSERT INTO cars (customer_id, model) VALUES (1, 'RX-7'), (2, 'S13');\nINSERT INTO appointments (car_id, day, job) VALUES (2, '2026-12-15', 'turbo install'), (1, '2026-12-14', 'apex seals');\nSELECT a.day, cu.name AS customer, c.model AS car, a.job\nFROM appointments a\nJOIN cars c ON c.id = a.car_id\nJOIN customers cu ON cu.id = c.customer_id\nORDER BY a.day;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "schedule",
+              "expect": "day | customer | car | job\n2026-12-14 | Ava | RX-7 | apex seals\n2026-12-15 | Sam | S13 | turbo install"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Column count",
+      "prompt": "Create `invoices (id INTEGER PRIMARY KEY, appointment_id INTEGER, total_cents INTEGER NOT NULL, paid INTEGER DEFAULT 0)` and select `COUNT(*) AS columns FROM pragma_table_info('invoices')`.",
+      "requirements": [
+        "Shows 4"
+      ],
+      "file": "main.sql",
+      "start": "",
+      "solution": "CREATE TABLE invoices (id INTEGER PRIMARY KEY, appointment_id INTEGER, total_cents INTEGER NOT NULL, paid INTEGER DEFAULT 0);\nSELECT COUNT(*) AS columns FROM pragma_table_info('invoices');\n",
+      "uses": [
+        "sql.schema-design"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows 4",
+          "expect": "columns\n4"
+        }
+      ],
+      "hints": [
+        "pragma_table_info."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Five steps of schema design?",
+      "back": "Entities, attributes, relationships, check with queries, then indexes."
+    }
+  ]
+}

@@ -1,0 +1,198 @@
+{
+  "id": "sql-m11-l02",
+  "course": "sql",
+  "module": "sql-m11",
+  "title": "Sargable queries",
+  "minutes": 15,
+  "lang": "sql",
+  "teaches": [
+    "sql.sargable"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Let the index help",
+      "body": "A condition is **sargable** when the database can use an index for it: the indexed column stands alone on one side.\n\n| slow (wraps the column) | fast |\n|---|---|\n| `WHERE substr(ordered_on, 1, 7) = '2026-03'` | `WHERE ordered_on >= '2026-03-01' AND ordered_on < '2026-04-01'` |\n| `WHERE total * 2 > 1000` | `WHERE total > 500` |\n| `WHERE name LIKE '%rx'` | `WHERE name LIKE 'rx%'` (prefix) |"
+    },
+    {
+      "type": "read",
+      "title": "Function on the column",
+      "lines": [
+        {
+          "code": "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, ordered_on TEXT, total INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000)\nINSERT INTO orders (customer_id, ordered_on, total)\nSELECT i % 100, date('2026-01-01', '+' || (i % 365) || ' days'), (i * 37) % 1000 FROM n;\nCREATE INDEX idx_orders_date ON orders(ordered_on);",
+          "explain": ""
+        },
+        {
+          "code": "EXPLAIN QUERY PLAN SELECT * FROM orders WHERE substr(ordered_on, 1, 7) = '2026-03';",
+          "explain": "",
+          "predict": {
+            "question": "Can it use idx_orders_date?",
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "EXPLAIN QUERY PLAN SELECT * FROM orders WHERE ordered_on >= '2026-03-01' AND ordered_on < '2026-04-01';",
+          "explain": ""
+        }
+      ],
+      "output": "plan\nSCAN orders\n\nplan\nSEARCH orders USING INDEX idx_orders_date (ordered_on>? AND ordered_on<?)"
+    },
+    {
+      "type": "teach",
+      "title": "Same answer, different cost",
+      "body": "Rewrites must return identical results: check counts match before and after."
+    },
+    {
+      "type": "read",
+      "title": "Equivalent results",
+      "lines": [
+        {
+          "code": "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, ordered_on TEXT, total INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000)\nINSERT INTO orders (customer_id, ordered_on, total)\nSELECT i % 100, date('2026-01-01', '+' || (i % 365) || ' days'), (i * 37) % 1000 FROM n;\nCREATE INDEX idx_orders_date ON orders(ordered_on);",
+          "explain": ""
+        },
+        {
+          "code": "SELECT (SELECT COUNT(*) FROM orders WHERE substr(ordered_on, 1, 7) = '2026-03') = (SELECT COUNT(*) FROM orders WHERE ordered_on >= '2026-03-01' AND ordered_on < '2026-04-01') AS same;",
+          "explain": "",
+          "predict": {
+            "question": "Same count?",
+            "options": [
+              "Yes (1)",
+              "No"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "same\n1"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Is `WHERE year(d) = 2026` sargable?",
+          "options": [
+            "No",
+            "Yes"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Which LIKE can use an index?",
+          "options": [
+            "`LIKE 'rx%'`",
+            "`LIKE '%rx'`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Big orders, fast",
+      "goal": "```\nplan\nSEARCH orders USING INDEX idx_total (total>?)\n```",
+      "file": "main.sql",
+      "start": "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, ordered_on TEXT, total INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000)\nINSERT INTO orders (customer_id, ordered_on, total)\nSELECT i % 100, date('2026-01-01', '+' || (i % 365) || ' days'), (i * 37) % 1000 FROM n;\nCREATE INDEX idx_orders_date ON orders(ordered_on);\n\n",
+      "uses": [
+        "sql.sargable",
+        "sql.plans"
+      ],
+      "steps": [
+        {
+          "goal": "Index total",
+          "why": "",
+          "hint": "",
+          "line": "CREATE INDEX idx_total ON orders(total);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "idx",
+              "regex": "CREATE\\s+INDEX\\s+idx_total",
+              "say": "Create the index."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        },
+        {
+          "goal": "Rewrite `total * 2 > 1800` so the column stands alone",
+          "why": "",
+          "hint": "",
+          "line": "EXPLAIN QUERY PLAN SELECT * FROM orders WHERE total > 900;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "plan",
+              "expect": "plan\nSEARCH orders USING INDEX idx_total (total>?)"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\(|console\\.log",
+              "say": "SQL has no print: a SELECT shows its result."
+            },
+            {
+              "regex": "==",
+              "say": "SQL compares with a single `=`."
+            },
+            {
+              "regex": "\"[^\"]*\"\\s*\\)?\\s*;?\\s*$",
+              "say": "Text values in SQL use single quotes: `'RX-7'`. Double quotes are for names."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Count both ways",
+      "prompt": "Show that `total * 2 > 1800` and `total > 900` count the same rows: select both counts as `a` and `b`.",
+      "requirements": [
+        "Shows equal counts"
+      ],
+      "file": "main.sql",
+      "start": "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, ordered_on TEXT, total INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000)\nINSERT INTO orders (customer_id, ordered_on, total)\nSELECT i % 100, date('2026-01-01', '+' || (i % 365) || ' days'), (i * 37) % 1000 FROM n;\nCREATE INDEX idx_orders_date ON orders(ordered_on);\n\n",
+      "solution": "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, ordered_on TEXT, total INTEGER);\nWITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000)\nINSERT INTO orders (customer_id, ordered_on, total)\nSELECT i % 100, date('2026-01-01', '+' || (i % 365) || ' days'), (i * 37) % 1000 FROM n;\nCREATE INDEX idx_orders_date ON orders(ordered_on);\nSELECT (SELECT COUNT(*) FROM orders WHERE total * 2 > 1800) AS a, (SELECT COUNT(*) FROM orders WHERE total > 900) AS b;\n",
+      "uses": [
+        "sql.sargable"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows equal counts",
+          "expect": "a | b\n99 | 99"
+        }
+      ],
+      "hints": [
+        "Two scalar subqueries."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a sargable condition?",
+      "back": "One where the indexed column stands alone so an index can be used."
+    }
+  ]
+}
