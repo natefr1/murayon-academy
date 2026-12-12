@@ -1,0 +1,254 @@
+{
+  "id": "cpp-m09-l04",
+  "course": "cpp",
+  "module": "cpp-m09",
+  "title": "Structured bindings",
+  "minutes": 12,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.bindings"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Unpacking",
+      "body": "**Structured bindings** unpack pairs, tuples, arrays and structs:\n\n```cpp\nauto [name, secs] = std::pair{\"Ava\", 58};\nfor (const auto& [driver, best] : bestLaps) { ... }   // maps (Module 10)\n```\n\nReturn several values from a function with a struct or `std::pair`/`std::tuple` and unpack at the call site."
+    },
+    {
+      "type": "read",
+      "title": "Unpack a struct",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <vector>",
+          "explain": ""
+        },
+        {
+          "code": "struct Range { int lo, hi; };",
+          "explain": ""
+        },
+        {
+          "code": "Range range(const std::vector<int>& v) { Range r{v[0], v[0]}; for (int x : v) { if (x < r.lo) r.lo = x; if (x > r.hi) r.hi = x; } return r; }",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    auto [lo, hi] = range({58, 61, 57});",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << lo << \"..\" << hi << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`57..61`",
+              "`58..57`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "57..61"
+    },
+    {
+      "type": "teach",
+      "title": "auto with care",
+      "body": "`auto` removes noise (`auto it = map.find(k)`), but `auto x = someRef;` makes a **copy**. Write `const auto&` to avoid copying in loops over big objects."
+    },
+    {
+      "type": "read",
+      "title": "pair",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <string>",
+          "explain": ""
+        },
+        {
+          "code": "#include <utility>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    std::pair<std::string, int> best{\"Sam\", 57};",
+          "explain": ""
+        },
+        {
+          "code": "    auto& [who, t] = best;",
+          "explain": "References into best."
+        },
+        {
+          "code": "    t -= 1;",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << best.first << \" \" << best.second << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`Sam 56`",
+              "`Sam 57`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "Sam 56"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "`auto [a, b] = p;` does what?",
+          "options": [
+            "Unpacks p into a and b",
+            "Creates an array"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Loop over big objects without copying?",
+          "options": [
+            "`for (const auto& x : v)`",
+            "`for (auto x : v)`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Min and max",
+      "goal": "```\nbest 57, worst 61, spread 4\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n#include <utility>\n#include <vector>\n",
+      "uses": [
+        "cpp.bindings",
+        "cpp.struct",
+        "cpp.vector"
+      ],
+      "steps": [
+        {
+          "goal": "Write `std::pair<int, int> minMax(const std::vector<int>& v)`",
+          "why": "",
+          "hint": "",
+          "line": "std::pair<int, int> minMax(const std::vector<int>& v) {\n    int lo = v[0], hi = v[0];\n    for (int x : v) {\n        if (x < lo) lo = x;\n        if (x > hi) hi = x;\n    }\n    return {lo, hi};\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "pair",
+              "regex": "std::pair\\s*<\\s*int\\s*,\\s*int\\s*>\\s+minMax",
+              "say": "Return a pair."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "Unpack it with `auto [best, worst]` and print",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    auto [best, worst] = minMax({58, 61, 57, 59});\n    std::cout << \"best \" << best << \", worst \" << worst << \", spread \" << worst - best << \"\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "minmax",
+              "expect": "best 57, worst 61, spread 4"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Split a time",
+      "prompt": "Write `std::pair<int, int> split(int totalSecs)` returning minutes and seconds. Unpack `split(118)` and print `1:58`.",
+      "requirements": [
+        "Prints `1:58`",
+        "Uses a structured binding"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n#include <utility>\n\nstd::pair<int, int> split(int totalSecs) {\n    return {totalSecs / 60, totalSecs % 60};\n}\n\nint main() {\n    auto [m, s] = split(118);\n    std::cout << m << \":\" << s << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.bindings"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `1:58`",
+          "expect": "1:58"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses a structured binding",
+          "regex": "auto\\s*\\[\\s*\\w+\\s*,\\s*\\w+\\s*\\]",
+          "say": "Use `auto [m, s]`."
+        }
+      ],
+      "hints": [
+        "`/ 60` and `% 60`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What are structured bindings?",
+      "back": "Unpacking a pair, tuple, array or struct into named variables."
+    }
+  ]
+}

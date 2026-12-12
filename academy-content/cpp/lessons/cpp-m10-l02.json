@@ -1,0 +1,254 @@
+{
+  "id": "cpp-m10-l02",
+  "course": "cpp",
+  "module": "cpp-m10",
+  "title": "Algorithms",
+  "minutes": 15,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.algorithms"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Don't write the loop",
+      "body": "`<algorithm>` and `<numeric>` hold tested, optimised loops:\n\n```cpp\nstd::sort(v.begin(), v.end());\nstd::sort(v.begin(), v.end(), [](auto& a, auto& b) { return a.secs < b.secs; });\nauto it = std::find_if(v.begin(), v.end(), pred);\nint n = std::count_if(v.begin(), v.end(), pred);\nint sum = std::accumulate(v.begin(), v.end(), 0);\n```\n\nThey work on iterator pairs (begin, one-past-end), like pointers in Module 5."
+    },
+    {
+      "type": "read",
+      "title": "sort and accumulate",
+      "lines": [
+        {
+          "code": "#include <algorithm>",
+          "explain": ""
+        },
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <numeric>",
+          "explain": ""
+        },
+        {
+          "code": "#include <vector>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    std::vector<int> laps{58, 61, 57};",
+          "explain": ""
+        },
+        {
+          "code": "    std::sort(laps.begin(), laps.end());",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << laps[0] << \" \" << std::accumulate(laps.begin(), laps.end(), 0) << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`57 176`",
+              "`58 176`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "57 176"
+    },
+    {
+      "type": "teach",
+      "title": "Custom comparisons",
+      "body": "Pass a lambda to sort by any field, descending, or by several keys. `std::max_element` / `std::min_element` return iterators to the best element."
+    },
+    {
+      "type": "read",
+      "title": "find_if",
+      "lines": [
+        {
+          "code": "#include <algorithm>",
+          "explain": ""
+        },
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <vector>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    std::vector<int> laps{58, 61, 57};",
+          "explain": ""
+        },
+        {
+          "code": "    auto it = std::find_if(laps.begin(), laps.end(), [](int t) { return t > 60; });",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << (it != laps.end() ? *it : 0) << \" at \" << (it - laps.begin()) << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`61 at 1`",
+              "`61 at 2`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "61 at 1"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `std::accumulate` do?",
+          "options": [
+            "Sums (folds) a range",
+            "Sorts"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "find_if returns ... when nothing matches",
+          "options": [
+            "the end iterator",
+            "nullptr"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Leaderboard",
+      "goal": "```\n1. Sam 57\n2. Ava 58\n3. Lee 60\nfast: 2\n```",
+      "file": "main.cpp",
+      "start": "#include <algorithm>\n#include <iostream>\n#include <string>\n#include <vector>\n",
+      "uses": [
+        "cpp.algorithms",
+        "cpp.struct",
+        "cpp.lambda"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `struct Lap { std::string driver; int secs; };`",
+          "why": "",
+          "hint": "",
+          "line": "struct Lap {\n    std::string driver;\n    int secs;\n};",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "struct",
+              "regex": "struct\\s+Lap",
+              "say": "Declare Lap."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "In main, sort a vector of laps by secs, print ranked, and `count_if` those under 59",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    std::vector<Lap> laps{{\"Ava\", 58}, {\"Lee\", 60}, {\"Sam\", 57}};\n    std::sort(laps.begin(), laps.end(), [](const Lap& a, const Lap& b) { return a.secs < b.secs; });\n    for (std::size_t i = 0; i < laps.size(); ++i) std::cout << i + 1 << \". \" << laps[i].driver << \" \" << laps[i].secs << \"\\n\";\n    auto fast = std::count_if(laps.begin(), laps.end(), [](const Lap& l) { return l.secs < 59; });\n    std::cout << \"fast: \" << fast << \"\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "board",
+              "expect": "1. Sam 57\n2. Ava 58\n3. Lee 60\nfast: 2"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Top price",
+      "prompt": "Given `std::vector<int> prices{900, 300, 1200, 150}`, print the largest with `std::max_element` and the total with `std::accumulate`: `max 1200, total 2550`.",
+      "requirements": [
+        "Prints `max 1200, total 2550`",
+        "Uses the algorithms"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <algorithm>\n#include <iostream>\n#include <numeric>\n#include <vector>\n\nint main() {\n    std::vector<int> prices{900, 300, 1200, 150};\n    std::cout << \"max \" << *std::max_element(prices.begin(), prices.end()) << \", total \" << std::accumulate(prices.begin(), prices.end(), 0) << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.algorithms"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `max 1200, total 2550`",
+          "expect": "max 1200, total 2550"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses the algorithms",
+          "regex": "max_element[\\s\\S]*accumulate",
+          "say": "Use max_element and accumulate."
+        }
+      ],
+      "hints": [
+        "Dereference max_element's iterator."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why prefer std algorithms over hand loops?",
+      "back": "They're tested, optimised and say what they do."
+    }
+  ]
+}

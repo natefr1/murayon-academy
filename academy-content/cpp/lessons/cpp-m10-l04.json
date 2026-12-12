@@ -1,0 +1,218 @@
+{
+  "id": "cpp-m10-l04",
+  "course": "cpp",
+  "module": "cpp-m10",
+  "title": "Ranges",
+  "minutes": 12,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.ranges"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "C++20 ranges",
+      "body": "`<ranges>` lets algorithms take whole containers and chain lazy **views** with `|`:\n\n```cpp\nstd::ranges::sort(laps);\nauto fast = laps | std::views::filter([](int t) { return t < 58; })\n                 | std::views::transform([](int t) { return t * 1000; });\n```\n\nViews compute on demand, without building intermediate vectors."
+    },
+    {
+      "type": "read",
+      "title": "A pipeline",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <ranges>",
+          "explain": ""
+        },
+        {
+          "code": "#include <vector>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    std::vector<int> laps{58, 61, 57, 59};",
+          "explain": ""
+        },
+        {
+          "code": "    for (int ms : laps | std::views::filter([](int t) { return t < 60; }) | std::views::transform([](int t) { return t * 1000; }))",
+          "explain": ""
+        },
+        {
+          "code": "        std::cout << ms << \" \";",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`58000 57000 59000`",
+              "`58 57 59`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "58000 57000 59000"
+    },
+    {
+      "type": "teach",
+      "title": "Handy views",
+      "body": "`std::views::iota(1, 6)` counts 1..5; `views::take(n)`, `views::drop(n)`, `views::reverse`. `std::ranges::max`, `find`, `count_if` all accept containers directly."
+    },
+    {
+      "type": "read",
+      "title": "iota and reverse",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <ranges>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    for (int i : std::views::iota(1, 4) | std::views::reverse) std::cout << i << \" \";",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << \"GO\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`3 2 1 GO`",
+              "`1 2 3 GO`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "3 2 1 GO"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Are views computed eagerly?",
+          "options": [
+            "No, lazily on demand",
+            "Yes"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "`std::ranges::sort(v)` vs `std::sort`?",
+          "options": [
+            "Takes the container directly",
+            "Slower"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Top three",
+      "goal": "```\ntop: 57 58 59\n```",
+      "file": "main.cpp",
+      "start": "#include <algorithm>\n#include <iostream>\n#include <ranges>\n#include <vector>\n",
+      "uses": [
+        "cpp.ranges",
+        "cpp.algorithms",
+        "cpp.lambda"
+      ],
+      "steps": [
+        {
+          "goal": "Sort with `std::ranges::sort`, then print the first three with `views::take(3)`",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    std::vector<int> laps{61, 58, 63, 57, 59};\n    std::ranges::sort(laps);\n    std::cout << \"top:\";\n    for (int t : laps | std::views::take(3)) std::cout << \" \" << t;\n    std::cout << \"\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "top",
+              "expect": "top: 57 58 59"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Even squares",
+      "prompt": "Print the squares of the even numbers from 1 to 10 using `std::views::iota(1, 11)`, `filter` and `transform`, separated by spaces: `4 16 36 64 100`.",
+      "requirements": [
+        "Prints `4 16 36 64 100`",
+        "Uses views"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n#include <ranges>\n\nint main() {\n    bool first = true;\n    for (int x : std::views::iota(1, 11) | std::views::filter([](int n) { return n % 2 == 0; }) | std::views::transform([](int n) { return n * n; })) {\n        if (!first) std::cout << \" \";\n        std::cout << x;\n        first = false;\n    }\n    std::cout << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.ranges",
+        "cpp.lambda"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `4 16 36 64 100`",
+          "expect": "4 16 36 64 100"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses views",
+          "regex": "views::filter[\\s\\S]*views::transform",
+          "say": "Chain filter and transform."
+        }
+      ],
+      "hints": [
+        "Track the first element for spacing."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a view?",
+      "back": "A lazy, non-owning range adaptor like filter or transform."
+    }
+  ]
+}

@@ -1,0 +1,234 @@
+{
+  "id": "cpp-m09-l03",
+  "course": "cpp",
+  "module": "cpp-m09",
+  "title": "optional and variant",
+  "minutes": 15,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.optional"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Maybe a value",
+      "body": "`std::optional<T>` (in `<optional>`) holds a T **or nothing**, without pointers:\n\n```cpp\nstd::optional<int> parseHp(const std::string& s);\nif (auto hp = parseHp(\"255\")) std::cout << *hp;\nhp.value_or(0);\n```\n\n`std::variant<A, B>` holds **one of** several types: a type-safe union. Read it with `std::get_if` or `std::visit`."
+    },
+    {
+      "type": "read",
+      "title": "optional",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <optional>",
+          "explain": ""
+        },
+        {
+          "code": "std::optional<int> half(int n) { if (n % 2) return std::nullopt; return n / 2; }",
+          "explain": "`std::nullopt` means \"no value\"."
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << half(10).value_or(-1) << \" \" << half(7).value_or(-1) << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`5 -1`",
+              "`5 3`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "5 -1"
+    },
+    {
+      "type": "teach",
+      "title": "variant for states",
+      "body": "```cpp\nstruct Racing { int lap; };\nstruct Pitting { int secs; };\nusing State = std::variant<Racing, Pitting>;\n```\n\nLike TypeScript's discriminated unions: one state at a time, each with its own data."
+    },
+    {
+      "type": "read",
+      "title": "get_if",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <string>",
+          "explain": ""
+        },
+        {
+          "code": "#include <variant>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    std::variant<int, std::string> v = std::string(\"DNF\");",
+          "explain": ""
+        },
+        {
+          "code": "    if (auto* s = std::get_if<std::string>(&v)) std::cout << \"text \" << *s << \"\\n\";",
+          "explain": "get_if returns a pointer or nullptr."
+        },
+        {
+          "code": "    else std::cout << \"number\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`text DNF`",
+              "`number`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "text DNF"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Empty optional value?",
+          "options": [
+            "`std::nullopt`",
+            "`nullptr`"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "`std::variant<A, B>` holds...",
+          "options": [
+            "exactly one of A or B",
+            "both"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Parse results",
+      "goal": "```\n255\ninvalid: 25x\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n#include <optional>\n#include <string>\n",
+      "uses": [
+        "cpp.optional",
+        "cpp.string"
+      ],
+      "steps": [
+        {
+          "goal": "Write `std::optional<int> parse(const std::string& s)` returning nullopt if any char isn't a digit",
+          "why": "",
+          "hint": "",
+          "line": "std::optional<int> parse(const std::string& s) {\n    if (s.empty()) return std::nullopt;\n    for (char c : s) {\n        if (c < '0' || c > '9') return std::nullopt;\n    }\n    return std::stoi(s);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "opt",
+              "regex": "std::optional\\s*<\\s*int\\s*>\\s+parse",
+              "say": "Return std::optional<int>."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "In main, parse `\"255\"` and `\"25x\"`, printing the value or `invalid: …`",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    for (std::string s : {\"255\", \"25x\"}) {\n        if (auto v = parse(s)) std::cout << *v << \"\\n\";\n        else std::cout << \"invalid: \" << s << \"\\n\";\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "parse",
+              "expect": "255\ninvalid: 25x"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Find a part price",
+      "prompt": "Write `std::optional<int> priceOf(const std::string& part)` returning 900 for `\"turbo\"`, 300 for `\"seat\"`, otherwise nullopt. Print `priceOf(\"seat\").value_or(0)` and `priceOf(\"wing\").value_or(0)`.",
+      "requirements": [
+        "Prints `300` then `0`"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n#include <optional>\n#include <string>\n\nstd::optional<int> priceOf(const std::string& part) {\n    if (part == \"turbo\") return 900;\n    if (part == \"seat\") return 300;\n    return std::nullopt;\n}\n\nint main() {\n    std::cout << priceOf(\"seat\").value_or(0) << \"\\n\" << priceOf(\"wing\").value_or(0) << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.optional"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `300` then `0`",
+          "expect": "300\n0"
+        }
+      ],
+      "hints": [
+        "`value_or(0)`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "optional vs nullptr pointer?",
+      "back": "optional holds a value or nothing without any pointer or heap allocation."
+    }
+  ]
+}

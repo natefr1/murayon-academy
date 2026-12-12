@@ -1,0 +1,242 @@
+{
+  "id": "cpp-m09-l01",
+  "course": "cpp",
+  "module": "cpp-m09",
+  "title": "Lambdas",
+  "minutes": 15,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.lambda"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Functions as values",
+      "body": "A **lambda** is an unnamed function you can store or pass:\n\n```cpp\nauto isFast = [](int secs) { return secs < 58; };\nisFast(57);   // true\n```\n\nThe `[]` **capture list** brings outside variables in: `[limit]` copies, `[&total]` refers to the original. Lambdas power the standard algorithms (Module 10)."
+    },
+    {
+      "type": "read",
+      "title": "Captures",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    int limit = 58;",
+          "explain": ""
+        },
+        {
+          "code": "    int count = 0;",
+          "explain": ""
+        },
+        {
+          "code": "    auto check = [limit, &count](int t) { if (t < limit) ++count; };",
+          "explain": "limit copied, count by reference."
+        },
+        {
+          "code": "    check(57); check(60); check(55);",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << count << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`2`",
+              "`0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "2"
+    },
+    {
+      "type": "teach",
+      "title": "Passing lambdas",
+      "body": "Take a callable with a template parameter or `std::function<int(int)>` (from `<functional>`; flexible but a bit slower):\n\n```cpp\nint applyTwice(const std::function<int(int)>& f, int x) { return f(f(x)); }\n```"
+    },
+    {
+      "type": "read",
+      "title": "std::function",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <functional>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    std::function<int(int)> boost = [](int hp) { return hp + 50; };",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << boost(boost(255)) << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`355`",
+              "`305`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "355"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "`[&x]` captures x...",
+          "options": [
+            "by reference",
+            "by copy"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Type that can hold any callable `int(int)`?",
+          "options": [
+            "`std::function<int(int)>`",
+            "`auto*`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Lap filters",
+      "goal": "```\nfast laps: 2\nslow laps: 1\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n#include <functional>\n#include <vector>\n",
+      "uses": [
+        "cpp.lambda",
+        "cpp.vector",
+        "cpp.refs"
+      ],
+      "steps": [
+        {
+          "goal": "Write `int countIf(const std::vector<int>& v, const std::function<bool(int)>& pred)`",
+          "why": "",
+          "hint": "",
+          "line": "int countIf(const std::vector<int>& v, const std::function<bool(int)>& pred) {\n    int n = 0;\n    for (int x : v) {\n        if (pred(x)) ++n;\n    }\n    return n;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "fn",
+              "regex": "std::function\\s*<\\s*bool\\s*\\(\\s*int\\s*\\)\\s*>",
+              "say": "Take a std::function<bool(int)>."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "In main, count laps under a captured `target` and over 60 with lambdas",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    std::vector<int> laps{57, 58, 61};\n    int target = 59;\n    std::cout << \"fast laps: \" << countIf(laps, [target](int t) { return t < target; }) << \"\\n\";\n    std::cout << \"slow laps: \" << countIf(laps, [](int t) { return t > 60; }) << \"\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "filters",
+              "expect": "fast laps: 2\nslow laps: 1"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Running total",
+      "prompt": "In main, create `int total = 0;` and a lambda `add` capturing `total` by reference that adds its argument. Call it with 900, 300 and 150 and print `total`.",
+      "requirements": [
+        "Prints `1350`",
+        "Captures by reference"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n\nint main() {\n    int total = 0;\n    auto add = [&total](int x) { total += x; };\n    add(900);\n    add(300);\n    add(150);\n    std::cout << total << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.lambda"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `1350`",
+          "expect": "1350"
+        },
+        {
+          "kind": "pattern",
+          "name": "Captures by reference",
+          "regex": "\\[\\s*&\\s*total\\s*\\]",
+          "say": "Capture `[&total]`."
+        }
+      ],
+      "hints": [
+        "`[&total]`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a lambda capture?",
+      "back": "How a lambda brings outside variables in: by copy or by reference."
+    }
+  ]
+}

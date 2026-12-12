@@ -1,0 +1,262 @@
+{
+  "id": "cpp-m09-l02",
+  "course": "cpp",
+  "module": "cpp-m09",
+  "title": "Move semantics",
+  "minutes": 15,
+  "lang": "cpp",
+  "teaches": [
+    "cpp.move"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Steal instead of copy",
+      "body": "Copying a big vector copies every element. **Moving** transfers its buffer pointer and leaves the source empty, which is O(1):\n\n```cpp\nstd::vector<int> a(1'000'000, 1);\nstd::vector<int> b = std::move(a);   // a is now empty (valid but unspecified)\n```\n\n`std::move` doesn't move anything itself; it says \"you may steal from this\". Returning local objects by value is moved (or elided) automatically."
+    },
+    {
+      "type": "read",
+      "title": "After a move",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <string>",
+          "explain": ""
+        },
+        {
+          "code": "#include <utility>",
+          "explain": ""
+        },
+        {
+          "code": "int main() {",
+          "explain": "Every C++ program starts in `main`."
+        },
+        {
+          "code": "    std::string a = \"Mazda RX-7 FC3S convertible\";",
+          "explain": ""
+        },
+        {
+          "code": "    std::string b = std::move(a);",
+          "explain": ""
+        },
+        {
+          "code": "    std::cout << b.size() << \" \" << a.empty() << \"\\n\";",
+          "explain": "In practice a moved-from string is empty.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`27 1`",
+              "`27 0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "27 1"
+    },
+    {
+      "type": "teach",
+      "title": "Rule of zero",
+      "body": "If your class only holds members that manage themselves (`std::string`, `std::vector`, `std::unique_ptr`), you write **no** copy/move/destructor functions: the compiler generates correct ones. That's the **rule of zero**, and the goal for almost every class."
+    },
+    {
+      "type": "read",
+      "title": "Sink parameters",
+      "lines": [
+        {
+          "code": "#include <iostream>",
+          "explain": ""
+        },
+        {
+          "code": "#include <string>",
+          "explain": ""
+        },
+        {
+          "code": "#include <utility>",
+          "explain": ""
+        },
+        {
+          "code": "#include <vector>",
+          "explain": ""
+        },
+        {
+          "code": "struct Garage { std::vector<std::string> cars; void add(std::string c) { cars.push_back(std::move(c)); } };",
+          "explain": "Take by value, then move into place."
+        },
+        {
+          "code": "int main() {",
+          "explain": ""
+        },
+        {
+          "code": "    Garage g;",
+          "explain": ""
+        },
+        {
+          "code": "    std::string name = \"S13\";",
+          "explain": ""
+        },
+        {
+          "code": "    g.add(std::move(name));",
+          "explain": "Caller hands the string over."
+        },
+        {
+          "code": "    std::cout << g.cars.size() << \" \" << g.cars[0] << \"\\n\";",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`1 S13`",
+              "`1 `"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "1 S13"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `std::move` actually do?",
+          "options": [
+            "Marks an object as safe to steal from",
+            "Copies memory"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Rule of zero means...",
+          "options": [
+            "Let members manage resources; write no special functions",
+            "Never use classes"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Moving buffers",
+      "goal": "```\nsource 0, dest 3\nbuilt 1000 readings\n```",
+      "file": "main.cpp",
+      "start": "#include <iostream>\n#include <utility>\n#include <vector>\n",
+      "uses": [
+        "cpp.move",
+        "cpp.vector"
+      ],
+      "steps": [
+        {
+          "goal": "Write `std::vector<int> readings(int n)` building and returning a vector of n zeros",
+          "why": "Returned by value: moved, not copied.",
+          "hint": "",
+          "line": "std::vector<int> readings(int n) {\n    std::vector<int> v(n, 0);\n    return v;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "ret",
+              "regex": "std::vector\\s*<\\s*int\\s*>\\s+readings\\s*\\(\\s*int\\s+n\\s*\\)",
+              "say": "Return a vector by value."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        },
+        {
+          "goal": "In main, move a 3-element vector and print both sizes, then call `readings(1000)`",
+          "why": "",
+          "hint": "",
+          "line": "int main() {\n    std::vector<int> source{58, 61, 57};\n    std::vector<int> dest = std::move(source);\n    std::cout << \"source \" << source.size() << \", dest \" << dest.size() << \"\\n\";\n    auto r = readings(1000);\n    std::cout << \"built \" << r.size() << \" readings\\n\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "move",
+              "expect": "source 0, dest 3\nbuilt 1000 readings"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "(^|[^:\\w])cout\\b",
+              "say": "Write `std::cout` (cout lives in the `std` namespace)."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log",
+              "say": "Show output with `std::cout << ... << \"\\n\";`."
+            },
+            {
+              "regex": "#include\\s*\"iostream\"",
+              "say": "Standard headers use angle brackets: `#include <iostream>`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Sink a name",
+      "prompt": "Write `struct Roster { std::vector<std::string> names; void add(std::string n) { names.push_back(std::move(n)); } };`. In main, add `\"Matthew\"` via a moved variable and print `names.size()` and `names[0]`.",
+      "requirements": [
+        "Prints `1 Matthew`",
+        "Moves into the vector"
+      ],
+      "file": "main.cpp",
+      "start": "",
+      "solution": "#include <iostream>\n#include <string>\n#include <utility>\n#include <vector>\n\nstruct Roster {\n    std::vector<std::string> names;\n    void add(std::string n) { names.push_back(std::move(n)); }\n};\n\nint main() {\n    Roster r;\n    std::string who = \"Matthew\";\n    r.add(std::move(who));\n    std::cout << r.names.size() << \" \" << r.names[0] << \"\\n\";\n}\n",
+      "uses": [
+        "cpp.move",
+        "cpp.vector"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `1 Matthew`",
+          "expect": "1 Matthew"
+        },
+        {
+          "kind": "pattern",
+          "name": "Moves into the vector",
+          "regex": "push_back\\s*\\(\\s*std::move",
+          "say": "Use `std::move` into push_back."
+        }
+      ],
+      "hints": [
+        "Same as Garage."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why is moving faster than copying?",
+      "back": "It transfers ownership of internal buffers instead of duplicating them."
+    }
+  ]
+}
