@@ -1,0 +1,239 @@
+{
+  "id": "java-m07-l02",
+  "course": "java",
+  "module": "java-m07",
+  "title": "Generic classes",
+  "minutes": 15,
+  "lang": "java",
+  "teaches": [
+    "java.generic-class"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Containers you write",
+      "body": "```java\nstatic class Box<T> {\n    private final T value;\n    Box(T value) { this.value = value; }\n    T get() { return value; }\n}\nBox<String> b = new Box<>(\"RX-7\");   // <> infers String\n```\n\nSeveral parameters: `class Pair<A, B>`. Generic classes are how `List<T>`, `Map<K, V>` and `Optional<T>` are built."
+    },
+    {
+      "type": "read",
+      "title": "A typed box",
+      "lines": [
+        {
+          "code": "public class Main {",
+          "explain": ""
+        },
+        {
+          "code": "    static class Box<T> { private final T value; Box(T v) { value = v; } T get() { return value; } }",
+          "explain": ""
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        Box<Integer> hp = new Box<>(255);",
+          "explain": ""
+        },
+        {
+          "code": "        Box<String> name = new Box<>(\"RX-7\");",
+          "explain": ""
+        },
+        {
+          "code": "        System.out.println(name.get() + \" \" + (hp.get() + 50));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`RX-7 305`",
+              "A type error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "RX-7 305"
+    },
+    {
+      "type": "teach",
+      "title": "Type safety",
+      "body": "Before generics, collections held `Object` and needed casts that could fail at run time. With generics, `box.get()` already has the right type, and wrong inserts don't compile."
+    },
+    {
+      "type": "read",
+      "title": "Pair",
+      "lines": [
+        {
+          "code": "public class Main {",
+          "explain": ""
+        },
+        {
+          "code": "    record Pair<A, B>(A first, B second) {}",
+          "explain": "Records can be generic too."
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        Pair<String, Integer> p = new Pair<>(\"Ava\", 58);",
+          "explain": ""
+        },
+        {
+          "code": "        System.out.println(p.first() + \" \" + p.second());",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`Ava 58`",
+              "`58 Ava`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "Ava 58"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `<>` (diamond) do?",
+          "options": [
+            "Infers type arguments",
+            "Means any type"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What did generics replace?",
+          "options": [
+            "Object plus casts",
+            "Arrays"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Generic stack",
+      "goal": "```\n3\nS13\nRX-7\n```",
+      "file": "Main.java",
+      "start": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {",
+      "uses": [
+        "java.generic-class",
+        "java.list"
+      ],
+      "steps": [
+        {
+          "goal": "Write `static class Stack<T>` wrapping an `ArrayList<T>` with `push`, `pop` and `size`",
+          "why": "",
+          "hint": "",
+          "line": "    static class Stack<T> {\n        private final List<T> items = new ArrayList<>();\n\n        void push(T x) {\n            items.add(x);\n        }\n\n        T pop() {\n            return items.remove(items.size() - 1);\n        }\n\n        int size() {\n            return items.size();\n        }\n    }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "stack",
+              "regex": "static\\s+class\\s+Stack\\s*<\\s*T\\s*>",
+              "say": "Declare Stack<T>."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "Push three cars, print the size, pop twice",
+          "why": "",
+          "hint": "",
+          "line": "    public static void main(String[] args) {\n        Stack<String> garage = new Stack<>();\n        garage.push(\"RX-7\");\n        garage.push(\"S13\");\n        garage.push(\"FD\");\n        System.out.println(garage.size());\n        garage.pop();\n        System.out.println(garage.pop());\n        System.out.println(garage.pop());\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "stack",
+              "expect": "3\nS13\nRX-7"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Typed cache",
+      "prompt": "Write `static class Cache<K, V>` wrapping a `HashMap<K, V>` with `put`, and `V getOr(K key, V fallback)`. Store `\"hp\"` → 255 and print `getOr(\"hp\", 0)` and `getOr(\"torque\", 0)`.",
+      "requirements": [
+        "Prints `255` then `0`"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "import java.util.HashMap;\nimport java.util.Map;\n\npublic class Main {\n    static class Cache<K, V> {\n        private final Map<K, V> data = new HashMap<>();\n\n        void put(K key, V value) {\n            data.put(key, value);\n        }\n\n        V getOr(K key, V fallback) {\n            return data.getOrDefault(key, fallback);\n        }\n    }\n\n    public static void main(String[] args) {\n        Cache<String, Integer> c = new Cache<>();\n        c.put(\"hp\", 255);\n        System.out.println(c.getOr(\"hp\", 0));\n        System.out.println(c.getOr(\"torque\", 0));\n    }\n}\n",
+      "uses": [
+        "java.generic-class",
+        "java.map"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `255` then `0`",
+          "expect": "255\n0"
+        }
+      ],
+      "hints": [
+        "Two type parameters."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Example of a generic class?",
+      "back": "Box<T>, Pair<A, B>, List<T>, Map<K, V>."
+    }
+  ]
+}

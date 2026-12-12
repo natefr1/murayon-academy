@@ -1,0 +1,238 @@
+{
+  "id": "java-m08-l01",
+  "course": "java",
+  "module": "java-m08",
+  "title": "Exceptions",
+  "minutes": 15,
+  "lang": "java",
+  "teaches": [
+    "java.exceptions"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Handling failure",
+      "body": "```java\ntry {\n    int laps = Integer.parseInt(text);\n} catch (NumberFormatException e) {\n    System.out.println(\"not a number: \" + e.getMessage());\n} finally {\n    System.out.println(\"always runs\");\n}\n```\n\n`throw new IllegalArgumentException(\"...\")` signals a problem. Catch specific types first; never silently swallow exceptions."
+    },
+    {
+      "type": "read",
+      "title": "Catching",
+      "lines": [
+        {
+          "code": "public class Main {",
+          "explain": "Every Java program lives in a class; the file is Main.java."
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        for (String s : new String[]{\"58\", \"fast\"}) {",
+          "explain": ""
+        },
+        {
+          "code": "            try { System.out.println(Integer.parseInt(s) + 1); }",
+          "explain": ""
+        },
+        {
+          "code": "            catch (NumberFormatException e) { System.out.println(\"bad: \" + s); }",
+          "explain": ""
+        },
+        {
+          "code": "        }",
+          "explain": "",
+          "predict": {
+            "question": "Second line?",
+            "options": [
+              "`bad: fast`",
+              "A crash"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "59\nbad: fast"
+    },
+    {
+      "type": "teach",
+      "title": "The stack trace",
+      "body": "An uncaught exception prints a **stack trace**: the exception type, message, and the chain of method calls (top = where it happened). Read it top-down to find your line."
+    },
+    {
+      "type": "read",
+      "title": "finally",
+      "lines": [
+        {
+          "code": "public class Main {",
+          "explain": "Every Java program lives in a class; the file is Main.java."
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        try { System.out.println(10 / 0); }",
+          "explain": ""
+        },
+        {
+          "code": "        catch (ArithmeticException e) { System.out.println(\"divide by zero\"); }",
+          "explain": ""
+        },
+        {
+          "code": "        finally { System.out.println(\"cleanup\"); }",
+          "explain": "",
+          "predict": {
+            "question": "What is printed last?",
+            "options": [
+              "`cleanup`",
+              "`divide by zero`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "divide by zero\ncleanup"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "When does `finally` run?",
+          "options": [
+            "Always, after try/catch",
+            "Only on success"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Which exception does parseInt(\"x\") throw?",
+          "options": [
+            "NumberFormatException",
+            "NullPointerException"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Safe average",
+      "goal": "```\n58.0\nerror: no laps\n```",
+      "file": "Main.java",
+      "start": "import java.util.List;\n\npublic class Main {",
+      "uses": [
+        "java.exceptions",
+        "java.list"
+      ],
+      "steps": [
+        {
+          "goal": "Write `static double average(List<Integer> laps)` throwing `IllegalArgumentException(\"no laps\")` when empty",
+          "why": "",
+          "hint": "",
+          "line": "    static double average(List<Integer> laps) {\n        if (laps.isEmpty()) throw new IllegalArgumentException(\"no laps\");\n        double s = 0;\n        for (int t : laps) s += t;\n        return s / laps.size();\n    }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "throw",
+              "regex": "throw\\s+new\\s+IllegalArgumentException",
+              "say": "Throw IllegalArgumentException."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "Call it on `List.of(57, 59)` and `List.of()` in try/catch",
+          "why": "",
+          "hint": "",
+          "line": "    public static void main(String[] args) {\n        List<List<Integer>> runs = List.of(List.of(57, 59), List.of());\n        for (List<Integer> laps : runs) {\n            try {\n                System.out.println(average(laps));\n            } catch (IllegalArgumentException e) {\n                System.out.println(\"error: \" + e.getMessage());\n            }\n        }\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "avg",
+              "expect": "58.0\nerror: no laps"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Checked withdraw",
+      "prompt": "Write `static int withdraw(int balance, int amount)` throwing `IllegalStateException(\"insufficient funds\")` if amount > balance. Print `withdraw(100, 30)`, then catch and print the message for `withdraw(100, 300)`.",
+      "requirements": [
+        "Prints `70` then `insufficient funds`"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "public class Main {\n    static int withdraw(int balance, int amount) {\n        if (amount > balance) throw new IllegalStateException(\"insufficient funds\");\n        return balance - amount;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(withdraw(100, 30));\n        try {\n            withdraw(100, 300);\n        } catch (IllegalStateException e) {\n            System.out.println(e.getMessage());\n        }\n    }\n}\n",
+      "uses": [
+        "java.exceptions"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `70` then `insufficient funds`",
+          "expect": "70\ninsufficient funds"
+        }
+      ],
+      "hints": [
+        "`e.getMessage()`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does finally guarantee?",
+      "back": "Its code runs whether or not an exception was thrown."
+    }
+  ]
+}

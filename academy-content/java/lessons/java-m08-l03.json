@@ -1,0 +1,229 @@
+{
+  "id": "java-m08-l03",
+  "course": "java",
+  "module": "java-m08",
+  "title": "try-with-resources",
+  "minutes": 12,
+  "lang": "java",
+  "teaches": [
+    "java.resources"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Closing automatically",
+      "body": "Files, sockets and database connections must be closed. **try-with-resources** closes anything `AutoCloseable`, even when exceptions fly:\n\n```java\ntry (var reader = Files.newBufferedReader(path)) {\n    ...\n}   // reader.close() called here\n```\n\nIt's Java's version of C++ RAII. Several resources close in reverse order."
+    },
+    {
+      "type": "read",
+      "title": "Auto close",
+      "lines": [
+        {
+          "code": "public class Main {",
+          "explain": ""
+        },
+        {
+          "code": "    static class Res implements AutoCloseable { final String n; Res(String n) { this.n = n; System.out.println(\"open \" + n); } public void close() { System.out.println(\"close \" + n); } }",
+          "explain": ""
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        try (Res a = new Res(\"file\"); Res b = new Res(\"socket\")) {",
+          "explain": ""
+        },
+        {
+          "code": "            System.out.println(\"working\");",
+          "explain": ""
+        },
+        {
+          "code": "        }",
+          "explain": "",
+          "predict": {
+            "question": "Which closes first?",
+            "options": [
+              "`socket`",
+              "`file`"
+            ],
+            "answer": 0,
+            "why": "Reverse order of opening."
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "open file\nopen socket\nworking\nclose socket\nclose file"
+    },
+    {
+      "type": "teach",
+      "title": "Closing on failure",
+      "body": "If the body throws, resources still close before the catch block runs. No more forgotten `close()` in `finally`."
+    },
+    {
+      "type": "read",
+      "title": "Exception inside",
+      "lines": [
+        {
+          "code": "public class Main {",
+          "explain": ""
+        },
+        {
+          "code": "    static class Res implements AutoCloseable { final String n; Res(String n) { this.n = n; System.out.println(\"open \" + n); } public void close() { System.out.println(\"close \" + n); } }",
+          "explain": ""
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        try (Res r = new Res(\"db\")) { throw new IllegalStateException(\"query failed\"); }",
+          "explain": ""
+        },
+        {
+          "code": "        catch (IllegalStateException e) { System.out.println(\"caught \" + e.getMessage()); }",
+          "explain": ""
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "open db\nclose db\ncaught query failed"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What must a resource implement?",
+          "options": [
+            "AutoCloseable",
+            "Serializable"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Does a resource close when the body throws?",
+          "options": [
+            "Yes, before catch runs",
+            "No"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Transaction",
+      "goal": "```\nbegin\nrollback\nfailed: card declined\nbegin\ncommit\n```",
+      "file": "Main.java",
+      "start": "public class Main {",
+      "uses": [
+        "java.resources",
+        "java.exceptions"
+      ],
+      "steps": [
+        {
+          "goal": "Write `static class Tx implements AutoCloseable` printing `begin`, with `commit()`, and `close()` printing `rollback` if not committed",
+          "why": "",
+          "hint": "",
+          "line": "    static class Tx implements AutoCloseable {\n        private boolean done;\n\n        Tx() {\n            System.out.println(\"begin\");\n        }\n\n        void commit() {\n            done = true;\n            System.out.println(\"commit\");\n        }\n\n        public void close() {\n            if (!done) System.out.println(\"rollback\");\n        }\n    }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "tx",
+              "regex": "implements\\s+AutoCloseable",
+              "say": "Implement AutoCloseable."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "Write `static void pay(boolean ok)` using try-with-resources; call it with false (catch) and true",
+          "why": "",
+          "hint": "",
+          "line": "    static void pay(boolean ok) {\n        try (Tx tx = new Tx()) {\n            if (!ok) throw new IllegalStateException(\"card declined\");\n            tx.commit();\n        }\n    }\n\n    public static void main(String[] args) {\n        try {\n            pay(false);\n        } catch (IllegalStateException e) {\n            System.out.println(\"failed: \" + e.getMessage());\n        }\n        pay(true);\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "tx",
+              "expect": "begin\nrollback\nfailed: card declined\nbegin\ncommit"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Lock resource",
+      "prompt": "Write `static class Lock implements AutoCloseable` printing `lock` when created and `unlock` on close. In main use it in try-with-resources and print `inside` in the body.",
+      "requirements": [
+        "Prints `lock`, `inside`, `unlock`"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "public class Main {\n    static class Lock implements AutoCloseable {\n        Lock() {\n            System.out.println(\"lock\");\n        }\n\n        public void close() {\n            System.out.println(\"unlock\");\n        }\n    }\n\n    public static void main(String[] args) {\n        try (Lock l = new Lock()) {\n            System.out.println(\"inside\");\n        }\n    }\n}\n",
+      "uses": [
+        "java.resources"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `lock`, `inside`, `unlock`",
+          "expect": "lock\ninside\nunlock"
+        }
+      ],
+      "hints": [
+        "Same as Tx."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does try-with-resources do?",
+      "back": "Closes AutoCloseable resources automatically, even on exceptions."
+    }
+  ]
+}

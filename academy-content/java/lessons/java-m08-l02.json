@@ -1,0 +1,223 @@
+{
+  "id": "java-m08-l02",
+  "course": "java",
+  "module": "java-m08",
+  "title": "Checked and custom exceptions",
+  "minutes": 15,
+  "lang": "java",
+  "teaches": [
+    "java.checked"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Two kinds",
+      "body": "- **Checked** exceptions (`IOException`, anything extending `Exception` but not `RuntimeException`) must be caught or declared with `throws`.\n- **Unchecked** exceptions (`RuntimeException` and subclasses: `IllegalArgumentException`, `NullPointerException`) don't.\n\n```java\nstatic String load(String path) throws IOException { ... }\n```\n\nUse unchecked exceptions for programming errors and invalid arguments; checked for recoverable external failures."
+    },
+    {
+      "type": "read",
+      "title": "Declaring throws",
+      "lines": [
+        {
+          "code": "public class Main {",
+          "explain": ""
+        },
+        {
+          "code": "    static void risky() throws Exception { throw new Exception(\"sensor offline\"); }",
+          "explain": ""
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        try { risky(); } catch (Exception e) { System.out.println(\"handled: \" + e.getMessage()); }",
+          "explain": "The compiler forces this try because risky() declares a checked exception."
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "handled: sensor offline"
+    },
+    {
+      "type": "teach",
+      "title": "Custom exceptions",
+      "body": "```java\nstatic class PartNotFoundException extends RuntimeException {\n    PartNotFoundException(String part) { super(\"no part: \" + part); }\n}\n```\n\nA named exception tells callers exactly what failed and lets them catch just that."
+    },
+    {
+      "type": "read",
+      "title": "Custom type",
+      "lines": [
+        {
+          "code": "public class Main {",
+          "explain": ""
+        },
+        {
+          "code": "    static class PartNotFound extends RuntimeException { PartNotFound(String p) { super(\"no part: \" + p); } }",
+          "explain": ""
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        try { throw new PartNotFound(\"wing\"); }",
+          "explain": ""
+        },
+        {
+          "code": "        catch (PartNotFound e) { System.out.println(e.getMessage()); }",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`no part: wing`",
+              "`wing`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "no part: wing"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Must checked exceptions be handled or declared?",
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "IllegalArgumentException is...",
+          "options": [
+            "unchecked",
+            "checked"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Parts catalog",
+      "goal": "```\nturbo $900\nerror: no part: wing\n```",
+      "file": "Main.java",
+      "start": "import java.util.Map;\n\npublic class Main {",
+      "uses": [
+        "java.checked",
+        "java.exceptions",
+        "java.map"
+      ],
+      "steps": [
+        {
+          "goal": "Write `static class PartNotFoundException extends RuntimeException` with a constructor taking the part name",
+          "why": "",
+          "hint": "",
+          "line": "    static class PartNotFoundException extends RuntimeException {\n        PartNotFoundException(String part) {\n            super(\"no part: \" + part);\n        }\n    }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "custom",
+              "regex": "extends\\s+RuntimeException",
+              "say": "Extend RuntimeException."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "Write `static int price(String part)` using a `Map.of` catalog that throws for missing parts; look up turbo and wing",
+          "why": "",
+          "hint": "",
+          "line": "    static final Map<String, Integer> CATALOG = Map.of(\"turbo\", 900, \"seat\", 300);\n\n    static int price(String part) {\n        Integer p = CATALOG.get(part);\n        if (p == null) throw new PartNotFoundException(part);\n        return p;\n    }\n\n    public static void main(String[] args) {\n        for (String part : new String[]{\"turbo\", \"wing\"}) {\n            try {\n                System.out.println(part + \" $\" + price(part));\n            } catch (PartNotFoundException e) {\n                System.out.println(\"error: \" + e.getMessage());\n            }\n        }\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "catalog",
+              "expect": "turbo $900\nerror: no part: wing"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Validation exception",
+      "prompt": "Write `static class InvalidLapException extends RuntimeException` (message passed through) and `static int checkLap(int secs)` throwing it with `lap must be positive` when secs ≤ 0. Print `checkLap(58)` and then the caught message for `checkLap(-1)`.",
+      "requirements": [
+        "Prints `58` then `lap must be positive`"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "public class Main {\n    static class InvalidLapException extends RuntimeException {\n        InvalidLapException(String msg) {\n            super(msg);\n        }\n    }\n\n    static int checkLap(int secs) {\n        if (secs <= 0) throw new InvalidLapException(\"lap must be positive\");\n        return secs;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(checkLap(58));\n        try {\n            checkLap(-1);\n        } catch (InvalidLapException e) {\n            System.out.println(e.getMessage());\n        }\n    }\n}\n",
+      "uses": [
+        "java.checked",
+        "java.exceptions"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `58` then `lap must be positive`",
+          "expect": "58\nlap must be positive"
+        }
+      ],
+      "hints": [
+        "Pass the message to super."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Checked vs unchecked?",
+      "back": "Checked must be caught or declared; unchecked (RuntimeException) need not."
+    }
+  ]
+}

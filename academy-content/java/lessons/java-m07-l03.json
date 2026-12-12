@@ -1,0 +1,243 @@
+{
+  "id": "java-m07-l03",
+  "course": "java",
+  "module": "java-m07",
+  "title": "Wildcards and erasure",
+  "minutes": 12,
+  "lang": "java",
+  "teaches": [
+    "java.wildcards"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "? extends and ? super",
+      "body": "`List<Integer>` is **not** a `List<Number>`. Wildcards make methods flexible:\n\n- `List<? extends Number>`: read Numbers from it (producer).\n- `List<? super Integer>`: put Integers into it (consumer).\n\nRule: **PECS**, Producer Extends, Consumer Super.\n\n```java\nstatic double sum(List<? extends Number> xs) { ... }   // accepts List<Integer>, List<Double>\n```"
+    },
+    {
+      "type": "read",
+      "title": "extends",
+      "lines": [
+        {
+          "code": "import java.util.List;",
+          "explain": ""
+        },
+        {
+          "code": "public class Main {",
+          "explain": ""
+        },
+        {
+          "code": "    static double sum(List<? extends Number> xs) { double s = 0; for (Number n : xs) s += n.doubleValue(); return s; }",
+          "explain": ""
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        System.out.println(sum(List.of(1, 2, 3)) + \" \" + sum(List.of(1.5, 2.5)));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`6.0 4.0`",
+              "A type error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "6.0 4.0"
+    },
+    {
+      "type": "teach",
+      "title": "Type erasure",
+      "body": "Generics exist only at compile time: at run time `List<String>` and `List<Integer>` are both just `List`. So you can't write `new T()` or check `instanceof List<String>`. Kotlin and C# differ here; C++ templates generate separate code per type."
+    },
+    {
+      "type": "read",
+      "title": "Erased at run time",
+      "lines": [
+        {
+          "code": "import java.util.ArrayList;",
+          "explain": ""
+        },
+        {
+          "code": "import java.util.List;",
+          "explain": ""
+        },
+        {
+          "code": "public class Main {",
+          "explain": "Every Java program lives in a class; the file is Main.java."
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        List<String> a = new ArrayList<>();",
+          "explain": ""
+        },
+        {
+          "code": "        List<Integer> b = new ArrayList<>();",
+          "explain": ""
+        },
+        {
+          "code": "        System.out.println(a.getClass() == b.getClass());",
+          "explain": "Same class at run time.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`true`",
+              "`false`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "true"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "PECS stands for...",
+          "options": [
+            "Producer Extends, Consumer Super",
+            "Public Extends Class Super"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "At run time, generic type arguments are...",
+          "options": [
+            "erased",
+            "kept"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Fill and total",
+      "goal": "```\n[1, 2, 3]\n6.0\n```",
+      "file": "Main.java",
+      "start": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {",
+      "uses": [
+        "java.wildcards",
+        "java.generic-method",
+        "java.list"
+      ],
+      "steps": [
+        {
+          "goal": "Write `static void fillUpTo(List<? super Integer> out, int n)` adding 1..n",
+          "why": "A consumer: super.",
+          "hint": "",
+          "line": "    static void fillUpTo(List<? super Integer> out, int n) {\n        for (int i = 1; i <= n; i++) out.add(i);\n    }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "super",
+              "regex": "List\\s*<\\s*\\?\\s+super\\s+Integer\\s*>",
+              "say": "Use ? super Integer."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "Write `static double total(List<? extends Number> xs)`; fill a `List<Number>` and total it",
+          "why": "A producer: extends.",
+          "hint": "",
+          "line": "    static double total(List<? extends Number> xs) {\n        double s = 0;\n        for (Number n : xs) s += n.doubleValue();\n        return s;\n    }\n\n    public static void main(String[] args) {\n        List<Number> nums = new ArrayList<>();\n        fillUpTo(nums, 3);\n        System.out.println(nums);\n        System.out.println(total(nums));\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "pecs",
+              "expect": "[1, 2, 3]\n6.0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Largest number",
+      "prompt": "Write `static double largest(List<? extends Number> xs)` and print it for `List.of(3, 9, 4)` and `List.of(1.5, 0.5)`.",
+      "requirements": [
+        "Prints `9.0` then `1.5`"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "import java.util.List;\n\npublic class Main {\n    static double largest(List<? extends Number> xs) {\n        double best = Double.NEGATIVE_INFINITY;\n        for (Number n : xs) best = Math.max(best, n.doubleValue());\n        return best;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(largest(List.of(3, 9, 4)));\n        System.out.println(largest(List.of(1.5, 0.5)));\n    }\n}\n",
+      "uses": [
+        "java.wildcards"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `9.0` then `1.5`",
+          "expect": "9.0\n1.5"
+        }
+      ],
+      "hints": [
+        "`doubleValue()`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "When use `? extends T`?",
+      "back": "When a method only reads (produces) T values from the collection."
+    }
+  ]
+}
