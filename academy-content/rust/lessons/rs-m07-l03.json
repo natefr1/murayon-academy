@@ -1,0 +1,240 @@
+{
+  "id": "rs-m07-l03",
+  "course": "rust",
+  "module": "rs-m07",
+  "title": "Custom errors",
+  "minutes": 15,
+  "lang": "rust",
+  "teaches": [
+    "rs.custom-errors"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "An error enum",
+      "body": "For libraries, model errors as an enum and implement `Display`:\n\n```rust\n#[derive(Debug)]\nenum PartError { NotFound(String), OutOfStock(String) }\n\nimpl std::fmt::Display for PartError {\n    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {\n        match self {\n            PartError::NotFound(p) => write!(f, \"no part: {p}\"),\n            PartError::OutOfStock(p) => write!(f, \"out of stock: {p}\"),\n        }\n    }\n}\nimpl std::error::Error for PartError {}\n```\n\nCallers can match on variants. Crates: `thiserror` (libraries) and `anyhow` (apps) remove the boilerplate."
+    },
+    {
+      "type": "read",
+      "title": "Display for an error",
+      "lines": [
+        {
+          "code": "use std::fmt;",
+          "explain": ""
+        },
+        {
+          "code": "#[derive(Debug)]",
+          "explain": ""
+        },
+        {
+          "code": "enum LapError { TooSlow(u32) }",
+          "explain": ""
+        },
+        {
+          "code": "impl fmt::Display for LapError { fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { match self { LapError::TooSlow(s) => write!(f, \"too slow: {s}s\") } } }",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    let e = LapError::TooSlow(95);",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{e}\");",
+          "explain": "Uses our Display impl.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`too slow: 95s`",
+              "`TooSlow(95)`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "too slow: 95s"
+    },
+    {
+      "type": "teach",
+      "title": "Converting errors",
+      "body": "`impl From<ParseIntError> for MyError` lets `?` convert library errors into yours automatically."
+    },
+    {
+      "type": "read",
+      "title": "From conversion",
+      "lines": [
+        {
+          "code": "use std::num::ParseIntError;",
+          "explain": ""
+        },
+        {
+          "code": "#[derive(Debug)] enum AppError { BadNumber }",
+          "explain": ""
+        },
+        {
+          "code": "impl From<ParseIntError> for AppError { fn from(_: ParseIntError) -> Self { AppError::BadNumber } }",
+          "explain": ""
+        },
+        {
+          "code": "fn parse(s: &str) -> Result<u32, AppError> { Ok(s.parse::<u32>()?) }",
+          "explain": "`?` converts ParseIntError into AppError."
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{:?}\", parse(\"x\"));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`Err(BadNumber)`",
+              "A panic"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "Err(BadNumber)"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which trait gives an error a user-facing message?",
+          "options": [
+            "Display",
+            "Clone"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "`impl From<A> for B` lets `?`...",
+          "options": [
+            "convert A errors into B",
+            "ignore errors"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Parts catalog",
+      "goal": "```\nturbo: $900\nerror: out of stock: wing\nerror: no part: cape\n```",
+      "file": "main.rs",
+      "start": "use std::fmt;\n",
+      "uses": [
+        "rs.custom-errors",
+        "rs.result",
+        "rs.enums"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `enum PartError { NotFound(String), OutOfStock(String) }` with `Display`",
+          "why": "",
+          "hint": "",
+          "line": "#[derive(Debug)]\nenum PartError {\n    NotFound(String),\n    OutOfStock(String),\n}\n\nimpl fmt::Display for PartError {\n    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {\n        match self {\n            PartError::NotFound(p) => write!(f, \"no part: {p}\"),\n            PartError::OutOfStock(p) => write!(f, \"out of stock: {p}\"),\n        }\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "disp",
+              "regex": "impl\\s+fmt::Display\\s+for\\s+PartError",
+              "say": "Implement Display."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `fn price(part: &str) -> Result<u32, PartError>` and look up three parts",
+          "why": "",
+          "hint": "",
+          "line": "fn price(part: &str) -> Result<u32, PartError> {\n    match part {\n        \"turbo\" => Ok(900),\n        \"wing\" => Err(PartError::OutOfStock(part.to_string())),\n        _ => Err(PartError::NotFound(part.to_string())),\n    }\n}\n\nfn main() {\n    for p in [\"turbo\", \"wing\", \"cape\"] {\n        match price(p) {\n            Ok(v) => println!(\"{p}: ${v}\"),\n            Err(e) => println!(\"error: {e}\"),\n        }\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "parts",
+              "expect": "turbo: $900\nerror: out of stock: wing\nerror: no part: cape"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Gear error",
+      "prompt": "Declare `#[derive(Debug)] enum GearError { Invalid(u8) }` with `Display` printing `invalid gear N`, and `fn check(g: u8) -> Result<u8, GearError>` (valid 1..=6). Print `check(3)` with `{:?}` and the error from `check(9)` with `{}`.",
+      "requirements": [
+        "Prints `Ok(3)` then `invalid gear 9`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "use std::fmt;\n\n#[derive(Debug)]\nenum GearError {\n    Invalid(u8),\n}\n\nimpl fmt::Display for GearError {\n    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {\n        match self {\n            GearError::Invalid(g) => write!(f, \"invalid gear {g}\"),\n        }\n    }\n}\n\nfn check(g: u8) -> Result<u8, GearError> {\n    if (1..=6).contains(&g) { Ok(g) } else { Err(GearError::Invalid(g)) }\n}\n\nfn main() {\n    println!(\"{:?}\", check(3));\n    if let Err(e) = check(9) {\n        println!(\"{e}\");\n    }\n}\n",
+      "uses": [
+        "rs.custom-errors",
+        "rs.result"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `Ok(3)` then `invalid gear 9`",
+          "expect": "Ok(3)\ninvalid gear 9"
+        }
+      ],
+      "hints": [
+        "`(1..=6).contains(&g)`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why define an error enum?",
+      "back": "Callers can match on specific failures and get good messages."
+    }
+  ]
+}

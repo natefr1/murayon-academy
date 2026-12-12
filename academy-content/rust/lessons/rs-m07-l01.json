@@ -1,0 +1,214 @@
+{
+  "id": "rs-m07-l01",
+  "course": "rust",
+  "module": "rs-m07",
+  "title": "Option",
+  "minutes": 15,
+  "lang": "rust",
+  "teaches": [
+    "rs.option"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "No null",
+      "body": "Rust has no null. A maybe-missing value is `Option<T>`: `Some(value)` or `None`. You must handle both before using the value:\n\n```rust\nlet best: Option<&u32> = laps.iter().min();\nmatch best {\n    Some(t) => println!(\"best {t}\"),\n    None => println!(\"no laps\"),\n}\nbest.copied().unwrap_or(0);\nif let Some(t) = best { ... }\n```"
+    },
+    {
+      "type": "read",
+      "title": "Some and None",
+      "lines": [
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let laps: Vec<u32> = vec![];",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{:?} {}\", laps.first(), laps.first().copied().unwrap_or(0));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`None 0`",
+              "A crash"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "None 0"
+    },
+    {
+      "type": "teach",
+      "title": "Combinators",
+      "body": "`map`, `and_then`, `unwrap_or`, `ok_or`, `filter`. `.unwrap()` panics on None: fine in quick experiments and tests, avoid in real code."
+    },
+    {
+      "type": "read",
+      "title": "if let",
+      "lines": [
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let tank: Option<u32> = Some(45);",
+          "explain": ""
+        },
+        {
+          "code": "    if let Some(l) = tank { println!(\"{l} L\"); }",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{}\", tank.map(|l| l * 2).unwrap_or(0));",
+          "explain": "",
+          "predict": {
+            "question": "What is the second line?",
+            "options": [
+              "`90`",
+              "`0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "45 L\n90"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What replaces null in Rust?",
+          "options": [
+            "Option<T>",
+            "nil"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "`unwrap()` on None...",
+          "options": [
+            "panics",
+            "returns 0"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Find a driver",
+      "goal": "```\nSam: 57\nLee: no laps\n```",
+      "file": "main.rs",
+      "start": "",
+      "uses": [
+        "rs.option",
+        "rs.fns"
+      ],
+      "steps": [
+        {
+          "goal": "Write `fn time_of(names: &[&str], times: &[u32], who: &str) -> Option<u32>`",
+          "why": "",
+          "hint": "",
+          "line": "fn time_of(names: &[&str], times: &[u32], who: &str) -> Option<u32> {\n    let i = names.iter().position(|n| *n == who)?;\n    Some(times[i])\n}",
+          "explain": "`?` on an Option returns None early.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "opt",
+              "regex": "->\\s*Option\\s*<\\s*u32\\s*>",
+              "say": "Return Option<u32>."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Look up Sam and Lee with match",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let names = [\"Ava\", \"Sam\"];\n    let times = [58, 57];\n    for who in [\"Sam\", \"Lee\"] {\n        match time_of(&names, &times, who) {\n            Some(t) => println!(\"{who}: {t}\"),\n            None => println!(\"{who}: no laps\"),\n        }\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "find",
+              "expect": "Sam: 57\nLee: no laps"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Price lookup",
+      "prompt": "Write `fn price_of(part: &str) -> Option<u32>` (turbo 900, seat 300, else None). Print `price_of(\"seat\").unwrap_or(0)` and `price_of(\"wing\").unwrap_or(0)`.",
+      "requirements": [
+        "Prints `300` then `0`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "fn price_of(part: &str) -> Option<u32> {\n    match part {\n        \"turbo\" => Some(900),\n        \"seat\" => Some(300),\n        _ => None,\n    }\n}\n\nfn main() {\n    println!(\"{}\", price_of(\"seat\").unwrap_or(0));\n    println!(\"{}\", price_of(\"wing\").unwrap_or(0));\n}\n",
+      "uses": [
+        "rs.option"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `300` then `0`",
+          "expect": "300\n0"
+        }
+      ],
+      "hints": [
+        "match on the part."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you safely get a value out of an Option?",
+      "back": "match / if let / unwrap_or, handling None."
+    }
+  ]
+}

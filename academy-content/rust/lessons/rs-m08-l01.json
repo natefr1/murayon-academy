@@ -1,0 +1,223 @@
+{
+  "id": "rs-m08-l01",
+  "course": "rust",
+  "module": "rs-m08",
+  "title": "Vec",
+  "minutes": 12,
+  "lang": "rust",
+  "teaches": [
+    "rs.vec"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "The workhorse collection",
+      "body": "```rust\nlet mut laps: Vec<u32> = Vec::with_capacity(10);\nlaps.push(58);\nlaps.extend([61, 57]);\nlaps.sort();                    // in place\nlaps.retain(|&t| t < 60);       // keep matching\nlaps.get(9);                    // Option: no panic\nlaps.iter().max();\n```\n\n`v[i]` panics if out of range; `v.get(i)` returns `Option`."
+    },
+    {
+      "type": "read",
+      "title": "retain and sort",
+      "lines": [
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let mut laps = vec![61, 57, 0, 58];",
+          "explain": ""
+        },
+        {
+          "code": "    laps.retain(|&t| t > 0);",
+          "explain": ""
+        },
+        {
+          "code": "    laps.sort();",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{:?} {:?}\", laps, laps.get(9));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`[57, 58, 61] None`",
+              "A panic"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "[57, 58, 61] None"
+    },
+    {
+      "type": "teach",
+      "title": "Sorting structs",
+      "body": "`v.sort_by_key(|l| l.secs)`; for floats use `v.sort_by(|a, b| a.partial_cmp(b).unwrap())` because NaN makes floats only partially ordered. `dedup()` removes consecutive duplicates."
+    },
+    {
+      "type": "read",
+      "title": "Sorting floats",
+      "lines": [
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let mut t = vec![58.4, 57.9, 61.0];",
+          "explain": ""
+        },
+        {
+          "code": "    t.sort_by(|a, b| a.partial_cmp(b).unwrap());",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{:?}\", t);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`[57.9, 58.4, 61.0]`",
+              "A compile error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "[57.9, 58.4, 61.0]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Safe index access?",
+          "options": [
+            "`v.get(i)`",
+            "`v[i]`"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why can't you `sort()` a Vec<f64> directly?",
+          "options": [
+            "f64 is only partially ordered (NaN)",
+            "Vec is immutable"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Leaderboard",
+      "goal": "```\n1. Sam 57\n2. Ava 58\n3. Lee 60\n```",
+      "file": "main.rs",
+      "start": "",
+      "uses": [
+        "rs.vec",
+        "rs.structs",
+        "rs.derive"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `#[derive(Debug)] struct Lap { driver: String, secs: u32 }`",
+          "why": "",
+          "hint": "",
+          "line": "#[derive(Debug)]\nstruct Lap {\n    driver: String,\n    secs: u32,\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "lap",
+              "regex": "struct\\s+Lap",
+              "say": "Declare Lap."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Build a Vec, `sort_by_key`, print ranked with `enumerate`",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let mut laps = vec![\n        Lap { driver: \"Ava\".into(), secs: 58 },\n        Lap { driver: \"Lee\".into(), secs: 60 },\n        Lap { driver: \"Sam\".into(), secs: 57 },\n    ];\n    laps.sort_by_key(|l| l.secs);\n    for (i, l) in laps.iter().enumerate() {\n        println!(\"{}. {} {}\", i + 1, l.driver, l.secs);\n    }\n}",
+          "explain": "`.into()` converts &str to String.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "board",
+              "expect": "1. Sam 57\n2. Ava 58\n3. Lee 60"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Parts total",
+      "prompt": "Start with `vec![900, 300]`, push 150, and print `Items: 3, total: 1350` using `iter().sum::<u32>()`.",
+      "requirements": [
+        "Prints `Items: 3, total: 1350`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "fn main() {\n    let mut prices: Vec<u32> = vec![900, 300];\n    prices.push(150);\n    println!(\"Items: {}, total: {}\", prices.len(), prices.iter().sum::<u32>());\n}\n",
+      "uses": [
+        "rs.vec"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `Items: 3, total: 1350`",
+          "expect": "Items: 3, total: 1350"
+        }
+      ],
+      "hints": [
+        "`sum::<u32>()` needs the type."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "v[i] vs v.get(i)?",
+      "back": "v[i] panics when out of range; get returns Option."
+    }
+  ]
+}

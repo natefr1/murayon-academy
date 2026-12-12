@@ -1,0 +1,214 @@
+{
+  "id": "rs-m06-l02",
+  "course": "rust",
+  "module": "rs-m06",
+  "title": "Enums",
+  "minutes": 15,
+  "lang": "rust",
+  "teaches": [
+    "rs.enums"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "One of several variants, each with data",
+      "body": "Rust enums are like TypeScript discriminated unions:\n\n```rust\nenum Event {\n    Paid { amount: u32 },\n    Refunded(u32),\n    Failed(String),\n}\nfn describe(e: &Event) -> String {\n    match e {\n        Event::Paid { amount } => format!(\"paid ${amount}\"),\n        Event::Refunded(a) => format!(\"refunded ${a}\"),\n        Event::Failed(why) => format!(\"failed: {why}\"),\n    }\n}\n```\n\n`match` must handle every variant; add one later and the compiler finds every match to update."
+    },
+    {
+      "type": "read",
+      "title": "Matching variants",
+      "lines": [
+        {
+          "code": "enum Flag { Green, Yellow { sector: u8 }, Red }",
+          "explain": ""
+        },
+        {
+          "code": "fn action(f: &Flag) -> String { match f { Flag::Green => \"race\".to_string(), Flag::Yellow { sector } => format!(\"slow in sector {sector}\"), Flag::Red => \"stop\".to_string() } }",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    let flags = [Flag::Green, Flag::Yellow { sector: 2 }, Flag::Red];",
+          "explain": ""
+        },
+        {
+          "code": "    for f in &flags { println!(\"{}\", action(f)); }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "race\nslow in sector 2\nstop"
+    },
+    {
+      "type": "teach",
+      "title": "Methods on enums",
+      "body": "Enums get `impl` blocks too: `impl Flag { fn is_safe(&self) -> bool { matches!(self, Flag::Green) } }`. The `matches!` macro is a one-line pattern test."
+    },
+    {
+      "type": "read",
+      "title": "matches!",
+      "lines": [
+        {
+          "code": "enum Tyre { Soft, Wet, Inter }",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    let t = Tyre::Wet;",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{}\", matches!(t, Tyre::Wet | Tyre::Inter));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`true`",
+              "`false`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "true"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Can enum variants carry data?",
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What happens if a match misses a variant?",
+          "options": [
+            "Compile error",
+            "Run-time panic"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Payment events",
+      "goal": "```\npaid $24\nrefunded $9\nfailed: card declined\n```",
+      "file": "main.rs",
+      "start": "",
+      "uses": [
+        "rs.enums",
+        "rs.control",
+        "rs.string"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `enum Event { Paid { amount: u32 }, Refunded(u32), Failed(String) }`",
+          "why": "",
+          "hint": "",
+          "line": "enum Event {\n    Paid { amount: u32 },\n    Refunded(u32),\n    Failed(String),\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "enum",
+              "regex": "enum\\s+Event",
+              "say": "Declare the enum."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `fn describe(e: &Event) -> String` with match and print three events",
+          "why": "",
+          "hint": "",
+          "line": "fn describe(e: &Event) -> String {\n    match e {\n        Event::Paid { amount } => format!(\"paid ${amount}\"),\n        Event::Refunded(a) => format!(\"refunded ${a}\"),\n        Event::Failed(why) => format!(\"failed: {why}\"),\n    }\n}\n\nfn main() {\n    let events = vec![Event::Paid { amount: 24 }, Event::Refunded(9), Event::Failed(\"card declined\".to_string())];\n    for e in &events {\n        println!(\"{}\", describe(e));\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "events",
+              "expect": "paid $24\nrefunded $9\nfailed: card declined"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Readings",
+      "prompt": "Declare `enum Reading { Temp(i32), Boost(f64) }` and `fn show(r: &Reading) -> String` returning `90C` or `1.2 bar`. Print both.",
+      "requirements": [
+        "Prints `90C` then `1.2 bar`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "enum Reading {\n    Temp(i32),\n    Boost(f64),\n}\n\nfn show(r: &Reading) -> String {\n    match r {\n        Reading::Temp(c) => format!(\"{c}C\"),\n        Reading::Boost(b) => format!(\"{b} bar\"),\n    }\n}\n\nfn main() {\n    println!(\"{}\", show(&Reading::Temp(90)));\n    println!(\"{}\", show(&Reading::Boost(1.2)));\n}\n",
+      "uses": [
+        "rs.enums"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `90C` then `1.2 bar`",
+          "expect": "90C\n1.2 bar"
+        }
+      ],
+      "hints": [
+        "Same shape as Event."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What makes Rust enums powerful?",
+      "back": "Variants carry data and match must handle every variant."
+    }
+  ]
+}

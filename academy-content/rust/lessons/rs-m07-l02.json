@@ -1,0 +1,230 @@
+{
+  "id": "rs-m07-l02",
+  "course": "rust",
+  "module": "rs-m07",
+  "title": "Result and ?",
+  "minutes": 15,
+  "lang": "rust",
+  "teaches": [
+    "rs.result"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Errors are values",
+      "body": "Operations that can fail return `Result<T, E>`: `Ok(value)` or `Err(error)`:\n\n```rust\nfn parse_lap(s: &str) -> Result<u32, String> {\n    let secs: u32 = s.trim().parse().map_err(|_| format!(\"bad lap: {s}\"))?;\n    if secs == 0 { return Err(\"lap must be positive\".into()); }\n    Ok(secs)\n}\n```\n\nThe **`?` operator** returns the error early if there is one, otherwise unwraps the value. No exceptions: every failure path is visible in the types."
+    },
+    {
+      "type": "read",
+      "title": "Ok and Err",
+      "lines": [
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    for s in [\"58\", \"fast\"] {",
+          "explain": ""
+        },
+        {
+          "code": "        match s.parse::<u32>() { Ok(n) => println!(\"{}\", n + 1), Err(e) => println!(\"error: {e}\") }",
+          "explain": "`::<u32>` tells parse the target type."
+        },
+        {
+          "code": "    }",
+          "explain": "",
+          "predict": {
+            "question": "Second line?",
+            "options": [
+              "`error: invalid digit found in string`",
+              "`0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "59\nerror: invalid digit found in string"
+    },
+    {
+      "type": "teach",
+      "title": "main can return Result",
+      "body": "`fn main() -> Result<(), Box<dyn std::error::Error>>` lets you use `?` in main; an error is printed and the exit code is non-zero."
+    },
+    {
+      "type": "read",
+      "title": "? chaining",
+      "lines": [
+        {
+          "code": "fn total(csv: &str) -> Result<u32, String> {",
+          "explain": ""
+        },
+        {
+          "code": "    let mut t = 0;",
+          "explain": ""
+        },
+        {
+          "code": "    for p in csv.split(',') { t += p.parse::<u32>().map_err(|_| format!(\"bad: {p}\"))?; }",
+          "explain": "`?` stops at the first bad part."
+        },
+        {
+          "code": "    Ok(t)",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{:?} {:?}\", total(\"58,61\"), total(\"58,x\"));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`Ok(119) Err(\"bad: x\")`",
+              "`119 0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "Ok(119) Err(\"bad: x\")"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `?` do on an Err?",
+          "options": [
+            "Returns it from the function early",
+            "Panics"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Result's two variants?",
+          "options": [
+            "Ok and Err",
+            "Some and None"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Validated laps",
+      "goal": "```\n58\nerror: bad lap: fast\nerror: lap must be positive\n```",
+      "file": "main.rs",
+      "start": "",
+      "uses": [
+        "rs.result",
+        "rs.fns"
+      ],
+      "steps": [
+        {
+          "goal": "Write `fn parse_lap(s: &str) -> Result<u32, String>` using `map_err` and `?`, rejecting 0",
+          "why": "",
+          "hint": "",
+          "line": "fn parse_lap(s: &str) -> Result<u32, String> {\n    let secs: u32 = s.trim().parse().map_err(|_| format!(\"bad lap: {s}\"))?;\n    if secs == 0 {\n        return Err(\"lap must be positive\".to_string());\n    }\n    Ok(secs)\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "q",
+              "regex": "\\?;",
+              "say": "Use the ? operator."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Parse three inputs and print the value or `error: …`",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    for s in [\"58\", \"fast\", \"0\"] {\n        match parse_lap(s) {\n            Ok(t) => println!(\"{t}\"),\n            Err(e) => println!(\"error: {e}\"),\n        }\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "laps",
+              "expect": "58\nerror: bad lap: fast\nerror: lap must be positive"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Checked withdraw",
+      "prompt": "Write `fn withdraw(balance: u32, amount: u32) -> Result<u32, String>` returning `Err(\"insufficient funds\")` when amount > balance. Print the result for (100, 30) and (100, 300) with `{:?}`.",
+      "requirements": [
+        "Prints `Ok(70)` then `Err(\"insufficient funds\")`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "fn withdraw(balance: u32, amount: u32) -> Result<u32, String> {\n    if amount > balance {\n        return Err(\"insufficient funds\".to_string());\n    }\n    Ok(balance - amount)\n}\n\nfn main() {\n    println!(\"{:?}\", withdraw(100, 30));\n    println!(\"{:?}\", withdraw(100, 300));\n}\n",
+      "uses": [
+        "rs.result"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `Ok(70)` then `Err(\"insufficient funds\")`",
+          "expect": "Ok(70)\nErr(\"insufficient funds\")"
+        }
+      ],
+      "hints": [
+        "Early return with Err."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why does Rust use Result instead of exceptions?",
+      "back": "Failure paths become visible in function types."
+    }
+  ]
+}

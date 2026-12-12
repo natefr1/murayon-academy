@@ -1,0 +1,218 @@
+{
+  "id": "rs-m05-l01",
+  "course": "rust",
+  "module": "rs-m05",
+  "title": "Lifetime annotations",
+  "minutes": 15,
+  "lang": "rust",
+  "teaches": [
+    "rs.lifetimes"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "How long does a borrow live?",
+      "body": "When a function returns a reference, the compiler must know which input it came from:\n\n```rust\nfn longer<'a>(a: &'a str, b: &'a str) -> &'a str {\n    if a.len() >= b.len() { a } else { b }\n}\n```\n\n`'a` is a **lifetime parameter**: \"the result lives as long as both inputs\". It doesn't change how long anything lives; it describes the relationship so the compiler can reject dangling references."
+    },
+    {
+      "type": "read",
+      "title": "Returning a borrow",
+      "lines": [
+        {
+          "code": "fn longer<'a>(a: &'a str, b: &'a str) -> &'a str { if a.len() >= b.len() { a } else { b } }",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    let a = String::from(\"Jonathan\");",
+          "explain": ""
+        },
+        {
+          "code": "    let b = String::from(\"Ava\");",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{}\", longer(&a, &b));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`Jonathan`",
+              "`Ava`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "Jonathan"
+    },
+    {
+      "type": "teach",
+      "title": "Elision",
+      "body": "Most of the time you write no lifetimes: with one reference input, the output borrows from it (`fn first_word(s: &str) -> &str`). With `&self` methods, the output borrows from `self`. Annotations are needed only when it's ambiguous."
+    },
+    {
+      "type": "read",
+      "title": "Elided",
+      "lines": [
+        {
+          "code": "fn first_word(s: &str) -> &str { s.split(' ').next().unwrap_or(\"\") }",
+          "explain": "One input reference: no annotation needed."
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{}\", first_word(\"Mazda RX-7\"));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`Mazda`",
+              "`RX-7`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "Mazda"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Do lifetime annotations change how long values live?",
+          "options": [
+            "No, they describe relationships",
+            "Yes"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "When are annotations needed?",
+          "options": [
+            "When the compiler can't tell which input a returned reference comes from",
+            "Always"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Fastest driver name",
+      "goal": "```\nfastest: Sam\n```",
+      "file": "main.rs",
+      "start": "",
+      "uses": [
+        "rs.lifetimes",
+        "rs.slices"
+      ],
+      "steps": [
+        {
+          "goal": "Write `fn fastest<'a>(names: &[&'a str], times: &[u32]) -> &'a str`",
+          "why": "The returned name borrows from the names, not the times.",
+          "hint": "",
+          "line": "fn fastest<'a>(names: &[&'a str], times: &[u32]) -> &'a str {\n    let mut best = 0;\n    for i in 1..times.len() {\n        if times[i] < times[best] {\n            best = i;\n        }\n    }\n    names[best]\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "lt",
+              "regex": "fn\\s+fastest\\s*<\\s*'a\\s*>",
+              "say": "Declare <'a>."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Call it and print",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let names = [\"Ava\", \"Sam\", \"Lee\"];\n    let times = [58, 57, 60];\n    println!(\"fastest: {}\", fastest(&names, &times));\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "fast",
+              "expect": "fastest: Sam"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Pick by flag",
+      "prompt": "Write `fn pick<'a>(a: &'a str, b: &'a str, first: bool) -> &'a str` and print `pick(\"soft\", \"hard\", false)`.",
+      "requirements": [
+        "Prints `hard`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "fn pick<'a>(a: &'a str, b: &'a str, first: bool) -> &'a str {\n    if first { a } else { b }\n}\n\nfn main() {\n    println!(\"{}\", pick(\"soft\", \"hard\", false));\n}\n",
+      "uses": [
+        "rs.lifetimes"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `hard`",
+          "expect": "hard"
+        }
+      ],
+      "hints": [
+        "Both inputs share 'a."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does `'a` describe?",
+      "back": "How long a returned reference is valid relative to its inputs."
+    }
+  ]
+}

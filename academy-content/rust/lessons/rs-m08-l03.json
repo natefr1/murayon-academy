@@ -1,0 +1,194 @@
+{
+  "id": "rs-m08-l03",
+  "course": "rust",
+  "module": "rs-m08",
+  "title": "Sets and deques",
+  "minutes": 12,
+  "lang": "rust",
+  "teaches": [
+    "rs.sets"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "More collections",
+      "body": "- `HashSet<T>` / `BTreeSet<T>`: unique values, fast `contains`.\n- `VecDeque<T>`: queue / ring buffer (`push_back`, `pop_front`).\n- `BinaryHeap<T>`: always pop the largest (wrap in `Reverse` for smallest).\n\n`insert` on a set returns `false` if the value was already there."
+    },
+    {
+      "type": "read",
+      "title": "BTreeSet",
+      "lines": [
+        {
+          "code": "use std::collections::BTreeSet;",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let names: BTreeSet<&str> = [\"ava\", \"sam\", \"ava\", \"lee\"].into_iter().collect();",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{:?} {}\", names, names.contains(\"sam\"));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`{\"ava\", \"lee\", \"sam\"} true`",
+              "`[\"ava\", \"sam\", \"ava\", \"lee\"] true`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "{\"ava\", \"lee\", \"sam\"} true"
+    },
+    {
+      "type": "teach",
+      "title": "Queues",
+      "body": "A `VecDeque` makes a fixed-size history: push new samples at the back, pop old ones from the front."
+    },
+    {
+      "type": "read",
+      "title": "VecDeque history",
+      "lines": [
+        {
+          "code": "use std::collections::VecDeque;",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let mut hist: VecDeque<u32> = VecDeque::new();",
+          "explain": ""
+        },
+        {
+          "code": "    for rpm in [4000, 5000, 6000, 7000] { hist.push_back(rpm); if hist.len() > 3 { hist.pop_front(); } }",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{:?}\", hist);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`[5000, 6000, 7000]`",
+              "`[4000, 5000, 6000]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "[5000, 6000, 7000]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "`set.insert(x)` returns false when...",
+          "options": [
+            "x was already present",
+            "the set is full"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Best structure for a queue?",
+          "options": [
+            "VecDeque",
+            "Vec with remove(0)"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "First repeat",
+      "goal": "Input `4 8 1 8 4`, output:\n\n```\nfirst repeat: 8\n```",
+      "file": "main.rs",
+      "start": "use std::collections::HashSet;\nuse std::io;\n",
+      "uses": [
+        "rs.sets",
+        "rs.input"
+      ],
+      "steps": [
+        {
+          "goal": "Read numbers and use a `HashSet` to find the first repeated one",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let mut line = String::new();\n    io::stdin().read_line(&mut line).unwrap();\n    let mut seen = HashSet::new();\n    for n in line.split_whitespace().map(|s| s.parse::<i32>().unwrap()) {\n        if !seen.insert(n) {\n            println!(\"first repeat: {n}\");\n            return;\n        }\n    }\n    println!(\"no repeats\");\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "repeat",
+              "expect": "first repeat: 8",
+              "stdin": "4 8 1 8 4\n"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Unique visitors",
+      "prompt": "Collect `[\"ava\", \"sam\", \"ava\", \"lee\", \"sam\"]` into a `BTreeSet` and print the count and the set: `3 {\"ava\", \"lee\", \"sam\"}`.",
+      "requirements": [
+        "Prints `3 {\"ava\", \"lee\", \"sam\"}`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "use std::collections::BTreeSet;\n\nfn main() {\n    let set: BTreeSet<&str> = [\"ava\", \"sam\", \"ava\", \"lee\", \"sam\"].into_iter().collect();\n    println!(\"{} {:?}\", set.len(), set);\n}\n",
+      "uses": [
+        "rs.sets"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `3 {\"ava\", \"lee\", \"sam\"}`",
+          "expect": "3 {\"ava\", \"lee\", \"sam\"}"
+        }
+      ],
+      "hints": [
+        "`collect()` into a BTreeSet."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "When use VecDeque?",
+      "back": "For queues and ring buffers with cheap push/pop at both ends."
+    }
+  ]
+}

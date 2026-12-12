@@ -1,0 +1,227 @@
+{
+  "id": "rs-m05-l02",
+  "course": "rust",
+  "module": "rs-m05",
+  "title": "Structs with references",
+  "minutes": 12,
+  "lang": "rust",
+  "teaches": [
+    "rs.struct-refs"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Borrowing inside structs",
+      "body": "A struct can hold references if it declares a lifetime:\n\n```rust\nstruct Parser<'a> {\n    input: &'a str,\n    pos: usize,\n}\n```\n\nThe struct can't outlive the text it borrows. Great for zero-copy parsers; for long-lived data, prefer owned fields (`String`, `Vec`)."
+    },
+    {
+      "type": "read",
+      "title": "A borrowing struct",
+      "lines": [
+        {
+          "code": "struct Row<'a> { line: &'a str }",
+          "explain": ""
+        },
+        {
+          "code": "impl<'a> Row<'a> { fn driver(&self) -> &'a str { self.line.split(',').next().unwrap() } }",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    let text = String::from(\"Ava,58\");",
+          "explain": ""
+        },
+        {
+          "code": "    let row = Row { line: &text };",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{}\", row.driver());",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`Ava`",
+              "`58`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "Ava"
+    },
+    {
+      "type": "teach",
+      "title": "impl blocks",
+      "body": "`impl Name { ... }` adds methods; `&self` borrows the struct. With lifetimes: `impl<'a> Row<'a>`. You'll use `impl` constantly from Module 6."
+    },
+    {
+      "type": "read",
+      "title": "Zero-copy split",
+      "lines": [
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let csv = \"Sam,57\";",
+          "explain": ""
+        },
+        {
+          "code": "    let (d, t) = csv.split_once(',').unwrap();",
+          "explain": "Both parts borrow from csv: no allocation."
+        },
+        {
+          "code": "    println!(\"{d} {t}\");",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`Sam 57`",
+              "`Sam,57`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "Sam 57"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why does `struct Parser<'a>` need a lifetime?",
+          "options": [
+            "It holds a reference",
+            "It is generic over types"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "When prefer owned fields?",
+          "options": [
+            "For long-lived data",
+            "Never"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "CSV row view",
+      "goal": "```\nAva ran 58\n```",
+      "file": "main.rs",
+      "start": "",
+      "uses": [
+        "rs.struct-refs",
+        "rs.lifetimes",
+        "rs.string"
+      ],
+      "steps": [
+        {
+          "goal": "Write `struct Row<'a> { driver: &'a str, secs: &'a str }` and `fn parse(line: &str) -> Row`",
+          "why": "",
+          "hint": "",
+          "line": "struct Row<'a> {\n    driver: &'a str,\n    secs: &'a str,\n}\n\nfn parse(line: &str) -> Row {\n    let (driver, secs) = line.split_once(',').unwrap();\n    Row { driver, secs }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "row",
+              "regex": "struct\\s+Row\\s*<\\s*'a\\s*>",
+              "say": "Declare Row<'a>."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Parse `\"Ava,58\"` and print the sentence",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let line = String::from(\"Ava,58\");\n    let r = parse(&line);\n    println!(\"{} ran {}\", r.driver, r.secs);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "row",
+              "expect": "Ava ran 58"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Key/value view",
+      "prompt": "Write `struct Pair<'a> { key: &'a str, value: &'a str }` and parse `\"boost=1.2\"` with `split_once('=')`. Print `boost -> 1.2`.",
+      "requirements": [
+        "Prints `boost -> 1.2`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "struct Pair<'a> {\n    key: &'a str,\n    value: &'a str,\n}\n\nfn main() {\n    let text = \"boost=1.2\";\n    let (key, value) = text.split_once('=').unwrap();\n    let p = Pair { key, value };\n    println!(\"{} -> {}\", p.key, p.value);\n}\n",
+      "uses": [
+        "rs.struct-refs"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `boost -> 1.2`",
+          "expect": "boost -> 1.2"
+        }
+      ],
+      "hints": [
+        "Field init shorthand: `Pair { key, value }`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What constraint does a struct with references have?",
+      "back": "It cannot outlive the data it borrows."
+    }
+  ]
+}

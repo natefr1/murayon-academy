@@ -1,0 +1,220 @@
+{
+  "id": "rs-m05-l03",
+  "course": "rust",
+  "module": "rs-m05",
+  "title": "'static and design choices",
+  "minutes": 12,
+  "lang": "rust",
+  "teaches": [
+    "rs.static"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "'static",
+      "body": "`'static` means \"valid for the whole program\": string literals (`&'static str`) and owned data you can move anywhere. Thread spawning needs `'static` data, so you move owned values into threads (Module 13).\n\nDesign rule of thumb:\n\n- Short-lived processing (parsing, searching): borrow.\n- Data stored in structs, sent across threads or returned from APIs: own it."
+    },
+    {
+      "type": "read",
+      "title": "A static string",
+      "lines": [
+        {
+          "code": "const TRACK: &'static str = \"Circuit of the Americas\";",
+          "explain": "Literals live for the whole program."
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    let s: &'static str = TRACK;",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{s}\");",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`Circuit of the Americas`",
+              "A compile error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "Circuit of the Americas"
+    },
+    {
+      "type": "teach",
+      "title": "to_owned when needed",
+      "body": "When a borrowed value needs to outlive its source, convert: `name.to_string()`, `slice.to_vec()`. The compiler error \"borrowed value does not live long enough\" usually means: own it."
+    },
+    {
+      "type": "read",
+      "title": "Owning a copy",
+      "lines": [
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let owned: String;",
+          "explain": ""
+        },
+        {
+          "code": "    { let temp = String::from(\"RX-7 FC\"); owned = temp[0..4].to_string(); }",
+          "explain": "temp is dropped here; owned has its own copy."
+        },
+        {
+          "code": "    println!(\"{owned}\");",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`RX-7`",
+              "A compile error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "RX-7"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `'static` mean?",
+          "options": [
+            "Valid for the whole program",
+            "Stored in a static variable only"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "\"Borrowed value does not live long enough\" usually means...",
+          "options": [
+            "own the data instead",
+            "add more &"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Owned records",
+      "goal": "```\nstored 2 drivers: Ava, Sam\n```",
+      "file": "main.rs",
+      "start": "",
+      "uses": [
+        "rs.static",
+        "rs.ownership",
+        "rs.string"
+      ],
+      "steps": [
+        {
+          "goal": "Write `fn names_from(csv: &str) -> Vec<String>` returning owned names (first field of each line)",
+          "why": "Owned Strings survive after csv is gone.",
+          "hint": "",
+          "line": "fn names_from(csv: &str) -> Vec<String> {\n    csv.lines().map(|l| l.split(',').next().unwrap().to_string()).collect()\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "owned",
+              "regex": "->\\s*Vec\\s*<\\s*String\\s*>",
+              "say": "Return Vec<String>."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Build names inside a block from a temporary String, then print them after the block",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let stored;\n    {\n        let data = String::from(\"Ava,58\\nSam,57\");\n        stored = names_from(&data);\n    }\n    println!(\"stored {} drivers: {}\", stored.len(), stored.join(\", \"));\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "owned",
+              "expect": "stored 2 drivers: Ava, Sam"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Static label",
+      "prompt": "Write `fn label(code: u8) -> &'static str` returning `\"green\"`, `\"yellow\"` or `\"red\"` for 0, 1, 2 (else `\"unknown\"`). Print `label(1)`.",
+      "requirements": [
+        "Prints `yellow`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "fn label(code: u8) -> &'static str {\n    match code {\n        0 => \"green\",\n        1 => \"yellow\",\n        2 => \"red\",\n        _ => \"unknown\",\n    }\n}\n\nfn main() {\n    println!(\"{}\", label(1));\n}\n",
+      "uses": [
+        "rs.static",
+        "rs.control"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `yellow`",
+          "expect": "yellow"
+        }
+      ],
+      "hints": [
+        "Literals are 'static."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "When should a struct own its data?",
+      "back": "When the data must be stored, returned or sent across threads."
+    }
+  ]
+}

@@ -1,0 +1,242 @@
+{
+  "id": "rs-m06-l01",
+  "course": "rust",
+  "module": "rs-m06",
+  "title": "Structs and methods",
+  "minutes": 15,
+  "lang": "rust",
+  "teaches": [
+    "rs.structs"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Data plus behaviour",
+      "body": "```rust\nstruct Car {\n    model: String,\n    hp: u32,\n}\nimpl Car {\n    fn new(model: &str, hp: u32) -> Self {      // associated function (constructor)\n        Car { model: model.to_string(), hp }\n    }\n    fn describe(&self) -> String {              // method: borrows self\n        format!(\"{} ({} hp)\", self.model, self.hp)\n    }\n    fn tune(&mut self, gain: u32) { self.hp += gain; }\n}\n```\n\n`Car::new(...)` calls an associated function; `car.describe()` a method."
+    },
+    {
+      "type": "read",
+      "title": "Methods",
+      "lines": [
+        {
+          "code": "struct Car { model: String, hp: u32 }",
+          "explain": ""
+        },
+        {
+          "code": "impl Car {",
+          "explain": ""
+        },
+        {
+          "code": "    fn new(model: &str, hp: u32) -> Self { Car { model: model.to_string(), hp } }",
+          "explain": ""
+        },
+        {
+          "code": "    fn describe(&self) -> String { format!(\"{} ({} hp)\", self.model, self.hp) }",
+          "explain": ""
+        },
+        {
+          "code": "    fn tune(&mut self, gain: u32) { self.hp += gain; }",
+          "explain": "`&mut self` can change fields."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    let mut c = Car::new(\"RX-7\", 255);",
+          "explain": ""
+        },
+        {
+          "code": "    c.tune(50);",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{}\", c.describe());",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`RX-7 (305 hp)`",
+              "`RX-7 (255 hp)`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "RX-7 (305 hp)"
+    },
+    {
+      "type": "teach",
+      "title": "self, &self, &mut self",
+      "body": "- `&self`: read.\n- `&mut self`: modify.\n- `self`: consume (the struct is moved in).\n\nFields are private to the module by default; add `pub` to expose them (Module 10)."
+    },
+    {
+      "type": "read",
+      "title": "Tuple structs",
+      "lines": [
+        {
+          "code": "struct Psi(f64);",
+          "explain": "A tuple struct: a named wrapper type."
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    let p = Psi(14.7);",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{} bar\", (p.0 / 14.5 * 100.0).round() / 100.0);",
+          "explain": "`.0` is the first field.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`1.01 bar`",
+              "`14.7 bar`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "1.01 bar"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Method that modifies the struct takes...",
+          "options": [
+            "`&mut self`",
+            "`&self`"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "`Car::new(...)` is...",
+          "options": [
+            "an associated function",
+            "a method"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Fuel tank",
+      "goal": "```\nlevel 45 / 60\nlevel 60 / 60\nlevel 52 / 60\n```",
+      "file": "main.rs",
+      "start": "",
+      "uses": [
+        "rs.structs",
+        "rs.fns"
+      ],
+      "steps": [
+        {
+          "goal": "Write `struct FuelTank { capacity: f64, level: f64 }` with `new`, `fill`, `burn` (clamped) and `show`",
+          "why": "",
+          "hint": "",
+          "line": "struct FuelTank {\n    capacity: f64,\n    level: f64,\n}\n\nimpl FuelTank {\n    fn new(capacity: f64) -> Self {\n        FuelTank { capacity, level: 0.0 }\n    }\n\n    fn fill(&mut self, l: f64) {\n        self.level = (self.level + l).min(self.capacity);\n    }\n\n    fn burn(&mut self, l: f64) {\n        self.level = (self.level - l).max(0.0);\n    }\n\n    fn show(&self) {\n        println!(\"level {} / {}\", self.level, self.capacity);\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "impl",
+              "regex": "impl\\s+FuelTank",
+              "say": "Add an impl block."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Fill 45, show; fill 30, show; burn 8, show",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let mut t = FuelTank::new(60.0);\n    t.fill(45.0);\n    t.show();\n    t.fill(30.0);\n    t.show();\n    t.burn(8.0);\n    t.show();\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "tank",
+              "expect": "level 45 / 60\nlevel 60 / 60\nlevel 52 / 60"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Part struct",
+      "prompt": "Write `struct Part { name: String, price: u32 }` with `fn new(name: &str, price: u32) -> Self` and `fn label(&self) -> String` returning `NAME: $PRICE`. Print the label for turbo 900.",
+      "requirements": [
+        "Prints `turbo: $900`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "struct Part {\n    name: String,\n    price: u32,\n}\n\nimpl Part {\n    fn new(name: &str, price: u32) -> Self {\n        Part { name: name.to_string(), price }\n    }\n\n    fn label(&self) -> String {\n        format!(\"{}: ${}\", self.name, self.price)\n    }\n}\n\nfn main() {\n    println!(\"{}\", Part::new(\"turbo\", 900).label());\n}\n",
+      "uses": [
+        "rs.structs"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `turbo: $900`",
+          "expect": "turbo: $900"
+        }
+      ],
+      "hints": [
+        "format! builds the label."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Three kinds of self receivers?",
+      "back": "&self (read), &mut self (modify), self (consume)."
+    }
+  ]
+}

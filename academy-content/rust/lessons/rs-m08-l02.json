@@ -1,0 +1,199 @@
+{
+  "id": "rs-m08-l02",
+  "course": "rust",
+  "module": "rs-m08",
+  "title": "Maps",
+  "minutes": 15,
+  "lang": "rust",
+  "teaches": [
+    "rs.hashmap"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "HashMap and BTreeMap",
+      "body": "```rust\nuse std::collections::HashMap;\nlet mut best: HashMap<String, u32> = HashMap::new();\nbest.insert(\"Ava\".to_string(), 58);\nbest.get(\"Ava\");                          // Option<&u32>\n*best.entry(\"Sam\".into()).or_insert(0) += 1;   // the entry API\n```\n\n`BTreeMap` keeps keys sorted (handy for printing). The **entry API** does insert-or-update in one lookup."
+    },
+    {
+      "type": "read",
+      "title": "Counting with entry",
+      "lines": [
+        {
+          "code": "use std::collections::BTreeMap;",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let mut sold: BTreeMap<&str, u32> = BTreeMap::new();",
+          "explain": ""
+        },
+        {
+          "code": "    for p in [\"turbo\", \"seat\", \"turbo\"] { *sold.entry(p).or_insert(0) += 1; }",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{:?}\", sold);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`{\"seat\": 1, \"turbo\": 2}`",
+              "`{\"turbo\": 2, \"seat\": 1}`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "{\"seat\": 1, \"turbo\": 2}"
+    },
+    {
+      "type": "teach",
+      "title": "Ownership and maps",
+      "body": "Inserting a `String` key moves it into the map. Looking up with `&str` works because `String` borrows as `str`. Iterate with `for (k, v) in &map`."
+    },
+    {
+      "type": "read",
+      "title": "Min per key",
+      "lines": [
+        {
+          "code": "use std::collections::BTreeMap;",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let mut best: BTreeMap<&str, u32> = BTreeMap::new();",
+          "explain": ""
+        },
+        {
+          "code": "    for (d, t) in [(\"Ava\", 58), (\"Sam\", 57), (\"Ava\", 56)] { let e = best.entry(d).or_insert(t); *e = (*e).min(t); }",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{:?}\", best);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`{\"Ava\": 56, \"Sam\": 57}`",
+              "`{\"Ava\": 58, \"Sam\": 57}`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "{\"Ava\": 56, \"Sam\": 57}"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which map keeps keys sorted?",
+          "options": [
+            "BTreeMap",
+            "HashMap"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "`map.get(k)` returns...",
+          "options": [
+            "Option<&V>",
+            "V"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Word count",
+      "goal": "Input `rx7 s13 rx7 fd`, output:\n\n```\nfd 1\nrx7 2\ns13 1\n```",
+      "file": "main.rs",
+      "start": "use std::collections::BTreeMap;\nuse std::io;\n",
+      "uses": [
+        "rs.hashmap",
+        "rs.input"
+      ],
+      "steps": [
+        {
+          "goal": "Read a line, count words with a BTreeMap and the entry API, print in order",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let mut line = String::new();\n    io::stdin().read_line(&mut line).unwrap();\n    let mut counts: BTreeMap<&str, u32> = BTreeMap::new();\n    for w in line.split_whitespace() {\n        *counts.entry(w).or_insert(0) += 1;\n    }\n    for (w, c) in &counts {\n        println!(\"{w} {c}\");\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "words",
+              "expect": "fd 1\nrx7 2\ns13 1",
+              "stdin": "rx7 s13 rx7 fd\n"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Price table",
+      "prompt": "Build a `HashMap<&str, u32>` with turbo 900 and seat 300, then print `seat 300` using `get` and `wing missing` using `get(...).is_none()`.",
+      "requirements": [
+        "Prints `seat 300` then `wing missing`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "use std::collections::HashMap;\n\nfn main() {\n    let mut prices: HashMap<&str, u32> = HashMap::new();\n    prices.insert(\"turbo\", 900);\n    prices.insert(\"seat\", 300);\n    if let Some(p) = prices.get(\"seat\") {\n        println!(\"seat {p}\");\n    }\n    if prices.get(\"wing\").is_none() {\n        println!(\"wing missing\");\n    }\n}\n",
+      "uses": [
+        "rs.hashmap",
+        "rs.option"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `seat 300` then `wing missing`",
+          "expect": "seat 300\nwing missing"
+        }
+      ],
+      "hints": [
+        "get returns an Option."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does the entry API do?",
+      "back": "Insert-or-update a key with a single lookup."
+    }
+  ]
+}

@@ -1,0 +1,234 @@
+{
+  "id": "rs-m06-l03",
+  "course": "rust",
+  "module": "rs-m06",
+  "title": "derive",
+  "minutes": 12,
+  "lang": "rust",
+  "teaches": [
+    "rs.derive"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Free behaviour",
+      "body": "`#[derive(...)]` generates common trait implementations:\n\n```rust\n#[derive(Debug, Clone, PartialEq)]\nstruct Lap { driver: String, secs: u32 }\n```\n\n- `Debug`: print with `{:?}` / `{:#?}`.\n- `Clone`: `.clone()`. `Copy` for small plain types.\n- `PartialEq`: `==`. `Eq`, `Hash` for map keys; `PartialOrd`/`Ord` for sorting.\n- `Default`: `Lap::default()`."
+    },
+    {
+      "type": "read",
+      "title": "Debug and PartialEq",
+      "lines": [
+        {
+          "code": "#[derive(Debug, Clone, PartialEq)]",
+          "explain": ""
+        },
+        {
+          "code": "struct Lap { driver: String, secs: u32 }",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    let a = Lap { driver: \"Ava\".to_string(), secs: 58 };",
+          "explain": ""
+        },
+        {
+          "code": "    let b = a.clone();",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{:?} {}\", a, a == b);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`Lap { driver: \"Ava\", secs: 58 } true`",
+              "A compile error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "Lap { driver: \"Ava\", secs: 58 } true"
+    },
+    {
+      "type": "teach",
+      "title": "Ordering",
+      "body": "`#[derive(PartialOrd, Ord, PartialEq, Eq)]` orders structs field by field, in declaration order. Put the sort key first, or sort with `sort_by_key(|l| l.secs)`."
+    },
+    {
+      "type": "read",
+      "title": "Derived ordering",
+      "lines": [
+        {
+          "code": "#[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]",
+          "explain": ""
+        },
+        {
+          "code": "struct Time(u32);",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    let mut v = vec![Time(61), Time(57), Time(58)];",
+          "explain": ""
+        },
+        {
+          "code": "    v.sort();",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{:?}\", v);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`[Time(57), Time(58), Time(61)]`",
+              "A compile error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "[Time(57), Time(58), Time(61)]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which derive enables `{:?}`?",
+          "options": [
+            "Debug",
+            "Display"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Which derives are needed for HashMap keys?",
+          "options": [
+            "Eq and Hash (with PartialEq)",
+            "Clone"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Sorted results",
+      "goal": "```\n[Lap { driver: \"Sam\", secs: 57 }, Lap { driver: \"Ava\", secs: 58 }]\nsame: true\n```",
+      "file": "main.rs",
+      "start": "",
+      "uses": [
+        "rs.derive",
+        "rs.structs"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `#[derive(Debug, Clone, PartialEq)] struct Lap { driver: String, secs: u32 }`",
+          "why": "",
+          "hint": "",
+          "line": "#[derive(Debug, Clone, PartialEq)]\nstruct Lap {\n    driver: String,\n    secs: u32,\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "derive",
+              "regex": "#\\[derive\\(Debug,\\s*Clone,\\s*PartialEq\\)\\]",
+              "say": "Derive the three traits."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Sort two laps with `sort_by_key`, print with `{:?}`, and compare a clone",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let mut laps = vec![\n        Lap { driver: \"Ava\".to_string(), secs: 58 },\n        Lap { driver: \"Sam\".to_string(), secs: 57 },\n    ];\n    laps.sort_by_key(|l| l.secs);\n    println!(\"{:?}\", laps);\n    let copy = laps[0].clone();\n    println!(\"same: {}\", copy == laps[0]);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "derive",
+              "expect": "[Lap { driver: \"Sam\", secs: 57 }, Lap { driver: \"Ava\", secs: 58 }]\nsame: true"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Default settings",
+      "prompt": "Write `#[derive(Debug, Default)] struct Setup { tyre_psi: u32, wing: u32 }` and print `Setup::default()` with `{:?}`.",
+      "requirements": [
+        "Prints `Setup { tyre_psi: 0, wing: 0 }`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "#[derive(Debug, Default)]\nstruct Setup {\n    tyre_psi: u32,\n    wing: u32,\n}\n\nfn main() {\n    println!(\"{:?}\", Setup::default());\n}\n",
+      "uses": [
+        "rs.derive"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `Setup { tyre_psi: 0, wing: 0 }`",
+          "expect": "Setup { tyre_psi: 0, wing: 0 }"
+        }
+      ],
+      "hints": [
+        "Default gives zeros."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does `#[derive(Debug)]` give you?",
+      "back": "Debug printing with {:?}."
+    }
+  ]
+}
