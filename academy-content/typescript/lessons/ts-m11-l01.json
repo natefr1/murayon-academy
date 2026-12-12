@@ -1,0 +1,207 @@
+{
+  "id": "ts-m11-l01",
+  "course": "typescript",
+  "module": "ts-m11",
+  "title": "Modules and public APIs",
+  "minutes": 12,
+  "lang": "typescript",
+  "teaches": [
+    "ts.modules"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Export only what you promise",
+      "body": "Each file is a module. `export` makes a name public; everything else is private:\n\n```ts\n// laps.ts\nexport interface Lap { driver: string; secs: number }\nexport function best(laps: Lap[]): Lap | undefined { ... }\nfunction helper() { ... }   // private\n```\n\n```ts\n// main.ts\nimport { best, type Lap } from \"./laps.js\";\n```\n\nWith `nodenext`, relative imports need the `.js` extension (it's the compiled file's name). `import type` imports only a type (erased at build)."
+    },
+    {
+      "type": "read",
+      "title": "An index file (reference)",
+      "lines": [
+        {
+          "code": "// src/index.ts: the package's public surface",
+          "explain": ""
+        },
+        {
+          "code": "export { best, average } from \"./laps.js\";",
+          "explain": ""
+        },
+        {
+          "code": "export type { Lap, Driver } from \"./types.js\";",
+          "explain": ""
+        },
+        {
+          "code": "// anything not re-exported here is internal",
+          "explain": ""
+        }
+      ],
+      "intro": "Read along."
+    },
+    {
+      "type": "teach",
+      "title": "Small surfaces",
+      "body": "Every export is a promise you must keep across versions. Export the minimum; keep helpers private so you can change them freely."
+    },
+    {
+      "type": "read",
+      "title": "A module-like object",
+      "lines": [
+        {
+          "code": "const laps = (() => {",
+          "explain": "An IIFE hides helpers the way a module does."
+        },
+        {
+          "code": "  const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);",
+          "explain": "Private."
+        },
+        {
+          "code": "  return { average: (xs: number[]) => sum(xs) / xs.length };",
+          "explain": "Public."
+        },
+        {
+          "code": "})();",
+          "explain": ""
+        },
+        {
+          "code": "console.log(laps.average([57, 59]), \"sum\" in laps);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`58 false`",
+              "`58 true`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "58 false"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `import type` do?",
+          "options": [
+            "Imports only a type, erased at build",
+            "Imports at run time"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why keep the public API small?",
+          "options": [
+            "Every export is a promise to keep",
+            "Faster builds"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "A sealed API",
+      "goal": "```\n[ 'average', 'best' ]\n57 58\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.modules",
+        "ts.fn-types",
+        "ts.arrays"
+      ],
+      "steps": [
+        {
+          "goal": "Create `const lapKit` with an IIFE: private `sum`, public `average(xs: number[]): number` and `best(xs: number[]): number`",
+          "why": "",
+          "hint": "",
+          "line": "const lapKit = (() => {\n  const sum = (xs: number[]): number => xs.reduce((a, b) => a + b, 0);\n  return {\n    average: (xs: number[]): number => sum(xs) / xs.length,\n    best: (xs: number[]): number => Math.min(...xs),\n  } as const;\n})();",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "iife",
+              "regex": "const\\s+lapKit\\s*=\\s*\\(\\s*\\(\\s*\\)\\s*=>",
+              "say": "Use an IIFE."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Log the public keys and `best`/`average` of `[57, 59]`",
+          "why": "",
+          "hint": "",
+          "line": "console.log(Object.keys(lapKit).sort());\nconsole.log(lapKit.best([57, 59]), lapKit.average([57, 59]));",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "api",
+              "expect": "[ 'average', 'best' ]\n57 58"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Price kit",
+      "prompt": "Create `priceKit` with an IIFE: private `tax = 0.0825`, public `withTax(p: number): number` returning `Math.round(p * (1 + tax))`. Log `priceKit.withTax(100)` and `\"tax\" in priceKit`.",
+      "requirements": [
+        "Shows `108` then `false`"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "const priceKit = (() => {\n  const tax = 0.0825;\n  return { withTax: (p: number): number => Math.round(p * (1 + tax)) };\n})();\nconsole.log(priceKit.withTax(100));\nconsole.log(\"tax\" in priceKit);\n",
+      "uses": [
+        "ts.modules",
+        "ts.fn-types"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `108` then `false`",
+          "expect": "108\nfalse"
+        }
+      ],
+      "hints": [
+        "Same shape as lapKit."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a package's public API?",
+      "back": "Exactly what its entry file exports."
+    }
+  ]
+}

@@ -1,0 +1,195 @@
+{
+  "id": "ts-m11-l03",
+  "course": "typescript",
+  "module": "ts-m11",
+  "title": "package.json and publishing",
+  "minutes": 12,
+  "lang": "typescript",
+  "teaches": [
+    "ts.package-json"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "The exports map",
+      "body": "Modern packages describe their entry points with `exports`:\n\n```json\n{\n  \"name\": \"@murayon/laps\",\n  \"version\": \"1.2.0\",\n  \"type\": \"module\",\n  \"exports\": {\n    \".\": { \"types\": \"./dist/index.d.ts\", \"import\": \"./dist/index.js\" }\n  },\n  \"files\": [\"dist\"]\n}\n```\n\nOnly paths listed in `exports` can be imported. `files` controls what's uploaded."
+    },
+    {
+      "type": "read",
+      "title": "Build and publish",
+      "lines": [
+        {
+          "code": "npx tsc -p tsconfig.build.json",
+          "explain": "Emits dist/*.js and dist/*.d.ts."
+        },
+        {
+          "code": "npm pack --dry-run",
+          "explain": "Shows exactly which files would ship."
+        },
+        {
+          "code": "npm publish --access public",
+          "explain": ""
+        }
+      ],
+      "intro": "Terminal commands: read along."
+    },
+    {
+      "type": "teach",
+      "title": "Check before shipping",
+      "body": "A small script can validate the manifest: name, semver version, `types` present, `files` set. Catching mistakes in CI beats a broken release."
+    },
+    {
+      "type": "read",
+      "title": "Typing the manifest",
+      "lines": [
+        {
+          "code": "interface Manifest { name: string; version: string; exports?: Record<string, { types?: string; import?: string }> }",
+          "explain": ""
+        },
+        {
+          "code": "const m: Manifest = { name: \"@murayon/laps\", version: \"1.2.0\", exports: { \".\": { types: \"./dist/index.d.ts\" } } };",
+          "explain": ""
+        },
+        {
+          "code": "console.log(m.exports?.[\".\"]?.types ?? \"missing types\");",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`./dist/index.d.ts`",
+              "`missing types`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "./dist/index.d.ts"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `exports` control?",
+          "options": [
+            "Which paths users can import",
+            "npm login"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "How do you preview the shipped files?",
+          "options": [
+            "`npm pack --dry-run`",
+            "`npm ls`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Manifest checker",
+      "goal": "```\n@murayon/laps: ok\nbroken: missing types, missing files\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.package-json",
+        "ts.interface",
+        "ts.optional-prop"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `interface Manifest { name: string; version: string; files?: string[]; exports?: Record<string, { types?: string; import?: string }>; }`",
+          "why": "",
+          "hint": "",
+          "line": "interface Manifest {\n  name: string;\n  version: string;\n  files?: string[];\n  exports?: Record<string, { types?: string; import?: string }>;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "manifest",
+              "regex": "interface\\s+Manifest",
+              "say": "Declare the interface."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `check(m: Manifest): string[]` returning problems; log `name: ok` or the problems for two manifests",
+          "why": "",
+          "hint": "",
+          "line": "function check(m: Manifest): string[] {\n  const problems: string[] = [];\n  if (!m.exports?.[\".\"]?.types) problems.push(\"missing types\");\n  if (!m.files?.length) problems.push(\"missing files\");\n  return problems;\n}\nconst manifests: Manifest[] = [\n  { name: \"@murayon/laps\", version: \"1.2.0\", files: [\"dist\"], exports: { \".\": { types: \"./dist/index.d.ts\", import: \"./dist/index.js\" } } },\n  { name: \"broken\", version: \"0.1.0\" },\n];\nfor (const m of manifests) {\n  const p = check(m);\n  console.log(`${m.name}: ${p.length ? p.join(\", \") : \"ok\"}`);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "check",
+              "expect": "@murayon/laps: ok\nbroken: missing types, missing files"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Scoped name check",
+      "prompt": "Using a `Manifest` with just `{ name: string; version: string }`, write `scoped(m): boolean` returning true when the name starts with `\"@murayon/\"`. Log it for `@murayon/ui` and `ui`.",
+      "requirements": [
+        "Shows `true` then `false`"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "interface Manifest {\n  name: string;\n  version: string;\n}\nconst scoped = (m: Manifest): boolean => m.name.startsWith(\"@murayon/\");\nconsole.log(scoped({ name: \"@murayon/ui\", version: \"1.0.0\" }));\nconsole.log(scoped({ name: \"ui\", version: \"1.0.0\" }));\n",
+      "uses": [
+        "ts.package-json",
+        "ts.interface"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `true` then `false`",
+          "expect": "true\nfalse"
+        }
+      ],
+      "hints": [
+        "`startsWith`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does the `exports` field do?",
+      "back": "Declares which entry points can be imported, and their types."
+    }
+  ]
+}

@@ -1,0 +1,203 @@
+{
+  "id": "ts-m10-l03",
+  "course": "typescript",
+  "module": "ts-m10",
+  "title": "Plugins",
+  "minutes": 12,
+  "lang": "typescript",
+  "teaches": [
+    "ts.plugins"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Letting others extend you",
+      "body": "A plugin system defines a small **interface** that outside code implements:\n\n```ts\ninterface Plugin {\n  name: string;\n  setup(app: App): void;\n}\napp.use(loggerPlugin).use(authPlugin);\n```\n\nVite, ESLint, Fastify and Tailwind all work this way."
+    },
+    {
+      "type": "read",
+      "title": "Hooks a plugin can register",
+      "lines": [
+        {
+          "code": "type Hooks = { beforeLap: ((secs: number) => number)[] };",
+          "explain": ""
+        },
+        {
+          "code": "const hooks: Hooks = { beforeLap: [] };",
+          "explain": ""
+        },
+        {
+          "code": "hooks.beforeLap.push((s) => s - 1);",
+          "explain": "A plugin adjusting values."
+        },
+        {
+          "code": "console.log(hooks.beforeLap.reduce((s, h) => h(s), 58));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`57`",
+              "`58`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "57"
+    },
+    {
+      "type": "teach",
+      "title": "Chaining",
+      "body": "`use(p): this` returns the app so calls chain. Return type `this` keeps subclasses typed correctly."
+    },
+    {
+      "type": "read",
+      "title": "Return this",
+      "lines": [
+        {
+          "code": "class App { names: string[] = []; use(n: string): this { this.names.push(n); return this; } }",
+          "explain": ""
+        },
+        {
+          "code": "console.log(new App().use(\"log\").use(\"auth\").names);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`[ 'log', 'auth' ]`",
+              "`[ 'auth' ]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[ 'log', 'auth' ]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does a plugin implement?",
+          "options": [
+            "A small interface the framework defines",
+            "The whole framework"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why return `this` from use()?",
+          "options": [
+            "To chain calls",
+            "To copy the app"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Formatter plugins",
+      "goal": "```\nplugins: trim, upper\nAVA\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.plugins",
+        "ts.interface"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `interface Plugin { name: string; setup(app: App): void; }` and `class App` with `transforms`, `use(p: Plugin): this` and `format(s: string): string`",
+          "why": "",
+          "hint": "",
+          "line": "interface Plugin {\n  name: string;\n  setup(app: App): void;\n}\nclass App {\n  names: string[] = [];\n  transforms: ((s: string) => string)[] = [];\n  use(p: Plugin): this {\n    this.names.push(p.name);\n    p.setup(this);\n    return this;\n  }\n  format(s: string): string {\n    return this.transforms.reduce((v, t) => t(v), s);\n  }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "plugin",
+              "regex": "interface\\s+Plugin\\s*\\{[\\s\\S]*setup\\s*\\(\\s*app\\s*:\\s*App\\s*\\)\\s*:\\s*void",
+              "say": "Declare the plugin interface."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `trim` and `upper` plugins, install both, log names and format `\"  ava \"`",
+          "why": "",
+          "hint": "",
+          "line": "const trim: Plugin = { name: \"trim\", setup: (app) => void app.transforms.push((s) => s.trim()) };\nconst upper: Plugin = { name: \"upper\", setup: (app) => void app.transforms.push((s) => s.toUpperCase()) };\nconst app = new App().use(trim).use(upper);\nconsole.log(`plugins: ${app.names.join(\", \")}`);\nconsole.log(app.format(\"  ava \"));",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "plugins",
+              "expect": "plugins: trim, upper\nAVA"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Exclaim plugin",
+      "prompt": "Copy `Plugin` and `App` from the walkthrough. Write an `exclaim` plugin that adds `\"!\"` to the end. Install it and log `app.format(\"go\")`.",
+      "requirements": [
+        "Shows `go!`"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "interface Plugin {\n  name: string;\n  setup(app: App): void;\n}\nclass App {\n  names: string[] = [];\n  transforms: ((s: string) => string)[] = [];\n  use(p: Plugin): this {\n    this.names.push(p.name);\n    p.setup(this);\n    return this;\n  }\n  format(s: string): string {\n    return this.transforms.reduce((v, t) => t(v), s);\n  }\n}\nconst exclaim: Plugin = { name: \"exclaim\", setup: (app) => void app.transforms.push((s) => s + \"!\") };\nconst app = new App().use(exclaim);\nconsole.log(app.format(\"go\"));\n",
+      "uses": [
+        "ts.plugins",
+        "ts.interface"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `go!`",
+          "expect": "go!"
+        }
+      ],
+      "hints": [
+        "Same as trim."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a plugin interface?",
+      "back": "A small contract outside code implements to extend a framework."
+    }
+  ]
+}

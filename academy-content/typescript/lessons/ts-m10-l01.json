@@ -1,0 +1,233 @@
+{
+  "id": "ts-m10-l01",
+  "course": "typescript",
+  "module": "ts-m10",
+  "title": "A typed event emitter",
+  "minutes": 15,
+  "lang": "typescript",
+  "teaches": [
+    "ts.emitter"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Frameworks are built from typed pieces",
+      "body": "Framework code is generic code that **app** code plugs into. The first building block: an event emitter whose events are declared in a type map:\n\n```ts\ntype Events = { lap: { secs: number }; pit: { tyre: string } };\nconst bus = new Emitter<Events>();\nbus.on(\"lap\", (e) => e.secs);     // e is { secs: number }\nbus.emit(\"pit\", { secs: 1 });     // compile error\n```"
+    },
+    {
+      "type": "read",
+      "title": "The core signature",
+      "lines": [
+        {
+          "code": "type Handler<T> = (data: T) => void;",
+          "explain": ""
+        },
+        {
+          "code": "class Emitter<E> {",
+          "explain": ""
+        },
+        {
+          "code": "  private handlers: { [K in keyof E]?: Handler<E[K]>[] } = {};",
+          "explain": "A mapped type: one handler list per event."
+        },
+        {
+          "code": "  on<K extends keyof E>(name: K, h: Handler<E[K]>): void { (this.handlers[name] ??= []).push(h); }",
+          "explain": ""
+        },
+        {
+          "code": "  emit<K extends keyof E>(name: K, data: E[K]): void { for (const h of this.handlers[name] ?? []) h(data); }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "const bus = new Emitter<{ lap: number }>();",
+          "explain": ""
+        },
+        {
+          "code": "bus.on(\"lap\", (s) => console.log(\"lap\", s));",
+          "explain": ""
+        },
+        {
+          "code": "bus.emit(\"lap\", 58);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`lap 58`",
+              "Nothing"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "lap 58"
+    },
+    {
+      "type": "teach",
+      "title": "Unsubscribe",
+      "body": "Return a function from `on` that removes the handler. That's how React effects clean up listeners: `useEffect(() => bus.on(\"lap\", h), [])`."
+    },
+    {
+      "type": "read",
+      "title": "??= ",
+      "lines": [
+        {
+          "code": "const lists: Record<string, number[] | undefined> = {};",
+          "explain": ""
+        },
+        {
+          "code": "(lists.a ??= []).push(1);",
+          "explain": "`??=` assigns only if currently null/undefined."
+        },
+        {
+          "code": "(lists.a ??= []).push(2);",
+          "explain": ""
+        },
+        {
+          "code": "console.log(lists.a);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`[ 1, 2 ]`",
+              "`[ 2 ]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[ 1, 2 ]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What type maps event names to payloads?",
+          "options": [
+            "A type like `{ lap: { secs: number } }`",
+            "An enum"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "`E[K]` in `emit` is...",
+          "options": [
+            "the payload type for event K",
+            "the handler list"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Race event bus",
+      "goal": "```\nlap 58\npit soft\nlap 57\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.emitter",
+        "ts.mapped",
+        "ts.keyof",
+        "ts.generic-class"
+      ],
+      "steps": [
+        {
+          "goal": "Write `class Emitter<E>` with `on` (returning an unsubscribe function) and `emit`",
+          "why": "",
+          "hint": "",
+          "line": "type Handler<T> = (data: T) => void;\nclass Emitter<E> {\n  private handlers: { [K in keyof E]?: Handler<E[K]>[] } = {};\n  on<K extends keyof E>(name: K, h: Handler<E[K]>): () => void {\n    const list = (this.handlers[name] ??= []);\n    list.push(h);\n    return () => {\n      list.splice(list.indexOf(h), 1);\n    };\n  }\n  emit<K extends keyof E>(name: K, data: E[K]): void {\n    for (const h of this.handlers[name] ?? []) h(data);\n  }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "emitter",
+              "regex": "class\\s+Emitter\\s*<\\s*E\\s*>",
+              "say": "Declare `Emitter<E>`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Create `Emitter<{ lap: { secs: number }; pit: { tyre: string } }>`, subscribe to both, and emit lap 58, pit soft, lap 57",
+          "why": "",
+          "hint": "",
+          "line": "type RaceEvents = { lap: { secs: number }; pit: { tyre: string } };\nconst bus = new Emitter<RaceEvents>();\nbus.on(\"lap\", (e) => console.log(\"lap\", e.secs));\nbus.on(\"pit\", (e) => console.log(\"pit\", e.tyre));\nbus.emit(\"lap\", { secs: 58 });\nbus.emit(\"pit\", { tyre: \"soft\" });\nbus.emit(\"lap\", { secs: 57 });",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "bus",
+              "expect": "lap 58\npit soft\nlap 57"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Unsubscribe",
+      "prompt": "Copy the walkthrough's `Emitter`. With events `{ ping: number }`, subscribe a handler that logs `` `ping ${n}` ``, emit 1, call the unsubscribe function, then emit 2.",
+      "requirements": [
+        "Shows only `ping 1`"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "type Handler<T> = (data: T) => void;\nclass Emitter<E> {\n  private handlers: { [K in keyof E]?: Handler<E[K]>[] } = {};\n  on<K extends keyof E>(name: K, h: Handler<E[K]>): () => void {\n    const list = (this.handlers[name] ??= []);\n    list.push(h);\n    return () => {\n      list.splice(list.indexOf(h), 1);\n    };\n  }\n  emit<K extends keyof E>(name: K, data: E[K]): void {\n    for (const h of this.handlers[name] ?? []) h(data);\n  }\n}\nconst bus = new Emitter<{ ping: number }>();\nconst off = bus.on(\"ping\", (n) => console.log(`ping ${n}`));\nbus.emit(\"ping\", 1);\noff();\nbus.emit(\"ping\", 2);\n",
+      "uses": [
+        "ts.emitter",
+        "ts.generic-class"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows only `ping 1`",
+          "expect": "ping 1"
+        }
+      ],
+      "hints": [
+        "Call the function `on` returned."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How does a typed emitter know payload types?",
+      "back": "From an event map type indexed with `E[K]`."
+    }
+  ]
+}

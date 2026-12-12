@@ -1,0 +1,209 @@
+{
+  "id": "ts-m11-l02",
+  "course": "typescript",
+  "module": "ts-m11",
+  "title": "Declaration files",
+  "minutes": 12,
+  "lang": "typescript",
+  "teaches": [
+    "ts.declarations"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": ".d.ts: types without code",
+      "body": "When you publish, `tsc --declaration` writes `.d.ts` files: types only, no bodies. Users get full types while running your compiled `.js`.\n\n```ts\n// laps.d.ts\nexport interface Lap { driver: string; secs: number }\nexport declare function best(laps: Lap[]): Lap | undefined;\n```\n\nFor untyped JS libraries, write a `.d.ts` yourself or install `@types/<name>`."
+    },
+    {
+      "type": "read",
+      "title": "declare",
+      "lines": [
+        {
+          "code": "declare const BUILD_ID: string;",
+          "explain": "Says \"this exists at run time; trust me\". No value is created."
+        },
+        {
+          "code": "const id: string = typeof BUILD_ID === \"undefined\" ? \"dev\" : BUILD_ID;",
+          "explain": "Guard, since nothing defines it here."
+        },
+        {
+          "code": "console.log(id);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`dev`",
+              "A crash"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "dev"
+    },
+    {
+      "type": "teach",
+      "title": "Ambient globals",
+      "body": "`declare global { interface Window { app: App } }` adds to existing global types. Use it for things injected by a bundler or a script tag. Keep it rare: globals hide dependencies."
+    },
+    {
+      "type": "read",
+      "title": "A declared function",
+      "lines": [
+        {
+          "code": "declare function legacyFormat(n: number): string;",
+          "explain": "Typed, but no implementation here."
+        },
+        {
+          "code": "const fmt = typeof legacyFormat === \"function\" ? legacyFormat : (n: number) => `${n}s`;",
+          "explain": ""
+        },
+        {
+          "code": "console.log(fmt(58));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`58s`",
+              "A crash"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "58s"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is in a .d.ts file?",
+          "options": [
+            "Types only",
+            "Compiled JS"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Where do types for untyped npm libraries come from?",
+          "options": [
+            "`@types/<name>` or your own .d.ts",
+            "Nowhere"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Feature flags global",
+      "goal": "```\ndark mode: off\nbeta: on\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.declarations",
+        "ts.null"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `declare const FLAGS: Record<string, boolean> | undefined;` and a safe `flags` fallback `{ beta: true }`",
+          "why": "",
+          "hint": "",
+          "line": "declare const FLAGS: Record<string, boolean> | undefined;\nconst flags: Record<string, boolean> = typeof FLAGS === \"undefined\" ? { beta: true } : FLAGS;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "declare",
+              "regex": "declare\\s+const\\s+FLAGS",
+              "say": "Use `declare const`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `isOn(name: string): boolean` and log `dark` and `beta`",
+          "why": "",
+          "hint": "",
+          "line": "const isOn = (name: string): boolean => flags[name] ?? false;\nconsole.log(`dark mode: ${isOn(\"dark\") ? \"on\" : \"off\"}`);\nconsole.log(`beta: ${isOn(\"beta\") ? \"on\" : \"off\"}`);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "flags",
+              "expect": "dark mode: off\nbeta: on"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Declared version",
+      "prompt": "Write `declare const APP_VERSION: string | undefined;` and log `` `v${typeof APP_VERSION === \"undefined\" ? \"0.0.0\" : APP_VERSION}` ``.",
+      "requirements": [
+        "Shows `v0.0.0`",
+        "Uses declare"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "declare const APP_VERSION: string | undefined;\nconsole.log(`v${typeof APP_VERSION === \"undefined\" ? \"0.0.0\" : APP_VERSION}`);\n",
+      "uses": [
+        "ts.declarations"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `v0.0.0`",
+          "expect": "v0.0.0"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses declare",
+          "regex": "declare\\s+const\\s+APP_VERSION",
+          "say": "Declare it."
+        }
+      ],
+      "hints": [
+        "typeof guard."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does `declare` do?",
+      "back": "Describes something that exists at run time without creating it."
+    }
+  ]
+}

@@ -1,0 +1,240 @@
+{
+  "id": "ts-m10-l04",
+  "course": "typescript",
+  "module": "ts-m10",
+  "title": "Type-tracking builders",
+  "minutes": 15,
+  "lang": "typescript",
+  "teaches": [
+    "ts.builder"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Builders that remember",
+      "body": "A fluent builder can **grow its type** with each call:\n\n```ts\nconst schema = builder().field(\"model\", \"string\").field(\"hp\", \"number\").build();\n// type: { model: string; hp: number }\n```\n\nEach method returns a builder with a bigger type parameter. This is how Zod, Drizzle and query builders give perfect types."
+    },
+    {
+      "type": "read",
+      "title": "Growing a type",
+      "lines": [
+        {
+          "code": "class B<T> {",
+          "explain": ""
+        },
+        {
+          "code": "  constructor(private data: T) {}",
+          "explain": ""
+        },
+        {
+          "code": "  with<K extends string, V>(k: K, v: V): B<T & { [P in K]: V }> {",
+          "explain": "Return a builder whose type includes the new key."
+        },
+        {
+          "code": "    return new B({ ...this.data, [k]: v } as T & { [P in K]: V });",
+          "explain": ""
+        },
+        {
+          "code": "  }",
+          "explain": ""
+        },
+        {
+          "code": "  build(): T { return this.data; }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "const car = new B({}).with(\"model\", \"RX-7\").with(\"hp\", 255).build();",
+          "explain": "car: { model: string } & { hp: number }"
+        },
+        {
+          "code": "console.log(car.model, car.hp + 1);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`RX-7 256`",
+              "A type error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "RX-7 256"
+    },
+    {
+      "type": "teach",
+      "title": "Why it matters",
+      "body": "Users of your library get autocomplete and errors for things they built themselves, without writing a single type. That's the bar for modern TypeScript libraries."
+    },
+    {
+      "type": "read",
+      "title": "Prettify",
+      "lines": [
+        {
+          "code": "type Prettify<T> = { [K in keyof T]: T[K] } & {};",
+          "explain": "Flattens `A & B` into one object type in editor tooltips."
+        },
+        {
+          "code": "type Car = Prettify<{ model: string } & { hp: number }>;",
+          "explain": ""
+        },
+        {
+          "code": "const c: Car = { model: \"S13\", hp: 205 };",
+          "explain": ""
+        },
+        {
+          "code": "console.log(Object.keys(c).length);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`2`",
+              "`1`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "2"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "How does a builder grow its type?",
+          "options": [
+            "Each method returns a builder with an extended type parameter",
+            "At run time"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does `Prettify` do?",
+          "options": [
+            "Flattens intersections for readable tooltips",
+            "Formats code"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Query builder",
+      "goal": "```\nSELECT model, hp FROM cars WHERE hp > 200\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.builder",
+        "ts.generic-class",
+        "ts.template-literal"
+      ],
+      "steps": [
+        {
+          "goal": "Write `class Query<Cols extends string = never>` with private `cols`, `table`, `cond` and methods `select<C extends string>(...c: C[]): Query<Cols | C>`",
+          "why": "",
+          "hint": "",
+          "line": "class Query<Cols extends string = never> {\n  constructor(\n    private cols: string[] = [],\n    private table = \"\",\n    private cond = \"\",\n  ) {}\n  select<C extends string>(...c: C[]): Query<Cols | C> {\n    return new Query<Cols | C>([...this.cols, ...c], this.table, this.cond);\n  }\n  from(table: string): Query<Cols> {\n    return new Query<Cols>(this.cols, table, this.cond);\n  }\n  where(col: Cols, op: \">\" | \"<\" | \"=\", value: number): Query<Cols> {\n    return new Query<Cols>(this.cols, this.table, `${col} ${op} ${value}`);\n  }\n  sql(): string {\n    return `SELECT ${this.cols.join(\", \")} FROM ${this.table}${this.cond ? \" WHERE \" + this.cond : \"\"}`;\n  }\n}",
+          "explain": "`where` only accepts columns you selected.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "builder",
+              "regex": "select\\s*<\\s*C\\s+extends\\s+string\\s*>",
+              "say": "Make select generic."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Build and log the query",
+          "why": "",
+          "hint": "",
+          "line": "console.log(new Query().select(\"model\", \"hp\").from(\"cars\").where(\"hp\", \">\", 200).sql());",
+          "explain": "`.where(\"price\", ...)` would not compile.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "sql",
+              "expect": "SELECT model, hp FROM cars WHERE hp > 200"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Object builder",
+      "prompt": "Copy class `B<T>` from the read-along. Build `{ driver: \"Ava\", secs: 58 }` with `new B({}).with(\"driver\", \"Ava\").with(\"secs\", 58).build()` and log `` `${o.driver} ${o.secs}` ``.",
+      "requirements": [
+        "Shows `Ava 58`",
+        "Uses a type-growing builder"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "class B<T> {\n  constructor(private data: T) {}\n  with<K extends string, V>(k: K, v: V): B<T & { [P in K]: V }> {\n    return new B({ ...this.data, [k]: v } as T & { [P in K]: V });\n  }\n  build(): T {\n    return this.data;\n  }\n}\nconst o = new B({}).with(\"driver\", \"Ava\").with(\"secs\", 58).build();\nconsole.log(`${o.driver} ${o.secs}`);\n",
+      "uses": [
+        "ts.builder",
+        "ts.generic-class",
+        "ts.mapped"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `Ava 58`",
+          "expect": "Ava 58"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses a type-growing builder",
+          "regex": "B\\s*<\\s*T\\s*&",
+          "say": "Return an extended builder type."
+        }
+      ],
+      "hints": [
+        "Copy B exactly."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do libraries like Zod give perfect types?",
+      "back": "Builders that extend their type parameter on each call."
+    }
+  ]
+}

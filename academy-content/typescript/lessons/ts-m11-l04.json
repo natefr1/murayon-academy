@@ -1,0 +1,201 @@
+{
+  "id": "ts-m11-l04",
+  "course": "typescript",
+  "module": "ts-m11",
+  "title": "Semantic versioning",
+  "minutes": 12,
+  "lang": "typescript",
+  "teaches": [
+    "ts.semver"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "MAJOR.MINOR.PATCH",
+      "body": "- **PATCH** (1.2.**3**): bug fixes, nothing else changes.\n- **MINOR** (1.**3**.0): new features, old code still works.\n- **MAJOR** (**2**.0.0): breaking changes.\n\nIn TypeScript, **changing a public type can be breaking** (making a field required, narrowing a parameter). `^1.2.0` in package.json accepts any 1.x ≥ 1.2.0."
+    },
+    {
+      "type": "read",
+      "title": "Comparing versions",
+      "lines": [
+        {
+          "code": "const parse = (v: string): [number, number, number] => v.split(\".\").map(Number) as [number, number, number];",
+          "explain": ""
+        },
+        {
+          "code": "const [a, b] = [parse(\"1.10.0\"), parse(\"1.9.3\")];",
+          "explain": ""
+        },
+        {
+          "code": "console.log(a[1] > b[1]);",
+          "explain": "Compare numbers, not strings (\"10\" < \"9\" as strings).",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`true`",
+              "`false`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "true"
+    },
+    {
+      "type": "teach",
+      "title": "Type changes that break",
+      "body": "Breaking: removing an export, adding a required field to an input type, narrowing a parameter type, widening a return type.\n\nSafe (minor): adding an optional field, adding a new export, widening a parameter type."
+    },
+    {
+      "type": "read",
+      "title": "Caret ranges",
+      "lines": [
+        {
+          "code": "const satisfiesCaret = (v: number[], min: number[]) => v[0] === min[0] && (v[1] > min[1] || (v[1] === min[1] && v[2] >= min[2]));",
+          "explain": ""
+        },
+        {
+          "code": "console.log(satisfiesCaret([1, 4, 0], [1, 2, 0]), satisfiesCaret([2, 0, 0], [1, 2, 0]));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`true false`",
+              "`true true`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "true false"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Adding a required field to an input type is...",
+          "options": [
+            "major (breaking)",
+            "patch"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "`^1.2.0` accepts `2.0.0`?",
+          "options": [
+            "No",
+            "Yes"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Version compare",
+      "goal": "```\n1.10.0 > 1.9.3\nbump: minor\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.semver",
+        "ts.arrays",
+        "ts.union"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `type Version = [number, number, number];`, `parse(v: string): Version` and `compare(a: Version, b: Version): number`",
+          "why": "",
+          "hint": "",
+          "line": "type Version = [number, number, number];\nconst parse = (v: string): Version => v.split(\".\").map(Number) as Version;\nfunction compare(a: Version, b: Version): number {\n  for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] - b[i];\n  return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "compare",
+              "probe": "console.log(\"@@\" + JSON.stringify(compare(parse(\"1.10.0\"), parse(\"1.9.3\")) > 0));",
+              "expect": "true",
+              "say": "Compare part by part."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `bump(from: string, to: string): \"major\" | \"minor\" | \"patch\" | \"none\"`; log a comparison and `bump(\"1.2.0\", \"1.3.0\")`",
+          "why": "",
+          "hint": "",
+          "line": "function bump(from: string, to: string): \"major\" | \"minor\" | \"patch\" | \"none\" {\n  const [a, b] = [parse(from), parse(to)];\n  if (a[0] !== b[0]) return \"major\";\n  if (a[1] !== b[1]) return \"minor\";\n  if (a[2] !== b[2]) return \"patch\";\n  return \"none\";\n}\nconsole.log(`1.10.0 ${compare(parse(\"1.10.0\"), parse(\"1.9.3\")) > 0 ? \">\" : \"<=\"} 1.9.3`);\nconsole.log(`bump: ${bump(\"1.2.0\", \"1.3.0\")}`);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "semver",
+              "expect": "1.10.0 > 1.9.3\nbump: minor"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Next version",
+      "prompt": "Write `next(v: string, kind: \"major\" | \"minor\" | \"patch\"): string` (major resets minor and patch; minor resets patch). Log `next(\"1.4.2\", \"minor\")` and `next(\"1.4.2\", \"major\")`.",
+      "requirements": [
+        "Shows `1.5.0` then `2.0.0`"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "function next(v: string, kind: \"major\" | \"minor\" | \"patch\"): string {\n  const [ma, mi, pa] = v.split(\".\").map(Number);\n  if (kind === \"major\") return `${ma + 1}.0.0`;\n  if (kind === \"minor\") return `${ma}.${mi + 1}.0`;\n  return `${ma}.${mi}.${pa + 1}`;\n}\nconsole.log(next(\"1.4.2\", \"minor\"));\nconsole.log(next(\"1.4.2\", \"major\"));\n",
+      "uses": [
+        "ts.semver",
+        "ts.union"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `1.5.0` then `2.0.0`",
+          "expect": "1.5.0\n2.0.0"
+        }
+      ],
+      "hints": [
+        "Split and rebuild."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does a MAJOR bump signal?",
+      "back": "A breaking change."
+    }
+  ]
+}

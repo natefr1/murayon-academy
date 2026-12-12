@@ -1,0 +1,266 @@
+{
+  "id": "ts-m10-l02",
+  "course": "typescript",
+  "module": "ts-m10",
+  "title": "A typed router",
+  "minutes": 15,
+  "lang": "typescript",
+  "teaches": [
+    "ts.router"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Params from the path string",
+      "body": "Modern routers (Hono, tRPC-style) infer parameters from the route text:\n\n```ts\napp.get(\"/cars/:id/parts/:part\", (params) => params.id + params.part);\n```\n\nThe trick is a recursive template-literal type:\n\n```ts\ntype Params<P> = P extends `${string}:${infer Name}/${infer Rest}`\n  ? { [K in Name | keyof Params<Rest>]: string }\n  : P extends `${string}:${infer Name}` ? { [K in Name]: string } : {};\n```"
+    },
+    {
+      "type": "read",
+      "title": "Inferring one param",
+      "lines": [
+        {
+          "code": "type Param<P> = P extends `${string}:${infer Name}` ? Name : never;",
+          "explain": ""
+        },
+        {
+          "code": "type X = Param<\"/cars/:id\">;",
+          "explain": "\"id\""
+        },
+        {
+          "code": "const key: X = \"id\";",
+          "explain": "`\"model\"` would not compile."
+        },
+        {
+          "code": "console.log(key);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`id`",
+              "`:id`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "id"
+    },
+    {
+      "type": "teach",
+      "title": "Matching at run time",
+      "body": "The types give the editor autocomplete; at run time you still split the path and pair `:name` segments with values. Types and runtime must agree, which tests confirm."
+    },
+    {
+      "type": "read",
+      "title": "Runtime matching",
+      "lines": [
+        {
+          "code": "function match(pattern: string, path: string): Record<string, string> | null {",
+          "explain": ""
+        },
+        {
+          "code": "  const a = pattern.split(\"/\"), b = path.split(\"/\");",
+          "explain": ""
+        },
+        {
+          "code": "  if (a.length !== b.length) return null;",
+          "explain": ""
+        },
+        {
+          "code": "  const out: Record<string, string> = {};",
+          "explain": ""
+        },
+        {
+          "code": "  for (let i = 0; i < a.length; i++) { if (a[i].startsWith(\":\")) out[a[i].slice(1)] = b[i]; else if (a[i] !== b[i]) return null; }",
+          "explain": ""
+        },
+        {
+          "code": "  return out;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "console.log(match(\"/cars/:id\", \"/cars/7\"), match(\"/cars/:id\", \"/parts/7\"));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`{ id: '7' } null`",
+              "`null { id: '7' }`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "{ id: '7' } null"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "How are params inferred from \"/cars/:id\"?",
+          "options": [
+            "Template literal types with infer",
+            "At run time only"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Do types replace runtime matching?",
+          "options": [
+            "No",
+            "Yes"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Mini router",
+      "goal": "```\ncar 7\npart 7/turbo\n404\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.router",
+        "ts.template-literal",
+        "ts.conditional",
+        "ts.mapped"
+      ],
+      "steps": [
+        {
+          "goal": "Declare the recursive `Params<P>` type",
+          "why": "",
+          "hint": "",
+          "line": "type Params<P extends string> = P extends `${string}:${infer Name}/${infer Rest}`\n  ? { [K in Name | keyof Params<Rest>]: string }\n  : P extends `${string}:${infer Name}`\n    ? { [K in Name]: string }\n    : Record<string, never>;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "params",
+              "regex": "type\\s+Params\\s*<\\s*P\\s+extends\\s+string\\s*>",
+              "say": "Declare Params<P>."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `class Router` with `get<P extends string>(pattern: P, h: (p: Params<P>) => string)` and `handle(path: string): string` (404 if none match)",
+          "why": "",
+          "hint": "",
+          "line": "type Route = { pattern: string; h: (p: Record<string, string>) => string };\nclass Router {\n  private routes: Route[] = [];\n  get<P extends string>(pattern: P, h: (p: Params<P>) => string): void {\n    this.routes.push({ pattern, h: h as (p: Record<string, string>) => string });\n  }\n  handle(path: string): string {\n    for (const r of this.routes) {\n      const a = r.pattern.split(\"/\");\n      const b = path.split(\"/\");\n      if (a.length !== b.length) continue;\n      const params: Record<string, string> = {};\n      let ok = true;\n      for (let i = 0; i < a.length; i++) {\n        if (a[i].startsWith(\":\")) params[a[i].slice(1)] = b[i];\n        else if (a[i] !== b[i]) ok = false;\n      }\n      if (ok) return r.h(params);\n    }\n    return \"404\";\n  }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "router",
+              "regex": "get\\s*<\\s*P\\s+extends\\s+string\\s*>",
+              "say": "Make get generic over the pattern."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Register `/cars/:id` and `/cars/:id/parts/:part` and handle three paths",
+          "why": "",
+          "hint": "",
+          "line": "const app = new Router();\napp.get(\"/cars/:id\", (p) => `car ${p.id}`);\napp.get(\"/cars/:id/parts/:part\", (p) => `part ${p.id}/${p.part}`);\nfor (const path of [\"/cars/7\", \"/cars/7/parts/turbo\", \"/nope\"]) console.log(app.handle(path));",
+          "explain": "`p.id` and `p.part` autocomplete; `p.colour` would not compile.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "router",
+              "expect": "car 7\npart 7/turbo\n404"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Param name type",
+      "prompt": "Declare `type Param<P> = P extends `${string}:${infer Name}` ? Name : never;`. Write `paramName<P extends string>(pattern: P): Param<P>` returning `pattern.slice(pattern.indexOf(\":\") + 1) as Param<P>`. Log `paramName(\"/drivers/:name\")`.",
+      "requirements": [
+        "Shows `name`",
+        "Uses infer in a template literal"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "type Param<P> = P extends `${string}:${infer Name}` ? Name : never;\nfunction paramName<P extends string>(pattern: P): Param<P> {\n  return pattern.slice(pattern.indexOf(\":\") + 1) as Param<P>;\n}\nconsole.log(paramName(\"/drivers/:name\"));\n",
+      "uses": [
+        "ts.router",
+        "ts.template-literal",
+        "ts.conditional"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `name`",
+          "expect": "name"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses infer in a template literal",
+          "regex": "infer\\s+Name",
+          "say": "Use `infer Name`."
+        }
+      ],
+      "hints": [
+        "Runtime slice, type via infer."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do typed routers know param names?",
+      "back": "They parse the route string with template literal types."
+    }
+  ]
+}
