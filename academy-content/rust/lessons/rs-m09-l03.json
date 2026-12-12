@@ -1,0 +1,234 @@
+{
+  "id": "rs-m09-l03",
+  "course": "rust",
+  "module": "rs-m09",
+  "title": "Trait objects",
+  "minutes": 15,
+  "lang": "rust",
+  "teaches": [
+    "rs.dyn"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Different types in one collection",
+      "body": "Generics pick one type at compile time. To store **different** types together, use a **trait object**: `Box<dyn Trait>` or `&dyn Trait`:\n\n```rust\nlet shapes: Vec<Box<dyn Shape>> = vec![Box::new(Circle(2.0)), Box::new(Rect(2.0, 3.0))];\nfor s in &shapes { println!(\"{}\", s.area()); }\n```\n\nCalls go through a vtable (dynamic dispatch), like C++ virtual functions. Use generics for speed, `dyn` for flexibility."
+    },
+    {
+      "type": "read",
+      "title": "Vec of Box<dyn>",
+      "lines": [
+        {
+          "code": "trait Sound { fn noise(&self) -> &str; }",
+          "explain": ""
+        },
+        {
+          "code": "struct Rotary; struct V8;",
+          "explain": ""
+        },
+        {
+          "code": "impl Sound for Rotary { fn noise(&self) -> &str { \"brap\" } }",
+          "explain": ""
+        },
+        {
+          "code": "impl Sound for V8 { fn noise(&self) -> &str { \"rumble\" } }",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    let engines: Vec<Box<dyn Sound>> = vec![Box::new(Rotary), Box::new(V8)];",
+          "explain": ""
+        },
+        {
+          "code": "    for e in &engines { println!(\"{}\", e.noise()); }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "brap\nrumble"
+    },
+    {
+      "type": "teach",
+      "title": "Static vs dynamic dispatch",
+      "body": "- `fn run(x: &impl Trait)`: static, inlined, one copy per type.\n- `fn run(x: &dyn Trait)`: dynamic, one copy, vtable call.\n\nPlugins, UI widgets and game entities often use `dyn`; hot maths uses generics."
+    },
+    {
+      "type": "read",
+      "title": "&dyn parameter",
+      "lines": [
+        {
+          "code": "trait Sound { fn noise(&self) -> &str; }",
+          "explain": ""
+        },
+        {
+          "code": "struct Rotary; struct V8;",
+          "explain": ""
+        },
+        {
+          "code": "impl Sound for Rotary { fn noise(&self) -> &str { \"brap\" } }",
+          "explain": ""
+        },
+        {
+          "code": "impl Sound for V8 { fn noise(&self) -> &str { \"rumble\" } }",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    let pick: &dyn Sound = if true { &Rotary } else { &V8 };",
+          "explain": "Chosen at run time."
+        },
+        {
+          "code": "    println!(\"{}\", pick.noise());",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`brap`",
+              "`rumble`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "brap"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Store different types implementing a trait in one Vec with...",
+          "options": [
+            "`Vec<Box<dyn Trait>>`",
+            "`Vec<impl Trait>`"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "`dyn` calls use...",
+          "options": [
+            "a vtable (dynamic dispatch)",
+            "inlining"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Shapes",
+      "goal": "```\ncircle 12.57\nrect 6.00\ntotal 18.57\n```",
+      "file": "main.rs",
+      "start": "",
+      "uses": [
+        "rs.dyn",
+        "rs.traits"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `trait Shape { fn area(&self) -> f64; fn name(&self) -> &str; }` and implement it for `Circle(f64)` and `Rect(f64, f64)`",
+          "why": "",
+          "hint": "",
+          "line": "trait Shape {\n    fn area(&self) -> f64;\n    fn name(&self) -> &str;\n}\n\nstruct Circle(f64);\nstruct Rect(f64, f64);\n\nimpl Shape for Circle {\n    fn area(&self) -> f64 {\n        std::f64::consts::PI * self.0 * self.0\n    }\n    fn name(&self) -> &str {\n        \"circle\"\n    }\n}\n\nimpl Shape for Rect {\n    fn area(&self) -> f64 {\n        self.0 * self.1\n    }\n    fn name(&self) -> &str {\n        \"rect\"\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "impls",
+              "regex": "impl\\s+Shape\\s+for\\s+Circle[\\s\\S]*impl\\s+Shape\\s+for\\s+Rect",
+              "say": "Implement for both."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Store both in `Vec<Box<dyn Shape>>`, print each area (2 decimals) and the total",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let shapes: Vec<Box<dyn Shape>> = vec![Box::new(Circle(2.0)), Box::new(Rect(2.0, 3.0))];\n    let mut total = 0.0;\n    for s in &shapes {\n        println!(\"{} {:.2}\", s.name(), s.area());\n        total += s.area();\n    }\n    println!(\"total {:.2}\", total);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "shapes",
+              "expect": "circle 12.57\nrect 6.00\ntotal 18.57"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Notifiers",
+      "prompt": "Declare `trait Notifier { fn send(&self, msg: &str) -> String; }`, `struct Sms` (returns `[sms] MSG`) and `struct Email` (returns `[email] MSG`). Put both in `Vec<Box<dyn Notifier>>` and print each result for `pit now`.",
+      "requirements": [
+        "Prints `[sms] pit now` then `[email] pit now`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "trait Notifier {\n    fn send(&self, msg: &str) -> String;\n}\n\nstruct Sms;\nstruct Email;\n\nimpl Notifier for Sms {\n    fn send(&self, msg: &str) -> String {\n        format!(\"[sms] {msg}\")\n    }\n}\n\nimpl Notifier for Email {\n    fn send(&self, msg: &str) -> String {\n        format!(\"[email] {msg}\")\n    }\n}\n\nfn main() {\n    let all: Vec<Box<dyn Notifier>> = vec![Box::new(Sms), Box::new(Email)];\n    for n in &all {\n        println!(\"{}\", n.send(\"pit now\"));\n    }\n}\n",
+      "uses": [
+        "rs.dyn",
+        "rs.traits"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `[sms] pit now` then `[email] pit now`",
+          "expect": "[sms] pit now\n[email] pit now"
+        }
+      ],
+      "hints": [
+        "Same shape as Shape."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "impl Trait vs dyn Trait?",
+      "back": "impl: static dispatch, specialised. dyn: dynamic dispatch via vtable."
+    }
+  ]
+}

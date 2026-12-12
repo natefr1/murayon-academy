@@ -1,0 +1,225 @@
+{
+  "id": "rs-m12-l03",
+  "course": "rust",
+  "module": "rs-m12",
+  "title": "Drop",
+  "minutes": 12,
+  "lang": "rust",
+  "teaches": [
+    "rs.drop"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Cleanup that always runs",
+      "body": "Implement `Drop` to run code when a value goes out of scope (Rust's RAII, like C++ destructors):\n\n```rust\nstruct Guard(&'static str);\nimpl Drop for Guard {\n    fn drop(&mut self) { println!(\"release {}\", self.0); }\n}\n```\n\nFiles, sockets and mutex locks close themselves this way. Values are dropped in reverse order of declaration. `drop(x)` ends a value early."
+    },
+    {
+      "type": "read",
+      "title": "Drop order",
+      "lines": [
+        {
+          "code": "struct Guard(&'static str);",
+          "explain": ""
+        },
+        {
+          "code": "impl Drop for Guard { fn drop(&mut self) { println!(\"release {}\", self.0); } }",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    let _a = Guard(\"first\");",
+          "explain": ""
+        },
+        {
+          "code": "    let _b = Guard(\"second\");",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"working\");",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "working\nrelease second\nrelease first"
+    },
+    {
+      "type": "teach",
+      "title": "Early drop",
+      "body": "`drop(lock_guard);` releases a lock before the end of the scope, so other threads can proceed. You can't call `.drop()` directly; use `std::mem::drop`."
+    },
+    {
+      "type": "read",
+      "title": "drop()",
+      "lines": [
+        {
+          "code": "struct Guard(&'static str);",
+          "explain": ""
+        },
+        {
+          "code": "impl Drop for Guard { fn drop(&mut self) { println!(\"release {}\", self.0); } }",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    let g = Guard(\"lock\");",
+          "explain": ""
+        },
+        {
+          "code": "    drop(g);",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"after\");",
+          "explain": "",
+          "predict": {
+            "question": "What is printed first?",
+            "options": [
+              "`release lock`",
+              "`after`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "release lock\nafter"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "When does Drop::drop run?",
+          "options": [
+            "When the value goes out of scope",
+            "Only when called manually"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Drop order of locals?",
+          "options": [
+            "Reverse of declaration",
+            "Same as declaration"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Transaction guard",
+      "goal": "```\nbegin\nrollback\nbegin\ncommit\n```",
+      "file": "main.rs",
+      "start": "",
+      "uses": [
+        "rs.drop",
+        "rs.structs"
+      ],
+      "steps": [
+        {
+          "goal": "Write `struct Tx { done: bool }` with `fn begin() -> Tx` (prints begin), `fn commit(mut self)` (prints commit, sets done) and a `Drop` that prints rollback if not done",
+          "why": "",
+          "hint": "",
+          "line": "struct Tx {\n    done: bool,\n}\n\nimpl Tx {\n    fn begin() -> Tx {\n        println!(\"begin\");\n        Tx { done: false }\n    }\n\n    fn commit(mut self) {\n        self.done = true;\n        println!(\"commit\");\n    }\n}\n\nimpl Drop for Tx {\n    fn drop(&mut self) {\n        if !self.done {\n            println!(\"rollback\");\n        }\n    }\n}",
+          "explain": "`commit(mut self)` consumes the transaction.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "drop",
+              "regex": "impl\\s+Drop\\s+for\\s+Tx",
+              "say": "Implement Drop."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `fn pay(ok: bool)` that begins a Tx and commits only if ok; call with false then true",
+          "why": "",
+          "hint": "",
+          "line": "fn pay(ok: bool) {\n    let tx = Tx::begin();\n    if ok {\n        tx.commit();\n    }\n}\n\nfn main() {\n    pay(false);\n    pay(true);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "tx",
+              "expect": "begin\nrollback\nbegin\ncommit"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Scope guard",
+      "prompt": "Write `struct Scope(&'static str)` printing `enter NAME` when created via `Scope::new` and `leave NAME` on drop. In main, create one for `pit` inside a block, print `inside`, then print `outside` after the block.",
+      "requirements": [
+        "Prints `enter pit`, `inside`, `leave pit`, `outside`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "struct Scope(&'static str);\n\nimpl Scope {\n    fn new(name: &'static str) -> Scope {\n        println!(\"enter {name}\");\n        Scope(name)\n    }\n}\n\nimpl Drop for Scope {\n    fn drop(&mut self) {\n        println!(\"leave {}\", self.0);\n    }\n}\n\nfn main() {\n    {\n        let _s = Scope::new(\"pit\");\n        println!(\"inside\");\n    }\n    println!(\"outside\");\n}\n",
+      "uses": [
+        "rs.drop"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `enter pit`, `inside`, `leave pit`, `outside`",
+          "expect": "enter pit\ninside\nleave pit\noutside"
+        }
+      ],
+      "hints": [
+        "`_s` keeps it alive until the block ends."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is the Drop trait for?",
+      "back": "Running cleanup automatically when a value goes out of scope."
+    }
+  ]
+}

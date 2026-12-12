@@ -1,0 +1,215 @@
+{
+  "id": "rs-m09-l01",
+  "course": "rust",
+  "module": "rs-m09",
+  "title": "Generics",
+  "minutes": 15,
+  "lang": "rust",
+  "teaches": [
+    "rs.generics"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "One function, many types",
+      "body": "```rust\nfn largest<T: PartialOrd + Copy>(items: &[T]) -> T {\n    let mut best = items[0];\n    for &x in items { if x > best { best = x; } }\n    best\n}\n```\n\n`T: PartialOrd + Copy` are **trait bounds**: T must support `>` and be copyable. Rust generates specialised code per type (monomorphisation): zero run-time cost, like C++ templates but checked up front."
+    },
+    {
+      "type": "read",
+      "title": "Generic function",
+      "lines": [
+        {
+          "code": "fn largest<T: PartialOrd + Copy>(items: &[T]) -> T { let mut b = items[0]; for &x in items { if x > b { b = x; } } b }",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{} {}\", largest(&[3, 9, 4]), largest(&[1.5, 0.5]));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`9 1.5`",
+              "A compile error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "9 1.5"
+    },
+    {
+      "type": "teach",
+      "title": "Generic structs",
+      "body": "```rust\nstruct Ring<T> { data: Vec<T>, cap: usize }\nimpl<T> Ring<T> { fn push(&mut self, x: T) { ... } }\n```\n\n`where` clauses keep long bounds readable: `fn f<T>(x: T) where T: Display + Clone`."
+    },
+    {
+      "type": "read",
+      "title": "Generic struct",
+      "lines": [
+        {
+          "code": "struct Pair<A, B> { first: A, second: B }",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    let a = Pair { first: \"Ava\", second: 58 };",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{} {}\", a.first, a.second);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`Ava 58`",
+              "`58 Ava`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "Ava 58"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is `T: PartialOrd`?",
+          "options": [
+            "A trait bound",
+            "A cast"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Run-time cost of generics in Rust?",
+          "options": [
+            "None: code is specialised per type",
+            "A vtable lookup"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Telemetry ring buffer",
+      "goal": "```\nlast 3: [6500, 7000, 7500]\n```",
+      "file": "main.rs",
+      "start": "",
+      "uses": [
+        "rs.generics",
+        "rs.structs",
+        "rs.vec"
+      ],
+      "steps": [
+        {
+          "goal": "Write `struct Ring<T> { data: Vec<T>, cap: usize }` with `new(cap)`, `push` (drop the oldest when full) and `items(&self) -> &[T]`",
+          "why": "",
+          "hint": "",
+          "line": "struct Ring<T> {\n    data: Vec<T>,\n    cap: usize,\n}\n\nimpl<T> Ring<T> {\n    fn new(cap: usize) -> Self {\n        Ring { data: Vec::with_capacity(cap), cap }\n    }\n\n    fn push(&mut self, x: T) {\n        if self.data.len() == self.cap {\n            self.data.remove(0);\n        }\n        self.data.push(x);\n    }\n\n    fn items(&self) -> &[T] {\n        &self.data\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "ring",
+              "regex": "impl\\s*<\\s*T\\s*>\\s*Ring\\s*<\\s*T\\s*>",
+              "say": "Write impl<T> Ring<T>."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Push five rpm values into a `Ring<u32>` of 3 and print",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let mut r = Ring::new(3);\n    for rpm in [3000u32, 4000, 6500, 7000, 7500] {\n        r.push(rpm);\n    }\n    println!(\"last 3: {:?}\", r.items());\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "ring",
+              "expect": "last 3: [6500, 7000, 7500]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Generic count",
+      "prompt": "Write `fn count_eq<T: PartialEq>(items: &[T], target: &T) -> usize` and print it for `[7, 3, 7, 7]` with target 7.",
+      "requirements": [
+        "Prints `3`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "fn count_eq<T: PartialEq>(items: &[T], target: &T) -> usize {\n    items.iter().filter(|x| *x == target).count()\n}\n\nfn main() {\n    println!(\"{}\", count_eq(&[7, 3, 7, 7], &7));\n}\n",
+      "uses": [
+        "rs.generics"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `3`",
+          "expect": "3"
+        }
+      ],
+      "hints": [
+        "Compare references."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is monomorphisation?",
+      "back": "Generating specialised code for each concrete type a generic is used with."
+    }
+  ]
+}

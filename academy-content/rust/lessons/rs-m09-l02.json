@@ -1,0 +1,233 @@
+{
+  "id": "rs-m09-l02",
+  "course": "rust",
+  "module": "rs-m09",
+  "title": "Traits",
+  "minutes": 15,
+  "lang": "rust",
+  "teaches": [
+    "rs.traits"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Shared behaviour",
+      "body": "A **trait** is Rust's interface:\n\n```rust\ntrait Vehicle {\n    fn name(&self) -> String;\n    fn wheels(&self) -> u32 { 4 }          // default method\n}\nstruct Car;\nimpl Vehicle for Car {\n    fn name(&self) -> String { \"car\".into() }\n}\n```\n\nGeneric code takes `impl Vehicle` or `T: Vehicle`. Standard traits: `Display`, `Debug`, `Clone`, `Iterator`, `From`, `Default`, `Add`."
+    },
+    {
+      "type": "read",
+      "title": "impl Trait",
+      "lines": [
+        {
+          "code": "trait Vehicle { fn name(&self) -> String; fn wheels(&self) -> u32 { 4 } }",
+          "explain": ""
+        },
+        {
+          "code": "struct Car; struct Bike;",
+          "explain": "Unit structs: no fields."
+        },
+        {
+          "code": "impl Vehicle for Car { fn name(&self) -> String { \"car\".into() } }",
+          "explain": "Uses the default wheels()."
+        },
+        {
+          "code": "impl Vehicle for Bike { fn name(&self) -> String { \"bike\".into() } fn wheels(&self) -> u32 { 2 } }",
+          "explain": ""
+        },
+        {
+          "code": "fn describe(v: &impl Vehicle) { println!(\"{}: {} wheels\", v.name(), v.wheels()); }",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    describe(&Car);",
+          "explain": ""
+        },
+        {
+          "code": "    describe(&Bike);",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "car: 4 wheels\nbike: 2 wheels"
+    },
+    {
+      "type": "teach",
+      "title": "Implementing std traits",
+      "body": "`impl fmt::Display for Lap` lets you `println!(\"{lap}\")`. `impl std::ops::Add for Vec2` gives `a + b`. Implementing standard traits makes your types feel built in."
+    },
+    {
+      "type": "read",
+      "title": "Add for a vector type",
+      "lines": [
+        {
+          "code": "use std::ops::Add;",
+          "explain": ""
+        },
+        {
+          "code": "#[derive(Clone, Copy)] struct V2 { x: f64, y: f64 }",
+          "explain": ""
+        },
+        {
+          "code": "impl Add for V2 { type Output = V2; fn add(self, o: V2) -> V2 { V2 { x: self.x + o.x, y: self.y + o.y } } }",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    let p = V2 { x: 1.0, y: 2.0 } + V2 { x: 3.0, y: 4.0 };",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{} {}\", p.x, p.y);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`4 6`",
+              "A compile error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "4 6"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is a trait?",
+          "options": [
+            "A set of methods types can implement",
+            "A struct field"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Implement which trait to use `{}` with your type?",
+          "options": [
+            "Display",
+            "Debug"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Payment fees",
+      "goal": "```\ncard fee on $900: 27\ncash fee on $900: 0\n```",
+      "file": "main.rs",
+      "start": "",
+      "uses": [
+        "rs.traits",
+        "rs.structs"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `trait Payment { fn name(&self) -> &str; fn fee(&self, amount: u32) -> u32; }` and implement it for `Card` and `Cash`",
+          "why": "",
+          "hint": "",
+          "line": "trait Payment {\n    fn name(&self) -> &str;\n    fn fee(&self, amount: u32) -> u32;\n}\n\nstruct Card;\nstruct Cash;\n\nimpl Payment for Card {\n    fn name(&self) -> &str {\n        \"card\"\n    }\n    fn fee(&self, amount: u32) -> u32 {\n        amount * 3 / 100\n    }\n}\n\nimpl Payment for Cash {\n    fn name(&self) -> &str {\n        \"cash\"\n    }\n    fn fee(&self, _amount: u32) -> u32 {\n        0\n    }\n}",
+          "explain": "`_amount`: unused parameter, no warning.",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "trait",
+              "regex": "trait\\s+Payment",
+              "say": "Declare the trait."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `fn quote(p: &impl Payment, amount: u32)` printing the line; call for both",
+          "why": "",
+          "hint": "",
+          "line": "fn quote(p: &impl Payment, amount: u32) {\n    println!(\"{} fee on ${}: {}\", p.name(), amount, p.fee(amount));\n}\n\nfn main() {\n    quote(&Card, 900);\n    quote(&Cash, 900);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "fees",
+              "expect": "card fee on $900: 27\ncash fee on $900: 0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Display a lap",
+      "prompt": "Write `struct Lap { driver: String, secs: u32 }` and `impl fmt::Display for Lap` printing `DRIVER: SECSs`. Print `Lap { driver: \"Ava\".into(), secs: 58 }` with `{}`.",
+      "requirements": [
+        "Prints `Ava: 58s`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "use std::fmt;\n\nstruct Lap {\n    driver: String,\n    secs: u32,\n}\n\nimpl fmt::Display for Lap {\n    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {\n        write!(f, \"{}: {}s\", self.driver, self.secs)\n    }\n}\n\nfn main() {\n    let l = Lap { driver: \"Ava\".into(), secs: 58 };\n    println!(\"{l}\");\n}\n",
+      "uses": [
+        "rs.traits"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `Ava: 58s`",
+          "expect": "Ava: 58s"
+        }
+      ],
+      "hints": [
+        "`write!(f, ...)`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How does Rust express interfaces?",
+      "back": "With traits, implemented by types via impl Trait for Type."
+    }
+  ]
+}

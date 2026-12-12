@@ -1,0 +1,226 @@
+{
+  "id": "rs-m10-l01",
+  "course": "rust",
+  "module": "rs-m10",
+  "title": "Modules",
+  "minutes": 15,
+  "lang": "rust",
+  "teaches": [
+    "rs.mod"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Organising code",
+      "body": "Modules group code and control visibility:\n\n```rust\nmod engine {\n    pub struct Engine { pub hp: u32, code: String }   // code is private\n    impl Engine {\n        pub fn new(code: &str, hp: u32) -> Self { Engine { hp, code: code.into() } }\n    }\n    fn helper() {}            // private to the module\n}\nuse engine::Engine;\n```\n\nEverything is private by default; `pub` exposes it. In a project, `mod engine;` loads `src/engine.rs`."
+    },
+    {
+      "type": "read",
+      "title": "pub and use",
+      "lines": [
+        {
+          "code": "mod units {",
+          "explain": ""
+        },
+        {
+          "code": "    pub fn kmh(mph: f64) -> f64 { round1(mph * 1.609) }",
+          "explain": "Public."
+        },
+        {
+          "code": "    fn round1(x: f64) -> f64 { (x * 10.0).round() / 10.0 }",
+          "explain": "Private helper."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    let e = units::kmh(100.0);",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{e}\");",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`160.9`",
+              "A compile error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "160.9"
+    },
+    {
+      "type": "teach",
+      "title": "Paths",
+      "body": "`crate::engine::Engine` (absolute), `super::helper` (parent module), `self::x`. `pub(crate)` makes something visible within the crate but not to outside users."
+    },
+    {
+      "type": "read",
+      "title": "Nested modules",
+      "lines": [
+        {
+          "code": "mod murayon { pub mod telemetry { pub fn peak(v: &[u32]) -> u32 { *v.iter().max().unwrap() } } }",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{}\", murayon::telemetry::peak(&[4000, 9000, 7000]));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`9000`",
+              "`4000`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "9000"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Default visibility in Rust?",
+          "options": [
+            "Private",
+            "Public"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "`mod engine;` in main.rs loads...",
+          "options": [
+            "src/engine.rs",
+            "a crate from crates.io"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Units module",
+      "goal": "```\n100 mph = 160.9 km/h\n255 hp = 190.2 kW\n```",
+      "file": "main.rs",
+      "start": "",
+      "uses": [
+        "rs.mod",
+        "rs.fns"
+      ],
+      "steps": [
+        {
+          "goal": "Write `mod units` with public `kmh` and `kw` (×0.7457) and a private `round1`",
+          "why": "",
+          "hint": "",
+          "line": "mod units {\n    fn round1(x: f64) -> f64 {\n        (x * 10.0).round() / 10.0\n    }\n\n    pub fn kmh(mph: f64) -> f64 {\n        round1(mph * 1.609)\n    }\n\n    pub fn kw(hp: f64) -> f64 {\n        round1(hp * 0.7457)\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "mod",
+              "regex": "mod\\s+units\\s*\\{[\\s\\S]*pub\\s+fn\\s+kmh",
+              "say": "Make kmh pub."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "`use units::{kmh, kw};` and print both conversions",
+          "why": "",
+          "hint": "",
+          "line": "use units::{kmh, kw};\n\nfn main() {\n    println!(\"100 mph = {} km/h\", kmh(100.0));\n    println!(\"255 hp = {} kW\", kw(255.0));\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "units",
+              "expect": "100 mph = 160.9 km/h\n255 hp = 190.2 kW"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Garage module",
+      "prompt": "Write `mod garage { pub fn bays() -> u32 { 4 } }` and print `bays: 4` by calling `garage::bays()`.",
+      "requirements": [
+        "Prints `bays: 4`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "mod garage {\n    pub fn bays() -> u32 {\n        4\n    }\n}\n\nfn main() {\n    println!(\"bays: {}\", garage::bays());\n}\n",
+      "uses": [
+        "rs.mod"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `bays: 4`",
+          "expect": "bays: 4"
+        }
+      ],
+      "hints": [
+        "Needs `pub`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you expose an item from a module?",
+      "back": "Mark it `pub`."
+    }
+  ]
+}

@@ -1,0 +1,196 @@
+{
+  "id": "rs-m10-l02",
+  "course": "rust",
+  "module": "rs-m10",
+  "title": "Crates and workspaces",
+  "minutes": 12,
+  "lang": "rust",
+  "teaches": [
+    "rs.crates"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Packages of code",
+      "body": "- A **crate** is a compilation unit: a binary (`src/main.rs`) or library (`src/lib.rs`).\n- A **package** (Cargo.toml) holds one or more crates.\n- A **workspace** groups packages sharing one `Cargo.lock` and `target/` (e.g. `spintech-core`, `spintech-cli`, `spintech-gui`).\n\nAdd dependencies with `cargo add serde --features derive`. Popular crates: serde, tokio, clap, anyhow, rayon."
+    },
+    {
+      "type": "read",
+      "title": "Workspace Cargo.toml",
+      "lines": [
+        {
+          "code": "[workspace]",
+          "explain": ""
+        },
+        {
+          "code": "members = [\"core\", \"cli\", \"gui\"]",
+          "explain": ""
+        },
+        {
+          "code": "resolver = \"2\"",
+          "explain": ""
+        },
+        {
+          "code": "[workspace.dependencies]",
+          "explain": ""
+        },
+        {
+          "code": "serde = { version = \"1\", features = [\"derive\"] }",
+          "explain": "Shared version for every member."
+        }
+      ],
+      "intro": "Read along."
+    },
+    {
+      "type": "teach",
+      "title": "Library API design",
+      "body": "`lib.rs` re-exports the public API (`pub use crate::engine::Engine;`). Keep internals private so you can change them without a major version bump (semver applies to crates too)."
+    },
+    {
+      "type": "read",
+      "title": "Using a dependency (reference)",
+      "lines": [
+        {
+          "code": "use serde::{Deserialize, Serialize};",
+          "explain": ""
+        },
+        {
+          "code": "#[derive(Serialize, Deserialize)]",
+          "explain": "serde generates JSON conversion code."
+        },
+        {
+          "code": "struct Lap { driver: String, secs: u32 }",
+          "explain": ""
+        },
+        {
+          "code": "let json = serde_json::to_string(&lap)?;",
+          "explain": ""
+        }
+      ],
+      "intro": "Read along."
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Binary crate root file?",
+          "options": [
+            "src/main.rs",
+            "src/lib.rs"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does a workspace share?",
+          "options": [
+            "One Cargo.lock and target directory",
+            "One main function"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Semver check",
+      "goal": "```\n1.4.2 -> 1.5.0: compatible\n1.4.2 -> 2.0.0: breaking\n```",
+      "file": "main.rs",
+      "start": "",
+      "uses": [
+        "rs.crates",
+        "rs.string"
+      ],
+      "steps": [
+        {
+          "goal": "Write `fn major(v: &str) -> u32` parsing the first number",
+          "why": "",
+          "hint": "",
+          "line": "fn major(v: &str) -> u32 {\n    v.split('.').next().unwrap().parse().unwrap()\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "major",
+              "regex": "fn\\s+major",
+              "say": "Write major()."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Compare `1.4.2` with two upgrades (same major = compatible)",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    for to in [\"1.5.0\", \"2.0.0\"] {\n        let verdict = if major(\"1.4.2\") == major(to) { \"compatible\" } else { \"breaking\" };\n        println!(\"1.4.2 -> {to}: {verdict}\");\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "semver",
+              "expect": "1.4.2 -> 1.5.0: compatible\n1.4.2 -> 2.0.0: breaking"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Crate name",
+      "prompt": "Write `fn crate_name(dep: &str) -> &str` returning the part before ` = ` in a Cargo.toml line. Print it for `serde = \"1\"`.",
+      "requirements": [
+        "Prints `serde`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "fn crate_name(dep: &str) -> &str {\n    dep.split(\" = \").next().unwrap()\n}\n\nfn main() {\n    println!(\"{}\", crate_name(\"serde = \\\"1\\\"\"));\n}\n",
+      "uses": [
+        "rs.crates"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `serde`",
+          "expect": "serde"
+        }
+      ],
+      "hints": [
+        "split on \" = \"."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Crate vs package?",
+      "back": "A crate is one compilation unit; a package (Cargo.toml) holds crates."
+    }
+  ]
+}

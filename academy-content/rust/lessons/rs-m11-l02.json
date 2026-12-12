@@ -1,0 +1,223 @@
+{
+  "id": "rs-m11-l02",
+  "course": "rust",
+  "module": "rs-m11",
+  "title": "Iterators",
+  "minutes": 15,
+  "lang": "rust",
+  "teaches": [
+    "rs.iterators"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Lazy pipelines",
+      "body": "```rust\nlet fast: Vec<&str> = laps.iter()\n    .filter(|l| l.secs < 59)\n    .map(|l| l.driver.as_str())\n    .collect();\nlet total: u32 = laps.iter().map(|l| l.secs).sum();\n```\n\nAdapters (`map`, `filter`, `enumerate`, `zip`, `take`, `skip`, `rev`, `chain`) are lazy; consumers (`collect`, `sum`, `count`, `max`, `fold`, `any`, `all`, `find`) run them. They compile to loops as fast as hand-written ones."
+    },
+    {
+      "type": "read",
+      "title": "A pipeline",
+      "lines": [
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let laps = [58, 61, 57, 59];",
+          "explain": ""
+        },
+        {
+          "code": "    let ms: Vec<u32> = laps.iter().filter(|&&t| t < 60).map(|t| t * 1000).collect();",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{:?}\", ms);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`[58000, 57000, 59000]`",
+              "`[58, 57, 59]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "[58000, 57000, 59000]"
+    },
+    {
+      "type": "teach",
+      "title": "iter, iter_mut, into_iter",
+      "body": "`iter()` borrows items (`&T`), `iter_mut()` borrows mutably, `into_iter()` consumes the collection and yields owned items. `zip` pairs two iterators; `fold` accumulates."
+    },
+    {
+      "type": "read",
+      "title": "zip and fold",
+      "lines": [
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let names = [\"Ava\", \"Sam\"];",
+          "explain": ""
+        },
+        {
+          "code": "    let times = [58, 57];",
+          "explain": ""
+        },
+        {
+          "code": "    let line = names.iter().zip(times.iter()).fold(String::new(), |acc, (n, t)| acc + &format!(\"{n}={t} \"));",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{}\", line.trim());",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`Ava=58 Sam=57`",
+              "`Ava Sam`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "Ava=58 Sam=57"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "When does an iterator pipeline run?",
+          "options": [
+            "When a consumer like collect/sum is called",
+            "At map()"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "`into_iter()` on a Vec...",
+          "options": [
+            "consumes it, yielding owned items",
+            "borrows it"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Session report",
+      "goal": "```\nfast: Ava, Sam, Ava\ntotal: 231\nbest: Ava 56\n```",
+      "file": "main.rs",
+      "start": "",
+      "uses": [
+        "rs.iterators",
+        "rs.structs",
+        "rs.option"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `struct Lap { driver: &'static str, secs: u32 }`",
+          "why": "",
+          "hint": "",
+          "line": "struct Lap {\n    driver: &'static str,\n    secs: u32,\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "lap",
+              "regex": "struct\\s+Lap",
+              "say": "Declare Lap."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "With iterators: names under 59 joined, total secs, and the min lap with `min_by_key`",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let laps = [\n        Lap { driver: \"Ava\", secs: 58 },\n        Lap { driver: \"Sam\", secs: 57 },\n        Lap { driver: \"Lee\", secs: 60 },\n        Lap { driver: \"Ava\", secs: 56 },\n    ];\n    let fast: Vec<&str> = laps.iter().filter(|l| l.secs < 59).map(|l| l.driver).collect();\n    println!(\"fast: {}\", fast.join(\", \"));\n    println!(\"total: {}\", laps.iter().map(|l| l.secs).sum::<u32>());\n    if let Some(b) = laps.iter().min_by_key(|l| l.secs) {\n        println!(\"best: {} {}\", b.driver, b.secs);\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "report",
+              "expect": "fast: Ava, Sam, Ava\ntotal: 231\nbest: Ava 56"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Even squares",
+      "prompt": "Using `(1..=10)`, keep even numbers, square them, and print them joined by spaces: `4 16 36 64 100`.",
+      "requirements": [
+        "Prints `4 16 36 64 100`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "fn main() {\n    let v: Vec<String> = (1..=10).filter(|n| n % 2 == 0).map(|n| (n * n).to_string()).collect();\n    println!(\"{}\", v.join(\" \"));\n}\n",
+      "uses": [
+        "rs.iterators"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `4 16 36 64 100`",
+          "expect": "4 16 36 64 100"
+        }
+      ],
+      "hints": [
+        "Map to String, then join."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Are Rust iterators slower than loops?",
+      "back": "No: they compile to equivalent loops (zero-cost)."
+    }
+  ]
+}

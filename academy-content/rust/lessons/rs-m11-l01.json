@@ -1,0 +1,222 @@
+{
+  "id": "rs-m11-l01",
+  "course": "rust",
+  "module": "rs-m11",
+  "title": "Closures",
+  "minutes": 12,
+  "lang": "rust",
+  "teaches": [
+    "rs.closures"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Functions that capture",
+      "body": "```rust\nlet limit = 59;\nlet is_fast = |secs: u32| secs < limit;     // captures limit\nis_fast(57);\n```\n\nClosures implement `Fn` (reads captures), `FnMut` (mutates them) or `FnOnce` (consumes them). `move |...|` takes ownership of captures (needed for threads). Accept them generically: `fn apply<F: Fn(u32) -> bool>(f: F)`."
+    },
+    {
+      "type": "read",
+      "title": "FnMut",
+      "lines": [
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let mut total = 0;",
+          "explain": ""
+        },
+        {
+          "code": "    let mut add = |x: u32| total += x;",
+          "explain": "Mutates a capture: FnMut."
+        },
+        {
+          "code": "    add(900); add(300);",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{total}\");",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`1200`",
+              "`0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "1200"
+    },
+    {
+      "type": "teach",
+      "title": "Returning closures",
+      "body": "`fn multiplier(k: u32) -> impl Fn(u32) -> u32 { move |x| x * k }` builds functions on the fly. `move` copies `k` into the closure so it outlives the call."
+    },
+    {
+      "type": "read",
+      "title": "Factory",
+      "lines": [
+        {
+          "code": "fn multiplier(k: u32) -> impl Fn(u32) -> u32 { move |x| x * k }",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": ""
+        },
+        {
+          "code": "    let double = multiplier(2);",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{} {}\", double(21), multiplier(10)(5));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`42 50`",
+              "`21 5`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "42 50"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "A closure that changes a captured variable is...",
+          "options": [
+            "FnMut",
+            "Fn"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does `move` do?",
+          "options": [
+            "Moves captured values into the closure",
+            "Makes it faster"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Lap rules",
+      "goal": "```\n57: fast\n61: slow\n```",
+      "file": "main.rs",
+      "start": "",
+      "uses": [
+        "rs.closures",
+        "rs.fns"
+      ],
+      "steps": [
+        {
+          "goal": "Write `fn classify<F: Fn(u32) -> bool>(secs: u32, is_fast: F) -> &'static str`",
+          "why": "",
+          "hint": "",
+          "line": "fn classify<F: Fn(u32) -> bool>(secs: u32, is_fast: F) -> &'static str {\n    if is_fast(secs) { \"fast\" } else { \"slow\" }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "fn",
+              "regex": "F\\s*:\\s*Fn\\s*\\(\\s*u32\\s*\\)\\s*->\\s*bool",
+              "say": "Bound F by Fn(u32) -> bool."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Classify 57 and 61 with a closure capturing `target = 59`",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let target = 59;\n    for t in [57, 61] {\n        println!(\"{t}: {}\", classify(t, |s| s < target));\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "rules",
+              "expect": "57: fast\n61: slow"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Adder factory",
+      "prompt": "Write `fn adder(n: i32) -> impl Fn(i32) -> i32` returning `move |x| x + n`. Print `adder(5)(10)`.",
+      "requirements": [
+        "Prints `15`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "fn adder(n: i32) -> impl Fn(i32) -> i32 {\n    move |x| x + n\n}\n\nfn main() {\n    println!(\"{}\", adder(5)(10));\n}\n",
+      "uses": [
+        "rs.closures"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `15`",
+          "expect": "15"
+        }
+      ],
+      "hints": [
+        "`move` captures n."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Fn vs FnMut vs FnOnce?",
+      "back": "Fn reads captures, FnMut mutates them, FnOnce consumes them."
+    }
+  ]
+}

@@ -1,0 +1,242 @@
+{
+  "id": "rs-m12-l02",
+  "course": "rust",
+  "module": "rs-m12",
+  "title": "Rc and RefCell",
+  "minutes": 15,
+  "lang": "rust",
+  "teaches": [
+    "rs.rc"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Shared ownership",
+      "body": "Sometimes several parts own one value (a texture used by many sprites). `Rc<T>` counts owners and frees the value when the last one drops:\n\n```rust\nlet track = Rc::new(String::from(\"COTA\"));\nlet a = Rc::clone(&track);      // count 2 (cheap: no deep copy)\nRc::strong_count(&track);\n```\n\n`Rc` gives shared **read** access. For mutation through shared owners, wrap in `RefCell<T>`, which checks the borrowing rules at **run time** (`borrow()`, `borrow_mut()`). Threads use `Arc` and `Mutex` instead (Module 13)."
+    },
+    {
+      "type": "read",
+      "title": "Counting owners",
+      "lines": [
+        {
+          "code": "use std::rc::Rc;",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let t = Rc::new(String::from(\"COTA\"));",
+          "explain": ""
+        },
+        {
+          "code": "    let a = Rc::clone(&t);",
+          "explain": ""
+        },
+        {
+          "code": "    { let _b = Rc::clone(&t); println!(\"{}\", Rc::strong_count(&t)); }",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{} {}\", Rc::strong_count(&t), a);",
+          "explain": "",
+          "predict": {
+            "question": "Second line?",
+            "options": [
+              "`2 COTA`",
+              "`3 COTA`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "3\n2 COTA"
+    },
+    {
+      "type": "teach",
+      "title": "Interior mutability",
+      "body": "`Rc<RefCell<Vec<u32>>>` = many owners, all able to push. Breaking the rules (two `borrow_mut` at once) panics instead of failing to compile. Use sparingly: it moves checks from compile time to run time."
+    },
+    {
+      "type": "read",
+      "title": "Rc<RefCell>",
+      "lines": [
+        {
+          "code": "use std::cell::RefCell;",
+          "explain": ""
+        },
+        {
+          "code": "use std::rc::Rc;",
+          "explain": ""
+        },
+        {
+          "code": "fn main() {",
+          "explain": "Every Rust program starts in `main`."
+        },
+        {
+          "code": "    let log = Rc::new(RefCell::new(Vec::new()));",
+          "explain": ""
+        },
+        {
+          "code": "    let writer = Rc::clone(&log);",
+          "explain": ""
+        },
+        {
+          "code": "    writer.borrow_mut().push(\"lap 1\");",
+          "explain": ""
+        },
+        {
+          "code": "    log.borrow_mut().push(\"lap 2\");",
+          "explain": ""
+        },
+        {
+          "code": "    println!(\"{:?}\", log.borrow());",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`[\"lap 1\", \"lap 2\"]`",
+              "`[\"lap 2\"]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "[\"lap 1\", \"lap 2\"]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Does `Rc::clone` deep-copy the value?",
+          "options": [
+            "No: it increments a count",
+            "Yes"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "RefCell checks borrowing rules...",
+          "options": [
+            "at run time",
+            "at compile time"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Shared event log",
+      "goal": "```\nengine: start\ngearbox: shift 2\n3 owners, 2 entries\n```",
+      "file": "main.rs",
+      "start": "use std::cell::RefCell;\nuse std::rc::Rc;\n",
+      "uses": [
+        "rs.rc",
+        "rs.structs"
+      ],
+      "steps": [
+        {
+          "goal": "Write `struct Component { name: &'static str, log: Rc<RefCell<Vec<String>>> }` with `fn emit(&self, msg: &str)` pushing `name: msg`",
+          "why": "",
+          "hint": "",
+          "line": "struct Component {\n    name: &'static str,\n    log: Rc<RefCell<Vec<String>>>,\n}\n\nimpl Component {\n    fn emit(&self, msg: &str) {\n        self.log.borrow_mut().push(format!(\"{}: {}\", self.name, msg));\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "rc",
+              "regex": "Rc\\s*<\\s*RefCell\\s*<\\s*Vec\\s*<\\s*String\\s*>\\s*>\\s*>",
+              "say": "Hold Rc<RefCell<Vec<String>>>."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        },
+        {
+          "goal": "Share one log between two components, emit, print entries and the owner count",
+          "why": "",
+          "hint": "",
+          "line": "fn main() {\n    let log = Rc::new(RefCell::new(Vec::new()));\n    let engine = Component { name: \"engine\", log: Rc::clone(&log) };\n    let gearbox = Component { name: \"gearbox\", log: Rc::clone(&log) };\n    engine.emit(\"start\");\n    gearbox.emit(\"shift 2\");\n    for line in log.borrow().iter() {\n        println!(\"{line}\");\n    }\n    println!(\"{} owners, {} entries\", Rc::strong_count(&log), log.borrow().len());\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "rc",
+              "expect": "engine: start\ngearbox: shift 2\n3 owners, 2 entries"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bprintln\\s*\\(",
+              "say": "println is a macro: write `println!(...)` with the `!`."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(|std::cout",
+              "say": "Print with `println!(\"{}\", value);`."
+            },
+            {
+              "regex": "\\bString\\s+\\w+\\s*=",
+              "say": "Rust declares variables with `let name: Type = value;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Shared counter",
+      "prompt": "Create `Rc<RefCell<u32>>` starting at 0, clone it twice, increment through each clone (`*c.borrow_mut() += 1`), and print the value `2`.",
+      "requirements": [
+        "Prints `2`"
+      ],
+      "file": "main.rs",
+      "start": "",
+      "solution": "use std::cell::RefCell;\nuse std::rc::Rc;\n\nfn main() {\n    let count = Rc::new(RefCell::new(0u32));\n    let a = Rc::clone(&count);\n    let b = Rc::clone(&count);\n    *a.borrow_mut() += 1;\n    *b.borrow_mut() += 1;\n    println!(\"{}\", count.borrow());\n}\n",
+      "uses": [
+        "rs.rc"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `2`",
+          "expect": "2"
+        }
+      ],
+      "hints": [
+        "`*x.borrow_mut() += 1`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "When do you need Rc<RefCell<T>>?",
+      "back": "Shared ownership plus mutation in single-threaded code."
+    }
+  ]
+}
