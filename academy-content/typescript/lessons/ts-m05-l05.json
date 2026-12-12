@@ -1,0 +1,215 @@
+{
+  "id": "ts-m05-l05",
+  "course": "typescript",
+  "module": "ts-m05",
+  "title": "Template literal types",
+  "minutes": 12,
+  "lang": "typescript",
+  "teaches": [
+    "ts.template-literal"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "String patterns as types",
+      "body": "Template literal **types** build string unions:\n\n```ts\ntype Side = \"front\" | \"rear\";\ntype Corner = `${Side}-${\"left\" | \"right\"}`;\n// \"front-left\" | \"front-right\" | \"rear-left\" | \"rear-right\"\n```\n\nGreat for event names, CSS units, route paths and API keys."
+    },
+    {
+      "type": "read",
+      "title": "Event names",
+      "lines": [
+        {
+          "code": "type Entity = \"lap\" | \"car\";",
+          "explain": ""
+        },
+        {
+          "code": "type EventName = `${Entity}:${\"created\" | \"deleted\"}`;",
+          "explain": ""
+        },
+        {
+          "code": "const e: EventName = \"lap:created\";",
+          "explain": "`\"lap:updated\"` would not compile."
+        },
+        {
+          "code": "console.log(e.split(\":\")[1]);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`created`",
+              "`lap`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "created"
+    },
+    {
+      "type": "teach",
+      "title": "Intrinsic string helpers",
+      "body": "`Uppercase<T>`, `Lowercase<T>`, `Capitalize<T>`, `Uncapitalize<T>` transform string literal types. With mapped `as` clauses you can generate getter names:\n\n```ts\ntype Getters<T> = { [K in keyof T as `get${Capitalize<string & K>}`]: () => T[K] };\n```"
+    },
+    {
+      "type": "read",
+      "title": "Units",
+      "lines": [
+        {
+          "code": "type Px = `${number}px`;",
+          "explain": "Any number followed by px."
+        },
+        {
+          "code": "const w: Px = \"320px\";",
+          "explain": "`\"320\"` would not compile."
+        },
+        {
+          "code": "console.log(parseInt(w) * 2);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`640`",
+              "`NaN`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "640"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "`` `${\"a\" | \"b\"}-x` `` is...",
+          "options": [
+            "`\"a-x\" | \"b-x\"`",
+            "`string`"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does `Capitalize<\"hp\">` give?",
+          "options": [
+            "`\"Hp\"`",
+            "`\"HP\"`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Tyre corners",
+      "goal": "```\nfront-left: 28 psi\nrear-right: 30 psi\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.template-literal",
+        "ts.union",
+        "ts.alias"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `type Corner = `${\"front\" | \"rear\"}-${\"left\" | \"right\"}`;`",
+          "why": "",
+          "hint": "",
+          "line": "type Corner = `${\"front\" | \"rear\"}-${\"left\" | \"right\"}`;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "template",
+              "regex": "type\\s+Corner\\s*=\\s*`\\$\\{",
+              "say": "Use a template literal type."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Create `pressures: Record<Corner, number>` (front 28, rear 30) and log two corners",
+          "why": "",
+          "hint": "",
+          "line": "const pressures: Record<Corner, number> = {\n  \"front-left\": 28,\n  \"front-right\": 28,\n  \"rear-left\": 30,\n  \"rear-right\": 30,\n};\nconst show: Corner[] = [\"front-left\", \"rear-right\"];\nfor (const c of show) console.log(`${c}: ${pressures[c]} psi`);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "corners",
+              "expect": "front-left: 28 psi\nrear-right: 30 psi"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Route paths",
+      "prompt": "Declare `type Route = `/${\"cars\" | \"parts\"}/${number}`;`. Write `go(r: Route): string` returning `` `GET ${r}` `` and log `go(\"/cars/7\")`.",
+      "requirements": [
+        "Shows `GET /cars/7`",
+        "Uses a template literal type"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "type Route = `/${\"cars\" | \"parts\"}/${number}`;\nfunction go(r: Route): string {\n  return `GET ${r}`;\n}\nconsole.log(go(\"/cars/7\"));\n",
+      "uses": [
+        "ts.template-literal",
+        "ts.fn-types"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `GET /cars/7`",
+          "expect": "GET /cars/7"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses a template literal type",
+          "regex": "type\\s+Route\\s*=\\s*`",
+          "say": "Declare the route type."
+        }
+      ],
+      "hints": [
+        "`${number}` matches digits."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Use for template literal types?",
+      "back": "Typed event names, routes, units: string patterns."
+    }
+  ]
+}

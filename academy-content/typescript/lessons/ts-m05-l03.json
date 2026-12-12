@@ -1,0 +1,216 @@
+{
+  "id": "ts-m05-l03",
+  "course": "typescript",
+  "module": "ts-m05",
+  "title": "Mapped types",
+  "minutes": 12,
+  "lang": "typescript",
+  "teaches": [
+    "ts.mapped"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Looping over keys in a type",
+      "body": "A **mapped type** builds a new type by visiting each key:\n\n```ts\ntype Flags<T> = { [K in keyof T]: boolean };\ntype Car = { model: string; hp: number };\ntype CarFlags = Flags<Car>;   // { model: boolean; hp: boolean }\n```\n\n`Partial`, `Readonly` and `Record` are all mapped types under the hood."
+    },
+    {
+      "type": "read",
+      "title": "A form-errors type",
+      "lines": [
+        {
+          "code": "type Errors<T> = { [K in keyof T]?: string };",
+          "explain": ""
+        },
+        {
+          "code": "type Signup = { name: string; age: number };",
+          "explain": ""
+        },
+        {
+          "code": "const errors: Errors<Signup> = { age: \"must be 18+\" };",
+          "explain": ""
+        },
+        {
+          "code": "console.log(errors.age ?? \"ok\", errors.name ?? \"ok\");",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`must be 18+ ok`",
+              "`ok ok`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "must be 18+ ok"
+    },
+    {
+      "type": "teach",
+      "title": "Modifiers",
+      "body": "- `readonly [K in keyof T]: T[K]` adds readonly.\n- `-readonly` and `-?` remove them.\n- `as` renames keys: `[K in keyof T as \\`get${Capitalize<string & K>}\\`]` (next lesson's template literals)."
+    },
+    {
+      "type": "read",
+      "title": "Your own Readonly",
+      "lines": [
+        {
+          "code": "type Frozen<T> = { readonly [K in keyof T]: T[K] };",
+          "explain": ""
+        },
+        {
+          "code": "const cfg: Frozen<{ laps: number }> = { laps: 10 };",
+          "explain": "`cfg.laps = 5` would not compile."
+        },
+        {
+          "code": "console.log(cfg.laps);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`10`",
+              "An error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "10"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "`[K in keyof T]` does what?",
+          "options": [
+            "Visits each key of T",
+            "Checks a key exists at run time"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Is `Partial<T>` a mapped type?",
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Validation errors",
+      "goal": "```\nname: required\nage: ok\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.mapped",
+        "ts.keyof",
+        "ts.alias"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `type Errors<T> = { [K in keyof T]?: string };` and `type Signup = { name: string; age: number };`",
+          "why": "",
+          "hint": "",
+          "line": "type Errors<T> = { [K in keyof T]?: string };\ntype Signup = { name: string; age: number };",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "mapped",
+              "regex": "\\[\\s*K\\s+in\\s+keyof\\s+T\\s*\\]\\s*\\?\\s*:\\s*string",
+              "say": "Write the mapped type."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `validate(s: Signup): Errors<Signup>` (name required if empty, age must be ≥ 18); print each field",
+          "why": "",
+          "hint": "",
+          "line": "function validate(s: Signup): Errors<Signup> {\n  const e: Errors<Signup> = {};\n  if (s.name === \"\") e.name = \"required\";\n  if (s.age < 18) e.age = \"must be 18+\";\n  return e;\n}\nconst errs = validate({ name: \"\", age: 19 });\nconst fields: (keyof Signup)[] = [\"name\", \"age\"];\nfor (const f of fields) console.log(`${f}: ${errs[f] ?? \"ok\"}`);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "errors",
+              "expect": "name: required\nage: ok"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Boolean flags",
+      "prompt": "Declare `type Flags<T> = { [K in keyof T]: boolean };` and `type Parts = { turbo: string; seat: string };`. Create `const installed: Flags<Parts> = { turbo: true, seat: false };` and log how many are true.",
+      "requirements": [
+        "Shows `1`",
+        "Uses a mapped type"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "type Flags<T> = { [K in keyof T]: boolean };\ntype Parts = { turbo: string; seat: string };\nconst installed: Flags<Parts> = { turbo: true, seat: false };\nconsole.log(Object.values(installed).filter(Boolean).length);\n",
+      "uses": [
+        "ts.mapped",
+        "ts.keyof",
+        "ts.alias"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `1`",
+          "expect": "1"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses a mapped type",
+          "regex": "\\[\\s*K\\s+in\\s+keyof\\s+T\\s*\\]",
+          "say": "Write a mapped type."
+        }
+      ],
+      "hints": [
+        "`Object.values(...).filter(Boolean)`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a mapped type?",
+      "back": "A type built by transforming each key of another type."
+    }
+  ]
+}

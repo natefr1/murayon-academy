@@ -1,0 +1,226 @@
+{
+  "id": "ts-m05-l02",
+  "course": "typescript",
+  "module": "ts-m05",
+  "title": "Discriminated unions",
+  "minutes": 15,
+  "lang": "typescript",
+  "teaches": [
+    "ts.discriminated"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "A tag that tells you which",
+      "body": "Give every member of a union a common literal property (a **discriminant**):\n\n```ts\ntype Shape =\n  | { kind: \"circle\"; r: number }\n  | { kind: \"rect\"; w: number; h: number };\n```\n\nA `switch (s.kind)` narrows each case perfectly. Combined with the `never` check from Module 3 this is the backbone of safe app state."
+    },
+    {
+      "type": "read",
+      "title": "Switching on kind",
+      "lines": [
+        {
+          "code": "type Shape = { kind: \"circle\"; r: number } | { kind: \"rect\"; w: number; h: number };",
+          "explain": ""
+        },
+        {
+          "code": "function area(s: Shape): number {",
+          "explain": ""
+        },
+        {
+          "code": "  switch (s.kind) {",
+          "explain": ""
+        },
+        {
+          "code": "    case \"circle\": return Math.round(Math.PI * s.r ** 2);",
+          "explain": "s is the circle here."
+        },
+        {
+          "code": "    case \"rect\": return s.w * s.h;",
+          "explain": ""
+        },
+        {
+          "code": "  }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "console.log(area({ kind: \"circle\", r: 2 }), area({ kind: \"rect\", w: 3, h: 4 }));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`13 12`",
+              "`12 13`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "13 12"
+    },
+    {
+      "type": "teach",
+      "title": "Modelling state",
+      "body": "```ts\ntype Load =\n  | { status: \"idle\" }\n  | { status: \"loading\" }\n  | { status: \"done\"; laps: number[] }\n  | { status: \"error\"; message: string };\n```\n\nImpossible states (loading AND error) can't be represented. That removes a whole class of bugs."
+    },
+    {
+      "type": "read",
+      "title": "State",
+      "lines": [
+        {
+          "code": "type Load = { status: \"loading\" } | { status: \"done\"; laps: number[] } | { status: \"error\"; message: string };",
+          "explain": ""
+        },
+        {
+          "code": "const view = (l: Load): string => l.status === \"done\" ? `${l.laps.length} laps` : l.status === \"error\" ? l.message : \"…\";",
+          "explain": ""
+        },
+        {
+          "code": "console.log(view({ status: \"done\", laps: [58, 61] }));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`2 laps`",
+              "`…`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "2 laps"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is a discriminant?",
+          "options": [
+            "A shared literal property that identifies the variant",
+            "A class"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Main benefit for state?",
+          "options": [
+            "Impossible states can't be represented",
+            "Smaller files"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Payment events",
+      "goal": "```\npaid $24\nrefunded $9\nfailed: card declined\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.discriminated",
+        "ts.never",
+        "ts.alias",
+        "ts.fn-types"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `type Event = { type: \"paid\"; amount: number } | { type: \"refunded\"; amount: number } | { type: \"failed\"; reason: string };`",
+          "why": "",
+          "hint": "",
+          "line": "type Event =\n  | { type: \"paid\"; amount: number }\n  | { type: \"refunded\"; amount: number }\n  | { type: \"failed\"; reason: string };",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "union",
+              "regex": "type\\s+Event\\s*=[\\s\\S]*\"paid\"[\\s\\S]*\"refunded\"[\\s\\S]*\"failed\"",
+              "say": "Declare all three variants."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `describe(e: Event): string` with an exhaustive switch (`const _x: never = e` in default); log three events",
+          "why": "",
+          "hint": "",
+          "line": "function describe(e: Event): string {\n  switch (e.type) {\n    case \"paid\":\n      return `paid $${e.amount}`;\n    case \"refunded\":\n      return `refunded $${e.amount}`;\n    case \"failed\":\n      return `failed: ${e.reason}`;\n    default: {\n      const _x: never = e;\n      return _x;\n    }\n  }\n}\nconst events: Event[] = [\n  { type: \"paid\", amount: 24 },\n  { type: \"refunded\", amount: 9 },\n  { type: \"failed\", reason: \"card declined\" },\n];\nfor (const e of events) console.log(describe(e));",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "events",
+              "expect": "paid $24\nrefunded $9\nfailed: card declined"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Sensor messages",
+      "prompt": "Declare `type Msg = { kind: \"temp\"; c: number } | { kind: \"boost\"; bar: number };`. Write `show(m: Msg): string` with a switch returning `` `${m.c}°C` `` or `` `${m.bar} bar` ``. Log both.",
+      "requirements": [
+        "Shows `90°C` then `1.2 bar`"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "type Msg = { kind: \"temp\"; c: number } | { kind: \"boost\"; bar: number };\nfunction show(m: Msg): string {\n  switch (m.kind) {\n    case \"temp\":\n      return `${m.c}°C`;\n    case \"boost\":\n      return `${m.bar} bar`;\n  }\n}\nconsole.log(show({ kind: \"temp\", c: 90 }));\nconsole.log(show({ kind: \"boost\", bar: 1.2 }));\n",
+      "uses": [
+        "ts.discriminated",
+        "ts.alias",
+        "ts.fn-types"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `90°C` then `1.2 bar`",
+          "expect": "90°C\n1.2 bar"
+        }
+      ],
+      "hints": [
+        "switch on `m.kind`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What makes a union \"discriminated\"?",
+      "back": "Every member shares a literal tag property."
+    }
+  ]
+}

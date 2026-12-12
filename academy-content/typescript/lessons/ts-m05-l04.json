@@ -1,0 +1,248 @@
+{
+  "id": "ts-m05-l04",
+  "course": "typescript",
+  "module": "ts-m05",
+  "title": "Conditional types",
+  "minutes": 15,
+  "lang": "typescript",
+  "teaches": [
+    "ts.conditional"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Types with if/else",
+      "body": "```ts\ntype IsString<T> = T extends string ? \"yes\" : \"no\";\ntype A = IsString<\"rx\">;   // \"yes\"\n```\n\n`infer` pulls a type out of another:\n\n```ts\ntype ElementOf<T> = T extends (infer E)[] ? E : never;\ntype L = ElementOf<number[]>;   // number\n```\n\nLibrary authors use these heavily; app code needs them occasionally."
+    },
+    {
+      "type": "read",
+      "title": "Unwrapping a promise type",
+      "lines": [
+        {
+          "code": "type Unwrap<T> = T extends Promise<infer V> ? V : T;",
+          "explain": "Built in as `Awaited<T>`."
+        },
+        {
+          "code": "type X = Unwrap<Promise<number>>;",
+          "explain": "number"
+        },
+        {
+          "code": "const x: X = 58;",
+          "explain": ""
+        },
+        {
+          "code": "console.log(typeof x);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`number`",
+              "`object`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "number"
+    },
+    {
+      "type": "teach",
+      "title": "Distribution over unions",
+      "body": "Conditional types apply to each member of a union separately:\n\n```ts\ntype NoNull<T> = T extends null | undefined ? never : T;\ntype S = NoNull<string | null>;   // string\n```\n\nThat's how `NonNullable` and `Exclude<T, U>` work."
+    },
+    {
+      "type": "read",
+      "title": "Exclude",
+      "lines": [
+        {
+          "code": "type Tyre = \"soft\" | \"medium\" | \"hard\" | \"wet\";",
+          "explain": ""
+        },
+        {
+          "code": "type Dry = Exclude<Tyre, \"wet\">;",
+          "explain": "\"soft\" | \"medium\" | \"hard\""
+        },
+        {
+          "code": "const t: Dry = \"hard\";",
+          "explain": "`\"wet\"` would not compile."
+        },
+        {
+          "code": "console.log(t);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`hard`",
+              "`wet`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "hard"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `infer` do?",
+          "options": [
+            "Captures a type inside a conditional",
+            "Runs code"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "`Exclude<\"a\" | \"b\", \"a\">` is...",
+          "options": [
+            "`\"b\"`",
+            "`\"a\"`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Element types",
+      "goal": "```\n117\nRX-7, S13\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.conditional",
+        "ts.generic-fn",
+        "ts.alias"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `type ElementOf<T> = T extends (infer E)[] ? E : never;`",
+          "why": "",
+          "hint": "",
+          "line": "type ElementOf<T> = T extends (infer E)[] ? E : never;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "infer",
+              "regex": "infer\\s+E",
+              "say": "Use `infer E`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Declare `laps = [58, 59]` and `type Lap = ElementOf<typeof laps>;` then sum with a `Lap` accumulator",
+          "why": "",
+          "hint": "",
+          "line": "const laps = [58, 59];\ntype Lap = ElementOf<typeof laps>;\nlet total: Lap = 0;\nfor (const l of laps) total += l;\nconsole.log(total);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "sum",
+              "expect": "117"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Declare `cars = [\"RX-7\", \"S13\"]`, `type Car = ElementOf<typeof cars>;`, and log them joined",
+          "why": "",
+          "hint": "",
+          "line": "const cars = [\"RX-7\", \"S13\"];\ntype Car = ElementOf<typeof cars>;\nconst list: Car[] = cars;\nconsole.log(list.join(\", \"));",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "cars",
+              "expect": "117\nRX-7, S13"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Dry tyres only",
+      "prompt": "Declare `type Tyre = \"soft\" | \"hard\" | \"wet\";` and `type Dry = Exclude<Tyre, \"wet\">;`. Write `pick(t: Dry): string` returning `` `fit ${t}` `` and log `pick(\"soft\")`.",
+      "requirements": [
+        "Shows `fit soft`",
+        "Uses Exclude"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "type Tyre = \"soft\" | \"hard\" | \"wet\";\ntype Dry = Exclude<Tyre, \"wet\">;\nfunction pick(t: Dry): string {\n  return `fit ${t}`;\n}\nconsole.log(pick(\"soft\"));\n",
+      "uses": [
+        "ts.conditional",
+        "ts.union",
+        "ts.fn-types"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `fit soft`",
+          "expect": "fit soft"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses Exclude",
+          "regex": "Exclude\\s*<\\s*Tyre",
+          "say": "Use Exclude."
+        }
+      ],
+      "hints": [
+        "`Exclude<Tyre, \"wet\">`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Give an example of a conditional type.",
+      "back": "`T extends string ? \"yes\" : \"no\"`."
+    }
+  ]
+}

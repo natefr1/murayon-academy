@@ -1,0 +1,214 @@
+{
+  "id": "ts-m04-l03",
+  "course": "typescript",
+  "module": "ts-m04",
+  "title": "Constraints",
+  "minutes": 12,
+  "lang": "typescript",
+  "teaches": [
+    "ts.constraints"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Limiting what T can be",
+      "body": "Sometimes T must have something. `extends` adds a **constraint**:\n\n```ts\nfunction longest<T extends { length: number }>(a: T, b: T): T {\n  return a.length >= b.length ? a : b;\n}\n```\n\nStrings and arrays both have `length`, so both work; a number would be rejected."
+    },
+    {
+      "type": "read",
+      "title": "Constraint on a property",
+      "lines": [
+        {
+          "code": "function fastest<T extends { secs: number }>(items: T[]): T {",
+          "explain": ""
+        },
+        {
+          "code": "  return items.reduce((a, b) => (b.secs < a.secs ? b : a));",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "const f = fastest([{ name: \"Ava\", secs: 58 }, { name: \"Sam\", secs: 57 }]);",
+          "explain": "f keeps its full type, including name."
+        },
+        {
+          "code": "console.log(f.name);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`Sam`",
+              "A type error"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "Sam"
+    },
+    {
+      "type": "teach",
+      "title": "Why not just use the interface?",
+      "body": "`fastest(items: { secs: number }[])` would work but return `{ secs: number }`, losing `name`. With `T extends ...`, you require `secs` **and** keep every other property."
+    },
+    {
+      "type": "read",
+      "title": "Strings and arrays",
+      "lines": [
+        {
+          "code": "const longest = <T extends { length: number }>(a: T, b: T): T => (a.length >= b.length ? a : b);",
+          "explain": ""
+        },
+        {
+          "code": "console.log(longest(\"RX-7\", \"Supra\"), longest([1, 2], [3]));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`Supra [ 1, 2 ]`",
+              "`RX-7 [ 3 ]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "Supra [ 1, 2 ]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "`T extends { id: number }` means...",
+          "options": [
+            "T must have a number id",
+            "T is a class"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Advantage over a plain interface parameter?",
+          "options": [
+            "Keeps the caller's full type",
+            "Faster"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Cheapest item",
+      "goal": "```\nseat 300\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.constraints",
+        "ts.generic-fn"
+      ],
+      "steps": [
+        {
+          "goal": "Write `cheapest<T extends { price: number }>(items: T[]): T` using reduce",
+          "why": "",
+          "hint": "",
+          "line": "function cheapest<T extends { price: number }>(items: T[]): T {\n  return items.reduce((a, b) => (b.price < a.price ? b : a));\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "constraint",
+              "regex": "T\\s+extends\\s*\\{\\s*price\\s*:\\s*number\\s*\\}",
+              "say": "Constrain T."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Call it on turbo 900 and seat 300 (each with a `name`); log `name price`",
+          "why": "",
+          "hint": "",
+          "line": "const c = cheapest([{ name: \"turbo\", price: 900 }, { name: \"seat\", price: 300 }]);\nconsole.log(c.name, c.price);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "cheap",
+              "expect": "seat 300"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Newest record",
+      "prompt": "Write `newest<T extends { year: number }>(items: T[]): T` returning the item with the largest `year`. Call it on `[{ model: \"FC\", year: 1989 }, { model: \"FD\", year: 1993 }]` and log `.model`.",
+      "requirements": [
+        "Shows `FD`",
+        "Uses a constraint"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "function newest<T extends { year: number }>(items: T[]): T {\n  return items.reduce((a, b) => (b.year > a.year ? b : a));\n}\nconsole.log(newest([{ model: \"FC\", year: 1989 }, { model: \"FD\", year: 1993 }]).model);\n",
+      "uses": [
+        "ts.constraints",
+        "ts.generic-fn"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `FD`",
+          "expect": "FD"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses a constraint",
+          "regex": "T\\s+extends\\s*\\{\\s*year\\s*:\\s*number\\s*\\}",
+          "say": "Constrain T."
+        }
+      ],
+      "hints": [
+        "Same shape as cheapest."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does `T extends X` do in a generic?",
+      "back": "Requires T to have X's shape while keeping T's full type."
+    }
+  ]
+}

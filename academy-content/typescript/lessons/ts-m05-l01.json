@@ -1,0 +1,220 @@
+{
+  "id": "ts-m05-l01",
+  "course": "typescript",
+  "module": "ts-m05",
+  "title": "Utility types",
+  "minutes": 12,
+  "lang": "typescript",
+  "teaches": [
+    "ts.utility"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Transforming existing types",
+      "body": "Instead of writing near-duplicate types, derive them:\n\n```ts\ntype Car = { id: number; model: string; hp: number };\ntype CarUpdate = Partial<Omit<Car, \"id\">>;   // { model?; hp? }\ntype CarCard = Pick<Car, \"model\" | \"hp\">;\ntype FrozenCar = Readonly<Car>;\n```\n\nChange `Car` once and all of them follow."
+    },
+    {
+      "type": "read",
+      "title": "Partial for updates",
+      "lines": [
+        {
+          "code": "type Car = { id: number; model: string; hp: number };",
+          "explain": ""
+        },
+        {
+          "code": "const update = (car: Car, changes: Partial<Omit<Car, \"id\">>): Car => ({ ...car, ...changes });",
+          "explain": ""
+        },
+        {
+          "code": "const tuned = update({ id: 1, model: \"RX-7\", hp: 255 }, { hp: 320 });",
+          "explain": ""
+        },
+        {
+          "code": "console.log(tuned.model, tuned.hp);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`RX-7 320`",
+              "`undefined 320`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "RX-7 320"
+    },
+    {
+      "type": "teach",
+      "title": "More helpers",
+      "body": "- `Required<T>`: removes `?`.\n- `ReturnType<typeof fn>`: the type a function returns.\n- `Parameters<typeof fn>`: a tuple of its parameter types.\n- `NonNullable<T>`: removes null and undefined."
+    },
+    {
+      "type": "read",
+      "title": "ReturnType",
+      "lines": [
+        {
+          "code": "function makeLap(driver: string, secs: number) { return { driver, secs, at: 0 }; }",
+          "explain": ""
+        },
+        {
+          "code": "type Lap = ReturnType<typeof makeLap>;",
+          "explain": "Derived from the function; no separate declaration."
+        },
+        {
+          "code": "const l: Lap = makeLap(\"Ava\", 58);",
+          "explain": ""
+        },
+        {
+          "code": "console.log(Object.keys(l).length);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`3`",
+              "`2`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "3"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "`Partial<T>` makes...",
+          "options": [
+            "every property optional",
+            "every property readonly"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "`Omit<Car, \"id\">` is...",
+          "options": [
+            "Car without id",
+            "only id"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Create and update",
+      "goal": "```\n#1 RX-7 255\n#1 RX-7 320\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.utility",
+        "ts.alias",
+        "ts.fn-types"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `type Car = { id: number; model: string; hp: number };`, `type NewCar = Omit<Car, \"id\">;` and `type CarPatch = Partial<NewCar>;`",
+          "why": "",
+          "hint": "",
+          "line": "type Car = { id: number; model: string; hp: number };\ntype NewCar = Omit<Car, \"id\">;\ntype CarPatch = Partial<NewCar>;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "utilities",
+              "regex": "Omit\\s*<\\s*Car\\s*,\\s*\"id\"\\s*>[\\s\\S]*Partial\\s*<\\s*NewCar\\s*>",
+              "say": "Use Omit and Partial."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `create(c: NewCar): Car` (id 1) and `patch(car: Car, p: CarPatch): Car`; log before and after patching hp 320",
+          "why": "",
+          "hint": "",
+          "line": "const create = (c: NewCar): Car => ({ id: 1, ...c });\nconst patch = (car: Car, p: CarPatch): Car => ({ ...car, ...p });\nconst show = (c: Car): string => `#${c.id} ${c.model} ${c.hp}`;\nconst car = create({ model: \"RX-7\", hp: 255 });\nconsole.log(show(car));\nconsole.log(show(patch(car, { hp: 320 })));",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "both",
+              "expect": "#1 RX-7 255\n#1 RX-7 320"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Public profile",
+      "prompt": "Declare `type User = { id: number; name: string; email: string; password: string };` and `type PublicUser = Omit<User, \"password\" | \"email\">;`. Write `toPublic(u: User): PublicUser` returning `{ id: u.id, name: u.name }` and log `Object.keys(...)` of the result.",
+      "requirements": [
+        "Shows `[ 'id', 'name' ]`",
+        "Uses Omit"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "type User = { id: number; name: string; email: string; password: string };\ntype PublicUser = Omit<User, \"password\" | \"email\">;\nfunction toPublic(u: User): PublicUser {\n  return { id: u.id, name: u.name };\n}\nconsole.log(Object.keys(toPublic({ id: 1, name: \"Nathan\", email: \"n@x.com\", password: \"secret\" })));\n",
+      "uses": [
+        "ts.utility",
+        "ts.alias",
+        "ts.fn-types"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `[ 'id', 'name' ]`",
+          "expect": "[ 'id', 'name' ]"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses Omit",
+          "regex": "Omit\\s*<\\s*User",
+          "say": "Use Omit."
+        }
+      ],
+      "hints": [
+        "Never leak password."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why use utility types?",
+      "back": "Derive related types from one source so they stay in sync."
+    }
+  ]
+}

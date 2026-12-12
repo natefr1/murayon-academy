@@ -1,0 +1,224 @@
+{
+  "id": "ts-m04-l04",
+  "course": "typescript",
+  "module": "ts-m04",
+  "title": "keyof and indexed access",
+  "minutes": 15,
+  "lang": "typescript",
+  "teaches": [
+    "ts.keyof"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Types from keys",
+      "body": "`keyof T` is the union of T's property names:\n\n```ts\ntype Car = { model: string; hp: number };\ntype CarKey = keyof Car;     // \"model\" | \"hp\"\ntype Hp = Car[\"hp\"];         // number (indexed access)\n```\n\nTogether they let you write a type-safe \"get property\" function."
+    },
+    {
+      "type": "read",
+      "title": "A safe getter",
+      "lines": [
+        {
+          "code": "function get<T, K extends keyof T>(obj: T, key: K): T[K] {",
+          "explain": "`T[K]` is the type of that property."
+        },
+        {
+          "code": "  return obj[key];",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "const car = { model: \"RX-7\", hp: 255 };",
+          "explain": ""
+        },
+        {
+          "code": "console.log(get(car, \"hp\") + 1);",
+          "explain": "Returns number; `get(car, \"colour\")` would not compile.",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`256`",
+              "`2551`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "256"
+    },
+    {
+      "type": "teach",
+      "title": "Plucking a column",
+      "body": "```ts\nfunction pluck<T, K extends keyof T>(items: T[], key: K): T[K][] {\n  return items.map((i) => i[key]);\n}\n```\n\n`pluck(laps, \"secs\")` is `number[]`; a typo in the key is a compile error."
+    },
+    {
+      "type": "read",
+      "title": "typeof for values",
+      "lines": [
+        {
+          "code": "const defaults = { laps: 10, tyre: \"soft\" };",
+          "explain": ""
+        },
+        {
+          "code": "type Settings = typeof defaults;",
+          "explain": "`typeof` in a type position reads a value's type."
+        },
+        {
+          "code": "const mine: Settings = { laps: 20, tyre: \"hard\" };",
+          "explain": ""
+        },
+        {
+          "code": "console.log(Object.keys(mine).join(\",\"));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`laps,tyre`",
+              "`20,hard`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "laps,tyre"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "`keyof { a: 1; b: 2 }` is...",
+          "options": [
+            "`\"a\" | \"b\"`",
+            "`1 | 2`"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "`Car[\"hp\"]` is called...",
+          "options": [
+            "an indexed access type",
+            "a tuple"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Pluck and sum",
+      "goal": "```\n[ 'Ava', 'Sam' ]\n115\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.keyof",
+        "ts.generic-fn",
+        "ts.constraints"
+      ],
+      "steps": [
+        {
+          "goal": "Write `pluck<T, K extends keyof T>(items: T[], key: K): T[K][]`",
+          "why": "",
+          "hint": "",
+          "line": "function pluck<T, K extends keyof T>(items: T[], key: K): T[K][] {\n  return items.map((i) => i[key]);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "keyof",
+              "regex": "K\\s+extends\\s+keyof\\s+T",
+              "say": "Constrain K to keyof T."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Pluck `driver` and `secs` from Ava 58 / Sam 57; log the names and the summed times",
+          "why": "",
+          "hint": "",
+          "line": "const laps = [{ driver: \"Ava\", secs: 58 }, { driver: \"Sam\", secs: 57 }];\nconsole.log(pluck(laps, \"driver\"));\nconsole.log(pluck(laps, \"secs\").reduce((a, b) => a + b, 0));",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "pluck",
+              "expect": "[ 'Ava', 'Sam' ]\n115"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Safe setter",
+      "prompt": "Write `set<T, K extends keyof T>(obj: T, key: K, value: T[K]): T` returning `{ ...obj, [key]: value }`. Use it to change `{ model: \"RX-7\", hp: 255 }` to hp 300 and log `.hp`.",
+      "requirements": [
+        "Shows `300`",
+        "Uses keyof"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "function set<T, K extends keyof T>(obj: T, key: K, value: T[K]): T {\n  return { ...obj, [key]: value };\n}\nconsole.log(set({ model: \"RX-7\", hp: 255 }, \"hp\", 300).hp);\n",
+      "uses": [
+        "ts.keyof",
+        "ts.generic-fn",
+        "ts.constraints"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `300`",
+          "expect": "300"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses keyof",
+          "regex": "K\\s+extends\\s+keyof\\s+T",
+          "say": "Constrain K."
+        }
+      ],
+      "hints": [
+        "`value: T[K]`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does `keyof T` give?",
+      "back": "A union of T's property names."
+    }
+  ]
+}

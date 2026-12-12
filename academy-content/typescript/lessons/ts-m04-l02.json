@@ -1,0 +1,215 @@
+{
+  "id": "ts-m04-l02",
+  "course": "typescript",
+  "module": "ts-m04",
+  "title": "Generic types",
+  "minutes": 12,
+  "lang": "typescript",
+  "teaches": [
+    "ts.generic-type"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Types with parameters",
+      "body": "Interfaces and aliases take type parameters too:\n\n```ts\ninterface Box<T> { value: T; }\ntype Result<T> = { ok: true; data: T } | { ok: false; error: string };\n```\n\nYou've already used built-in generics: `Array<T>`, `Map<K, V>`, `Promise<T>`, `Record<K, V>`."
+    },
+    {
+      "type": "read",
+      "title": "A Result type",
+      "lines": [
+        {
+          "code": "type Result<T> = { ok: true; data: T } | { ok: false; error: string };",
+          "explain": ""
+        },
+        {
+          "code": "const good: Result<number> = { ok: true, data: 58 };",
+          "explain": ""
+        },
+        {
+          "code": "const bad: Result<number> = { ok: false, error: \"no laps\" };",
+          "explain": ""
+        },
+        {
+          "code": "for (const r of [good, bad]) console.log(r.ok ? r.data : r.error);",
+          "explain": "Checking `ok` narrows the union.",
+          "predict": {
+            "question": "Second line shown?",
+            "options": [
+              "`no laps`",
+              "`undefined`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "58\nno laps"
+    },
+    {
+      "type": "teach",
+      "title": "Built-in utility generics",
+      "body": "- `Record<string, number>`: object with string keys and number values.\n- `Partial<T>`: every property optional.\n- `Readonly<T>`: every property readonly.\n- `Pick<T, \"a\" | \"b\">` / `Omit<T, \"c\">`: choose properties.\n\nMore in Module 5."
+    },
+    {
+      "type": "read",
+      "title": "Record",
+      "lines": [
+        {
+          "code": "const best: Record<string, number> = { Ava: 58, Sam: 57 };",
+          "explain": ""
+        },
+        {
+          "code": "best[\"Lee\"] = 60;",
+          "explain": ""
+        },
+        {
+          "code": "console.log(Object.keys(best).length);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`3`",
+              "`2`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "3"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is `Promise<string>`?",
+          "options": [
+            "A generic type: a promise of a string",
+            "A string"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "`Record<string, number>` describes...",
+          "options": [
+            "an array",
+            "an object with string keys and number values"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Safe division",
+      "goal": "```\n58\nerror: no laps\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.generic-type",
+        "ts.narrowing",
+        "ts.fn-types"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `type Result<T> = { ok: true; data: T } | { ok: false; error: string };`",
+          "why": "",
+          "hint": "",
+          "line": "type Result<T> = { ok: true; data: T } | { ok: false; error: string };",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "type",
+              "regex": "type\\s+Result\\s*<\\s*T\\s*>\\s*=",
+              "say": "Declare the generic type."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `average(laps: number[]): Result<number>` (error `\"no laps\"` if empty); log both cases",
+          "why": "",
+          "hint": "",
+          "line": "function average(laps: number[]): Result<number> {\n  if (laps.length === 0) return { ok: false, error: \"no laps\" };\n  return { ok: true, data: laps.reduce((a, b) => a + b, 0) / laps.length };\n}\nfor (const r of [average([57, 59]), average([])]) {\n  console.log(r.ok ? r.data : `error: ${r.error}`);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "results",
+              "expect": "58\nerror: no laps"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Generic box",
+      "prompt": "Declare `interface Box<T> { label: string; value: T; }`. Create `Box<number>` (label \"hp\", value 255) and `Box<string>` (label \"model\", value \"RX-7\"). Log `` `${b.label}=${b.value}` `` for each.",
+      "requirements": [
+        "Shows `hp=255` then `model=RX-7`",
+        "Declares a generic interface"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "interface Box<T> {\n  label: string;\n  value: T;\n}\nconst a: Box<number> = { label: \"hp\", value: 255 };\nconst b: Box<string> = { label: \"model\", value: \"RX-7\" };\nconsole.log(`${a.label}=${a.value}`);\nconsole.log(`${b.label}=${b.value}`);\n",
+      "uses": [
+        "ts.generic-type",
+        "ts.interface"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `hp=255` then `model=RX-7`",
+          "expect": "hp=255\nmodel=RX-7"
+        },
+        {
+          "kind": "pattern",
+          "name": "Declares a generic interface",
+          "regex": "interface\\s+Box\\s*<\\s*T\\s*>",
+          "say": "Declare `Box<T>`."
+        }
+      ],
+      "hints": [
+        "`Box<number>`, `Box<string>`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Name three built-in generic types.",
+      "back": "Array<T>, Map<K, V>, Promise<T> (also Record, Partial...)."
+    }
+  ]
+}
