@@ -1,0 +1,255 @@
+{
+  "id": "java-m09-l02",
+  "course": "java",
+  "module": "java-m09",
+  "title": "Streams",
+  "minutes": 15,
+  "lang": "java",
+  "teaches": [
+    "java.streams"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Pipelines over data",
+      "body": "```java\nList<String> fast = laps.stream()\n    .filter(l -> l.secs() < 59)\n    .sorted(Comparator.comparingInt(Lap::secs))\n    .map(Lap::driver)\n    .toList();\nint total = laps.stream().mapToInt(Lap::secs).sum();\n```\n\nStreams are lazy: nothing runs until a **terminal** operation (`toList`, `sum`, `count`, `collect`, `forEach`)."
+    },
+    {
+      "type": "read",
+      "title": "Pipeline",
+      "lines": [
+        {
+          "code": "import java.util.List;",
+          "explain": ""
+        },
+        {
+          "code": "public class Main {",
+          "explain": "Every Java program lives in a class; the file is Main.java."
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        List<Integer> laps = List.of(58, 61, 57, 59);",
+          "explain": ""
+        },
+        {
+          "code": "        System.out.println(laps.stream().filter(t -> t < 60).map(t -> t * 1000).toList());",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`[58000, 57000, 59000]`",
+              "`[58, 57, 59]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "[58000, 57000, 59000]"
+    },
+    {
+      "type": "teach",
+      "title": "Grouping",
+      "body": "`Collectors.groupingBy(Lap::driver, Collectors.counting())` builds a `Map<String, Long>`; `averagingInt`, `minBy` and `joining(\", \")` are other collectors."
+    },
+    {
+      "type": "read",
+      "title": "groupingBy",
+      "lines": [
+        {
+          "code": "import java.util.List;",
+          "explain": ""
+        },
+        {
+          "code": "import java.util.Map;",
+          "explain": ""
+        },
+        {
+          "code": "import java.util.TreeMap;",
+          "explain": ""
+        },
+        {
+          "code": "import java.util.stream.Collectors;",
+          "explain": ""
+        },
+        {
+          "code": "public class Main {",
+          "explain": ""
+        },
+        {
+          "code": "    record Lap(String driver, int secs) {}",
+          "explain": ""
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        List<Lap> laps = List.of(new Lap(\"Ava\", 58), new Lap(\"Sam\", 57), new Lap(\"Ava\", 56));",
+          "explain": ""
+        },
+        {
+          "code": "        Map<String, Long> counts = laps.stream().collect(Collectors.groupingBy(Lap::driver, TreeMap::new, Collectors.counting()));",
+          "explain": "TreeMap::new keeps keys sorted."
+        },
+        {
+          "code": "        System.out.println(counts);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`{Ava=2, Sam=1}`",
+              "`{Sam=1, Ava=2}`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "{Ava=2, Sam=1}"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "When does a stream pipeline run?",
+          "options": [
+            "At the terminal operation",
+            "At filter()"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Sum ints from objects?",
+          "options": [
+            "`mapToInt(...).sum()`",
+            "`map(...).sum()`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Session report",
+      "goal": "```\nfast: Ava, Sam, Ava\ntotal: 231\nbest by driver: {Ava=56, Lee=60, Sam=57}\n```",
+      "file": "Main.java",
+      "start": "import java.util.Comparator;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport java.util.stream.Collectors;\n\npublic class Main {",
+      "uses": [
+        "java.streams",
+        "java.record",
+        "java.lambda"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `record Lap(String driver, int secs) {}`",
+          "why": "",
+          "hint": "",
+          "line": "    record Lap(String driver, int secs) {}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "rec",
+              "regex": "record\\s+Lap",
+              "say": "Declare Lap."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "With streams: names of laps under 59 sorted by time, the total, and best per driver with `Collectors.toMap(..., Math::min, TreeMap::new)`",
+          "why": "",
+          "hint": "",
+          "line": "    public static void main(String[] args) {\n        List<Lap> laps = List.of(new Lap(\"Ava\", 58), new Lap(\"Sam\", 57), new Lap(\"Lee\", 60), new Lap(\"Ava\", 56));\n        String fast = laps.stream()\n            .filter(l -> l.secs() < 59)\n            .sorted(Comparator.comparingInt(Lap::secs))\n            .map(Lap::driver)\n            .collect(Collectors.joining(\", \"));\n        System.out.println(\"fast: \" + fast);\n        System.out.println(\"total: \" + laps.stream().mapToInt(Lap::secs).sum());\n        Map<String, Integer> best = laps.stream().collect(Collectors.toMap(Lap::driver, Lap::secs, Math::min, TreeMap::new));\n        System.out.println(\"best by driver: \" + best);\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "report",
+              "expect": "fast: Ava, Sam, Ava\ntotal: 231\nbest by driver: {Ava=56, Lee=60, Sam=57}"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Even squares",
+      "prompt": "Using `IntStream.rangeClosed(1, 10)`, keep even numbers, square them, and print them joined with spaces: `4 16 36 64 100`.",
+      "requirements": [
+        "Prints `4 16 36 64 100`"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "import java.util.stream.Collectors;\nimport java.util.stream.IntStream;\n\npublic class Main {\n    public static void main(String[] args) {\n        String out = IntStream.rangeClosed(1, 10)\n            .filter(n -> n % 2 == 0)\n            .map(n -> n * n)\n            .mapToObj(String::valueOf)\n            .collect(Collectors.joining(\" \"));\n        System.out.println(out);\n    }\n}\n",
+      "uses": [
+        "java.streams"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `4 16 36 64 100`",
+          "expect": "4 16 36 64 100"
+        }
+      ],
+      "hints": [
+        "`mapToObj(String::valueOf)` before joining."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a terminal operation?",
+      "back": "The step (toList, sum, collect...) that makes a stream actually run."
+    }
+  ]
+}

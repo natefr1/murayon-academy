@@ -1,0 +1,225 @@
+{
+  "id": "java-m10-l03",
+  "course": "java",
+  "module": "java-m10",
+  "title": "Databases with JDBC",
+  "minutes": 15,
+  "lang": "java",
+  "teaches": [
+    "java.jdbc"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Talking to SQL databases",
+      "body": "**JDBC** is Java's database API. With a driver (Postgres, MySQL, SQLite) on the classpath:\n\n```java\ntry (Connection c = DriverManager.getConnection(url, user, pass);\n     PreparedStatement ps = c.prepareStatement(\"SELECT driver, secs FROM laps WHERE secs < ?\")) {\n    ps.setInt(1, 59);\n    try (ResultSet rs = ps.executeQuery()) {\n        while (rs.next()) System.out.println(rs.getString(\"driver\"));\n    }\n}\n```\n\n**Always** use `PreparedStatement` with `?` placeholders: string-building SQL invites **SQL injection**."
+    },
+    {
+      "type": "read",
+      "title": "Insert (reference)",
+      "lines": [
+        {
+          "code": "String sql = \"INSERT INTO laps(driver, secs) VALUES (?, ?)\";",
+          "explain": ""
+        },
+        {
+          "code": "try (PreparedStatement ps = conn.prepareStatement(sql)) {",
+          "explain": ""
+        },
+        {
+          "code": "    ps.setString(1, lap.driver());",
+          "explain": "Values are sent separately from the SQL text."
+        },
+        {
+          "code": "    ps.setInt(2, lap.secs());",
+          "explain": ""
+        },
+        {
+          "code": "    ps.executeUpdate();",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "intro": "Read along (needs a database driver)."
+    },
+    {
+      "type": "teach",
+      "title": "Repositories",
+      "body": "Hide SQL behind an interface: `interface LapRepository { void save(Lap l); List<Lap> byDriver(String d); }`. Production uses `JdbcLapRepository`; tests use `InMemoryLapRepository`. Spring Data (Module 14) can generate repositories for you."
+    },
+    {
+      "type": "read",
+      "title": "Why placeholders",
+      "lines": [
+        {
+          "code": "public class Main {",
+          "explain": "Every Java program lives in a class; the file is Main.java."
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        String evil = \"x' OR '1'='1\";",
+          "explain": ""
+        },
+        {
+          "code": "        String unsafe = \"SELECT * FROM users WHERE name = '\" + evil + \"'\";",
+          "explain": "Concatenation changes the query's meaning."
+        },
+        {
+          "code": "        System.out.println(unsafe);",
+          "explain": "",
+          "predict": {
+            "question": "Does this query return every user?",
+            "options": [
+              "Yes: OR '1'='1' is always true",
+              "No"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "SELECT * FROM users WHERE name = 'x' OR '1'='1'"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "How do you prevent SQL injection in JDBC?",
+          "options": [
+            "PreparedStatement with ? placeholders",
+            "Escaping by hand"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why put SQL behind a repository interface?",
+          "options": [
+            "Swap implementations and test without a DB",
+            "Speed"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "In-memory repository",
+      "goal": "```\nAva: [58, 56]\nSam: [57]\n```",
+      "file": "Main.java",
+      "start": "import java.util.ArrayList;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\n\npublic class Main {",
+      "uses": [
+        "java.jdbc",
+        "java.interface",
+        "java.map",
+        "java.record"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `record Lap(String driver, int secs) {}` and `interface LapRepository { void save(Lap l); List<Integer> timesFor(String driver); }`",
+          "why": "",
+          "hint": "",
+          "line": "    record Lap(String driver, int secs) {}\n\n    interface LapRepository {\n        void save(Lap l);\n\n        List<Integer> timesFor(String driver);\n    }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "repo",
+              "regex": "interface\\s+LapRepository",
+              "say": "Declare the interface."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "Write `InMemoryLapRepository` with a `Map<String, List<Integer>>` and use it",
+          "why": "",
+          "hint": "",
+          "line": "    static class InMemoryLapRepository implements LapRepository {\n        private final Map<String, List<Integer>> data = new TreeMap<>();\n\n        public void save(Lap l) {\n            data.computeIfAbsent(l.driver(), k -> new ArrayList<>()).add(l.secs());\n        }\n\n        public List<Integer> timesFor(String driver) {\n            return data.getOrDefault(driver, List.of());\n        }\n    }\n\n    public static void main(String[] args) {\n        LapRepository repo = new InMemoryLapRepository();\n        repo.save(new Lap(\"Ava\", 58));\n        repo.save(new Lap(\"Sam\", 57));\n        repo.save(new Lap(\"Ava\", 56));\n        for (String d : List.of(\"Ava\", \"Sam\")) System.out.println(d + \": \" + repo.timesFor(d));\n    }\n}",
+          "explain": "`computeIfAbsent` creates the list the first time.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "repo",
+              "expect": "Ava: [58, 56]\nSam: [57]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Count by driver",
+      "prompt": "Write `interface Counter { void add(String key); int count(String key); }` and a `HashMap`-backed implementation. Add Ava, Sam, Ava and print `count(\"Ava\")` and `count(\"Lee\")`.",
+      "requirements": [
+        "Prints `2` then `0`"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "import java.util.HashMap;\nimport java.util.Map;\n\npublic class Main {\n    interface Counter {\n        void add(String key);\n\n        int count(String key);\n    }\n\n    static class MapCounter implements Counter {\n        private final Map<String, Integer> m = new HashMap<>();\n\n        public void add(String key) {\n            m.merge(key, 1, Integer::sum);\n        }\n\n        public int count(String key) {\n            return m.getOrDefault(key, 0);\n        }\n    }\n\n    public static void main(String[] args) {\n        Counter c = new MapCounter();\n        c.add(\"Ava\");\n        c.add(\"Sam\");\n        c.add(\"Ava\");\n        System.out.println(c.count(\"Ava\"));\n        System.out.println(c.count(\"Lee\"));\n    }\n}\n",
+      "uses": [
+        "java.jdbc",
+        "java.interface",
+        "java.map"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `2` then `0`",
+          "expect": "2\n0"
+        }
+      ],
+      "hints": [
+        "merge + getOrDefault."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is SQL injection?",
+      "back": "User input changing the meaning of a SQL query built by concatenation."
+    }
+  ]
+}

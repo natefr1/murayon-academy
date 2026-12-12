@@ -1,0 +1,254 @@
+{
+  "id": "java-m10-l01",
+  "course": "java",
+  "module": "java-m10",
+  "title": "Files",
+  "minutes": 15,
+  "lang": "java",
+  "teaches": [
+    "java.files"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "java.nio.file",
+      "body": "```java\nPath p = Path.of(\"laps.txt\");\nFiles.writeString(p, \"58\\n61\\n57\\n\");\nList<String> lines = Files.readAllLines(p);\nFiles.exists(p);\n```\n\nThese throw the checked `IOException`, so `main` declares `throws IOException` (or you catch it). For huge files, stream lines with `Files.lines(p)` inside try-with-resources."
+    },
+    {
+      "type": "read",
+      "title": "Writing then reading",
+      "lines": [
+        {
+          "code": "import java.io.IOException;",
+          "explain": ""
+        },
+        {
+          "code": "import java.nio.file.Files;",
+          "explain": ""
+        },
+        {
+          "code": "import java.nio.file.Path;",
+          "explain": ""
+        },
+        {
+          "code": "public class Main {",
+          "explain": ""
+        },
+        {
+          "code": "    public static void main(String[] args) throws IOException {",
+          "explain": "`throws IOException`: file operations can fail."
+        },
+        {
+          "code": "        Path p = Path.of(\"laps.txt\");",
+          "explain": ""
+        },
+        {
+          "code": "        Files.writeString(p, \"58\\n61\\n57\\n\");",
+          "explain": ""
+        },
+        {
+          "code": "        int sum = 0;",
+          "explain": ""
+        },
+        {
+          "code": "        for (String l : Files.readAllLines(p)) sum += Integer.parseInt(l);",
+          "explain": ""
+        },
+        {
+          "code": "        System.out.println(sum);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`176`",
+              "`586157`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "176"
+    },
+    {
+      "type": "teach",
+      "title": "Directories and paths",
+      "body": "`Path.of(\"data\", \"2026\", \"laps.csv\")` joins parts with the right separator per OS. `Files.createDirectories(dir)` makes folders; `Files.list(dir)` lists them."
+    },
+    {
+      "type": "read",
+      "title": "Paths",
+      "lines": [
+        {
+          "code": "import java.nio.file.Path;",
+          "explain": ""
+        },
+        {
+          "code": "public class Main {",
+          "explain": ""
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        Path p = Path.of(\"data\", \"laps.csv\");",
+          "explain": ""
+        },
+        {
+          "code": "        System.out.println(p.getFileName() + \" in \" + p.getParent());",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`laps.csv in data`",
+              "`data in laps.csv`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "laps.csv in data"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which exception do file methods throw?",
+          "options": [
+            "IOException (checked)",
+            "NullPointerException"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Read every line at once?",
+          "options": [
+            "`Files.readAllLines(p)`",
+            "`Files.read(p)`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Session file",
+      "goal": "```\nsaved 3 laps\nbest 57\n```",
+      "file": "Main.java",
+      "start": "import java.io.IOException;\nimport java.nio.file.Files;\nimport java.nio.file.Path;\nimport java.util.List;\n\npublic class Main {",
+      "uses": [
+        "java.files",
+        "java.list"
+      ],
+      "steps": [
+        {
+          "goal": "Write `static void save(Path p, List<Integer> laps) throws IOException` writing one lap per line",
+          "why": "",
+          "hint": "",
+          "line": "    static void save(Path p, List<Integer> laps) throws IOException {\n        StringBuilder sb = new StringBuilder();\n        for (int t : laps) sb.append(t).append(\"\\n\");\n        Files.writeString(p, sb.toString());\n    }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "save",
+              "regex": "throws\\s+IOException",
+              "say": "Declare throws IOException."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "In main (declared `throws IOException`), save three laps, read them back and print the count and best",
+          "why": "",
+          "hint": "",
+          "line": "    public static void main(String[] args) throws IOException {\n        Path p = Path.of(\"session.txt\");\n        save(p, List.of(58, 61, 57));\n        List<String> lines = Files.readAllLines(p);\n        System.out.println(\"saved \" + lines.size() + \" laps\");\n        int best = Integer.MAX_VALUE;\n        for (String l : lines) best = Math.min(best, Integer.parseInt(l));\n        System.out.println(\"best \" + best);\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "file",
+              "expect": "saved 3 laps\nbest 57"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Line counter",
+      "prompt": "Write `\"a\\nb\\nc\\n\"` to `notes.txt` with `Files.writeString`, read it back with `Files.readAllLines`, and print `3 lines`. Declare `main ... throws IOException`.",
+      "requirements": [
+        "Prints `3 lines`"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "import java.io.IOException;\nimport java.nio.file.Files;\nimport java.nio.file.Path;\n\npublic class Main {\n    public static void main(String[] args) throws IOException {\n        Path p = Path.of(\"notes.txt\");\n        Files.writeString(p, \"a\\nb\\nc\\n\");\n        System.out.println(Files.readAllLines(p).size() + \" lines\");\n    }\n}\n",
+      "uses": [
+        "java.files"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `3 lines`",
+          "expect": "3 lines"
+        }
+      ],
+      "hints": [
+        "`main(...) throws IOException`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Which package handles modern file I/O?",
+      "back": "java.nio.file (Path and Files)."
+    }
+  ]
+}

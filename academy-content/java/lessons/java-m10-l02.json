@@ -1,0 +1,240 @@
+{
+  "id": "java-m10-l02",
+  "course": "java",
+  "module": "java-m10",
+  "title": "Structured text",
+  "minutes": 12,
+  "lang": "java",
+  "teaches": [
+    "java.csv"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Parsing records",
+      "body": "CSV and similar formats: split each line, convert fields, build objects.\n\n```java\nString[] parts = line.split(\",\");\nLap lap = new Lap(parts[0].trim(), Integer.parseInt(parts[1].trim()));\n```\n\nValidate as you parse and report the line number of bad rows. For real CSV/JSON use libraries (Jackson, OpenCSV); the principle is the same: text at the boundary, typed objects inside."
+    },
+    {
+      "type": "read",
+      "title": "split",
+      "lines": [
+        {
+          "code": "public class Main {",
+          "explain": "Every Java program lives in a class; the file is Main.java."
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        String[] parts = \"Ava, 58, soft\".split(\",\");",
+          "explain": ""
+        },
+        {
+          "code": "        System.out.println(parts.length + \" \" + parts[2].trim() + \" \" + (Integer.parseInt(parts[1].trim()) + 1));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`3 soft 59`",
+              "`3  soft 581`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "3 soft 59"
+    },
+    {
+      "type": "teach",
+      "title": "Writing back out",
+      "body": "`String.join(\",\", fields)` or `String.format(\"%s,%d\", name, secs)` builds lines. Text blocks (`\"\"\"...\"\"\"`) hold multi-line sample data in code."
+    },
+    {
+      "type": "read",
+      "title": "Text block",
+      "lines": [
+        {
+          "code": "public class Main {",
+          "explain": "Every Java program lives in a class; the file is Main.java."
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        String csv = \"\"\"",
+          "explain": ""
+        },
+        {
+          "code": "            Ava,58",
+          "explain": ""
+        },
+        {
+          "code": "            Sam,57",
+          "explain": ""
+        },
+        {
+          "code": "            \"\"\";",
+          "explain": "Leading indentation is stripped."
+        },
+        {
+          "code": "        System.out.println(csv.lines().count());",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`2`",
+              "`3`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "2"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Split a line on commas?",
+          "options": [
+            "`line.split(\",\")`",
+            "`line.cut(\",\")`"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why report the line number of bad rows?",
+          "options": [
+            "So the data can be fixed",
+            "Style"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "CSV import",
+      "goal": "```\nline 3: bad secs 'fast'\nimported 2: Sam 57, Ava 58\n```",
+      "file": "Main.java",
+      "start": "import java.util.ArrayList;\nimport java.util.Comparator;\nimport java.util.List;\n\npublic class Main {",
+      "uses": [
+        "java.csv",
+        "java.record",
+        "java.exceptions",
+        "java.list"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `record Lap(String driver, int secs) {}`",
+          "why": "",
+          "hint": "",
+          "line": "    record Lap(String driver, int secs) {}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "rec",
+              "regex": "record\\s+Lap",
+              "say": "Declare Lap."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "Parse a text block of three rows (one bad), report errors with line numbers, sort and print the good ones",
+          "why": "",
+          "hint": "",
+          "line": "    public static void main(String[] args) {\n        String csv = \"\"\"\n            Ava,58\n            Sam,57\n            Lee,fast\n            \"\"\";\n        List<Lap> laps = new ArrayList<>();\n        int n = 0;\n        for (String line : csv.lines().toList()) {\n            n++;\n            String[] f = line.split(\",\");\n            try {\n                laps.add(new Lap(f[0].trim(), Integer.parseInt(f[1].trim())));\n            } catch (NumberFormatException e) {\n                System.out.println(\"line \" + n + \": bad secs '\" + f[1].trim() + \"'\");\n            }\n        }\n        laps.sort(Comparator.comparingInt(Lap::secs));\n        List<String> shown = new ArrayList<>();\n        for (Lap l : laps) shown.add(l.driver() + \" \" + l.secs());\n        System.out.println(\"imported \" + laps.size() + \": \" + String.join(\", \", shown));\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "csv",
+              "expect": "line 3: bad secs 'fast'\nimported 2: Sam 57, Ava 58"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Parts total",
+      "prompt": "Parse the text block `\"turbo,900\\nseat,300\\nwing,150\"` (write it as a text block or a normal string), summing the prices. Print `3 parts, $1350`.",
+      "requirements": [
+        "Prints `3 parts, $1350`"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "public class Main {\n    public static void main(String[] args) {\n        String data = \"turbo,900\\nseat,300\\nwing,150\";\n        int count = 0, total = 0;\n        for (String line : data.lines().toList()) {\n            String[] f = line.split(\",\");\n            total += Integer.parseInt(f[1]);\n            count++;\n        }\n        System.out.println(count + \" parts, $\" + total);\n    }\n}\n",
+      "uses": [
+        "java.csv"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `3 parts, $1350`",
+          "expect": "3 parts, $1350"
+        }
+      ],
+      "hints": [
+        "`lines()` then `split`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Where should text be turned into typed objects?",
+      "back": "At the boundary, as it is read."
+    }
+  ]
+}

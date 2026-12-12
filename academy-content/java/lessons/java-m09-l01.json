@@ -1,0 +1,241 @@
+{
+  "id": "java-m09-l01",
+  "course": "java",
+  "module": "java-m09",
+  "title": "Lambdas",
+  "minutes": 12,
+  "lang": "java",
+  "teaches": [
+    "java.lambda"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Functions as values",
+      "body": "A lambda implements a functional interface:\n\n```java\nPredicate<Integer> fast = secs -> secs < 58;\nFunction<Integer, Integer> boost = hp -> hp + 50;\nBiFunction<Integer, Integer, Integer> add = (a, b) -> a + b;\nSupplier<String> hello = () -> \"hi\";\nConsumer<String> log = msg -> System.out.println(msg);\n```\n\n**Method references** shorten lambdas: `String::toUpperCase`, `System.out::println`, `Integer::sum`. Captured local variables must be effectively final."
+    },
+    {
+      "type": "read",
+      "title": "java.util.function",
+      "lines": [
+        {
+          "code": "import java.util.function.Function;",
+          "explain": ""
+        },
+        {
+          "code": "import java.util.function.Predicate;",
+          "explain": ""
+        },
+        {
+          "code": "public class Main {",
+          "explain": "Every Java program lives in a class; the file is Main.java."
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        Predicate<Integer> fast = s -> s < 58;",
+          "explain": ""
+        },
+        {
+          "code": "        Function<Integer, Integer> boost = hp -> hp + 50;",
+          "explain": ""
+        },
+        {
+          "code": "        System.out.println(fast.test(57) + \" \" + boost.andThen(boost).apply(255));",
+          "explain": "`andThen` chains functions.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`true 355`",
+              "`true 305`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "true 355"
+    },
+    {
+      "type": "teach",
+      "title": "Comparators",
+      "body": "`Comparator.comparing(Lap::driver)` and `.thenComparingInt(Lap::secs)` build sorting rules from method references."
+    },
+    {
+      "type": "read",
+      "title": "Method references",
+      "lines": [
+        {
+          "code": "import java.util.ArrayList;",
+          "explain": ""
+        },
+        {
+          "code": "import java.util.List;",
+          "explain": ""
+        },
+        {
+          "code": "public class Main {",
+          "explain": "Every Java program lives in a class; the file is Main.java."
+        },
+        {
+          "code": "    public static void main(String[] args) {",
+          "explain": ""
+        },
+        {
+          "code": "        List<String> names = new ArrayList<>(List.of(\"sam\", \"ava\"));",
+          "explain": ""
+        },
+        {
+          "code": "        names.replaceAll(String::toUpperCase);",
+          "explain": ""
+        },
+        {
+          "code": "        names.forEach(System.out::println);",
+          "explain": ""
+        },
+        {
+          "code": "    }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "SAM\nAVA"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which interface takes a value and returns boolean?",
+          "options": [
+            "Predicate",
+            "Supplier"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "`String::toUpperCase` is a...",
+          "options": [
+            "method reference",
+            "string"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Rule engine",
+      "goal": "```\n57: fast\n61: slow\n```",
+      "file": "Main.java",
+      "start": "import java.util.List;\nimport java.util.function.Predicate;\n\npublic class Main {",
+      "uses": [
+        "java.lambda",
+        "java.list"
+      ],
+      "steps": [
+        {
+          "goal": "Write `static String classify(int secs, Predicate<Integer> isFast)` returning `fast` or `slow`",
+          "why": "",
+          "hint": "",
+          "line": "    static String classify(int secs, Predicate<Integer> isFast) {\n        return isFast.test(secs) ? \"fast\" : \"slow\";\n    }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "pred",
+              "regex": "Predicate\\s*<\\s*Integer\\s*>",
+              "say": "Take a Predicate<Integer>."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        },
+        {
+          "goal": "Classify 57 and 61 with a lambda using a captured `target = 59`",
+          "why": "",
+          "hint": "",
+          "line": "    public static void main(String[] args) {\n        int target = 59;\n        for (int t : List.of(57, 61)) System.out.println(t + \": \" + classify(t, s -> s < target));\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "rules",
+              "expect": "57: fast\n61: slow"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "\\bsystem\\.out|System\\.Out|System\\.out\\.Println",
+              "say": "It is `System.out.println(...)`: capital S, lowercase out and println."
+            },
+            {
+              "regex": "console\\.log|\\bprint\\(",
+              "say": "Show output with `System.out.println(...)`."
+            },
+            {
+              "regex": "\\bstring\\s+\\w+\\s*=",
+              "say": "`String` starts with a capital S."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Compose",
+      "prompt": "Create `Function<Integer, Integer> doubleIt = x -> x * 2;` and `Function<Integer, Integer> plusOne = x -> x + 1;`. Print `doubleIt.andThen(plusOne).apply(5)` and `doubleIt.compose(plusOne).apply(5)`.",
+      "requirements": [
+        "Prints `11` then `12`"
+      ],
+      "file": "Main.java",
+      "start": "",
+      "solution": "import java.util.function.Function;\n\npublic class Main {\n    public static void main(String[] args) {\n        Function<Integer, Integer> doubleIt = x -> x * 2;\n        Function<Integer, Integer> plusOne = x -> x + 1;\n        System.out.println(doubleIt.andThen(plusOne).apply(5));\n        System.out.println(doubleIt.compose(plusOne).apply(5));\n    }\n}\n",
+      "uses": [
+        "java.lambda"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `11` then `12`",
+          "expect": "11\n12"
+        }
+      ],
+      "hints": [
+        "compose runs the argument first."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a functional interface?",
+      "back": "An interface with one abstract method, implementable by a lambda."
+    }
+  ]
+}
