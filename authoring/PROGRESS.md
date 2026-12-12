@@ -15,7 +15,7 @@ Rules: (teach, read)+ → quiz → type-along → assignment. Teach ≤120 words
 Generic helpers: `authoring/v2lib.py`. Each course has `authoring/v2_<course>.py` (sets COURSE, COMMON mistakes, probe format)
 and module files in `authoring/<short>/mNN.py`, included in name order. Verify: `npm run content:check -- academy-content --course <id>`.
 
-- JavaScript (`v2_javascript.py`, `js/`): [x] M01 essentials (8)  [x] M02-M09 (57 lessons total)  [ ] M10 Node.js ... M18
+- JavaScript (`v2_javascript.py`, `js/`): [x] M01 essentials (8)  [x] M01-M12 (71 lessons)  [ ] M13 interactive interfaces ... M18
 - Not started: Foundations, Bash, SQL, HTML, CSS, TypeScript, C++, C, Rust, Java, Swift, Lua, SVL, Computer Science, Debugging, Interview Prep
 - Priority order (Nathan's MK1 list first): JavaScript, TypeScript, C++, Java, Rust, C, Bash, Lua, Swift, SVL, SQL, HTML, CSS, then CS, Debugging, Interviews, Foundations
 

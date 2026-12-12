@@ -1,0 +1,255 @@
+{
+  "id": "js-m10-l05",
+  "course": "javascript",
+  "module": "js-m10",
+  "title": "HTTP servers",
+  "minutes": 18,
+  "lang": "javascript",
+  "teaches": [
+    "js.http-server"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Your own server",
+      "body": "`node:http` creates a web server. The callback gets the **request** and a **response** to fill:\n\n```js\nimport http from \"node:http\";\nconst server = http.createServer((req, res) => {\n  res.writeHead(200, { \"Content-Type\": \"text/plain\" });\n  res.end(\"hello\");\n});\nserver.listen(3000);\n```\n\nPort `0` lets the OS pick a free port (handy for tests)."
+    },
+    {
+      "type": "read",
+      "title": "Serve and call",
+      "lines": [
+        {
+          "code": "import http from \"node:http\";",
+          "explain": ""
+        },
+        {
+          "code": "const server = http.createServer((req, res) => res.end(`you asked for ${req.url}`));",
+          "explain": ""
+        },
+        {
+          "code": "server.listen(0);",
+          "explain": ""
+        },
+        {
+          "code": "await new Promise((r) => server.once(\"listening\", r));",
+          "explain": "Wait until it is ready."
+        },
+        {
+          "code": "const res = await fetch(`http://127.0.0.1:${server.address().port}/garage`);",
+          "explain": ""
+        },
+        {
+          "code": "console.log(await res.text());",
+          "explain": ""
+        },
+        {
+          "code": "server.close();",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`you asked for /garage`",
+              "`hello`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "you asked for /garage"
+    },
+    {
+      "type": "teach",
+      "title": "Routing and JSON",
+      "body": "Check `req.method` and `req.url` to route:\n\n```js\nif (req.method === \"GET\" && req.url === \"/laps\") {\n  res.writeHead(200, { \"Content-Type\": \"application/json\" });\n  res.end(JSON.stringify(laps));\n} else {\n  res.writeHead(404);\n  res.end();\n}\n```\n\nFrameworks like Express and Fastify add routing helpers on top of exactly this."
+    },
+    {
+      "type": "read",
+      "title": "A 404",
+      "lines": [
+        {
+          "code": "import http from \"node:http\";",
+          "explain": ""
+        },
+        {
+          "code": "const server = http.createServer((req, res) => { res.writeHead(req.url === \"/ok\" ? 200 : 404); res.end(); });",
+          "explain": ""
+        },
+        {
+          "code": "server.listen(0);",
+          "explain": ""
+        },
+        {
+          "code": "await new Promise((r) => server.once(\"listening\", r));",
+          "explain": ""
+        },
+        {
+          "code": "const res = await fetch(`http://127.0.0.1:${server.address().port}/nope`);",
+          "explain": ""
+        },
+        {
+          "code": "console.log(res.status);",
+          "explain": ""
+        },
+        {
+          "code": "server.close();",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`404`",
+              "`200`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "404"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `res.end()` do?",
+          "options": [
+            "Closes the server",
+            "Finishes this response"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "How do you pick a free port in tests?",
+          "options": [
+            "`listen(0)`",
+            "`listen(80)`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Laps API",
+      "goal": "```\n200 [58,60]\n404\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.http-server",
+        "js.fetch",
+        "js.json",
+        "js.if",
+        "js.else",
+        "js.async",
+        "js.const",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Import `http`; create a server: `GET /laps` → 200 JSON `[58, 60]`, else 404; listen on 0 and wait for `listening`",
+          "why": "",
+          "hint": "",
+          "line": "import http from \"node:http\";\nconst server = http.createServer((req, res) => {\n  if (req.method === \"GET\" && req.url === \"/laps\") {\n    res.writeHead(200, { \"Content-Type\": \"application/json\" });\n    res.end(JSON.stringify([58, 60]));\n  } else {\n    res.writeHead(404);\n    res.end();\n  }\n});\nserver.listen(0);\nawait new Promise((r) => server.once(\"listening\", r));",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "server",
+              "regex": "createServer\\([\\s\\S]*req\\.url\\s*===\\s*\"/laps\"",
+              "say": "Route `/laps`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Fetch `/laps` (log status and text) and `/x` (log status); close the server",
+          "why": "",
+          "hint": "",
+          "line": "const base = `http://127.0.0.1:${server.address().port}`;\nconst r1 = await fetch(`${base}/laps`);\nconsole.log(r1.status, await r1.text());\nconst r2 = await fetch(`${base}/x`);\nconsole.log(r2.status);\nserver.close();",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "api",
+              "expect": "200 [58,60]\n404"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Health endpoint",
+      "prompt": "Create a server where `GET /health` returns 200 with JSON `{\"ok\":true}` and anything else 404. Listen on 0, fetch `/health`, log its text, close.",
+      "requirements": [
+        "Shows `{\"ok\":true}`"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "import http from \"node:http\";\nconst server = http.createServer((req, res) => {\n  if (req.method === \"GET\" && req.url === \"/health\") {\n    res.writeHead(200, { \"Content-Type\": \"application/json\" });\n    res.end(JSON.stringify({ ok: true }));\n  } else {\n    res.writeHead(404);\n    res.end();\n  }\n});\nserver.listen(0);\nawait new Promise((r) => server.once(\"listening\", r));\nconst res = await fetch(`http://127.0.0.1:${server.address().port}/health`);\nconsole.log(await res.text());\nserver.close();\n",
+      "uses": [
+        "js.http-server",
+        "js.fetch",
+        "js.json",
+        "js.if",
+        "js.else",
+        "js.async",
+        "js.const",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `{\"ok\":true}`",
+          "expect": "{\"ok\":true}"
+        }
+      ],
+      "hints": [
+        "Same shape as the laps API."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does an HTTP server callback receive?",
+      "back": "The request (req) and a response to fill (res)."
+    }
+  ]
+}

@@ -1,0 +1,266 @@
+{
+  "id": "js-m10-l02",
+  "course": "javascript",
+  "module": "js-m10",
+  "title": "Paths",
+  "minutes": 12,
+  "lang": "javascript",
+  "teaches": [
+    "js.path"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Building file paths safely",
+      "body": "Windows uses `\\` between folders, Linux and macOS use `/`. `node:path` builds paths correctly for the current system:\n\n```js\nimport path from \"node:path\";\npath.join(\"saves\", \"slot1.json\");\n```\n\nNever glue paths with `+ \"/\" +`."
+    },
+    {
+      "type": "read",
+      "title": "join and parts",
+      "lines": [
+        {
+          "code": "import path from \"node:path\";",
+          "explain": ""
+        },
+        {
+          "code": "const p = path.join(\"data\", \"2026\", \"laps.csv\");",
+          "explain": ""
+        },
+        {
+          "code": "console.log(path.basename(p), path.extname(p));",
+          "explain": "File name and extension.",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`laps.csv .csv`",
+              "`data .csv`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "laps.csv .csv"
+    },
+    {
+      "type": "teach",
+      "title": "Folders",
+      "body": "`mkdir(dir, { recursive: true })` creates folders (and parents), no error if they exist. `readdir(dir)` lists a folder.\n\n`path.resolve(\"x\")` gives an absolute path from the current folder."
+    },
+    {
+      "type": "read",
+      "title": "mkdir and readdir",
+      "lines": [
+        {
+          "code": "import { mkdir, writeFile, readdir } from \"node:fs/promises\";",
+          "explain": ""
+        },
+        {
+          "code": "import path from \"node:path\";",
+          "explain": ""
+        },
+        {
+          "code": "await mkdir(path.join(\"saves\", \"slots\"), { recursive: true });",
+          "explain": ""
+        },
+        {
+          "code": "await writeFile(path.join(\"saves\", \"slots\", \"1.json\"), \"{}\");",
+          "explain": ""
+        },
+        {
+          "code": "console.log(await readdir(path.join(\"saves\", \"slots\")));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`[ '1.json' ]`",
+              "`[]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[ '1.json' ]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why use path.join?",
+          "options": [
+            "Speed",
+            "Correct separators on every OS"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "`path.extname(\"a.json\")`?",
+          "options": [
+            "`json`",
+            "`.json`"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Save slots",
+      "goal": "```\n[ 'slot1.json', 'slot2.json' ]\nslot2.json\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.path",
+        "js.fs",
+        "js.for",
+        "js.const",
+        "js.template",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Import `mkdir`, `writeFile`, `readdir` and `path`; create folder `saves`",
+          "why": "",
+          "hint": "",
+          "line": "import { mkdir, writeFile, readdir } from \"node:fs/promises\";\nimport path from \"node:path\";\nawait mkdir(\"saves\", { recursive: true });",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "runs",
+              "name": "runs"
+            },
+            {
+              "kind": "pattern",
+              "name": "mkdir",
+              "regex": "mkdir\\(\\s*\"saves\"",
+              "say": "Create the folder."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `slot1.json` and `slot2.json` inside it (content `\"{}\"`) using `path.join`",
+          "why": "",
+          "hint": "",
+          "line": "for (let i = 1; i <= 2; i++) {\n  await writeFile(path.join(\"saves\", `slot${i}.json`), \"{}\");\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "runs",
+              "name": "runs"
+            },
+            {
+              "kind": "pattern",
+              "name": "loop",
+              "regex": "path\\.join\\(\\s*\"saves\"",
+              "say": "Join the paths."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Log the sorted folder listing, then the basename of the last one",
+          "why": "",
+          "hint": "",
+          "line": "const files = (await readdir(\"saves\")).sort();\nconsole.log(files);\nconsole.log(path.basename(path.join(\"saves\", files.at(-1))));",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "listing",
+              "expect": "[ 'slot1.json', 'slot2.json' ]\nslot2.json"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Export folder",
+      "prompt": "Create `exports/2026` (recursive), write `laps.csv` inside it with `\"x\"`, and log `readdir` of that folder, then the extension of the file.",
+      "requirements": [
+        "Shows `[ 'laps.csv' ]` then `.csv`"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "import { mkdir, writeFile, readdir } from \"node:fs/promises\";\nimport path from \"node:path\";\nconst dir = path.join(\"exports\", \"2026\");\nawait mkdir(dir, { recursive: true });\nawait writeFile(path.join(dir, \"laps.csv\"), \"x\");\nconsole.log(await readdir(dir));\nconsole.log(path.extname(\"laps.csv\"));\n",
+      "uses": [
+        "js.path",
+        "js.fs",
+        "js.const",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `[ 'laps.csv' ]` then `.csv`",
+          "expect": "[ 'laps.csv' ]\n.csv"
+        }
+      ],
+      "hints": [
+        "`{ recursive: true }`"
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you build a path?",
+      "back": "path.join(...)."
+    }
+  ]
+}

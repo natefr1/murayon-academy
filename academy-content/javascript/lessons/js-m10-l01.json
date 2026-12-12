@@ -1,0 +1,236 @@
+{
+  "id": "js-m10-l01",
+  "course": "javascript",
+  "module": "js-m10",
+  "title": "Reading and writing files",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.fs"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "JavaScript outside the browser",
+      "body": "**Node.js** runs JavaScript on your computer or a server, with access to files, the network and processes. Files use `node:fs/promises`:\n\n```js\nimport { readFile, writeFile } from \"node:fs/promises\";\nawait writeFile(\"notes.txt\", \"buy oil\\n\");\nconst text = await readFile(\"notes.txt\", \"utf8\");\n```\n\n`\"utf8\"` makes it return text instead of raw bytes."
+    },
+    {
+      "type": "read",
+      "title": "Write, then read",
+      "lines": [
+        {
+          "code": "import { readFile, writeFile } from \"node:fs/promises\";",
+          "explain": ""
+        },
+        {
+          "code": "await writeFile(\"log.txt\", \"start\\ndone\\n\");",
+          "explain": ""
+        },
+        {
+          "code": "const text = await readFile(\"log.txt\", \"utf8\");",
+          "explain": ""
+        },
+        {
+          "code": "console.log(text.trim().split(\"\\n\").length);",
+          "explain": "`trim` drops the final newline; `split` makes lines.",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`2`",
+              "`3`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "2"
+    },
+    {
+      "type": "teach",
+      "title": "Appending and errors",
+      "body": "`appendFile` adds to the end. Reading a missing file **rejects** with code `ENOENT`:\n\n```js\ntry {\n  await readFile(\"missing.txt\", \"utf8\");\n} catch (e) {\n  console.log(e.code);   // ENOENT\n}\n```"
+    },
+    {
+      "type": "read",
+      "title": "ENOENT",
+      "lines": [
+        {
+          "code": "import { readFile } from \"node:fs/promises\";",
+          "explain": ""
+        },
+        {
+          "code": "try {",
+          "explain": ""
+        },
+        {
+          "code": "  await readFile(\"nope.txt\", \"utf8\");",
+          "explain": ""
+        },
+        {
+          "code": "} catch (e) {",
+          "explain": ""
+        },
+        {
+          "code": "  console.log(e.code);",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`ENOENT`",
+              "`404`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "ENOENT"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `\"utf8\"` do in readFile?",
+          "options": [
+            "Encrypts",
+            "Returns text instead of bytes"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Error code for a missing file?",
+          "options": [
+            "`ENOENT`",
+            "`EMISSING`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Lap log file",
+      "goal": "```\n3 laps\nbest 57\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.fs",
+        "js.async-errors",
+        "js.map-filter",
+        "js.const",
+        "js.template",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Import `readFile`, `writeFile`, `appendFile`; write `\"58\\n61\\n\"` to `laps.txt`; append `\"57\\n\"`",
+          "why": "",
+          "hint": "",
+          "line": "import { readFile, writeFile, appendFile } from \"node:fs/promises\";\nawait writeFile(\"laps.txt\", \"58\\n61\\n\");\nawait appendFile(\"laps.txt\", \"57\\n\");",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "written",
+              "regex": "appendFile\\(\\s*\"laps\\.txt\"",
+              "say": "Append the third lap."
+            },
+            {
+              "kind": "runs",
+              "name": "runs"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Read it, turn lines into numbers, log the count and best",
+          "why": "",
+          "hint": "",
+          "line": "const laps = (await readFile(\"laps.txt\", \"utf8\")).trim().split(\"\\n\").map(Number);\nconsole.log(`${laps.length} laps`);\nconsole.log(`best ${Math.min(...laps)}`);",
+          "explain": "`.map(Number)` converts each line.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "stats",
+              "expect": "3 laps\nbest 57"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Notes file",
+      "prompt": "Write `\"buy oil\\n\"` to `notes.txt`, append `\"check tires\\n\"`, read it back and log the number of lines.",
+      "requirements": [
+        "Shows `2`"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "import { readFile, writeFile, appendFile } from \"node:fs/promises\";\nawait writeFile(\"notes.txt\", \"buy oil\\n\");\nawait appendFile(\"notes.txt\", \"check tires\\n\");\nconst text = await readFile(\"notes.txt\", \"utf8\");\nconsole.log(text.trim().split(\"\\n\").length);\n",
+      "uses": [
+        "js.fs",
+        "js.const",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `2`",
+          "expect": "2"
+        }
+      ],
+      "hints": [
+        "trim, split, length."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Missing file error code?",
+      "back": "ENOENT."
+    }
+  ]
+}

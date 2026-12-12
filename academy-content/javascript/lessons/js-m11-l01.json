@@ -1,0 +1,259 @@
+{
+  "id": "js-m11-l01",
+  "course": "javascript",
+  "module": "js-m11",
+  "title": "Components",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.component"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "UI as functions",
+      "body": "Big interfaces are built from **components**: small functions that take data (**props**) and return a piece of UI.\n\n```js\nfunction CarCard({ model, hp }) {\n  const div = document.createElement(\"div\");\n  div.textContent = `${model}: ${hp} hp`;\n  return div;\n}\n```\n\nCompose them: a `CarList` calls `CarCard` for each car. React works the same way."
+    },
+    {
+      "type": "read",
+      "title": "Composing components",
+      "lines": [
+        {
+          "code": "const { JSDOM } = require(\"jsdom\");",
+          "explain": ""
+        },
+        {
+          "code": "const document = new JSDOM(`<div id=\"app\"></div>`).window.document;",
+          "explain": ""
+        },
+        {
+          "code": "const Card = ({ model }) => { const li = document.createElement(\"li\"); li.textContent = model; return li; };",
+          "explain": ""
+        },
+        {
+          "code": "const List = ({ cars }) => { const ul = document.createElement(\"ul\"); ul.append(...cars.map((m) => Card({ model: m }))); return ul; };",
+          "explain": "`...` spreads the array into append."
+        },
+        {
+          "code": "document.querySelector(\"#app\").append(List({ cars: [\"RX-7\", \"S13\"] }));",
+          "explain": ""
+        },
+        {
+          "code": "console.log(document.querySelectorAll(\"li\").length);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`2`",
+              "`1`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "2"
+    },
+    {
+      "type": "teach",
+      "title": "Why components",
+      "body": "- **Reuse**: one `Card` for every car.\n- **Isolation**: each piece is small enough to understand and test.\n- **Data down**: parents pass props to children; children don't reach up."
+    },
+    {
+      "type": "read",
+      "title": "Props in, element out",
+      "lines": [
+        {
+          "code": "const { JSDOM } = require(\"jsdom\");",
+          "explain": ""
+        },
+        {
+          "code": "const document = new JSDOM(\"\").window.document;",
+          "explain": ""
+        },
+        {
+          "code": "function Badge({ text, kind }) {",
+          "explain": ""
+        },
+        {
+          "code": "  const span = document.createElement(\"span\");",
+          "explain": ""
+        },
+        {
+          "code": "  span.textContent = text;",
+          "explain": ""
+        },
+        {
+          "code": "  span.className = `badge ${kind}`;",
+          "explain": ""
+        },
+        {
+          "code": "  return span;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "console.log(Badge({ text: \"PB\", kind: \"gold\" }).outerHTML);",
+          "explain": "`outerHTML` shows the element as HTML.",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`<span class=\"badge gold\">PB</span>`",
+              "`PB`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "<span class=\"badge gold\">PB</span>"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What are props?",
+          "options": [
+            "CSS styles",
+            "Data passed into a component"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Which way does data flow?",
+          "options": [
+            "Parent to child",
+            "Child to parent"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Leaderboard components",
+      "goal": "```\n<ol><li>Sam: 57s</li><li>Ava: 58s</li></ol>\n```",
+      "file": "main.js",
+      "start": "// --- provided: a browser page, simulated with jsdom ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<div id=\"app\"></div>`, { url: \"https://garage.local/\" });\nconst document = dom.window.document;\nconst app = document.querySelector(\"#app\");\n// --- your code below ---\n",
+      "uses": [
+        "js.component",
+        "js.dom-create",
+        "js.destructure",
+        "js.map-filter",
+        "js.arrow",
+        "js.template",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Write `Row({ name, secs })` returning an `li` with text `` `${name}: ${secs}s` ``",
+          "why": "",
+          "hint": "",
+          "line": "function Row({ name, secs }) {\n  const li = document.createElement(\"li\");\n  li.textContent = `${name}: ${secs}s`;\n  return li;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "Row",
+              "regex": "function\\s+Row\\s*\\(\\s*\\{\\s*name\\s*,\\s*secs\\s*\\}\\s*\\)",
+              "say": "Define Row with destructured props."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `Board({ results })` returning an `ol` with a `Row` per result; append `Board` for Sam 57 and Ava 58 to `app`; log `app.innerHTML`",
+          "why": "",
+          "hint": "",
+          "line": "function Board({ results }) {\n  const ol = document.createElement(\"ol\");\n  ol.append(...results.map(Row));\n  return ol;\n}\napp.append(Board({ results: [{ name: \"Sam\", secs: 57 }, { name: \"Ava\", secs: 58 }] }));\nconsole.log(app.innerHTML);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "html",
+              "expect": "<ol><li>Sam: 57s</li><li>Ava: 58s</li></ol>"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Parts list",
+      "prompt": "Write `Item({ part, price })` returning an `li` with `` `${part} $${price}` `` and `Parts({ items })` returning a `ul` of Items. Append Parts for turbo 900 and seat 300 to `app` and log `app.innerHTML`.",
+      "requirements": [
+        "Shows `<ul><li>turbo $900</li><li>seat $300</li></ul>`"
+      ],
+      "file": "main.js",
+      "start": "// --- provided: a browser page, simulated with jsdom ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<div id=\"app\"></div>`, { url: \"https://garage.local/\" });\nconst document = dom.window.document;\nconst app = document.querySelector(\"#app\");\n// --- your code below ---\n",
+      "solution": "// --- provided: a browser page, simulated with jsdom ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<div id=\"app\"></div>`, { url: \"https://garage.local/\" });\nconst document = dom.window.document;\nconst app = document.querySelector(\"#app\");\n// --- your code below ---\nfunction Item({ part, price }) {\n  const li = document.createElement(\"li\");\n  li.textContent = `${part} $${price}`;\n  return li;\n}\nfunction Parts({ items }) {\n  const ul = document.createElement(\"ul\");\n  ul.append(...items.map(Item));\n  return ul;\n}\napp.append(Parts({ items: [{ part: \"turbo\", price: 900 }, { part: \"seat\", price: 300 }] }));\nconsole.log(app.innerHTML);\n",
+      "uses": [
+        "js.component",
+        "js.dom-create",
+        "js.destructure",
+        "js.map-filter",
+        "js.template",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `<ul><li>turbo $900</li><li>seat $300</li></ul>`",
+          "expect": "<ul><li>turbo $900</li><li>seat $300</li></ul>"
+        }
+      ],
+      "hints": [
+        "Same shape as the leaderboard."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a component?",
+      "back": "A function that takes props and returns UI."
+    }
+  ],
+  "packages": [
+    "jsdom"
+  ]
+}

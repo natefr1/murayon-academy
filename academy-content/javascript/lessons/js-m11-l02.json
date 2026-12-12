@@ -1,0 +1,268 @@
+{
+  "id": "js-m11-l02",
+  "course": "javascript",
+  "module": "js-m11",
+  "title": "State and rendering",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.state"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "UI = f(state)",
+      "body": "**State** is the data that changes while the app runs: the cart, the current lap, whether a menu is open. The rule of modern UIs:\n\n**Change the state, then re-render from it.** Never patch the page in ten places by hand.\n\n```js\nlet state = { count: 0 };\nfunction render() { app.textContent = `Count: ${state.count}`; }\n```"
+    },
+    {
+      "type": "read",
+      "title": "setState pattern",
+      "lines": [
+        {
+          "code": "let state = { count: 0 };",
+          "explain": ""
+        },
+        {
+          "code": "const view = (s) => `Count: ${s.count}`;",
+          "explain": "Pure: same state, same output."
+        },
+        {
+          "code": "function setState(changes) { state = { ...state, ...changes }; console.log(view(state)); }",
+          "explain": "New state, then re-render."
+        },
+        {
+          "code": "setState({ count: 1 });",
+          "explain": ""
+        },
+        {
+          "code": "setState({ count: state.count + 1 });",
+          "explain": "",
+          "predict": {
+            "question": "Last line shown?",
+            "options": [
+              "`Count: 2`",
+              "`Count: 1`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "Count: 1\nCount: 2"
+    },
+    {
+      "type": "teach",
+      "title": "Events update state",
+      "body": "Event handlers shouldn't touch the DOM directly; they call `setState`, and `render` does the rest. One path for every change makes bugs rare."
+    },
+    {
+      "type": "read",
+      "title": "Immutable updates",
+      "lines": [
+        {
+          "code": "let state = { cart: [] };",
+          "explain": ""
+        },
+        {
+          "code": "const add = (item) => { state = { ...state, cart: [...state.cart, item] }; };",
+          "explain": "A new array, not push."
+        },
+        {
+          "code": "add(\"oil\"); add(\"filter\");",
+          "explain": ""
+        },
+        {
+          "code": "console.log(state.cart.length);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`2`",
+              "`0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "2"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "After changing state you should...",
+          "options": [
+            "Edit the DOM by hand",
+            "Re-render from the state"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "`[...arr, x]` does what?",
+          "options": [
+            "Mutates arr",
+            "Makes a new array with x added"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Counter app",
+      "goal": "```\n<p>Laps: 0</p><button>+1</button>\n<p>Laps: 2</p><button>+1</button>\n```",
+      "file": "main.js",
+      "start": "// --- provided: a browser page, simulated with jsdom ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<div id=\"app\"></div>`, { url: \"https://garage.local/\" });\nconst document = dom.window.document;\nconst app = document.querySelector(\"#app\");\n// --- your code below ---\n",
+      "uses": [
+        "js.state",
+        "js.events",
+        "js.dom-create",
+        "js.function",
+        "js.let",
+        "js.template",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Create `let state = { laps: 0 }` and `render()` that rebuilds `app` with a `p` showing laps and a `+1` button whose click calls `setState({ laps: state.laps + 1 })`",
+          "why": "",
+          "hint": "",
+          "line": "let state = { laps: 0 };\nfunction render() {\n  const p = document.createElement(\"p\");\n  p.textContent = `Laps: ${state.laps}`;\n  const b = document.createElement(\"button\");\n  b.textContent = \"+1\";\n  b.addEventListener(\"click\", () => setState({ laps: state.laps + 1 }));\n  app.replaceChildren(p, b);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "render",
+              "regex": "function\\s+render\\s*\\(\\s*\\)[\\s\\S]*replaceChildren\\(",
+              "say": "Rebuild the app in render."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Define `setState(changes)` that merges into `state` and calls `render()`; render once and log `app.innerHTML`",
+          "why": "",
+          "hint": "",
+          "line": "function setState(changes) {\n  state = { ...state, ...changes };\n  render();\n}\nrender();\nconsole.log(app.innerHTML);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "first",
+              "expect": "<p>Laps: 0</p><button>+1</button>"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Click the button twice (re-select it each time) and log `app.innerHTML`",
+          "why": "Each render makes a new button.",
+          "hint": "",
+          "line": "app.querySelector(\"button\").click();\napp.querySelector(\"button\").click();\nconsole.log(app.innerHTML);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "both",
+              "expect": "<p>Laps: 0</p><button>+1</button>\n<p>Laps: 2</p><button>+1</button>"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Toggle app",
+      "prompt": "`let state = { on: false }`. `render()` rebuilds `app` with a `p` showing `` `Engine ${state.on ? \"on\" : \"off\"}` `` and a `Toggle` button that calls `setState({ on: !state.on })`. Render, click once, log `app.querySelector(\"p\").textContent`.",
+      "requirements": [
+        "Shows `Engine on`"
+      ],
+      "file": "main.js",
+      "start": "// --- provided: a browser page, simulated with jsdom ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<div id=\"app\"></div>`, { url: \"https://garage.local/\" });\nconst document = dom.window.document;\nconst app = document.querySelector(\"#app\");\n// --- your code below ---\n",
+      "solution": "// --- provided: a browser page, simulated with jsdom ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<div id=\"app\"></div>`, { url: \"https://garage.local/\" });\nconst document = dom.window.document;\nconst app = document.querySelector(\"#app\");\n// --- your code below ---\nlet state = { on: false };\nfunction render() {\n  const p = document.createElement(\"p\");\n  p.textContent = `Engine ${state.on ? \"on\" : \"off\"}`;\n  const b = document.createElement(\"button\");\n  b.textContent = \"Toggle\";\n  b.addEventListener(\"click\", () => setState({ on: !state.on }));\n  app.replaceChildren(p, b);\n}\nfunction setState(changes) {\n  state = { ...state, ...changes };\n  render();\n}\nrender();\napp.querySelector(\"button\").click();\nconsole.log(app.querySelector(\"p\").textContent);\n",
+      "uses": [
+        "js.state",
+        "js.events",
+        "js.dom-create",
+        "js.function",
+        "js.let",
+        "js.template",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `Engine on`",
+          "expect": "Engine on"
+        }
+      ],
+      "hints": [
+        "Same shape as the counter."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Core rule of UI state?",
+      "back": "Change state, then re-render from it."
+    }
+  ],
+  "packages": [
+    "jsdom"
+  ]
+}

@@ -1,0 +1,253 @@
+{
+  "id": "js-m11-l04",
+  "course": "javascript",
+  "module": "js-m11",
+  "title": "Client-side routing",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.router"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Pages without page loads",
+      "body": "Single-page apps show different \"pages\" by swapping components based on the URL, without reloading. A **router** maps paths to components:\n\n```js\nconst routes = { \"/\": Home, \"/garage\": Garage };\nfunction route(path) {\n  const Page = routes[path] ?? NotFound;\n  app.replaceChildren(Page());\n}\n```\n\n`history.pushState(null, \"\", path)` changes the URL bar without a reload."
+    },
+    {
+      "type": "read",
+      "title": "A route table",
+      "lines": [
+        {
+          "code": "const routes = { \"/\": () => \"Home\", \"/garage\": () => \"Garage\" };",
+          "explain": ""
+        },
+        {
+          "code": "const view = (path) => (routes[path] ?? (() => \"Not found\"))();",
+          "explain": ""
+        },
+        {
+          "code": "console.log(view(\"/garage\"), view(\"/x\"));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`Garage Not found`",
+              "`Garage Home`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "Garage Not found"
+    },
+    {
+      "type": "teach",
+      "title": "Route parameters",
+      "body": "Paths like `/cars/rx7` carry data. Match a pattern and pull out the part:\n\n```js\nconst m = path.match(/^\\/cars\\/(\\w+)$/);\nif (m) CarPage({ id: m[1] });\n```\n\nLibraries like React Router do this matching for you."
+    },
+    {
+      "type": "read",
+      "title": "Matching",
+      "lines": [
+        {
+          "code": "const m = \"/cars/rx7\".match(/^\\/cars\\/(\\w+)$/);",
+          "explain": "`( )` captures the id."
+        },
+        {
+          "code": "console.log(m[1]);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`rx7`",
+              "`/cars/rx7`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "rx7"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does pushState do?",
+          "options": [
+            "Reloads the page",
+            "Changes the URL without reloading"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Unknown path should show...",
+          "options": [
+            "Nothing",
+            "A Not Found page"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Garage router",
+      "goal": "```\n<h1>Home</h1>\n<h1>Car: rx7</h1>\n<h1>404</h1>\n/cars/rx7\n```",
+      "file": "main.js",
+      "start": "// --- provided: a browser page, simulated with jsdom ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<div id=\"app\"></div>`, { url: \"https://garage.local/\" });\nconst document = dom.window.document;\nconst app = document.querySelector(\"#app\");\n// --- your code below ---\n",
+      "uses": [
+        "js.router",
+        "js.component",
+        "js.dom-create",
+        "js.if",
+        "js.function",
+        "js.template",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Write components `Home()`, `Car({ id })`, `NotFound()` each returning an `h1` (`Home`, `` `Car: ${id}` ``, `404`)",
+          "why": "",
+          "hint": "",
+          "line": "function h1(text) {\n  const el = document.createElement(\"h1\");\n  el.textContent = text;\n  return el;\n}\nconst Home = () => h1(\"Home\");\nconst Car = ({ id }) => h1(`Car: ${id}`);\nconst NotFound = () => h1(\"404\");",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "components",
+              "probe": "console.log(\"@@\" + JSON.stringify(Car({ id: \"a\" }).textContent));",
+              "expect": "\"Car: a\"",
+              "say": "Define the components."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `navigate(path)`: `pushState`, then render Home for `/`, Car for `/cars/:id`, else NotFound; log `app.innerHTML`",
+          "why": "`dom.window.history.pushState(null, \"\", path)`",
+          "hint": "",
+          "line": "function navigate(path) {\n  dom.window.history.pushState(null, \"\", path);\n  const m = path.match(/^\\/cars\\/(\\w+)$/);\n  if (path === \"/\") {\n    app.replaceChildren(Home());\n  } else if (m) {\n    app.replaceChildren(Car({ id: m[1] }));\n  } else {\n    app.replaceChildren(NotFound());\n  }\n  console.log(app.innerHTML);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "navigate",
+              "regex": "function\\s+navigate\\s*\\(\\s*path\\s*\\)[\\s\\S]*pushState",
+              "say": "Define navigate."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Navigate to `/`, `/cars/rx7` and `/nope`; then `pushState` to `/cars/rx7` and log `dom.window.location.pathname`",
+          "why": "The URL bar changes without a reload.",
+          "hint": "",
+          "line": "navigate(\"/\");\nnavigate(\"/cars/rx7\");\nnavigate(\"/nope\");\ndom.window.history.pushState(null, \"\", \"/cars/rx7\");\nconsole.log(dom.window.location.pathname);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "routes",
+              "expect": "<h1>Home</h1>\n<h1>Car: rx7</h1>\n<h1>404</h1>\n/cars/rx7"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Two routes",
+      "prompt": "Write `render(path)` that puts an `h1` with `Garage` for `/garage`, `` `Driver: ${name}` `` for `/drivers/:name`, else `404` into `app`, then logs `app.textContent`. Call it for `/garage`, `/drivers/ava`, `/zzz`.",
+      "requirements": [
+        "Shows `Garage`, `Driver: ava`, `404`"
+      ],
+      "file": "main.js",
+      "start": "// --- provided: a browser page, simulated with jsdom ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<div id=\"app\"></div>`, { url: \"https://garage.local/\" });\nconst document = dom.window.document;\nconst app = document.querySelector(\"#app\");\n// --- your code below ---\n",
+      "solution": "// --- provided: a browser page, simulated with jsdom ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<div id=\"app\"></div>`, { url: \"https://garage.local/\" });\nconst document = dom.window.document;\nconst app = document.querySelector(\"#app\");\n// --- your code below ---\nfunction render(path) {\n  const h = document.createElement(\"h1\");\n  const m = path.match(/^\\/drivers\\/(\\w+)$/);\n  if (path === \"/garage\") {\n    h.textContent = \"Garage\";\n  } else if (m) {\n    h.textContent = `Driver: ${m[1]}`;\n  } else {\n    h.textContent = \"404\";\n  }\n  app.replaceChildren(h);\n  console.log(app.textContent);\n}\nrender(\"/garage\");\nrender(\"/drivers/ava\");\nrender(\"/zzz\");\n",
+      "uses": [
+        "js.router",
+        "js.dom-create",
+        "js.if",
+        "js.function",
+        "js.template",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `Garage`, `Driver: ava`, `404`",
+          "expect": "Garage\nDriver: ava\n404"
+        }
+      ],
+      "hints": [
+        "Match with a regex capture."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does a client router do?",
+      "back": "Picks which component to show from the URL, without reloading."
+    }
+  ],
+  "packages": [
+    "jsdom"
+  ]
+}

@@ -1,0 +1,250 @@
+{
+  "id": "js-m10-l04",
+  "course": "javascript",
+  "module": "js-m10",
+  "title": "Streams",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.node-stream"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Huge files, small memory",
+      "body": "`readFile` loads a whole file into memory. For big files, read **line by line** with a stream and `readline`:\n\n```js\nimport { createReadStream } from \"node:fs\";\nimport readline from \"node:readline\";\nconst rl = readline.createInterface({ input: createReadStream(\"big.log\") });\nfor await (const line of rl) { ... }\n```\n\nMemory stays flat whether the file is 1 KB or 10 GB."
+    },
+    {
+      "type": "read",
+      "title": "Counting lines",
+      "lines": [
+        {
+          "code": "import { writeFileSync, createReadStream } from \"node:fs\";",
+          "explain": ""
+        },
+        {
+          "code": "import readline from \"node:readline\";",
+          "explain": ""
+        },
+        {
+          "code": "writeFileSync(\"big.log\", \"ok\\nerror\\nok\\n\");",
+          "explain": ""
+        },
+        {
+          "code": "let errors = 0;",
+          "explain": ""
+        },
+        {
+          "code": "for await (const line of readline.createInterface({ input: createReadStream(\"big.log\") })) {",
+          "explain": ""
+        },
+        {
+          "code": "  if (line === \"error\") errors++;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "console.log(errors);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`1`",
+              "`3`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "1"
+    },
+    {
+      "type": "teach",
+      "title": "Pipes",
+      "body": "Streams connect: read → transform → write. `pipeline` wires them and handles errors:\n\n```js\nawait pipeline(createReadStream(\"in.txt\"), createGzip(), createWriteStream(\"in.txt.gz\"));\n```\n\nThat compresses a file of any size without loading it."
+    },
+    {
+      "type": "read",
+      "title": "Copy with a pipeline",
+      "lines": [
+        {
+          "code": "import { writeFileSync, readFileSync, createReadStream, createWriteStream } from \"node:fs\";",
+          "explain": ""
+        },
+        {
+          "code": "import { pipeline } from \"node:stream/promises\";",
+          "explain": ""
+        },
+        {
+          "code": "writeFileSync(\"a.txt\", \"RX-7\");",
+          "explain": ""
+        },
+        {
+          "code": "await pipeline(createReadStream(\"a.txt\"), createWriteStream(\"b.txt\"));",
+          "explain": ""
+        },
+        {
+          "code": "console.log(readFileSync(\"b.txt\", \"utf8\"));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`RX-7`",
+              "Nothing"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "RX-7"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why stream a big file?",
+          "options": [
+            "Faster typing",
+            "Memory stays small"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "What does pipeline do?",
+          "options": [
+            "Connects streams and handles errors",
+            "Deletes files"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Log analyser",
+      "goal": "```\nlines 5\nerrors 2\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.node-stream",
+        "js.fs",
+        "js.let",
+        "js.if",
+        "js.template",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Import `writeFileSync`, `createReadStream`, `readline`; write `server.log` with lines `ok`, `ERROR db`, `ok`, `ERROR disk`, `ok`",
+          "why": "",
+          "hint": "",
+          "line": "import { writeFileSync, createReadStream } from \"node:fs\";\nimport readline from \"node:readline\";\nwriteFileSync(\"server.log\", \"ok\\nERROR db\\nok\\nERROR disk\\nok\\n\");",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "runs",
+              "name": "runs"
+            },
+            {
+              "kind": "pattern",
+              "name": "written",
+              "regex": "writeFileSync\\(\\s*\"server\\.log\"",
+              "say": "Write the log."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Stream it line by line counting all lines and lines starting with `ERROR`; log both",
+          "why": "`line.startsWith(\"ERROR\")`",
+          "hint": "",
+          "line": "let lines = 0;\nlet errors = 0;\nfor await (const line of readline.createInterface({ input: createReadStream(\"server.log\") })) {\n  lines++;\n  if (line.startsWith(\"ERROR\")) errors++;\n}\nconsole.log(`lines ${lines}`);\nconsole.log(`errors ${errors}`);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "counts",
+              "expect": "lines 5\nerrors 2"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Sum a CSV column",
+      "prompt": "Write `laps.csv` with `\"driver,secs\\nAva,58\\nSam,57\\n\"`. Stream it with readline, skip the header line, and log the sum of the secs column.",
+      "requirements": [
+        "Shows `115`"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "import { writeFileSync, createReadStream } from \"node:fs\";\nimport readline from \"node:readline\";\nwriteFileSync(\"laps.csv\", \"driver,secs\\nAva,58\\nSam,57\\n\");\nlet total = 0;\nlet first = true;\nfor await (const line of readline.createInterface({ input: createReadStream(\"laps.csv\") })) {\n  if (first) {\n    first = false;\n    continue;\n  }\n  total += Number(line.split(\",\")[1]);\n}\nconsole.log(total);\n",
+      "uses": [
+        "js.node-stream",
+        "js.fs",
+        "js.let",
+        "js.if",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `115`",
+          "expect": "115"
+        }
+      ],
+      "hints": [
+        "`continue` skips to the next line."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you read a huge file line by line?",
+      "back": "readline over a read stream with for await."
+    }
+  ]
+}

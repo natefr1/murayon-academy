@@ -1,0 +1,285 @@
+{
+  "id": "js-m11-l03",
+  "course": "javascript",
+  "module": "js-m11",
+  "title": "A store",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.store"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Shared state for many components",
+      "body": "When many components need the same data, keep it in one **store**: it holds state, applies **actions**, and notifies **subscribers**:\n\n```js\nfunction createStore(reducer, initial) {\n  let state = initial;\n  const subs = [];\n  return {\n    get: () => state,\n    dispatch(action) { state = reducer(state, action); subs.forEach((f) => f(state)); },\n    subscribe(f) { subs.push(f); },\n  };\n}\n```"
+    },
+    {
+      "type": "read",
+      "title": "A reducer",
+      "lines": [
+        {
+          "code": "function cart(state, action) {",
+          "explain": "Old state + action → new state."
+        },
+        {
+          "code": "  if (action.type === \"add\") return [...state, action.item];",
+          "explain": ""
+        },
+        {
+          "code": "  if (action.type === \"clear\") return [];",
+          "explain": ""
+        },
+        {
+          "code": "  return state;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "let s = [];",
+          "explain": ""
+        },
+        {
+          "code": "s = cart(s, { type: \"add\", item: \"oil\" });",
+          "explain": ""
+        },
+        {
+          "code": "s = cart(s, { type: \"add\", item: \"filter\" });",
+          "explain": ""
+        },
+        {
+          "code": "console.log(s);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`[ 'oil', 'filter' ]`",
+              "`[]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[ 'oil', 'filter' ]"
+    },
+    {
+      "type": "teach",
+      "title": "Why reducers",
+      "body": "A **reducer** is a pure function: easy to test, and every change goes through one place, so you can log or replay it. Redux, Zustand and React's `useReducer` all build on this idea."
+    },
+    {
+      "type": "read",
+      "title": "Subscribers",
+      "lines": [
+        {
+          "code": "const subs = [];",
+          "explain": ""
+        },
+        {
+          "code": "subs.push((s) => console.log(\"header sees\", s));",
+          "explain": ""
+        },
+        {
+          "code": "subs.push((s) => console.log(\"footer sees\", s));",
+          "explain": ""
+        },
+        {
+          "code": "subs.forEach((f) => f(3));",
+          "explain": "Notify everyone.",
+          "predict": {
+            "question": "How many lines?",
+            "options": [
+              "2",
+              "1"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "header sees 3\nfooter sees 3"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does a reducer take?",
+          "options": [
+            "Old state and an action",
+            "A DOM element"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Who gets notified on dispatch?",
+          "options": [
+            "Subscribers",
+            "Nobody"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Cart store",
+      "goal": "```\nbadge 1\nbadge 2\nbadge 0\n```",
+      "file": "main.js",
+      "start": "// --- provided: a browser page, simulated with jsdom ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<div id=\"app\"></div>`, { url: \"https://garage.local/\" });\nconst document = dom.window.document;\nconst app = document.querySelector(\"#app\");\n// --- your code below ---\n",
+      "uses": [
+        "js.store",
+        "js.closure",
+        "js.state",
+        "js.if",
+        "js.arrow",
+        "js.template",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Write `createStore(reducer, initial)` as in the lesson",
+          "why": "",
+          "hint": "",
+          "line": "function createStore(reducer, initial) {\n  let state = initial;\n  const subs = [];\n  return {\n    get: () => state,\n    dispatch(action) {\n      state = reducer(state, action);\n      subs.forEach((f) => f(state));\n    },\n    subscribe(f) {\n      subs.push(f);\n    },\n  };\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "store",
+              "regex": "function\\s+createStore[\\s\\S]*dispatch\\s*\\(\\s*action\\s*\\)",
+              "say": "Define createStore."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Write reducer `cart` (add → new array with item, clear → `[]`); create the store; subscribe a logger of `` `badge ${s.length}` ``",
+          "why": "",
+          "hint": "",
+          "line": "function cart(state, action) {\n  if (action.type === \"add\") return [...state, action.item];\n  if (action.type === \"clear\") return [];\n  return state;\n}\nconst store = createStore(cart, []);\nstore.subscribe((s) => console.log(`badge ${s.length}`));",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "subscribed",
+              "regex": "store\\.subscribe\\(",
+              "say": "Subscribe the logger."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Dispatch add oil, add filter, clear",
+          "why": "",
+          "hint": "",
+          "line": "store.dispatch({ type: \"add\", item: \"oil\" });\nstore.dispatch({ type: \"add\", item: \"filter\" });\nstore.dispatch({ type: \"clear\" });",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "badges",
+              "expect": "badge 1\nbadge 2\nbadge 0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Lap store",
+      "prompt": "Using the same `createStore`, write reducer `laps` (`\"record\"` adds `action.secs`, `\"reset\"` empties). Subscribe a logger of `` `best ${Math.min(...s)}` `` (only when `s.length > 0`, else `no laps`). Dispatch record 61, record 58, reset.",
+      "requirements": [
+        "Shows `best 61`, `best 58`, `no laps`"
+      ],
+      "file": "main.js",
+      "start": "// --- provided: a browser page, simulated with jsdom ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<div id=\"app\"></div>`, { url: \"https://garage.local/\" });\nconst document = dom.window.document;\nconst app = document.querySelector(\"#app\");\n// --- your code below ---\n",
+      "solution": "// --- provided: a browser page, simulated with jsdom ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<div id=\"app\"></div>`, { url: \"https://garage.local/\" });\nconst document = dom.window.document;\nconst app = document.querySelector(\"#app\");\n// --- your code below ---\nfunction createStore(reducer, initial) {\n  let state = initial;\n  const subs = [];\n  return {\n    get: () => state,\n    dispatch(action) {\n      state = reducer(state, action);\n      subs.forEach((f) => f(state));\n    },\n    subscribe(f) {\n      subs.push(f);\n    },\n  };\n}\nfunction laps(state, action) {\n  if (action.type === \"record\") return [...state, action.secs];\n  if (action.type === \"reset\") return [];\n  return state;\n}\nconst store = createStore(laps, []);\nstore.subscribe((s) => console.log(s.length > 0 ? `best ${Math.min(...s)}` : \"no laps\"));\nstore.dispatch({ type: \"record\", secs: 61 });\nstore.dispatch({ type: \"record\", secs: 58 });\nstore.dispatch({ type: \"reset\" });\n",
+      "uses": [
+        "js.store",
+        "js.closure",
+        "js.state",
+        "js.if",
+        "js.arrow",
+        "js.template",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `best 61`, `best 58`, `no laps`",
+          "expect": "best 61\nbest 58\nno laps"
+        }
+      ],
+      "hints": [
+        "Same createStore as the walkthrough."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a reducer?",
+      "back": "A pure function: (state, action) → new state."
+    }
+  ],
+  "packages": [
+    "jsdom"
+  ]
+}

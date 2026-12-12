@@ -1,0 +1,253 @@
+{
+  "id": "js-m10-l03",
+  "course": "javascript",
+  "module": "js-m10",
+  "title": "The process",
+  "minutes": 12,
+  "lang": "javascript",
+  "teaches": [
+    "js.process"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Arguments and environment",
+      "body": "- `process.argv`: command-line arguments. `node main.js report Ava` → the extras start at index 2.\n- `process.env.PORT`: environment variables (always strings or undefined).\n- `process.exitCode = 1`: tell the shell the program failed."
+    },
+    {
+      "type": "read",
+      "title": "argv shape",
+      "lines": [
+        {
+          "code": "const args = [\"node\", \"main.js\", \"report\", \"Ava\"];",
+          "explain": "What process.argv looks like for `node main.js report Ava`."
+        },
+        {
+          "code": "const [, , command, name] = args;",
+          "explain": "Skip the first two."
+        },
+        {
+          "code": "console.log(command, name);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`report Ava`",
+              "`node main.js`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "report Ava"
+    },
+    {
+      "type": "teach",
+      "title": "Config from env",
+      "body": "```js\nconst port = Number(process.env.PORT ?? \"3000\");\nconst debug = process.env.DEBUG === \"true\";\n```\n\nRead config once at startup and fail clearly if something required is missing."
+    },
+    {
+      "type": "read",
+      "title": "env with defaults",
+      "lines": [
+        {
+          "code": "process.env.MODE = \"prod\";",
+          "explain": "Set here for the demo; normally set by the server."
+        },
+        {
+          "code": "const port = Number(process.env.PORT ?? \"3000\");",
+          "explain": ""
+        },
+        {
+          "code": "console.log(process.env.MODE, port);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`prod 3000`",
+              "`undefined 3000`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "prod 3000"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Where do your own arguments start in process.argv?",
+          "options": [
+            "Index 0",
+            "Index 2"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "What type are env values?",
+          "options": [
+            "Strings (or undefined)",
+            "Any"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Config loader",
+      "goal": "```\nport 8080, debug false\nmissing API_KEY\n```",
+      "file": "main.js",
+      "start": "",
+      "uses": [
+        "js.process",
+        "js.function",
+        "js.if",
+        "js.async-errors",
+        "js.const",
+        "js.template",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Define `loadConfig()`: throw `new Error(\"missing API_KEY\")` if `process.env.API_KEY` is unset; return `{ port: Number(process.env.PORT ?? \"3000\"), debug: process.env.DEBUG === \"true\" }`",
+          "why": "",
+          "hint": "",
+          "line": "function loadConfig() {\n  if (!process.env.API_KEY) {\n    throw new Error(\"missing API_KEY\");\n  }\n  return { port: Number(process.env.PORT ?? \"3000\"), debug: process.env.DEBUG === \"true\" };\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "loadConfig",
+              "regex": "throw\\s+new\\s+Error\\(\\s*\"missing API_KEY\"\\s*\\)",
+              "say": "Throw when API_KEY is missing."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Set `PORT` to `\"8080\"` and `API_KEY` to `\"k\"`; log the config",
+          "why": "",
+          "hint": "",
+          "line": "process.env.PORT = \"8080\";\nprocess.env.API_KEY = \"k\";\nconst cfg = loadConfig();\nconsole.log(`port ${cfg.port}, debug ${cfg.debug}`);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "config",
+              "expect": "port 8080, debug false"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Delete `API_KEY` and log the error from `loadConfig()`",
+          "why": "",
+          "hint": "",
+          "line": "delete process.env.API_KEY;\ntry {\n  loadConfig();\n} catch (e) {\n  console.log(e.message);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "both",
+              "expect": "port 8080, debug false\nmissing API_KEY"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Database config",
+      "prompt": "Define `loadDb()` that throws `new Error(\"missing DB_URL\")` if `process.env.DB_URL` is unset, else returns `{ url: process.env.DB_URL, pool: Number(process.env.POOL ?? \"5\") }`. Set `DB_URL` to `\"sqlite:lap.db\"` and log `` `${cfg.url} pool ${cfg.pool}` ``; then delete it and log the error message.",
+      "requirements": [
+        "Shows `sqlite:lap.db pool 5` then `missing DB_URL`"
+      ],
+      "file": "main.js",
+      "start": "",
+      "solution": "function loadDb() {\n  if (!process.env.DB_URL) {\n    throw new Error(\"missing DB_URL\");\n  }\n  return { url: process.env.DB_URL, pool: Number(process.env.POOL ?? \"5\") };\n}\nprocess.env.DB_URL = \"sqlite:lap.db\";\nconst cfg = loadDb();\nconsole.log(`${cfg.url} pool ${cfg.pool}`);\ndelete process.env.DB_URL;\ntry {\n  loadDb();\n} catch (e) {\n  console.log(e.message);\n}\n",
+      "uses": [
+        "js.process",
+        "js.function",
+        "js.if",
+        "js.async-errors",
+        "js.const",
+        "js.template",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `sqlite:lap.db pool 5` then `missing DB_URL`",
+          "expect": "sqlite:lap.db pool 5\nmissing DB_URL"
+        }
+      ],
+      "hints": [
+        "Same shape as loadConfig."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you read an env var with a default?",
+      "back": "`process.env.X ?? \"default\"`"
+    }
+  ]
+}

@@ -1,0 +1,282 @@
+{
+  "id": "js-m12-l05",
+  "course": "javascript",
+  "module": "js-m12",
+  "title": "useReducer and custom hooks",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.react-reducer"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Complex state with a reducer",
+      "body": "When state has several related parts, `useReducer` keeps the logic in one pure function, the same reducer idea as the store lesson:\n\n```js\nconst [state, dispatch] = useReducer(reducer, initial);\ndispatch({ type: \"add\", item: \"oil\" });\n```"
+    },
+    {
+      "type": "read",
+      "title": "A reducer to test alone",
+      "lines": [
+        {
+          "code": "function cart(state, action) {",
+          "explain": ""
+        },
+        {
+          "code": "  switch (action.type) {",
+          "explain": "`switch` picks a case by value."
+        },
+        {
+          "code": "    case \"add\": return { items: [...state.items, action.item] };",
+          "explain": ""
+        },
+        {
+          "code": "    case \"clear\": return { items: [] };",
+          "explain": ""
+        },
+        {
+          "code": "    default: return state;",
+          "explain": ""
+        },
+        {
+          "code": "  }",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "console.log(cart({ items: [] }, { type: \"add\", item: \"oil\" }).items);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`[ 'oil' ]`",
+              "`[]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[ 'oil' ]"
+    },
+    {
+      "type": "teach",
+      "title": "Custom hooks",
+      "body": "A function whose name starts with `use` and which calls other hooks is a **custom hook**: reusable stateful logic.\n\n```js\nfunction useToggle(initial = false) {\n  const [on, setOn] = useState(initial);\n  return [on, () => setOn((v) => !v)];\n}\n```\n\nAny component can now `const [open, toggle] = useToggle();`."
+    },
+    {
+      "type": "read",
+      "title": "Hook naming",
+      "lines": [
+        {
+          "code": "const isHook = (name) => /^use[A-Z]/.test(name);",
+          "explain": "Tools like the React linter use this rule."
+        },
+        {
+          "code": "console.log(isHook(\"useToggle\"), isHook(\"toggle\"));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`true false`",
+              "`true true`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "true false"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "When prefer useReducer?",
+          "options": [
+            "Simple booleans",
+            "Several related pieces of state"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "A custom hook's name must start with...",
+          "options": [
+            "`hook`",
+            "`use`"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Cart with useReducer",
+      "goal": "```\n0 items\n2 items\n0 items\n```",
+      "file": "main.js",
+      "start": "// --- provided: React on a simulated page (JSX compiles to h(...) calls) ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<div id=\"root\"></div>`);\nglobal.window = dom.window;\nglobal.document = dom.window.document;\nconst React = require(\"react\");\nconst { createRoot } = require(\"react-dom/client\");\nconst { flushSync } = require(\"react-dom\");\nconst h = React.createElement;\nconst root = createRoot(document.getElementById(\"root\"));\nconst show = (el) => flushSync(() => root.render(el));\nconst act = (fn) => flushSync(fn);\n// --- your code below ---\n",
+      "uses": [
+        "js.react-reducer",
+        "js.react-state",
+        "js.react-element",
+        "js.events",
+        "js.arrow",
+        "js.template",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Write reducer `cart` (add → new items array, clear → empty, default → state)",
+          "why": "",
+          "hint": "",
+          "line": "function cart(state, action) {\n  switch (action.type) {\n    case \"add\":\n      return { items: [...state.items, action.item] };\n    case \"clear\":\n      return { items: [] };\n    default:\n      return state;\n  }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "reducer",
+              "probe": "console.log(\"@@\" + JSON.stringify(cart({ items: [] }, { type: \"add\", item: \"x\" }).items));",
+              "expect": "[\"x\"]",
+              "say": "Write the reducer."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `Cart` using `React.useReducer(cart, { items: [] })`, rendering a `p` `` `${state.items.length} items` ``, an `Add` button (adds `\"oil\"`) and a `Clear` button",
+          "why": "",
+          "hint": "",
+          "line": "function Cart() {\n  const [state, dispatch] = React.useReducer(cart, { items: [] });\n  return h(\"div\", null,\n    h(\"p\", null, `${state.items.length} items`),\n    h(\"button\", { id: \"add\", onClick: () => dispatch({ type: \"add\", item: \"oil\" }) }, \"Add\"),\n    h(\"button\", { id: \"clear\", onClick: () => dispatch({ type: \"clear\" }) }, \"Clear\"));\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "Cart",
+              "regex": "React\\.useReducer\\(\\s*cart",
+              "say": "Use `React.useReducer(cart, ...)`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Show it; log p; click Add twice; log p; click Clear; log p",
+          "why": "",
+          "hint": "",
+          "line": "show(h(Cart));\nconst p = () => document.querySelector(\"p\").textContent;\nconsole.log(p());\nact(() => document.querySelector(\"#add\").click());\nact(() => document.querySelector(\"#add\").click());\nconsole.log(p());\nact(() => document.querySelector(\"#clear\").click());\nconsole.log(p());",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "cart",
+              "expect": "0 items\n2 items\n0 items"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "useToggle hook",
+      "prompt": "Write custom hook `useToggle(initial = false)` returning `[on, toggle]`. Use it in `Lights` returning a button with `on ? \"Lights on\" : \"Lights off\"` that toggles on click. Show it, click twice, log the text.",
+      "requirements": [
+        "Shows `Lights off`",
+        "Defines a custom hook"
+      ],
+      "file": "main.js",
+      "start": "// --- provided: React on a simulated page (JSX compiles to h(...) calls) ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<div id=\"root\"></div>`);\nglobal.window = dom.window;\nglobal.document = dom.window.document;\nconst React = require(\"react\");\nconst { createRoot } = require(\"react-dom/client\");\nconst { flushSync } = require(\"react-dom\");\nconst h = React.createElement;\nconst root = createRoot(document.getElementById(\"root\"));\nconst show = (el) => flushSync(() => root.render(el));\nconst act = (fn) => flushSync(fn);\n// --- your code below ---\n",
+      "solution": "// --- provided: React on a simulated page (JSX compiles to h(...) calls) ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<div id=\"root\"></div>`);\nglobal.window = dom.window;\nglobal.document = dom.window.document;\nconst React = require(\"react\");\nconst { createRoot } = require(\"react-dom/client\");\nconst { flushSync } = require(\"react-dom\");\nconst h = React.createElement;\nconst root = createRoot(document.getElementById(\"root\"));\nconst show = (el) => flushSync(() => root.render(el));\nconst act = (fn) => flushSync(fn);\n// --- your code below ---\nfunction useToggle(initial = false) {\n  const [on, setOn] = React.useState(initial);\n  return [on, () => setOn((v) => !v)];\n}\nfunction Lights() {\n  const [on, toggle] = useToggle();\n  return h(\"button\", { onClick: toggle }, on ? \"Lights on\" : \"Lights off\");\n}\nshow(h(Lights));\nact(() => document.querySelector(\"button\").click());\nact(() => document.querySelector(\"button\").click());\nconsole.log(document.querySelector(\"button\").textContent);\n",
+      "uses": [
+        "js.react-reducer",
+        "js.react-state",
+        "js.react-element",
+        "js.events",
+        "js.arrow",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `Lights off`",
+          "expect": "Lights off"
+        },
+        {
+          "kind": "pattern",
+          "name": "Defines a custom hook",
+          "regex": "function\\s+useToggle",
+          "say": "Define `useToggle`."
+        }
+      ],
+      "hints": [
+        "Two clicks return to off."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a custom hook?",
+      "back": "A `use...` function that packages stateful logic using other hooks."
+    }
+  ],
+  "packages": [
+    "jsdom",
+    "react",
+    "react-dom"
+  ]
+}

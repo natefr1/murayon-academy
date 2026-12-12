@@ -1,0 +1,254 @@
+{
+  "id": "js-m12-l04",
+  "course": "javascript",
+  "module": "js-m12",
+  "title": "useEffect",
+  "minutes": 15,
+  "lang": "javascript",
+  "teaches": [
+    "js.react-effect"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Side effects after render",
+      "body": "Rendering should be pure. Work that touches the outside world (fetching data, timers, subscriptions, setting the page title) goes in `useEffect`:\n\n```jsx\nuseEffect(() => {\n  document.title = `${count} laps`;\n}, [count]);\n```\n\nThe **dependency array** `[count]` says \"re-run when count changes\". `[]` means \"once, after the first render\"."
+    },
+    {
+      "type": "read",
+      "title": "When effects run",
+      "lines": [
+        {
+          "code": "// useEffect(f)           → after every render",
+          "explain": ""
+        },
+        {
+          "code": "// useEffect(f, [])       → once, after the first render",
+          "explain": ""
+        },
+        {
+          "code": "// useEffect(f, [a, b])   → after renders where a or b changed",
+          "explain": ""
+        }
+      ],
+      "intro": "Read along: the three forms."
+    },
+    {
+      "type": "teach",
+      "title": "Cleaning up",
+      "body": "Return a function from the effect to **clean up**: clear a timer, unsubscribe, close a socket. React calls it before re-running the effect and when the component is removed.\n\n```js\nuseEffect(() => {\n  const id = setInterval(tick, 1000);\n  return () => clearInterval(id);\n}, []);\n```"
+    },
+    {
+      "type": "read",
+      "title": "Cleanup order (simulated)",
+      "lines": [
+        {
+          "code": "const log = [];",
+          "explain": ""
+        },
+        {
+          "code": "const effect = () => { log.push(\"subscribe\"); return () => log.push(\"unsubscribe\"); };",
+          "explain": ""
+        },
+        {
+          "code": "const cleanup = effect();",
+          "explain": "React runs the effect..."
+        },
+        {
+          "code": "cleanup();",
+          "explain": "...and the cleanup when unmounting."
+        },
+        {
+          "code": "console.log(log);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`[ 'subscribe', 'unsubscribe' ]`",
+              "`[ 'subscribe' ]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[ 'subscribe', 'unsubscribe' ]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "`useEffect(f, [])` runs...",
+          "options": [
+            "every render",
+            "once after the first render"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "What is the returned function for?",
+          "options": [
+            "Cleanup",
+            "The next render"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Document title",
+      "goal": "```\n0 laps\n3 laps\n```",
+      "file": "main.js",
+      "start": "// --- provided: React on a simulated page (JSX compiles to h(...) calls) ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<div id=\"root\"></div>`);\nglobal.window = dom.window;\nglobal.document = dom.window.document;\nconst React = require(\"react\");\nconst { createRoot } = require(\"react-dom/client\");\nconst { flushSync } = require(\"react-dom\");\nconst h = React.createElement;\nconst root = createRoot(document.getElementById(\"root\"));\nconst show = (el) => flushSync(() => root.render(el));\nconst act = (fn) => flushSync(fn);\n// --- your code below ---\n",
+      "uses": [
+        "js.react-effect",
+        "js.react-state",
+        "js.react-element",
+        "js.events",
+        "js.arrow",
+        "js.template",
+        "js.log"
+      ],
+      "steps": [
+        {
+          "goal": "Write `Laps` with `useState(0)` and an effect setting `document.title` to `` `${laps} laps` `` with `[laps]` deps; return a `+1` button",
+          "why": "",
+          "hint": "",
+          "line": "function Laps() {\n  const [laps, setLaps] = React.useState(0);\n  React.useEffect(() => {\n    document.title = `${laps} laps`;\n  }, [laps]);\n  return h(\"button\", { onClick: () => setLaps((n) => n + 1) }, \"+1\");\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "effect",
+              "regex": "React\\.useEffect\\([\\s\\S]*\\[\\s*laps\\s*\\]\\s*\\)",
+              "say": "Add the effect with `[laps]`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Show it and log `document.title`",
+          "why": "",
+          "hint": "",
+          "line": "show(h(Laps));\nconsole.log(document.title);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "first",
+              "expect": "0 laps"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        },
+        {
+          "goal": "Click three times (each in `act`) and log the title",
+          "why": "",
+          "hint": "",
+          "line": "for (let i = 0; i < 3; i++) {\n  act(() => document.querySelector(\"button\").click());\n}\nconsole.log(document.title);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "both",
+              "expect": "0 laps\n3 laps"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "console\\.log\\(\\s*[A-Za-z]+(\\s+[A-Za-z]+)+\\s*\\)",
+              "say": "Text needs quotes around it. Without quotes, JavaScript treats the words as names of variables."
+            },
+            {
+              "regex": "\\bConsole\\.|console\\.Log\\(",
+              "say": "JavaScript is case-sensitive: it is `console.log`, all lowercase."
+            },
+            {
+              "regex": "\"[^\"\\n]*\\'\\s*\\)|\\'[^\\'\\n]*\"\\s*\\)",
+              "say": "The quotes don't match. Start and end the text with the same kind of quote."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "In JavaScript you show output with `console.log(...)`, not `print`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Mount logger",
+      "prompt": "Write `Panel` with an effect (empty deps) that logs `mounted` and returns a cleanup logging `unmounted`. Return `h(\"p\", null, \"panel\")`. Show it, then `act(() => root.unmount())`.",
+      "requirements": [
+        "Shows `mounted` then `unmounted`"
+      ],
+      "file": "main.js",
+      "start": "// --- provided: React on a simulated page (JSX compiles to h(...) calls) ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<div id=\"root\"></div>`);\nglobal.window = dom.window;\nglobal.document = dom.window.document;\nconst React = require(\"react\");\nconst { createRoot } = require(\"react-dom/client\");\nconst { flushSync } = require(\"react-dom\");\nconst h = React.createElement;\nconst root = createRoot(document.getElementById(\"root\"));\nconst show = (el) => flushSync(() => root.render(el));\nconst act = (fn) => flushSync(fn);\n// --- your code below ---\n",
+      "solution": "// --- provided: React on a simulated page (JSX compiles to h(...) calls) ---\nconst { JSDOM } = require(\"jsdom\");\nconst dom = new JSDOM(`<div id=\"root\"></div>`);\nglobal.window = dom.window;\nglobal.document = dom.window.document;\nconst React = require(\"react\");\nconst { createRoot } = require(\"react-dom/client\");\nconst { flushSync } = require(\"react-dom\");\nconst h = React.createElement;\nconst root = createRoot(document.getElementById(\"root\"));\nconst show = (el) => flushSync(() => root.render(el));\nconst act = (fn) => flushSync(fn);\n// --- your code below ---\nfunction Panel() {\n  React.useEffect(() => {\n    console.log(\"mounted\");\n    return () => console.log(\"unmounted\");\n  }, []);\n  return h(\"p\", null, \"panel\");\n}\nshow(h(Panel));\nact(() => root.unmount());\n",
+      "uses": [
+        "js.react-effect",
+        "js.react-element",
+        "js.arrow",
+        "js.log"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `mounted` then `unmounted`",
+          "expect": "mounted\nunmounted"
+        }
+      ],
+      "hints": [
+        "Return the cleanup from the effect."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Where do side effects go in React?",
+      "back": "useEffect, with a dependency array and optional cleanup."
+    }
+  ],
+  "packages": [
+    "jsdom",
+    "react",
+    "react-dom"
+  ]
+}
