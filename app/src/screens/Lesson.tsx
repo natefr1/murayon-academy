@@ -86,7 +86,7 @@ export function LessonPlayer({ ctx, id }: { ctx: Ctx; id: string }) {
     return (
         <div className='lesson-shell'>
             <LessonBar ctx={ctx} lesson={lesson} courseName={course.short} at={at} done={done} setAt={setAt} />
-            {coding && !!lesson.packages?.length && <PackagesNote packages={lesson.packages} />}
+            {coding && !!lesson.packages?.length && <PackagesNote packages={lesson.packages} lang={lesson.lang} />}
             <div className={`lesson-body ${coding ? 'coding' : 'reading'}`}>
                 {step.type === 'teach' && <TeachStep key={at} {...(props as StepProps<typeof step>)} />}
                 {step.type === 'read' && <ReadStep key={at} {...(props as StepProps<typeof step>)} />}
@@ -125,8 +125,9 @@ function LessonBar({ ctx, lesson, courseName, at, done, setAt }: { ctx: Ctx; les
 }
 
 // Lessons that use third-party libraries say so, with the one command to install them.
-function PackagesNote({ packages }: { packages: string[] }) {
-    const cmd = (navigator.userAgent.includes('Windows') ? 'py -m pip install ' : 'python3 -m pip install ') + packages.join(' ');
+function PackagesNote({ packages, lang }: { packages: string[]; lang: string }) {
+    const node = lang === 'javascript' || lang === 'typescript';
+    const cmd = (node ? 'npm install -g ' : navigator.userAgent.includes('Windows') ? 'py -m pip install ' : 'python3 -m pip install ') + packages.join(' ');
     return (
         <div className='packages-note'>
             <span>This lesson uses <b>{packages.join(', ')}</b>. If a run says <code>No module named ...</code>, install once:</span>

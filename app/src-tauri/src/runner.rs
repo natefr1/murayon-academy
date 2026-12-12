@@ -85,6 +85,25 @@ fn kill_tree(pid: u32) {
         .output();
 }
 
+/// `npm root -g`, looked up once. None when npm is missing.
+fn global_node_modules() -> Option<&'static str> {
+    static DIR: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    DIR.get_or_init(|| {
+        let npm = if cfg!(windows) { "npm.cmd" } else { "npm" };
+        let mut c = Command::new(npm);
+        c.args(["root", "-g"]).stdin(Stdio::null()).stderr(Stdio::null());
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            c.creation_flags(0x0800_0000);
+        }
+        let out = c.output().ok()?;
+        let dir = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        (out.status.success() && !dir.is_empty()).then_some(dir)
+    })
+    .as_deref()
+}
+
 /// Runs one process. Never panics; a missing binary sets `not_found`.
 pub fn run_proc(bin: &str, args: &[String], cwd: &Path, stdin: Option<&str>, timeout: Duration) -> ProcRes {
     let t0 = Instant::now();
@@ -96,6 +115,12 @@ pub fn run_proc(bin: &str, args: &[String], cwd: &Path, stdin: Option<&str>, tim
         .stderr(Stdio::piped())
         .env("PYTHONIOENCODING", "utf-8")
         .env("PYTHONUTF8", "1");
+    // Let Node lessons use globally installed packages (npm install -g jsdom react ...).
+    if let Some(dir) = global_node_modules() {
+        if std::env::var_os("NODE_PATH").is_none() {
+            cmd.env("NODE_PATH", dir);
+        }
+    }
     #[cfg(unix)]
     {
         use std::os::unix::process::CommandExt;
