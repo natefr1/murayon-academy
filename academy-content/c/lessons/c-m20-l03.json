@@ -1,0 +1,294 @@
+{
+  "id": "c-m20-l03",
+  "course": "c",
+  "module": "c-m20",
+  "title": "Capstone: a lap logger",
+  "minutes": 20,
+  "lang": "c",
+  "teaches": [
+    "c.capstone"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Everything together",
+      "body": "This final lesson combines the course: an opaque module, dynamic memory, error codes, parsing, sorting and output. The system reads lap lines like `lap 3 61.42`, stores them, and reports the best lap and the average."
+    },
+    {
+      "type": "read",
+      "title": "Parsing one line with sscanf",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    int lap; double t;",
+          "explain": ""
+        },
+        {
+          "code": "    int n = sscanf(\"lap 3 61.42\", \"lap %d %lf\", &lap, &t);",
+          "explain": "sscanf returns how many fields matched."
+        },
+        {
+          "code": "    printf(\"%d fields: lap %d in %.2f\\n\", n, lap, t);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`2 fields: lap 3 in 61.42`",
+              "`3 fields`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "2 fields: lap 3 in 61.42"
+    },
+    {
+      "type": "teach",
+      "title": "Growing storage",
+      "body": "The log doesn't know how many laps will arrive, so it doubles its capacity with `realloc` when full: amortised O(1) per push."
+    },
+    {
+      "type": "read",
+      "title": "Doubling capacity",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    int cap = 1, grows = 0;",
+          "explain": ""
+        },
+        {
+          "code": "    for (int n = 0; n < 10; n++) if (n == cap) { cap *= 2; grows++; }",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"cap %d after %d grows\\n\", cap, grows);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`cap 16 after 4 grows`",
+              "`cap 10 after 9 grows`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "cap 16 after 4 grows"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does sscanf return?",
+          "options": [
+            "The number of fields matched",
+            "The string length"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why double capacity instead of +1?",
+          "options": [
+            "Amortised O(1) appends",
+            "Uses less memory"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Lap logger",
+      "goal": "```\n3 laps, best lap 2 (60.95), average 61.39\nrejected: bad line\n```",
+      "file": "main.c",
+      "start": "#include <stdio.h>\n#include <stdlib.h>\n",
+      "uses": [
+        "c.capstone",
+        "c.modules",
+        "c.errors-design",
+        "c.realloc"
+      ],
+      "steps": [
+        {
+          "goal": "Define the opaque `LapLog` (laps + times arrays, n, cap) with `ll_new` and `ll_free`",
+          "why": "",
+          "hint": "",
+          "line": "typedef struct LapLog LapLog;\nstruct LapLog {\n    int *lap;\n    double *t;\n    int n, cap;\n};\n\nLapLog *ll_new(void) {\n    LapLog *g = calloc(1, sizeof *g);\n    return g;\n}\n\nvoid ll_free(LapLog *g) {\n    if (g) {\n        free(g->lap);\n        free(g->t);\n        free(g);\n    }\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "loglog",
+              "regex": "LapLog\\s*\\*\\s*ll_new[\\s\\S]*ll_free",
+              "say": "Write ll_new and ll_free."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `int ll_add_line(LapLog *g, const char *line)`: parse with sscanf (-1 if bad), grow with realloc when full",
+          "why": "",
+          "hint": "",
+          "line": "int ll_add_line(LapLog *g, const char *line) {\n    int lap;\n    double t;\n    if (sscanf(line, \"lap %d %lf\", &lap, &t) != 2) return -1;\n    if (g->n == g->cap) {\n        int nc = g->cap ? g->cap * 2 : 4;\n        int *nl = realloc(g->lap, nc * sizeof *nl);\n        if (!nl) return -2;\n        g->lap = nl;\n        double *nt = realloc(g->t, nc * sizeof *nt);\n        if (!nt) return -2;\n        g->t = nt;\n        g->cap = nc;\n    }\n    g->lap[g->n] = lap;\n    g->t[g->n] = t;\n    g->n++;\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "add",
+              "regex": "sscanf\\s*\\(\\s*line[\\s\\S]*realloc",
+              "say": "Parse, then grow."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `void ll_report(const LapLog *g)` printing count, best lap and average",
+          "why": "",
+          "hint": "",
+          "line": "void ll_report(const LapLog *g) {\n    if (g->n == 0) {\n        printf(\"no laps\\n\");\n        return;\n    }\n    int best = 0;\n    double sum = 0;\n    for (int i = 0; i < g->n; i++) {\n        sum += g->t[i];\n        if (g->t[i] < g->t[best]) best = i;\n    }\n    printf(\"%d laps, best lap %d (%.2f), average %.2f\\n\", g->n, g->lap[best], g->t[best], sum / g->n);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "report",
+              "regex": "void\\s+ll_report",
+              "say": "Write ll_report."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Feed four lines (one malformed), report, free",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    const char *lines[] = {\"lap 1 61.80\", \"lap 2 60.95\", \"garbage\", \"lap 3 61.42\"};\n    LapLog *g = ll_new();\n    int bad = 0;\n    for (int i = 0; i < 4; i++) {\n        if (ll_add_line(g, lines[i]) != 0) bad = 1;\n    }\n    ll_report(g);\n    if (bad) printf(\"rejected: bad line\\n\");\n    ll_free(g);\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "logger",
+              "expect": "3 laps, best lap 2 (60.95), average 61.39\nrejected: bad line"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Slowest lap",
+      "prompt": "Using `sscanf` and an array, parse `{\"lap 1 62.0\", \"lap 2 63.5\", \"lap 3 61.0\"}` and print `slowest: lap 2 (63.50)`.",
+      "requirements": [
+        "Prints `slowest: lap 2 (63.50)`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdio.h>\n\nint main(void) {\n    const char *lines[] = {\"lap 1 62.0\", \"lap 2 63.5\", \"lap 3 61.0\"};\n    int worst_lap = 0;\n    double worst = -1;\n    for (int i = 0; i < 3; i++) {\n        int lap;\n        double t;\n        if (sscanf(lines[i], \"lap %d %lf\", &lap, &t) == 2 && t > worst) {\n            worst = t;\n            worst_lap = lap;\n        }\n    }\n    printf(\"slowest: lap %d (%.2f)\\n\", worst_lap, worst);\n    return 0;\n}\n",
+      "uses": [
+        "c.capstone"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `slowest: lap 2 (63.50)`",
+          "expect": "slowest: lap 2 (63.50)"
+        }
+      ],
+      "hints": [
+        "Track the max as you parse."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does this capstone combine?",
+      "back": "Opaque modules, dynamic memory, error codes, parsing and reporting."
+    }
+  ]
+}

@@ -1,0 +1,242 @@
+{
+  "id": "c-m19-l02",
+  "course": "c",
+  "module": "c-m19",
+  "title": "Sanitizers",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.sanitizers"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Bugs that announce themselves",
+      "body": "Compile tests with:\n\n```\ngcc -g -fsanitize=address,undefined main.c\n```\n\n- **ASan** catches out-of-bounds reads/writes, use-after-free, double free, leaks, and prints the exact line.\n- **UBSan** catches signed overflow, bad shifts, misaligned access, NULL dereference.\n\nThey slow the program 2×, so use them in tests and CI, not in release builds. Valgrind is the older alternative (no recompile, slower)."
+    },
+    {
+      "type": "read",
+      "title": "Shift UB, fixed",
+      "lines": [
+        {
+          "code": "#include <stdint.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    unsigned bits = 33;",
+          "explain": "Shifting a 32-bit int by ≥ 32 is undefined."
+        },
+        {
+          "code": "    uint64_t v = (bits < 64) ? (UINT64_C(1) << bits) : 0;",
+          "explain": "Use a 64-bit type and check the range."
+        },
+        {
+          "code": "    printf(\"%llu\\n\", (unsigned long long)v);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`8589934592`",
+              "`2`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "8589934592"
+    },
+    {
+      "type": "teach",
+      "title": "Use-after-free",
+      "body": "After `free(p)`, set `p = NULL`. Then a later accidental use crashes immediately and clearly instead of silently corrupting memory."
+    },
+    {
+      "type": "read",
+      "title": "Free and null",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdlib.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    int *p = malloc(sizeof *p); *p = 7;",
+          "explain": ""
+        },
+        {
+          "code": "    free(p); p = NULL;",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%s\\n\", p ? \"dangling\" : \"safe: pointer cleared\");",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`safe: pointer cleared`",
+              "`dangling`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "safe: pointer cleared"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which sanitizer catches use-after-free?",
+          "options": [
+            "AddressSanitizer",
+            "UBSan"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Should sanitizers run in release builds?",
+          "options": [
+            "No: tests and CI",
+            "Yes, always"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Free helper",
+      "goal": "```\nfreed, ptr is NULL\nsecond free is harmless\n```",
+      "file": "main.c",
+      "start": "#include <stdio.h>\n#include <stdlib.h>\n",
+      "uses": [
+        "c.sanitizers",
+        "c.malloc"
+      ],
+      "steps": [
+        {
+          "goal": "Write a `FREE(p)` macro that frees and sets the pointer to NULL",
+          "why": "`free(NULL)` is defined to do nothing, so a double FREE is harmless.",
+          "hint": "",
+          "line": "#define FREE(p) do { free(p); (p) = NULL; } while (0)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "macro",
+              "regex": "#define\\s+FREE\\(p\\)",
+              "say": "Define FREE."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Free a buffer twice through the macro",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    char *buf = malloc(16);\n    FREE(buf);\n    if (!buf) printf(\"freed, ptr is NULL\\n\");\n    FREE(buf);\n    printf(\"second free is harmless\\n\");\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "free",
+              "expect": "freed, ptr is NULL\nsecond free is harmless"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Safe shift",
+      "prompt": "Write `uint32_t bit(unsigned n)` returning `1u << n` for n < 32 and 0 otherwise. Print `bit(4)` and `bit(40)`: `16 0`.",
+      "requirements": [
+        "Prints `16 0`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdint.h>\n#include <stdio.h>\n\nuint32_t bit(unsigned n) {\n    return n < 32 ? (UINT32_C(1) << n) : 0;\n}\n\nint main(void) {\n    printf(\"%u %u\\n\", (unsigned)bit(4), (unsigned)bit(40));\n    return 0;\n}\n",
+      "uses": [
+        "c.sanitizers"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `16 0`",
+          "expect": "16 0"
+        }
+      ],
+      "hints": [
+        "Range-check before shifting."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does -fsanitize=address catch?",
+      "back": "Out-of-bounds access, use-after-free, double free and leaks."
+    }
+  ]
+}

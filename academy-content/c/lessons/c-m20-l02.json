@@ -1,0 +1,234 @@
+{
+  "id": "c-m20-l02",
+  "course": "c",
+  "module": "c-m20",
+  "title": "Error conventions",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.errors-design"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Pick one and stick to it",
+      "body": "C has no exceptions. Common conventions:\n\n- Return `0` for success, negative error codes for failure; results go through out-parameters.\n- Return `NULL` for failed constructors.\n- Define an `enum` of error codes and a `*_strerror` function for messages.\n- `goto cleanup` for freeing resources on every error path."
+    },
+    {
+      "type": "read",
+      "title": "Error enum and message",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "typedef enum { OK = 0, ERR_NOMEM = -1, ERR_RANGE = -2 } Err;",
+          "explain": ""
+        },
+        {
+          "code": "const char *err_str(Err e) { switch (e) { case OK: return \"ok\"; case ERR_NOMEM: return \"out of memory\"; case ERR_RANGE: return \"value out of range\"; } return \"unknown\"; }",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%s\\n\", err_str(ERR_RANGE));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`value out of range`",
+              "`2`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "value out of range"
+    },
+    {
+      "type": "teach",
+      "title": "goto cleanup",
+      "body": "One exit path that frees everything, in reverse order of acquisition: the C equivalent of destructors.\n\n```c\nint rc = -1;\nchar *a = malloc(..); if (!a) goto out;\nchar *b = malloc(..); if (!b) goto out_a;\nrc = 0;\nfree(b);\nout_a: free(a);\nout: return rc;\n```"
+    },
+    {
+      "type": "read",
+      "title": "Single cleanup path",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdlib.h>",
+          "explain": ""
+        },
+        {
+          "code": "int work(int fail) { int rc = 0; char *a = malloc(8); if (!a) return -1; if (fail) { rc = -2; goto out; } a[0] = 1; out: free(a); return rc; }",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"rc %d\\n\", work(1));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`rc -2`",
+              "`rc 0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "rc -2"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "How do C functions usually return results when they also return error codes?",
+          "options": [
+            "Through out-parameters",
+            "Through globals"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why `goto cleanup`?",
+          "options": [
+            "One place frees resources on every path",
+            "It is faster"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Parse a gear",
+      "goal": "```\ngear 4\nerror: value out of range\nerror: not a number\n```",
+      "file": "main.c",
+      "start": "#include <stdio.h>\n#include <stdlib.h>\n",
+      "uses": [
+        "c.errors-design",
+        "c.enums"
+      ],
+      "steps": [
+        {
+          "goal": "Define `Err` with `OK`, `ERR_PARSE`, `ERR_RANGE` and `err_str`",
+          "why": "",
+          "hint": "",
+          "line": "typedef enum { OK = 0, ERR_PARSE = -1, ERR_RANGE = -2 } Err;\n\nconst char *err_str(Err e) {\n    switch (e) {\n    case OK: return \"ok\";\n    case ERR_PARSE: return \"not a number\";\n    case ERR_RANGE: return \"value out of range\";\n    }\n    return \"unknown\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "enum",
+              "regex": "typedef\\s+enum[\\s\\S]*err_str",
+              "say": "Define the enum and err_str."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `Err parse_gear(const char *s, int *out)` using strtol and test three inputs",
+          "why": "",
+          "hint": "",
+          "line": "Err parse_gear(const char *s, int *out) {\n    char *end;\n    long v = strtol(s, &end, 10);\n    if (end == s || *end) return ERR_PARSE;\n    if (v < 1 || v > 6) return ERR_RANGE;\n    *out = (int)v;\n    return OK;\n}\n\nint main(void) {\n    const char *in[] = {\"4\", \"9\", \"x\"};\n    for (int i = 0; i < 3; i++) {\n        int g;\n        Err e = parse_gear(in[i], &g);\n        if (e == OK) printf(\"gear %d\\n\", g);\n        else printf(\"error: %s\\n\", err_str(e));\n    }\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "parse",
+              "expect": "gear 4\nerror: value out of range\nerror: not a number"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Checked divide",
+      "prompt": "Write `int divide(int a, int b, int *out)` returning -1 when b is 0. Print `7` for 21/3 and `error: divide by zero` for 1/0.",
+      "requirements": [
+        "Prints `7` then `error: divide by zero`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdio.h>\n\nint divide(int a, int b, int *out) {\n    if (b == 0) return -1;\n    *out = a / b;\n    return 0;\n}\n\nint main(void) {\n    int r;\n    if (divide(21, 3, &r) == 0) printf(\"%d\\n\", r);\n    if (divide(1, 0, &r) != 0) printf(\"error: divide by zero\\n\");\n    return 0;\n}\n",
+      "uses": [
+        "c.errors-design"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `7` then `error: divide by zero`",
+          "expect": "7\nerror: divide by zero"
+        }
+      ],
+      "hints": [
+        "Result through *out."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Common C error convention?",
+      "back": "Return 0 or a negative code; results through out-parameters."
+    }
+  ]
+}

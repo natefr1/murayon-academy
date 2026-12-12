@@ -1,0 +1,242 @@
+{
+  "id": "c-m19-l01",
+  "course": "c",
+  "module": "c-m19",
+  "title": "Using a debugger",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.gdb"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "gdb in five commands",
+      "body": "Build with `-g -O0`, then `gdb ./prog`:\n\n| command | does |\n|---|---|\n| `break main` / `b file.c:42` | stop there |\n| `run` | start |\n| `next` / `step` | over / into a call |\n| `print x` | show a value |\n| `bt` | backtrace after a crash |\n\nOn Windows, Visual Studio or VS Code's C debugger gives the same features with a GUI. A **backtrace** after a crash is the single most useful thing: it shows the exact line and the call chain."
+    },
+    {
+      "type": "read",
+      "title": "Trace prints as a quick debugger",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    #define TRACE(x) fprintf(stderr, \"%s:%d %s = %d\\n\", __FILE__, __LINE__, #x, (x))",
+          "explain": "Goes to stderr, so stdout stays clean."
+        },
+        {
+          "code": "    int laps = 3;",
+          "explain": ""
+        },
+        {
+          "code": "    TRACE(laps * 2);",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"done\\n\");",
+          "explain": "",
+          "predict": {
+            "question": "What appears on stdout?",
+            "options": [
+              "`done`",
+              "The trace line"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "done"
+    },
+    {
+      "type": "teach",
+      "title": "Reading a crash",
+      "body": "A segfault backtrace like:\n\n```\n#0 strlen ()\n#1 print_name (p=0x0) at main.c:12\n#2 main () at main.c:20\n```\n\nreads bottom-up: main called print_name with a **NULL** pointer (`p=0x0`), which passed it to strlen. The bug is at line 20, not inside strlen."
+    },
+    {
+      "type": "read",
+      "title": "Guarding against NULL",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <string.h>",
+          "explain": ""
+        },
+        {
+          "code": "size_t safe_len(const char *s) { return s ? strlen(s) : 0; }",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    const char *name = NULL;",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%zu\\n\", safe_len(name));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`0`",
+              "A crash"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "0"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which gdb command shows the call chain after a crash?",
+          "options": [
+            "`bt`",
+            "`run`"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "`p=0x0` in a backtrace means?",
+          "options": [
+            "A NULL pointer was passed",
+            "p was zero-initialised correctly"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Bisect with prints",
+      "goal": "```\nstep 1 ok\nstep 2 ok\nbug: average of empty list\n```",
+      "file": "main.c",
+      "start": "#include <stdio.h>\n",
+      "uses": [
+        "c.gdb",
+        "c.functions"
+      ],
+      "steps": [
+        {
+          "goal": "Write `int average(const int *a, int n, int *out)` that refuses n == 0 (returns -1)",
+          "why": "Dividing by zero was the crash being hunted.",
+          "hint": "",
+          "line": "int average(const int *a, int n, int *out) {\n    if (n == 0) return -1;\n    int s = 0;\n    for (int i = 0; i < n; i++) s += a[i];\n    *out = s / n;\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "guard",
+              "regex": "if\\s*\\(\\s*n\\s*==\\s*0\\s*\\)",
+              "say": "Guard n == 0."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Run three steps, printing progress, and report the failing one",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    int a[] = {4, 6}, avg;\n    if (average(a, 2, &avg) == 0) printf(\"step 1 ok\\n\");\n    if (average(a, 1, &avg) == 0) printf(\"step 2 ok\\n\");\n    if (average(a, 0, &avg) != 0) printf(\"bug: average of empty list\\n\");\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "bisect",
+              "expect": "step 1 ok\nstep 2 ok\nbug: average of empty list"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Safe first char",
+      "prompt": "Write `char first(const char *s)` returning `'?'` for NULL or empty strings, else `s[0]`. Print `first(NULL)`, `first(\"\")`, `first(\"RX7\")` as `? ? R`.",
+      "requirements": [
+        "Prints `? ? R`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdio.h>\n\nchar first(const char *s) {\n    if (!s || !*s) return '?';\n    return s[0];\n}\n\nint main(void) {\n    printf(\"%c %c %c\\n\", first(NULL), first(\"\"), first(\"RX7\"));\n    return 0;\n}\n",
+      "uses": [
+        "c.gdb"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `? ? R`",
+          "expect": "? ? R"
+        }
+      ],
+      "hints": [
+        "Check NULL before dereferencing."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you read a backtrace?",
+      "back": "From the bottom up: it shows which call led to the crash."
+    }
+  ]
+}

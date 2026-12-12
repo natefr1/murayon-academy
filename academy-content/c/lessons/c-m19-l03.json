@@ -1,0 +1,246 @@
+{
+  "id": "c-m19-l03",
+  "course": "c",
+  "module": "c-m19",
+  "title": "assert and invariants",
+  "minutes": 12,
+  "lang": "c",
+  "teaches": [
+    "c.assert"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Crash early, loudly",
+      "body": "`assert(cond)` (from `<assert.h>`) aborts with the file and line if `cond` is false. It documents **invariants**: things that must be true if the code is correct.\n\n- Use `assert` for programmer errors (impossible states).\n- Use normal error handling for things that can legitimately fail (bad input, missing files).\n- Asserts disappear with `-DNDEBUG`, so never put side effects inside them.\n- `static_assert(sizeof(int) == 4, \"...\")` checks at compile time."
+    },
+    {
+      "type": "read",
+      "title": "assert passes silently",
+      "lines": [
+        {
+          "code": "#include <assert.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    int gear = 3;",
+          "explain": ""
+        },
+        {
+          "code": "    assert(gear >= 1 && gear <= 6);",
+          "explain": "True, so nothing happens."
+        },
+        {
+          "code": "    printf(\"gear %d ok\\n\", gear);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`gear 3 ok`",
+              "An assertion failure"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "gear 3 ok"
+    },
+    {
+      "type": "teach",
+      "title": "static_assert",
+      "body": "Compile-time checks cost nothing at runtime: perfect for struct sizes in binary protocols."
+    },
+    {
+      "type": "read",
+      "title": "Layout check",
+      "lines": [
+        {
+          "code": "#include <assert.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdint.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    struct Hdr { uint16_t id; uint16_t len; };",
+          "explain": ""
+        },
+        {
+          "code": "    static_assert(sizeof(struct Hdr) == 4, \"header must be 4 bytes\");",
+          "explain": "The build fails if this ever changes."
+        },
+        {
+          "code": "    printf(\"header %zu bytes\\n\", sizeof(struct Hdr));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`header 4 bytes`",
+              "`header 8 bytes`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "header 4 bytes"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What happens to assert with -DNDEBUG?",
+          "options": [
+            "It is compiled out",
+            "It always aborts"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "assert for bad user input?",
+          "options": [
+            "No: handle it as a normal error",
+            "Yes"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Ring buffer invariant",
+      "goal": "```\ncount 2, invariant holds\n```",
+      "file": "main.c",
+      "start": "#include <assert.h>\n#include <stdio.h>\n",
+      "uses": [
+        "c.assert",
+        "c.structs"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `struct Ring { int head, tail, count, cap; }` and `void check(const struct Ring *r)` asserting `0 <= count <= cap`",
+          "why": "",
+          "hint": "",
+          "line": "struct Ring {\n    int head, tail, count, cap;\n};\n\nvoid check(const struct Ring *r) {\n    assert(r->count >= 0 && r->count <= r->cap);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "check",
+              "regex": "assert\\s*\\(\\s*r->count",
+              "say": "Assert the invariant."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Build a ring with count 2 of capacity 4, check it, report",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    struct Ring r = {0, 2, 2, 4};\n    check(&r);\n    printf(\"count %d, invariant holds\\n\", r.count);\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "ring",
+              "expect": "count 2, invariant holds"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Compile-time size",
+      "prompt": "Add `static_assert(sizeof(uint32_t) == 4, \"u32\")` at file scope and print `u32 is 4 bytes`.",
+      "requirements": [
+        "Prints `u32 is 4 bytes`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <assert.h>\n#include <stdint.h>\n#include <stdio.h>\n\nstatic_assert(sizeof(uint32_t) == 4, \"u32\");\n\nint main(void) {\n    printf(\"u32 is %zu bytes\\n\", sizeof(uint32_t));\n    return 0;\n}\n",
+      "uses": [
+        "c.assert"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `u32 is 4 bytes`",
+          "expect": "u32 is 4 bytes"
+        }
+      ],
+      "hints": [
+        "static_assert works outside functions."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "assert vs error handling?",
+      "back": "assert for impossible states (bugs); error handling for things that can legitimately fail."
+    }
+  ]
+}

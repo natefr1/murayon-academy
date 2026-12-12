@@ -1,0 +1,230 @@
+{
+  "id": "c-m18-l03",
+  "course": "c",
+  "module": "c-m18",
+  "title": "Working with the optimiser",
+  "minutes": 12,
+  "lang": "c",
+  "teaches": [
+    "c.optimizer"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Let the compiler help",
+      "body": "| flag | meaning |\n|---|---|\n| `-O0` | no optimisation (debugging) |\n| `-O2` | standard release |\n| `-O3` | more aggressive (vectorisation) |\n| `-march=native` | use your CPU's instructions |\n| `-flto` | optimise across files |\n\nHelp the optimiser: small `static` functions get inlined; `const` and `restrict` tell it pointers don't alias; avoid undefined behaviour (the optimiser assumes it never happens)."
+    },
+    {
+      "type": "read",
+      "title": "restrict",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    void add(int n, int *restrict dst, const int *restrict a, const int *restrict b) { for (int i = 0; i < n; i++) dst[i] = a[i] + b[i]; }",
+          "explain": "Promise: no overlap, so it can vectorise."
+        },
+        {
+          "code": "    int a[3] = {1, 2, 3}, b[3] = {10, 20, 30}, d[3];",
+          "explain": ""
+        },
+        {
+          "code": "    add(3, d, a, b); printf(\"%d %d %d\\n\", d[0], d[1], d[2]);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`11 22 33`",
+              "`1 2 3`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "11 22 33"
+    },
+    {
+      "type": "teach",
+      "title": "static inline",
+      "body": "`static inline` in a header gives each file its own copy of a tiny function, which the compiler can inline. Use it for small helpers like `clamp` or `min`, not for big functions."
+    },
+    {
+      "type": "read",
+      "title": "static inline clamp",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "static inline int clamp(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%d %d %d\\n\", clamp(-5, 0, 100), clamp(50, 0, 100), clamp(250, 0, 100));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`0 50 100`",
+              "`-5 50 250`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "0 50 100"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `restrict` promise?",
+          "options": [
+            "The pointers do not overlap",
+            "The data is read-only"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Typical release optimisation level?",
+          "options": [
+            "`-O2`",
+            "`-O0`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Inline helpers",
+      "goal": "```\nthrottle: 0 42 100\n```",
+      "file": "main.c",
+      "start": "#include <stdio.h>\n",
+      "uses": [
+        "c.optimizer",
+        "c.functions"
+      ],
+      "steps": [
+        {
+          "goal": "Write `static inline int clamp_pct(int v)` limiting v to 0..100",
+          "why": "",
+          "hint": "",
+          "line": "static inline int clamp_pct(int v) {\n    return v < 0 ? 0 : v > 100 ? 100 : v;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "inline",
+              "regex": "static\\s+inline\\s+int\\s+clamp_pct",
+              "say": "Use static inline."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Clamp three raw throttle readings",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    printf(\"throttle: %d %d %d\\n\", clamp_pct(-3), clamp_pct(42), clamp_pct(117));\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "clamp",
+              "expect": "throttle: 0 42 100"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Scale in place",
+      "prompt": "Write `void scale(int n, double *restrict v, double k)` multiplying each element by k, apply it to `{1.5, 2.0}` with k = 2, and print `3.0 4.0`.",
+      "requirements": [
+        "Prints `3.0 4.0`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdio.h>\n\nvoid scale(int n, double *restrict v, double k) {\n    for (int i = 0; i < n; i++) v[i] *= k;\n}\n\nint main(void) {\n    double v[] = {1.5, 2.0};\n    scale(2, v, 2.0);\n    printf(\"%.1f %.1f\\n\", v[0], v[1]);\n    return 0;\n}\n",
+      "uses": [
+        "c.optimizer"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `3.0 4.0`",
+          "expect": "3.0 4.0"
+        }
+      ],
+      "hints": [
+        "restrict goes after the *."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does -O2 do?",
+      "back": "Enables the standard set of compiler optimisations."
+    }
+  ]
+}

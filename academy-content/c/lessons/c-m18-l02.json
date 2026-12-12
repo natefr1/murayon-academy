@@ -1,0 +1,234 @@
+{
+  "id": "c-m18-l02",
+  "course": "c",
+  "module": "c-m18",
+  "title": "Better algorithms win",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.algorithmic"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Big-O beats tricks",
+      "body": "Switching an O(n²) loop for an O(n log n) or O(n) one beats any micro-optimisation once n is large. Typical wins:\n\n- nested search → sort + binary search, or a hash table\n- repeated `strlen` in a loop condition → compute once\n- recomputing sums → prefix sums"
+    },
+    {
+      "type": "read",
+      "title": "Counting work",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    long n = 10000;",
+          "explain": ""
+        },
+        {
+          "code": "    long quadratic = n * n, nlogn = n * 14;",
+          "explain": "log2(10000) ≈ 14."
+        },
+        {
+          "code": "    printf(\"%ld vs %ld steps\\n\", quadratic, nlogn);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`100000000 vs 140000 steps`",
+              "`10000 vs 14 steps`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "100000000 vs 140000 steps"
+    },
+    {
+      "type": "teach",
+      "title": "Prefix sums",
+      "body": "`pre[i]` = sum of the first i elements. Any range sum `a[l..r)` is then `pre[r] - pre[l]`: O(1) per query instead of O(n)."
+    },
+    {
+      "type": "read",
+      "title": "Range sums",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    int a[] = {3, 1, 4, 1, 5, 9};",
+          "explain": ""
+        },
+        {
+          "code": "    int pre[7] = {0}; for (int i = 0; i < 6; i++) pre[i + 1] = pre[i] + a[i];",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%d %d\\n\", pre[4] - pre[1], pre[6] - pre[0]);",
+          "explain": "Sum of a[1..4) and of everything.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`6 23`",
+              "`8 23`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "6 23"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "n = 1,000,000: roughly how many steps for O(n²)?",
+          "options": [
+            "10^12",
+            "10^6"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "What does a prefix-sum array make O(1)?",
+          "options": [
+            "Range sum queries",
+            "Sorting"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "strlen in the loop condition",
+      "goal": "```\nspaces: 3\n```",
+      "file": "main.c",
+      "start": "#include <stdio.h>\n#include <string.h>\n",
+      "uses": [
+        "c.algorithmic",
+        "c.strings"
+      ],
+      "steps": [
+        {
+          "goal": "Write `int count_spaces(const char *s)` that computes `strlen` once, not every iteration",
+          "why": "`for (i = 0; i < strlen(s); i++)` re-scans the string each time: O(n²).",
+          "hint": "",
+          "line": "int count_spaces(const char *s) {\n    size_t n = strlen(s);\n    int c = 0;\n    for (size_t i = 0; i < n; i++) {\n        if (s[i] == ' ') c++;\n    }\n    return c;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "once",
+              "regex": "size_t\\s+n\\s*=\\s*strlen",
+              "say": "Hoist strlen out of the loop."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Count the spaces in a sentence",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    printf(\"spaces: %d\\n\", count_spaces(\"lap one two three\"));\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "spaces",
+              "expect": "spaces: 3"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Fastest lap window",
+      "prompt": "With prefix sums over `{60, 58, 61, 57, 59}`, print the smallest total of any 2 consecutive laps: `best 2-lap: 116`.",
+      "requirements": [
+        "Prints `best 2-lap: 116`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdio.h>\n\nint main(void) {\n    int a[] = {60, 58, 61, 57, 59};\n    int pre[6] = {0};\n    for (int i = 0; i < 5; i++) pre[i + 1] = pre[i] + a[i];\n    int best = pre[2] - pre[0];\n    for (int i = 1; i + 2 <= 5; i++) {\n        int s = pre[i + 2] - pre[i];\n        if (s < best) best = s;\n    }\n    printf(\"best 2-lap: %d\\n\", best);\n    return 0;\n}\n",
+      "uses": [
+        "c.algorithmic"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `best 2-lap: 116`",
+          "expect": "best 2-lap: 116"
+        }
+      ],
+      "hints": [
+        "pre[i+2] - pre[i] is laps i and i+1."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Biggest performance lever?",
+      "back": "A better algorithm or data structure."
+    }
+  ]
+}

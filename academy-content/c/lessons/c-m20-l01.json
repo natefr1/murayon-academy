@@ -1,0 +1,262 @@
+{
+  "id": "c-m20-l01",
+  "course": "c",
+  "module": "c-m20",
+  "title": "Modules and opaque types",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.modules"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Designing a C library",
+      "body": "A module is a `.h` (the public API) plus a `.c` (the private implementation). The best C APIs hide their structs:\n\n```c\n// telemetry.h\ntypedef struct Telemetry Telemetry;          // opaque: callers can't see inside\nTelemetry *tm_create(int capacity);\nint        tm_push(Telemetry *t, double v);\ndouble     tm_mean(const Telemetry *t);\nvoid       tm_destroy(Telemetry *t);\n```\n\nCallers can only use the functions, so you can change the struct freely. Prefix every name (`tm_`) because C has one global namespace. Pair every `create` with a `destroy`."
+    },
+    {
+      "type": "read",
+      "title": "Using an opaque API",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <stdlib.h>",
+          "explain": ""
+        },
+        {
+          "code": "typedef struct Telemetry Telemetry;",
+          "explain": "The header part."
+        },
+        {
+          "code": "struct Telemetry { int cap, n; double *v; };",
+          "explain": "In real code this lives only in telemetry.c."
+        },
+        {
+          "code": "Telemetry *tm_create(int cap) { Telemetry *t = malloc(sizeof *t); t->cap = cap; t->n = 0; t->v = malloc(cap * sizeof *t->v); return t; }",
+          "explain": ""
+        },
+        {
+          "code": "int tm_push(Telemetry *t, double x) { if (t->n == t->cap) return -1; t->v[t->n++] = x; return 0; }",
+          "explain": ""
+        },
+        {
+          "code": "double tm_mean(const Telemetry *t) { double s = 0; for (int i = 0; i < t->n; i++) s += t->v[i]; return t->n ? s / t->n : 0; }",
+          "explain": ""
+        },
+        {
+          "code": "void tm_destroy(Telemetry *t) { if (t) { free(t->v); free(t); } }",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    Telemetry *t = tm_create(4);",
+          "explain": ""
+        },
+        {
+          "code": "    tm_push(t, 7000); tm_push(t, 7500);",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"mean rpm %.0f\\n\", tm_mean(t));",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`mean rpm 7250`",
+              "`mean rpm 0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    tm_destroy(t);",
+          "explain": ""
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "mean rpm 7250"
+    },
+    {
+      "type": "teach",
+      "title": "Layers",
+      "body": "Systems are layers: hardware/OS → platform wrappers (files, sockets, threads) → core logic (pure, testable) → application. Keep core logic free of I/O so it's easy to test."
+    },
+    {
+      "type": "read",
+      "title": "Pure core function",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int shift_point(int rpm, int redline) { return rpm >= redline; }",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"%d\\n\", shift_point(7600, 7500));",
+          "explain": "No I/O inside: easy to test.",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`1`",
+              "`0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "1"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why hide the struct behind a typedef?",
+          "options": [
+            "Callers cannot depend on internals",
+            "It is faster"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why prefix names like `tm_`?",
+          "options": [
+            "C has one global namespace",
+            "Required by the compiler"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "A counter module",
+      "goal": "```\nlaps: 3\n```",
+      "file": "main.c",
+      "start": "#include <stdio.h>\n#include <stdlib.h>\n",
+      "uses": [
+        "c.modules",
+        "c.malloc"
+      ],
+      "steps": [
+        {
+          "goal": "Write an opaque `Counter` with `ctr_new`, `ctr_inc`, `ctr_get` and `ctr_free`",
+          "why": "",
+          "hint": "",
+          "line": "typedef struct Counter Counter;\nstruct Counter {\n    int n;\n};\n\nCounter *ctr_new(void) {\n    Counter *c = malloc(sizeof *c);\n    if (c) c->n = 0;\n    return c;\n}\n\nvoid ctr_inc(Counter *c) { c->n++; }\nint ctr_get(const Counter *c) { return c->n; }\nvoid ctr_free(Counter *c) { free(c); }",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "api",
+              "regex": "Counter\\s*\\*\\s*ctr_new[\\s\\S]*ctr_free",
+              "say": "Write the four functions."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Count three laps through the API only",
+          "why": "",
+          "hint": "",
+          "line": "int main(void) {\n    Counter *c = ctr_new();\n    for (int i = 0; i < 3; i++) ctr_inc(c);\n    printf(\"laps: %d\\n\", ctr_get(c));\n    ctr_free(c);\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "counter",
+              "expect": "laps: 3"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Stack module",
+      "prompt": "Write an opaque fixed-capacity int stack: `Stack *st_new(int cap)`, `int st_push(Stack *, int)`, `int st_pop(Stack *, int *out)`, `void st_free(Stack *)`. Push 1, 2, 3 and pop all, printing `3 2 1`.",
+      "requirements": [
+        "Prints `3 2 1`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Stack Stack;\nstruct Stack {\n    int cap, n;\n    int *v;\n};\n\nStack *st_new(int cap) {\n    Stack *s = malloc(sizeof *s);\n    s->cap = cap;\n    s->n = 0;\n    s->v = malloc(cap * sizeof *s->v);\n    return s;\n}\n\nint st_push(Stack *s, int x) {\n    if (s->n == s->cap) return -1;\n    s->v[s->n++] = x;\n    return 0;\n}\n\nint st_pop(Stack *s, int *out) {\n    if (s->n == 0) return -1;\n    *out = s->v[--s->n];\n    return 0;\n}\n\nvoid st_free(Stack *s) {\n    if (s) {\n        free(s->v);\n        free(s);\n    }\n}\n\nint main(void) {\n    Stack *s = st_new(4);\n    for (int i = 1; i <= 3; i++) st_push(s, i);\n    int x;\n    while (st_pop(s, &x) == 0) printf(\"%d \", x);\n    printf(\"\\n\");\n    st_free(s);\n    return 0;\n}\n",
+      "uses": [
+        "c.modules"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `3 2 1`",
+          "expect": "3 2 1"
+        }
+      ],
+      "hints": [
+        "Free the array, then the struct."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is an opaque type?",
+      "back": "A struct declared in the header but defined only in the .c file."
+    }
+  ]
+}

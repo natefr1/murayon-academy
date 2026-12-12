@@ -1,0 +1,250 @@
+{
+  "id": "c-m18-l01",
+  "course": "c",
+  "module": "c-m18",
+  "title": "Measure first",
+  "minutes": 15,
+  "lang": "c",
+  "teaches": [
+    "c.measure"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Never guess",
+      "body": "The rule of performance work: **measure, change one thing, measure again**. Guesses about what's slow are usually wrong.\n\n- `clock()` from `<time.h>` measures CPU time; divide by `CLOCKS_PER_SEC`.\n- `timespec_get(&ts, TIME_UTC)` (C11) gives wall-clock time in seconds + nanoseconds.\n- For real profiling: `perf`, `gprof` (`-pg`), or Visual Studio's profiler on Windows.\n\nTiming output changes every run, so lessons print whether something finished rather than the exact time."
+    },
+    {
+      "type": "read",
+      "title": "Elapsed time helper",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "#include <time.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    struct timespec a, b;",
+          "explain": ""
+        },
+        {
+          "code": "    timespec_get(&a, TIME_UTC);",
+          "explain": ""
+        },
+        {
+          "code": "    volatile long s = 0; for (long i = 0; i < 1000000; i++) s += i;",
+          "explain": "`volatile` stops the compiler deleting the loop."
+        },
+        {
+          "code": "    timespec_get(&b, TIME_UTC);",
+          "explain": ""
+        },
+        {
+          "code": "    double ms = (b.tv_sec - a.tv_sec) * 1e3 + (b.tv_nsec - a.tv_nsec) / 1e6;",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"sum %ld, took %s\\n\", s, ms >= 0 ? \"a measurable time\" : \"??\");",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`sum 499999500000, took a measurable time`",
+              "`sum 0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "sum 499999500000, took a measurable time"
+    },
+    {
+      "type": "teach",
+      "title": "Benchmark hygiene",
+      "body": "- Build with optimisations (`-O2`) when measuring: debug builds lie.\n- Run several times and take the minimum or median.\n- Make sure the result is *used* (print it), or the optimiser may remove the work."
+    },
+    {
+      "type": "read",
+      "title": "Repeat and take the best",
+      "lines": [
+        {
+          "code": "#include <stdio.h>",
+          "explain": ""
+        },
+        {
+          "code": "int main(void) {",
+          "explain": "Every C program starts in `main`."
+        },
+        {
+          "code": "    double runs[5] = {12.4, 11.9, 15.2, 11.8, 12.1};",
+          "explain": "Pretend these are measured milliseconds."
+        },
+        {
+          "code": "    double best = runs[0]; for (int i = 1; i < 5; i++) if (runs[i] < best) best = runs[i];",
+          "explain": ""
+        },
+        {
+          "code": "    printf(\"best of 5: %.1f ms\\n\", best);",
+          "explain": "",
+          "predict": {
+            "question": "What prints?",
+            "options": [
+              "`best of 5: 11.8 ms`",
+              "`best of 5: 12.7 ms`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        },
+        {
+          "code": "    return 0;",
+          "explain": "0 tells the OS the program succeeded."
+        },
+        {
+          "code": "}",
+          "explain": ""
+        }
+      ],
+      "output": "best of 5: 11.8 ms"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "First step of any optimisation?",
+          "options": [
+            "Measure",
+            "Rewrite in assembly"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why print the result of benchmarked work?",
+          "options": [
+            "So the optimiser cannot delete it",
+            "For style"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Median of runs",
+      "goal": "```\nmedian: 12.1 ms\n```",
+      "file": "main.c",
+      "start": "#include <stdio.h>\n#include <stdlib.h>\n",
+      "uses": [
+        "c.measure",
+        "c.callbacks"
+      ],
+      "steps": [
+        {
+          "goal": "Write a `cmp_double` comparator for qsort",
+          "why": "",
+          "hint": "",
+          "line": "int cmp_double(const void *a, const void *b) {\n    double x = *(const double *)a, y = *(const double *)b;\n    return (x > y) - (x < y);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "cmp",
+              "regex": "int\\s+cmp_double",
+              "say": "Write the comparator."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        },
+        {
+          "goal": "Sort five timings and print the middle one",
+          "why": "The median ignores one-off slow runs (a background update, a cache miss storm).",
+          "hint": "",
+          "line": "int main(void) {\n    double runs[5] = {12.4, 11.9, 15.2, 11.8, 12.1};\n    qsort(runs, 5, sizeof runs[0], cmp_double);\n    printf(\"median: %.1f ms\\n\", runs[2]);\n    return 0;\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "median",
+              "expect": "median: 12.1 ms"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "std::|cout|#include\\s*<iostream>",
+              "say": "That is C++. In C use `printf` from `<stdio.h>`."
+            },
+            {
+              "regex": "\\bprint\\(|console\\.log|println",
+              "say": "Print with `printf(\"...\\n\");`."
+            },
+            {
+              "regex": "printf\\s*\\(\\s*[^\"\\s]",
+              "say": "printf needs a format string first: `printf(\"%d\\n\", x);`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Average speed",
+      "prompt": "Write `double mean(const double *a, int n)` and print the mean of `{10.0, 12.0, 14.0}` as `mean: 12.0`.",
+      "requirements": [
+        "Prints `mean: 12.0`"
+      ],
+      "file": "main.c",
+      "start": "",
+      "solution": "#include <stdio.h>\n\ndouble mean(const double *a, int n) {\n    double s = 0;\n    for (int i = 0; i < n; i++) s += a[i];\n    return s / n;\n}\n\nint main(void) {\n    double a[] = {10.0, 12.0, 14.0};\n    printf(\"mean: %.1f\\n\", mean(a, 3));\n    return 0;\n}\n",
+      "uses": [
+        "c.measure"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `mean: 12.0`",
+          "expect": "mean: 12.0"
+        }
+      ],
+      "hints": [
+        "Sum then divide."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why use the median or minimum of several timing runs?",
+      "back": "Single runs are noisy; background activity distorts them."
+    }
+  ]
+}
