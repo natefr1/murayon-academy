@@ -16,3 +16,7 @@ Foundations, Bash, SQL, HTML, CSS, JavaScript, TypeScript, C++, C, Rust, Java, S
 
 ## Majors (after coding MK1)
 Math (needs numeric-answer + mental-math drill steps), Physics, Chemistry, Chemical eng., Mechanical eng.
+
+## Shipping
+Batch releases (several modules per version bump) to save Actions minutes. To commit content without releasing,
+regenerate + check, then commit and push without running `scripts/bump.mjs`.
