@@ -1,0 +1,204 @@
+{
+  "id": "ts-m07-l03",
+  "course": "typescript",
+  "module": "ts-m07",
+  "title": "Schemas",
+  "minutes": 15,
+  "lang": "typescript",
+  "teaches": [
+    "ts.schema"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Describe once, validate anywhere",
+      "body": "Libraries like **Zod** let you write a schema object:\n\n```ts\nimport { z } from \"zod\";\nconst Lap = z.object({ driver: z.string().min(1), secs: z.number().positive() });\nconst result = Lap.safeParse(data);   // { success, data | error }\n```\n\nHere you'll build a tiny version yourself so you see how it works. In real projects: `npm install zod`."
+    },
+    {
+      "type": "read",
+      "title": "A mini schema",
+      "lines": [
+        {
+          "code": "type Schema<T> = { parse(x: unknown): T | null };",
+          "explain": ""
+        },
+        {
+          "code": "const num: Schema<number> = { parse: (x) => (typeof x === \"number\" ? x : null) };",
+          "explain": ""
+        },
+        {
+          "code": "console.log(num.parse(58), num.parse(\"58\"));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`58 null`",
+              "`58 58`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "58 null"
+    },
+    {
+      "type": "teach",
+      "title": "Composing schemas",
+      "body": "An `object` schema takes a schema per field and runs them all:\n\n```ts\nfunction object<S extends Record<string, Schema<unknown>>>(shape: S) { ... }\n```\n\nThat's what `z.object` does, plus nice error messages."
+    },
+    {
+      "type": "read",
+      "title": "Strings with rules",
+      "lines": [
+        {
+          "code": "type Schema<T> = { parse(x: unknown): T | null };",
+          "explain": ""
+        },
+        {
+          "code": "const nonEmpty: Schema<string> = { parse: (x) => (typeof x === \"string\" && x.length > 0 ? x : null) };",
+          "explain": ""
+        },
+        {
+          "code": "console.log(nonEmpty.parse(\"Ava\"), nonEmpty.parse(\"\"));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`Ava null`",
+              "`Ava `"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "Ava null"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What is a schema?",
+          "options": [
+            "A value describing a shape that can validate data",
+            "A database"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Zod's non-throwing method?",
+          "options": [
+            "`safeParse`",
+            "`check`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Mini Zod",
+      "goal": "```\n{ driver: 'Ava', secs: 58 }\nnull\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.schema",
+        "ts.generic-type",
+        "ts.boundary"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `type Schema<T> = { parse(x: unknown): T | null };` and schemas `str` and `num`",
+          "why": "",
+          "hint": "",
+          "line": "type Schema<T> = { parse(x: unknown): T | null };\nconst str: Schema<string> = { parse: (x) => (typeof x === \"string\" ? x : null) };\nconst num: Schema<number> = { parse: (x) => (typeof x === \"number\" ? x : null) };",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "schema",
+              "regex": "type\\s+Schema\\s*<\\s*T\\s*>",
+              "say": "Declare Schema<T>."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `lapSchema: Schema<{ driver: string; secs: number }>` that runs both field schemas; log two parses",
+          "why": "",
+          "hint": "",
+          "line": "const lapSchema: Schema<{ driver: string; secs: number }> = {\n  parse(x) {\n    if (typeof x !== \"object\" || x === null) return null;\n    const o = x as Record<string, unknown>;\n    const driver = str.parse(o.driver);\n    const secs = num.parse(o.secs);\n    return driver !== null && secs !== null ? { driver, secs } : null;\n  },\n};\nconsole.log(lapSchema.parse({ driver: \"Ava\", secs: 58 }));\nconsole.log(lapSchema.parse({ driver: \"Ava\" }));",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "parse",
+              "expect": "{ driver: 'Ava', secs: 58 }\nnull"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Positive schema",
+      "prompt": "Using `type Schema<T> = { parse(x: unknown): T | null };`, write `positive: Schema<number>` that accepts numbers > 0. Log `positive.parse(5)`, `positive.parse(-1)` and `positive.parse(\"5\")`.",
+      "requirements": [
+        "Shows `5`, `null`, `null`"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "type Schema<T> = { parse(x: unknown): T | null };\nconst positive: Schema<number> = { parse: (x) => (typeof x === \"number\" && x > 0 ? x : null) };\nconsole.log(positive.parse(5));\nconsole.log(positive.parse(-1));\nconsole.log(positive.parse(\"5\"));\n",
+      "uses": [
+        "ts.schema",
+        "ts.generic-type"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `5`, `null`, `null`",
+          "expect": "5\nnull\nnull"
+        }
+      ],
+      "hints": [
+        "typeof and > 0."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does a schema library like Zod give you?",
+      "back": "Runtime validation from one declarative description."
+    }
+  ]
+}

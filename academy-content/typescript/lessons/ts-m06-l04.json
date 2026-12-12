@@ -1,0 +1,220 @@
+{
+  "id": "ts-m06-l04",
+  "course": "typescript",
+  "module": "ts-m06",
+  "title": "Branded types",
+  "minutes": 12,
+  "lang": "typescript",
+  "teaches": [
+    "ts.branded"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Numbers that must not mix",
+      "body": "`userId` and `orderId` are both `number`, so swapping them compiles. **Brand** them:\n\n```ts\ntype UserId = number & { readonly __brand: \"UserId\" };\ntype OrderId = number & { readonly __brand: \"OrderId\" };\nconst asUserId = (n: number) => n as UserId;\n```\n\nNow passing an `OrderId` where a `UserId` is expected is a compile error. At run time they're still plain numbers."
+    },
+    {
+      "type": "read",
+      "title": "Units",
+      "lines": [
+        {
+          "code": "type Km = number & { readonly __unit: \"km\" };",
+          "explain": ""
+        },
+        {
+          "code": "type Miles = number & { readonly __unit: \"mi\" };",
+          "explain": ""
+        },
+        {
+          "code": "const km = (n: number) => n as Km;",
+          "explain": ""
+        },
+        {
+          "code": "const toMiles = (d: Km): Miles => (Math.round((d / 1.609) * 10) / 10) as Miles;",
+          "explain": "Passing a Miles value here would not compile."
+        },
+        {
+          "code": "console.log(toMiles(km(100)));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`62.2`",
+              "`160.9`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "62.2"
+    },
+    {
+      "type": "teach",
+      "title": "Validate at the edge",
+      "body": "Make the brand constructor the only way in, and check there:\n\n```ts\nfunction email(s: string): Email {\n  if (!s.includes(\"@\")) throw new Error(\"bad email\");\n  return s as Email;\n}\n```\n\nEvery `Email` in your program has then passed validation."
+    },
+    {
+      "type": "read",
+      "title": "A validated brand",
+      "lines": [
+        {
+          "code": "type Email = string & { readonly __brand: \"Email\" };",
+          "explain": ""
+        },
+        {
+          "code": "const email = (s: string): Email | null => (s.includes(\"@\") ? (s as Email) : null);",
+          "explain": ""
+        },
+        {
+          "code": "console.log(email(\"n@x.com\"), email(\"nope\"));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`n@x.com null`",
+              "`n@x.com nope`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "n@x.com null"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does a brand add at run time?",
+          "options": [
+            "Nothing: it is compile-time only",
+            "A hidden property"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Main use?",
+          "options": [
+            "Stopping mix-ups between same-shaped values",
+            "Speed"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Ids that can't swap",
+      "goal": "```\nuser 7 placed order 1001\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.branded",
+        "ts.intersection",
+        "ts.fn-types"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `UserId` and `OrderId` brands and constructors `userId(n: number): UserId` and `orderId(n: number): OrderId`",
+          "why": "",
+          "hint": "",
+          "line": "type UserId = number & { readonly __brand: \"UserId\" };\ntype OrderId = number & { readonly __brand: \"OrderId\" };\nconst userId = (n: number): UserId => n as UserId;\nconst orderId = (n: number): OrderId => n as OrderId;",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "brands",
+              "regex": "type\\s+UserId\\s*=\\s*number\\s*&[\\s\\S]*type\\s+OrderId\\s*=\\s*number\\s*&",
+              "say": "Declare both brands."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `place(user: UserId, order: OrderId): string` and log it for user 7, order 1001",
+          "why": "",
+          "hint": "",
+          "line": "function place(user: UserId, order: OrderId): string {\n  return `user ${user} placed order ${order}`;\n}\nconsole.log(place(userId(7), orderId(1001)));",
+          "explain": "`place(orderId(1001), userId(7))` would not compile.",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "placed",
+              "expect": "user 7 placed order 1001"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Positive price",
+      "prompt": "Declare `type Price = number & { readonly __brand: \"Price\" };` and `price(n: number): Price | null` (null if n ≤ 0). Write `total(items: Price[]): number`. Build prices from `[900, -5, 300]`, keep the non-null ones, and log the total.",
+      "requirements": [
+        "Shows `1200`",
+        "Declares a brand"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "type Price = number & { readonly __brand: \"Price\" };\nfunction price(n: number): Price | null {\n  return n > 0 ? (n as Price) : null;\n}\nfunction total(items: Price[]): number {\n  return items.reduce((a, b) => a + b, 0);\n}\nconst prices = [900, -5, 300].map(price).filter((p): p is Price => p !== null);\nconsole.log(total(prices));\n",
+      "uses": [
+        "ts.branded",
+        "ts.guards",
+        "ts.fn-types"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `1200`",
+          "expect": "1200"
+        },
+        {
+          "kind": "pattern",
+          "name": "Declares a brand",
+          "regex": "type\\s+Price\\s*=\\s*number\\s*&",
+          "say": "Declare the brand."
+        }
+      ],
+      "hints": [
+        "Filter with an inline guard `(p): p is Price => p !== null`."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a branded type?",
+      "back": "A primitive intersected with a tag so look-alike values cannot be mixed."
+    }
+  ]
+}

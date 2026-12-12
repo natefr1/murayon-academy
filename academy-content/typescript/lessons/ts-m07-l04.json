@@ -1,0 +1,248 @@
+{
+  "id": "ts-m07-l04",
+  "course": "typescript",
+  "module": "ts-m07",
+  "title": "Types from schemas",
+  "minutes": 12,
+  "lang": "typescript",
+  "teaches": [
+    "ts.infer-schema"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Don't write the type twice",
+      "body": "With Zod you write the schema and **infer** the type:\n\n```ts\nconst Lap = z.object({ driver: z.string(), secs: z.number() });\ntype Lap = z.infer<typeof Lap>;\n```\n\nThe schema is the single source of truth. Your mini version can do the same with a conditional type."
+    },
+    {
+      "type": "read",
+      "title": "Inferring from a schema",
+      "lines": [
+        {
+          "code": "type Schema<T> = { parse(x: unknown): T | null };",
+          "explain": ""
+        },
+        {
+          "code": "type Infer<S> = S extends Schema<infer T> ? T : never;",
+          "explain": "Pull T out of Schema<T>."
+        },
+        {
+          "code": "const num: Schema<number> = { parse: (x) => (typeof x === \"number\" ? x : null) };",
+          "explain": ""
+        },
+        {
+          "code": "const n: Infer<typeof num> = 58;",
+          "explain": "Infer<typeof num> is number."
+        },
+        {
+          "code": "console.log(n);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`58`",
+              "`null`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "58"
+    },
+    {
+      "type": "teach",
+      "title": "Generic object builder",
+      "body": "```ts\nfunction object<S extends Record<string, Schema<unknown>>>(shape: S): Schema<{ [K in keyof S]: Infer<S[K]> }>\n```\n\nA mapped type over the shape: each key's type is inferred from its field schema. That's the trick behind `z.object`."
+    },
+    {
+      "type": "read",
+      "title": "Real Zod (for reference)",
+      "lines": [
+        {
+          "code": "import { z } from \"zod\";",
+          "explain": ""
+        },
+        {
+          "code": "const Lap = z.object({ driver: z.string(), secs: z.number().positive() });",
+          "explain": ""
+        },
+        {
+          "code": "type Lap = z.infer<typeof Lap>;",
+          "explain": ""
+        },
+        {
+          "code": "const r = Lap.safeParse(JSON.parse(body));",
+          "explain": ""
+        },
+        {
+          "code": "if (!r.success) return res.status(400).json(r.error.flatten());",
+          "explain": ""
+        }
+      ],
+      "intro": "Reference code: read along."
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `z.infer<typeof X>` give?",
+          "options": [
+            "The TypeScript type of the schema",
+            "The parsed value"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why infer types from schemas?",
+          "options": [
+            "One source of truth",
+            "Faster compile"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "object() with inference",
+      "goal": "```\nRX-7 255\nnull\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.infer-schema",
+        "ts.schema",
+        "ts.conditional",
+        "ts.mapped"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `Schema<T>`, `Infer<S>`, and schemas `str`/`num`",
+          "why": "",
+          "hint": "",
+          "line": "type Schema<T> = { parse(x: unknown): T | null };\ntype Infer<S> = S extends Schema<infer T> ? T : never;\nconst str: Schema<string> = { parse: (x) => (typeof x === \"string\" ? x : null) };\nconst num: Schema<number> = { parse: (x) => (typeof x === \"number\" ? x : null) };",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "infer",
+              "regex": "type\\s+Infer\\s*<\\s*S\\s*>\\s*=\\s*S\\s+extends\\s+Schema\\s*<\\s*infer\\s+T\\s*>",
+              "say": "Declare Infer<S>."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write generic `object(shape)` returning `Schema<{ [K in keyof S]: Infer<S[K]> }>`",
+          "why": "",
+          "hint": "",
+          "line": "function object<S extends Record<string, Schema<unknown>>>(shape: S): Schema<{ [K in keyof S]: Infer<S[K]> }> {\n  return {\n    parse(x) {\n      if (typeof x !== \"object\" || x === null) return null;\n      const o = x as Record<string, unknown>;\n      const out: Record<string, unknown> = {};\n      for (const key of Object.keys(shape)) {\n        const v = shape[key].parse(o[key]);\n        if (v === null) return null;\n        out[key] = v;\n      }\n      return out as { [K in keyof S]: Infer<S[K]> };\n    },\n  };\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "object",
+              "regex": "function\\s+object\\s*<\\s*S\\s+extends",
+              "say": "Write the generic builder."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Build `const Car = object({ model: str, hp: num });` and `type Car = Infer<typeof Car>;`; parse a good and a bad car",
+          "why": "",
+          "hint": "",
+          "line": "const Car = object({ model: str, hp: num });\ntype Car = Infer<typeof Car>;\nconst good: Car | null = Car.parse({ model: \"RX-7\", hp: 255 });\nconsole.log(good ? `${good.model} ${good.hp}` : \"bad\");\nconsole.log(Car.parse({ model: \"RX-7\", hp: \"lots\" }));",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "car",
+              "expect": "RX-7 255\nnull"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Part schema",
+      "prompt": "Reuse `Schema`, `Infer`, `str`, `num` and `object` from the walkthrough. Build `const Part = object({ name: str, price: num });` and `type Part = Infer<typeof Part>;`. Parse `{ name: \"seat\", price: 300 }` and log `` `${p.name} ${p.price}` ``.",
+      "requirements": [
+        "Shows `seat 300`",
+        "Infers the type from the schema"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "type Schema<T> = { parse(x: unknown): T | null };\ntype Infer<S> = S extends Schema<infer T> ? T : never;\nconst str: Schema<string> = { parse: (x) => (typeof x === \"string\" ? x : null) };\nconst num: Schema<number> = { parse: (x) => (typeof x === \"number\" ? x : null) };\nfunction object<S extends Record<string, Schema<unknown>>>(shape: S): Schema<{ [K in keyof S]: Infer<S[K]> }> {\n  return {\n    parse(x) {\n      if (typeof x !== \"object\" || x === null) return null;\n      const o = x as Record<string, unknown>;\n      const out: Record<string, unknown> = {};\n      for (const key of Object.keys(shape)) {\n        const v = shape[key].parse(o[key]);\n        if (v === null) return null;\n        out[key] = v;\n      }\n      return out as { [K in keyof S]: Infer<S[K]> };\n    },\n  };\n}\nconst Part = object({ name: str, price: num });\ntype Part = Infer<typeof Part>;\nconst p: Part | null = Part.parse({ name: \"seat\", price: 300 });\nif (p) console.log(`${p.name} ${p.price}`);\n",
+      "uses": [
+        "ts.infer-schema",
+        "ts.schema"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `seat 300`",
+          "expect": "seat 300"
+        },
+        {
+          "kind": "pattern",
+          "name": "Infers the type from the schema",
+          "regex": "type\\s+Part\\s*=\\s*Infer\\s*<\\s*typeof\\s+Part\\s*>",
+          "say": "Infer the type."
+        }
+      ],
+      "hints": [
+        "Same as Car."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does schema inference avoid?",
+      "back": "Writing the type and the validator separately."
+    }
+  ]
+}

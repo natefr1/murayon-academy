@@ -1,0 +1,226 @@
+{
+  "id": "ts-m06-l02",
+  "course": "typescript",
+  "module": "ts-m06",
+  "title": "Async types",
+  "minutes": 12,
+  "lang": "typescript",
+  "teaches": [
+    "ts.async-types"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Promise<T>",
+      "body": "An `async` function always returns `Promise<T>`:\n\n```ts\nasync function loadLaps(): Promise<number[]> {\n  return [58, 61];\n}\nconst laps = await loadLaps();   // number[]\n```\n\n`Promise.all` keeps each element's type: `const [a, b] = await Promise.all([loadLaps(), loadName()]);`"
+    },
+    {
+      "type": "read",
+      "title": "Awaiting typed results",
+      "lines": [
+        {
+          "code": "const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));",
+          "explain": ""
+        },
+        {
+          "code": "async function fetchHp(model: string): Promise<number> {",
+          "explain": ""
+        },
+        {
+          "code": "  await wait(5);",
+          "explain": ""
+        },
+        {
+          "code": "  return model === \"RX-7\" ? 255 : 200;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "console.log(await fetchHp(\"RX-7\"));",
+          "explain": "Top-level await works in modules.",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`255`",
+              "`Promise { 255 }`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "255"
+    },
+    {
+      "type": "teach",
+      "title": "Typing errors",
+      "body": "In a `catch`, the error is `unknown` under strict (anything can be thrown). Narrow it:\n\n```ts\ntry { ... } catch (e) {\n  const msg = e instanceof Error ? e.message : String(e);\n}\n```"
+    },
+    {
+      "type": "read",
+      "title": "Promise.all",
+      "lines": [
+        {
+          "code": "const a = Promise.resolve(58);",
+          "explain": ""
+        },
+        {
+          "code": "const b = Promise.resolve(\"Ava\");",
+          "explain": ""
+        },
+        {
+          "code": "const [secs, name] = await Promise.all([a, b]);",
+          "explain": "secs: number, name: string"
+        },
+        {
+          "code": "console.log(`${name} ${secs}`);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`Ava 58`",
+              "`58 Ava`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "Ava 58"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Return type of `async function f() { return 1; }`?",
+          "options": [
+            "`number`",
+            "`Promise<number>`"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Type of `e` in `catch (e)` under strict?",
+          "options": [
+            "`Error`",
+            "`unknown`"
+          ],
+          "answer": 1,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Load a garage",
+      "goal": "```\nRX-7 255\nS13 205\nfailed: no car Civic\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.async-types",
+        "ts.unknown",
+        "ts.interface"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `interface Car { model: string; hp: number; }` and `async function load(model: string): Promise<Car>` that throws `new Error(`no car ${model}`)` for unknown models",
+          "why": "",
+          "hint": "",
+          "line": "interface Car {\n  model: string;\n  hp: number;\n}\nconst db: Record<string, number> = { \"RX-7\": 255, S13: 205 };\nasync function load(model: string): Promise<Car> {\n  const hp = db[model];\n  if (hp === undefined) throw new Error(`no car ${model}`);\n  return { model, hp };\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "async",
+              "regex": "async\\s+function\\s+load\\s*\\(\\s*model\\s*:\\s*string\\s*\\)\\s*:\\s*Promise\\s*<\\s*Car\\s*>",
+              "say": "Type the return as `Promise<Car>`."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Load RX-7 and S13 with `Promise.all` and log them; then try Civic and log `` `failed: ${msg}` ``",
+          "why": "",
+          "hint": "",
+          "line": "const cars = await Promise.all([load(\"RX-7\"), load(\"S13\")]);\nfor (const c of cars) console.log(c.model, c.hp);\ntry {\n  await load(\"Civic\");\n} catch (e) {\n  const msg = e instanceof Error ? e.message : String(e);\n  console.log(`failed: ${msg}`);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "garage",
+              "expect": "RX-7 255\nS13 205\nfailed: no car Civic"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Async total",
+      "prompt": "Write `async function price(part: string): Promise<number>` returning 900 for `\"turbo\"` and 300 otherwise. Await both `price(\"turbo\")` and `price(\"seat\")` with `Promise.all` and log the sum.",
+      "requirements": [
+        "Shows `1200`",
+        "Types the promise"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "async function price(part: string): Promise<number> {\n  return part === \"turbo\" ? 900 : 300;\n}\nconst [a, b] = await Promise.all([price(\"turbo\"), price(\"seat\")]);\nconsole.log(a + b);\n",
+      "uses": [
+        "ts.async-types"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `1200`",
+          "expect": "1200"
+        },
+        {
+          "kind": "pattern",
+          "name": "Types the promise",
+          "regex": "Promise\\s*<\\s*number\\s*>",
+          "say": "Return `Promise<number>`."
+        }
+      ],
+      "hints": [
+        "Destructure Promise.all."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does an async function return?",
+      "back": "A Promise of its return value."
+    }
+  ]
+}

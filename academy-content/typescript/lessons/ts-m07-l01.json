@@ -1,0 +1,205 @@
+{
+  "id": "ts-m07-l01",
+  "course": "typescript",
+  "module": "ts-m07",
+  "title": "Types vanish at run time",
+  "minutes": 12,
+  "lang": "typescript",
+  "teaches": [
+    "ts.boundary"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "The compiler can't see the network",
+      "body": "`JSON.parse(body) as Lap` **lies** if the body is wrong: TypeScript believes you, and the bug appears later, far from the cause.\n\nRule: data crossing a **boundary** (HTTP body, file, localStorage, env vars, user input) starts as `unknown` and must be **validated** before it gets a real type."
+    },
+    {
+      "type": "read",
+      "title": "The lie",
+      "lines": [
+        {
+          "code": "type Lap = { driver: string; secs: number };",
+          "explain": ""
+        },
+        {
+          "code": "const lap = JSON.parse('{\"driver\":\"Ava\",\"secs\":\"fast\"}') as Lap;",
+          "explain": "`as` does not check anything."
+        },
+        {
+          "code": "console.log(lap.secs + 1);",
+          "explain": "Compiles, but secs is a string.",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`fast1`",
+              "`59`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "fast1"
+    },
+    {
+      "type": "teach",
+      "title": "Validate once, trust after",
+      "body": "```text\noutside world ──unknown──▶ [validate] ──Lap──▶ the rest of your app\n```\n\nAfter the boundary, every function can trust its types. Inside the app you never re-check."
+    },
+    {
+      "type": "read",
+      "title": "Checking instead",
+      "lines": [
+        {
+          "code": "const raw: unknown = JSON.parse('{\"secs\":\"fast\"}');",
+          "explain": ""
+        },
+        {
+          "code": "const ok = typeof raw === \"object\" && raw !== null && typeof (raw as { secs?: unknown }).secs === \"number\";",
+          "explain": ""
+        },
+        {
+          "code": "console.log(ok ? \"valid\" : \"rejected\");",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`rejected`",
+              "`valid`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "rejected"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Does `as Lap` check the data?",
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "Where should validation happen?",
+          "options": [
+            "At every boundary where outside data enters",
+            "In every function"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Reject bad input",
+      "goal": "```\naccepted Ava 58\nrejected\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.boundary",
+        "ts.unknown",
+        "ts.guards"
+      ],
+      "steps": [
+        {
+          "goal": "Write `isLap(x: unknown): x is { driver: string; secs: number }` checking both fields",
+          "why": "",
+          "hint": "",
+          "line": "function isLap(x: unknown): x is { driver: string; secs: number } {\n  if (typeof x !== \"object\" || x === null) return false;\n  const o = x as Record<string, unknown>;\n  return typeof o.driver === \"string\" && typeof o.secs === \"number\";\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "guard",
+              "regex": "x\\s*:\\s*unknown",
+              "say": "Take unknown."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Loop over two JSON bodies (one with secs `\"fast\"`), parse as unknown, and log `accepted …` or `rejected`",
+          "why": "",
+          "hint": "",
+          "line": "for (const body of ['{\"driver\":\"Ava\",\"secs\":58}', '{\"driver\":\"Ava\",\"secs\":\"fast\"}']) {\n  const data: unknown = JSON.parse(body);\n  console.log(isLap(data) ? `accepted ${data.driver} ${data.secs}` : \"rejected\");\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "boundary",
+              "expect": "accepted Ava 58\nrejected"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Validate config",
+      "prompt": "Write `isConfig(x: unknown): x is { laps: number; tyre: string }`. Parse `'{\"laps\":10,\"tyre\":\"soft\"}'` and `'{\"laps\":\"ten\"}'`; log `ok` or `bad` for each.",
+      "requirements": [
+        "Shows `ok` then `bad`"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "function isConfig(x: unknown): x is { laps: number; tyre: string } {\n  if (typeof x !== \"object\" || x === null) return false;\n  const o = x as Record<string, unknown>;\n  return typeof o.laps === \"number\" && typeof o.tyre === \"string\";\n}\nfor (const body of ['{\"laps\":10,\"tyre\":\"soft\"}', '{\"laps\":\"ten\"}']) {\n  const data: unknown = JSON.parse(body);\n  console.log(isConfig(data) ? \"ok\" : \"bad\");\n}\n",
+      "uses": [
+        "ts.boundary",
+        "ts.unknown",
+        "ts.guards"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `ok` then `bad`",
+          "expect": "ok\nbad"
+        }
+      ],
+      "hints": [
+        "Same shape as isLap."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why validate at boundaries?",
+      "back": "Types disappear at run time; outside data can be anything."
+    }
+  ]
+}

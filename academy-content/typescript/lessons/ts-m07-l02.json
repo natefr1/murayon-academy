@@ -1,0 +1,248 @@
+{
+  "id": "ts-m07-l02",
+  "course": "typescript",
+  "module": "ts-m07",
+  "title": "Validators with error messages",
+  "minutes": 15,
+  "lang": "typescript",
+  "teaches": [
+    "ts.validator"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Say what's wrong",
+      "body": "A `true/false` guard is fine internally, but APIs need **reasons**:\n\n```ts\ntype Check<T> = { ok: true; value: T } | { ok: false; errors: string[] };\n```\n\nCollect every problem, not just the first, so the user can fix them all at once."
+    },
+    {
+      "type": "read",
+      "title": "Collecting errors",
+      "lines": [
+        {
+          "code": "function checkAge(x: unknown): string[] {",
+          "explain": ""
+        },
+        {
+          "code": "  const errs: string[] = [];",
+          "explain": ""
+        },
+        {
+          "code": "  if (typeof x !== \"number\") errs.push(\"age must be a number\");",
+          "explain": ""
+        },
+        {
+          "code": "  else if (x < 18) errs.push(\"age must be 18+\");",
+          "explain": ""
+        },
+        {
+          "code": "  return errs;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "console.log(checkAge(16), checkAge(\"x\").length);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`[ 'age must be 18+' ] 1`",
+              "`[] 0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[ 'age must be 18+' ] 1"
+    },
+    {
+      "type": "teach",
+      "title": "Small composable checks",
+      "body": "Write tiny field validators (`str`, `num`, `min`) and combine them. That's exactly how libraries like Zod work internally, which the next lesson builds."
+    },
+    {
+      "type": "read",
+      "title": "Field helpers",
+      "lines": [
+        {
+          "code": "const str = (v: unknown, name: string): string | null => typeof v === \"string\" && v !== \"\" ? null : `${name} required`;",
+          "explain": ""
+        },
+        {
+          "code": "console.log(str(\"Ava\", \"name\"), str(\"\", \"name\"));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`null name required`",
+              "`Ava null`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "null name required"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why collect all errors?",
+          "options": [
+            "Users can fix everything in one go",
+            "It is faster"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Good return type for a validator?",
+          "options": [
+            "`{ ok: true; value: T } | { ok: false; errors: string[] }`",
+            "`boolean`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Signup validator",
+      "goal": "```\nok: Nathan 19\nerrors: name required, age must be 18+\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.validator",
+        "ts.boundary",
+        "ts.generic-type",
+        "ts.discriminated"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `type Check<T> = { ok: true; value: T } | { ok: false; errors: string[] };` and `type Signup = { name: string; age: number };`",
+          "why": "",
+          "hint": "",
+          "line": "type Check<T> = { ok: true; value: T } | { ok: false; errors: string[] };\ntype Signup = { name: string; age: number };",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "types",
+              "regex": "type\\s+Check\\s*<\\s*T\\s*>\\s*=",
+              "say": "Declare Check<T>."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `checkSignup(x: unknown): Check<Signup>` collecting `name required` and `age must be 18+`",
+          "why": "",
+          "hint": "",
+          "line": "function checkSignup(x: unknown): Check<Signup> {\n  const o = (typeof x === \"object\" && x !== null ? x : {}) as Record<string, unknown>;\n  const errors: string[] = [];\n  if (typeof o.name !== \"string\" || o.name === \"\") errors.push(\"name required\");\n  if (typeof o.age !== \"number\" || o.age < 18) errors.push(\"age must be 18+\");\n  if (errors.length > 0) return { ok: false, errors };\n  return { ok: true, value: { name: o.name as string, age: o.age as number } };\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "probe",
+              "name": "check",
+              "probe": "console.log(\"@@\" + JSON.stringify(checkSignup({ name: \"\", age: 3 }).ok));",
+              "expect": "false",
+              "say": "Return errors when invalid."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Check `{ name: \"Nathan\", age: 19 }` and `{ age: 12 }`; log `ok: …` or `errors: …` (joined with `, `)",
+          "why": "",
+          "hint": "",
+          "line": "for (const input of [{ name: \"Nathan\", age: 19 }, { age: 12 }]) {\n  const r = checkSignup(input);\n  console.log(r.ok ? `ok: ${r.value.name} ${r.value.age}` : `errors: ${r.errors.join(\", \")}`);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "signup",
+              "expect": "ok: Nathan 19\nerrors: name required, age must be 18+"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Part validator",
+      "prompt": "Using the same `Check<T>` type, write `checkPart(x: unknown): Check<{ name: string; price: number }>` with errors `name required` and `price must be positive`. Log the result for `{ name: \"turbo\", price: 900 }` and `{ price: -1 }` in the same format.",
+      "requirements": [
+        "Shows `ok: turbo 900` then `errors: name required, price must be positive`"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "type Check<T> = { ok: true; value: T } | { ok: false; errors: string[] };\nfunction checkPart(x: unknown): Check<{ name: string; price: number }> {\n  const o = (typeof x === \"object\" && x !== null ? x : {}) as Record<string, unknown>;\n  const errors: string[] = [];\n  if (typeof o.name !== \"string\" || o.name === \"\") errors.push(\"name required\");\n  if (typeof o.price !== \"number\" || o.price <= 0) errors.push(\"price must be positive\");\n  if (errors.length > 0) return { ok: false, errors };\n  return { ok: true, value: { name: o.name as string, price: o.price as number } };\n}\nfor (const input of [{ name: \"turbo\", price: 900 }, { price: -1 }]) {\n  const r = checkPart(input);\n  console.log(r.ok ? `ok: ${r.value.name} ${r.value.price}` : `errors: ${r.errors.join(\", \")}`);\n}\n",
+      "uses": [
+        "ts.validator",
+        "ts.boundary",
+        "ts.generic-type"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `ok: turbo 900` then `errors: name required, price must be positive`",
+          "expect": "ok: turbo 900\nerrors: name required, price must be positive"
+        }
+      ],
+      "hints": [
+        "Copy the signup shape."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What should a boundary validator return?",
+      "back": "Either the typed value or a list of errors."
+    }
+  ]
+}

@@ -1,0 +1,217 @@
+{
+  "id": "ts-m06-l03",
+  "course": "typescript",
+  "module": "ts-m06",
+  "title": "as const and enums",
+  "minutes": 12,
+  "lang": "typescript",
+  "teaches": [
+    "ts.enum-const"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Fixed sets of values",
+      "body": "TypeScript has `enum`, but most modern code prefers an **`as const` object** plus a derived union: it's plain JavaScript, works with erasable-syntax tooling, and tree-shakes:\n\n```ts\nconst Status = { Pending: \"pending\", Shipped: \"shipped\" } as const;\ntype Status = (typeof Status)[keyof typeof Status];   // \"pending\" | \"shipped\"\n```"
+    },
+    {
+      "type": "read",
+      "title": "as const",
+      "lines": [
+        {
+          "code": "const TYRES = [\"soft\", \"medium\", \"hard\"] as const;",
+          "explain": "A readonly tuple of literals."
+        },
+        {
+          "code": "type Tyre = (typeof TYRES)[number];",
+          "explain": "\"soft\" | \"medium\" | \"hard\""
+        },
+        {
+          "code": "const t: Tyre = TYRES[2];",
+          "explain": ""
+        },
+        {
+          "code": "console.log(t, TYRES.length);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`hard 3`",
+              "`medium 3`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "hard 3"
+    },
+    {
+      "type": "teach",
+      "title": "One list, both worlds",
+      "body": "The array exists at run time (for dropdowns, validation) **and** produces the type. You never keep two lists in sync by hand.\n\n```ts\nconst isTyre = (x: string): x is Tyre => (TYRES as readonly string[]).includes(x);\n```"
+    },
+    {
+      "type": "read",
+      "title": "Validating with the list",
+      "lines": [
+        {
+          "code": "const FLAGS = [\"green\", \"yellow\", \"red\"] as const;",
+          "explain": ""
+        },
+        {
+          "code": "type Flag = (typeof FLAGS)[number];",
+          "explain": ""
+        },
+        {
+          "code": "const isFlag = (x: string): x is Flag => (FLAGS as readonly string[]).includes(x);",
+          "explain": ""
+        },
+        {
+          "code": "console.log(isFlag(\"red\"), isFlag(\"blue\"));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`true false`",
+              "`true true`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "true false"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "What does `as const` do to `[\"a\", \"b\"]`?",
+          "options": [
+            "Makes it a readonly tuple of literal types",
+            "Freezes it at run time"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "`(typeof ARR)[number]` gives...",
+          "options": [
+            "the union of the element types",
+            "the length"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Order statuses",
+      "goal": "```\npending, shipped, delivered\nshipped is valid\nlost is invalid\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.enum-const",
+        "ts.guards"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `const STATUSES = [\"pending\", \"shipped\", \"delivered\"] as const;` and `type Status = (typeof STATUSES)[number];`",
+          "why": "",
+          "hint": "",
+          "line": "const STATUSES = [\"pending\", \"shipped\", \"delivered\"] as const;\ntype Status = (typeof STATUSES)[number];",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "as const",
+              "regex": "as\\s+const[\\s\\S]*\\(\\s*typeof\\s+STATUSES\\s*\\)\\s*\\[\\s*number\\s*\\]",
+              "say": "Use as const and derive the type."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `isStatus(x: string): x is Status`; log the list joined, then check \"shipped\" and \"lost\"",
+          "why": "",
+          "hint": "",
+          "line": "function isStatus(x: string): x is Status {\n  return (STATUSES as readonly string[]).includes(x);\n}\nconsole.log(STATUSES.join(\", \"));\nfor (const s of [\"shipped\", \"lost\"]) console.log(`${s} is ${isStatus(s) ? \"valid\" : \"invalid\"}`);",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "statuses",
+              "expect": "pending, shipped, delivered\nshipped is valid\nlost is invalid"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Gear list",
+      "prompt": "Declare `const GEARS = [\"P\", \"R\", \"N\", \"D\"] as const;` and `type Gear = (typeof GEARS)[number];`. Write `next(g: Gear): Gear` returning the following gear (wrapping D back to P) using `GEARS.indexOf`. Log `next(\"N\")` and `next(\"D\")`.",
+      "requirements": [
+        "Shows `D` then `P`",
+        "Uses as const"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "const GEARS = [\"P\", \"R\", \"N\", \"D\"] as const;\ntype Gear = (typeof GEARS)[number];\nfunction next(g: Gear): Gear {\n  return GEARS[(GEARS.indexOf(g) + 1) % GEARS.length];\n}\nconsole.log(next(\"N\"));\nconsole.log(next(\"D\"));\n",
+      "uses": [
+        "ts.enum-const"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `D` then `P`",
+          "expect": "D\nP"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses as const",
+          "regex": "as\\s+const",
+          "say": "Use `as const`."
+        }
+      ],
+      "hints": [
+        "`% GEARS.length` wraps."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why prefer as const objects over enum?",
+      "back": "Plain JS at run time and the type derives from the same list."
+    }
+  ]
+}

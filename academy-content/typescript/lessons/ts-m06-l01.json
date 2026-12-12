@@ -1,0 +1,214 @@
+{
+  "id": "ts-m06-l01",
+  "course": "typescript",
+  "module": "ts-m06",
+  "title": "API contracts",
+  "minutes": 15,
+  "lang": "typescript",
+  "teaches": [
+    "ts.api-types"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "One source of truth",
+      "body": "Apps talk across boundaries: browser ↔ server, service ↔ service. Write the **contract** as types both sides import:\n\n```ts\nexport interface CreateLapRequest { driver: string; secs: number; }\nexport interface LapResponse { id: number; driver: string; secs: number; }\nexport type ApiError = { error: string; code: number };\n```\n\nWhen the server changes a field, the client stops compiling until it's updated."
+    },
+    {
+      "type": "read",
+      "title": "A typed handler",
+      "lines": [
+        {
+          "code": "interface CreateLap { driver: string; secs: number; }",
+          "explain": ""
+        },
+        {
+          "code": "interface LapOut { id: number; driver: string; secs: number; }",
+          "explain": ""
+        },
+        {
+          "code": "let nextId = 1;",
+          "explain": ""
+        },
+        {
+          "code": "const handle = (req: CreateLap): LapOut => ({ id: nextId++, ...req });",
+          "explain": ""
+        },
+        {
+          "code": "console.log(handle({ driver: \"Ava\", secs: 58 }).id, handle({ driver: \"Sam\", secs: 57 }).id);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`1 2`",
+              "`1 1`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "1 2"
+    },
+    {
+      "type": "teach",
+      "title": "Responses are unions",
+      "body": "A request can succeed or fail, so the response type is a discriminated union:\n\n```ts\ntype ApiResult<T> = { ok: true; data: T } | { ok: false; error: string; code: number };\n```\n\nCallers must check `ok` before touching `data`."
+    },
+    {
+      "type": "read",
+      "title": "Checking the result",
+      "lines": [
+        {
+          "code": "type ApiResult<T> = { ok: true; data: T } | { ok: false; error: string; code: number };",
+          "explain": ""
+        },
+        {
+          "code": "const r: ApiResult<number[]> = { ok: false, error: \"not found\", code: 404 };",
+          "explain": ""
+        },
+        {
+          "code": "console.log(r.ok ? r.data.length : `${r.code} ${r.error}`);",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`404 not found`",
+              "`0`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "404 not found"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why share contract types between client and server?",
+          "options": [
+            "Changes break the build instead of production",
+            "Smaller bundles"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Typical response type?",
+          "options": [
+            "A discriminated union of success and error",
+            "`any`"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Parts API",
+      "goal": "```\n201 turbo\n400 price must be positive\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.api-types",
+        "ts.discriminated",
+        "ts.generic-type",
+        "ts.interface"
+      ],
+      "steps": [
+        {
+          "goal": "Declare `interface NewPart { name: string; price: number; }`, `interface Part extends NewPart { id: number; }` and `type ApiResult<T> = { ok: true; status: 201; data: T } | { ok: false; status: 400; error: string };`",
+          "why": "",
+          "hint": "",
+          "line": "interface NewPart {\n  name: string;\n  price: number;\n}\ninterface Part extends NewPart {\n  id: number;\n}\ntype ApiResult<T> = { ok: true; status: 201; data: T } | { ok: false; status: 400; error: string };",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "contract",
+              "regex": "interface\\s+Part\\s+extends\\s+NewPart[\\s\\S]*type\\s+ApiResult\\s*<\\s*T\\s*>",
+              "say": "Declare the contract."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Write `createPart(body: NewPart): ApiResult<Part>` rejecting price ≤ 0; log status and name or error for two calls",
+          "why": "",
+          "hint": "",
+          "line": "let nextId = 1;\nfunction createPart(body: NewPart): ApiResult<Part> {\n  if (body.price <= 0) return { ok: false, status: 400, error: \"price must be positive\" };\n  return { ok: true, status: 201, data: { id: nextId++, ...body } };\n}\nfor (const r of [createPart({ name: \"turbo\", price: 900 }), createPart({ name: \"free\", price: 0 })]) {\n  console.log(r.status, r.ok ? r.data.name : r.error);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "api",
+              "expect": "201 turbo\n400 price must be positive"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Login contract",
+      "prompt": "Declare `interface LoginRequest { email: string; password: string; }` and `type LoginResult = { ok: true; token: string } | { ok: false; error: string };`. Write `login(req: LoginRequest): LoginResult` that succeeds (token `\"t-1\"`) only when the password is `\"letmein\"`. Log both outcomes (`token` or `error: bad credentials`).",
+      "requirements": [
+        "Shows `t-1` then `error: bad credentials`"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "interface LoginRequest {\n  email: string;\n  password: string;\n}\ntype LoginResult = { ok: true; token: string } | { ok: false; error: string };\nfunction login(req: LoginRequest): LoginResult {\n  if (req.password !== \"letmein\") return { ok: false, error: \"bad credentials\" };\n  return { ok: true, token: \"t-1\" };\n}\nfor (const r of [login({ email: \"n@x.com\", password: \"letmein\" }), login({ email: \"n@x.com\", password: \"nope\" })]) {\n  console.log(r.ok ? r.token : `error: ${r.error}`);\n}\n",
+      "uses": [
+        "ts.api-types",
+        "ts.discriminated",
+        "ts.interface"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `t-1` then `error: bad credentials`",
+          "expect": "t-1\nerror: bad credentials"
+        }
+      ],
+      "hints": [
+        "Same shape as createPart."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is an API contract in TypeScript?",
+      "back": "Shared request/response types both sides compile against."
+    }
+  ]
+}

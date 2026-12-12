@@ -1,0 +1,218 @@
+{
+  "id": "ts-m06-l05",
+  "course": "typescript",
+  "module": "ts-m06",
+  "title": "Overloads",
+  "minutes": 10,
+  "lang": "typescript",
+  "teaches": [
+    "ts.overloads"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Different inputs, different outputs",
+      "body": "**Overloads** list several call signatures for one implementation:\n\n```ts\nfunction parse(x: string): number;\nfunction parse(x: string[]): number[];\nfunction parse(x: string | string[]): number | number[] {\n  return Array.isArray(x) ? x.map(Number) : Number(x);\n}\n```\n\nCallers get the precise return type for what they pass. Often a union or generic is simpler; use overloads when the output type depends on the input."
+    },
+    {
+      "type": "read",
+      "title": "Overloaded call sites",
+      "lines": [
+        {
+          "code": "function fmt(x: number): string;",
+          "explain": ""
+        },
+        {
+          "code": "function fmt(x: number[]): string[];",
+          "explain": ""
+        },
+        {
+          "code": "function fmt(x: number | number[]): string | string[] {",
+          "explain": "The implementation signature is hidden from callers."
+        },
+        {
+          "code": "  return Array.isArray(x) ? x.map((n) => `${n}s`) : `${x}s`;",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "console.log(fmt(58), fmt([57, 61]));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`58s [ '57s', '61s' ]`",
+              "`58 [ 57, 61 ]`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "58s [ '57s', '61s' ]"
+    },
+    {
+      "type": "teach",
+      "title": "Rules",
+      "body": "- Overload signatures come first, then one implementation.\n- The implementation must handle every overload.\n- Order matters: TypeScript picks the first matching overload, so put specific ones first."
+    },
+    {
+      "type": "read",
+      "title": "Generic alternative",
+      "lines": [
+        {
+          "code": "const wrap = <T>(x: T): T[] => [x];",
+          "explain": "A generic is often enough."
+        },
+        {
+          "code": "console.log(wrap(58), wrap(\"Ava\"));",
+          "explain": "",
+          "predict": {
+            "question": "What shows?",
+            "options": [
+              "`[ 58 ] [ 'Ava' ]`",
+              "`58 Ava`"
+            ],
+            "answer": 0,
+            "why": ""
+          }
+        }
+      ],
+      "output": "[ 58 ] [ 'Ava' ]"
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Can callers see the implementation signature?",
+          "options": [
+            "Yes",
+            "No: only the overloads"
+          ],
+          "answer": 1,
+          "why": ""
+        },
+        {
+          "q": "When are overloads worth it?",
+          "options": [
+            "When the return type depends on the input type",
+            "Always"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Convert units",
+      "goal": "```\n160.9\n[ 1.6, 3.2 ]\n```",
+      "file": "main.ts",
+      "start": "",
+      "uses": [
+        "ts.overloads",
+        "ts.fn-types"
+      ],
+      "steps": [
+        {
+          "goal": "Write overloads `toKm(mi: number): number;` and `toKm(mi: number[]): number[];` plus an implementation (1 decimal)",
+          "why": "",
+          "hint": "",
+          "line": "function toKm(mi: number): number;\nfunction toKm(mi: number[]): number[];\nfunction toKm(mi: number | number[]): number | number[] {\n  const one = (m: number): number => Math.round(m * 1.609 * 10) / 10;\n  return Array.isArray(mi) ? mi.map(one) : one(mi);\n}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "overloads",
+              "regex": "function\\s+toKm\\s*\\(\\s*mi\\s*:\\s*number\\s*\\)\\s*:\\s*number\\s*;[\\s\\S]*function\\s+toKm\\s*\\(\\s*mi\\s*:\\s*number\\[\\]\\s*\\)\\s*:\\s*number\\[\\]\\s*;",
+              "say": "Write both overload signatures."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        },
+        {
+          "goal": "Log `toKm(100)` and `toKm([1, 2])`",
+          "why": "",
+          "hint": "",
+          "line": "console.log(toKm(100));\nconsole.log(toKm([1, 2]));",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "km",
+              "expect": "160.9\n[ 1.6, 3.2 ]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": ":\\s*(Number|String|Boolean)\\b",
+              "say": "Use the lowercase primitive types: `number`, `string`, `boolean`."
+            },
+            {
+              "regex": "\\bany\\b",
+              "say": "`any` switches off type checking. Use a real type (or `unknown`)."
+            },
+            {
+              "regex": "\\bprint\\(",
+              "say": "Show output with `console.log(...)`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Overloaded double",
+      "prompt": "Write overloads `double(x: number): number;` and `double(x: string): string;` with one implementation (numbers ×2, strings repeated twice). Log `double(21)` and `double(\"go\")`.",
+      "requirements": [
+        "Shows `42` then `gogo`",
+        "Uses overloads"
+      ],
+      "file": "main.ts",
+      "start": "",
+      "solution": "function double(x: number): number;\nfunction double(x: string): string;\nfunction double(x: number | string): number | string {\n  return typeof x === \"number\" ? x * 2 : x.repeat(2);\n}\nconsole.log(double(21));\nconsole.log(double(\"go\"));\n",
+      "uses": [
+        "ts.overloads",
+        "ts.narrowing"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Shows `42` then `gogo`",
+          "expect": "42\ngogo"
+        },
+        {
+          "kind": "pattern",
+          "name": "Uses overloads",
+          "regex": "function\\s+double\\s*\\(\\s*x\\s*:\\s*number\\s*\\)\\s*:\\s*number\\s*;",
+          "say": "Write the overload signatures."
+        }
+      ],
+      "hints": [
+        "typeof inside the implementation."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What are overloads?",
+      "back": "Several call signatures for one implementation."
+    }
+  ]
+}
