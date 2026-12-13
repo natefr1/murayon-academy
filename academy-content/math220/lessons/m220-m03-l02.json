@@ -1,0 +1,227 @@
+{
+  "id": "m220-m03-l02",
+  "course": "math220",
+  "module": "m220-m03",
+  "title": "Volumes of revolution",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m220.volume"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Slicing into discs",
+      "body": "Spin y = f(x) around the x-axis: each slice is a disc of radius f(x), volume π f(x)² dx.\n\nV = π ∫ₐᵇ f(x)² dx.\n\nCone from y = (r/h)x on [0, h]: V = π(r/h)² h³/3 = **πr²h/3**. Sphere from y = √(R² − x²): **4πR³/3**.\n\nWashers (hollow): π∫(R² − r²) dx. Shells (around the y-axis): 2π∫ x f(x) dx."
+    },
+    {
+      "type": "read",
+      "title": "The cone formula from slices",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "r, h, n = 2.0, 6.0, 100_000",
+          "explain": ""
+        },
+        {
+          "code": "dx = h / n",
+          "explain": ""
+        },
+        {
+          "code": "V = sum(math.pi * (r / h * (i + 0.5) * dx) ** 2 for i in range(n)) * dx",
+          "explain": ""
+        },
+        {
+          "code": "print(round(V, 4), round(math.pi * r * r * h / 3, 4))",
+          "explain": ""
+        }
+      ],
+      "output": "25.1327 25.1327"
+    },
+    {
+      "type": "teach",
+      "title": "General slicing",
+      "body": "Any solid: V = ∫ A(x) dx where A(x) is the cross-section area. This is how tank volumes and fuel-level gauges are calibrated: volume as a function of fill height."
+    },
+    {
+      "type": "read",
+      "title": "Fill volume of a horizontal cylinder tank",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "R, L = 1.0, 4.0",
+          "explain": "radius and length (m)"
+        },
+        {
+          "code": "def volume(depth):",
+          "explain": ""
+        },
+        {
+          "code": "    seg = R * R * math.acos((R - depth) / R) - (R - depth) * math.sqrt(2 * R * depth - depth * depth)",
+          "explain": ""
+        },
+        {
+          "code": "    return seg * L",
+          "explain": ""
+        },
+        {
+          "code": "print([round(volume(d), 3) for d in (0.5, 1.0, 1.5, 2.0)])",
+          "explain": ""
+        }
+      ],
+      "output": "[2.457, 6.283, 10.11, 12.566]"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Cone volume r = 2, h = 6 (two decimals)",
+          "answer": 25.1327412287,
+          "tol": 0.01,
+          "method": "πr²h/3."
+        },
+        {
+          "q": "Sphere volume R = 3 (two decimals)",
+          "answer": 113.0973355292,
+          "tol": 0.01,
+          "method": "4πR³/3."
+        },
+        {
+          "q": "Volume of y = √x on [0, 4] spun about the x-axis (two decimals)",
+          "answer": 25.1327412287,
+          "tol": 0.01,
+          "method": "π∫₀⁴ x dx = 8π."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Disc method volume?",
+          "options": [
+            "π∫ f² dx",
+            "∫ f dx"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Volume of any solid from cross-sections?",
+          "options": [
+            "∫ A(x) dx",
+            "A(x)·length"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Volume integrator",
+      "goal": "```\n113.0973 113.0973\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m220.volume"
+      ],
+      "steps": [
+        {
+          "goal": "Disc method",
+          "why": "",
+          "hint": "",
+          "line": "import math\n\ndef discs(f, a, b, n=100000):\n    dx = (b - a) / n\n    return math.pi * sum(f(a + (i + 0.5) * dx) ** 2 for i in range(n)) * dx",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Sphere of radius 3",
+          "why": "",
+          "hint": "",
+          "line": "print(round(discs(lambda x: math.sqrt(max(9 - x * x, 0)), -3, 3), 4), round(36 * math.pi, 4))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "113.0973 113.0973"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Paraboloid dish",
+      "prompt": "Spin y = √x on [0, 9] about the x-axis. Print the volume rounded to 4 decimals (π∫₀⁹ x dx).",
+      "requirements": [
+        "Prints `127.2345`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nprint(round(math.pi * 81 / 2, 4))\n",
+      "uses": [
+        "m220.volume"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `127.2345`",
+          "expect": "127.2345"
+        }
+      ],
+      "hints": [
+        "π·81/2."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Disc vs washer?",
+      "back": "Disc: π∫f²; washer subtracts the hole: π∫(R² − r²)."
+    }
+  ]
+}

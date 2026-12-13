@@ -1,0 +1,246 @@
+{
+  "id": "m220-m05-l02",
+  "course": "math220",
+  "module": "m220-m05",
+  "title": "Taylor series",
+  "minutes": 22,
+  "lang": "python",
+  "teaches": [
+    "m220.taylor"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Functions as polynomials",
+      "body": "The Taylor series of f around a matches every derivative at a:\n\nf(x) = Σ f⁽ⁿ⁾(a)/n! · (x − a)ⁿ   (Maclaurin when a = 0)\n\n- eˣ = 1 + x + x²/2! + x³/3! + …\n- sin x = x − x³/3! + x⁵/5! − …\n- cos x = 1 − x²/2! + x⁴/4! − …\n\nThis is literally how calculators and maths libraries compute these functions (with range reduction first)."
+    },
+    {
+      "type": "read",
+      "title": "Building eˣ from its series",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "def exp_series(x, N):",
+          "explain": ""
+        },
+        {
+          "code": "    term, s = 1.0, 1.0",
+          "explain": ""
+        },
+        {
+          "code": "    for n in range(1, N):",
+          "explain": ""
+        },
+        {
+          "code": "        term *= x / n",
+          "explain": "each term from the previous: x^n/n!"
+        },
+        {
+          "code": "        s += term",
+          "explain": ""
+        },
+        {
+          "code": "    return s",
+          "explain": ""
+        },
+        {
+          "code": "print(exp_series(1, 20), math.e)",
+          "explain": ""
+        }
+      ],
+      "output": "2.7182818284590455 2.718281828459045"
+    },
+    {
+      "type": "teach",
+      "title": "How good is the approximation?",
+      "body": "**Taylor remainder**: stopping after the degree-N term, the error is at most M|x − a|^{N+1}/(N + 1)!, where M bounds |f^{(N+1)}| between a and x.\n\nFor sin with N = 5 at x = 0.5: error ≤ 0.5⁷/7! ≈ 1.55 × 10⁻⁶.\n\nThe small-angle approximations (sin θ ≈ θ, cos θ ≈ 1 − θ²/2) are just the first Taylor terms."
+    },
+    {
+      "type": "read",
+      "title": "Error vs the bound",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "x = 0.5",
+          "explain": ""
+        },
+        {
+          "code": "approx = x - x ** 3 / 6 + x ** 5 / 120",
+          "explain": ""
+        },
+        {
+          "code": "print(f\"{abs(math.sin(x) - approx):.3e}\", f\"{x ** 7 / math.factorial(7):.3e}\")",
+          "explain": "",
+          "predict": {
+            "question": "Is the actual error within the bound?",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "answer": 0,
+            "why": "Actual error ≈ 1.5e−6, bound ≈ 1.55e−6."
+          }
+        }
+      ],
+      "output": "1.545e-06 1.550e-06"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Degree-2 Maclaurin value of eˣ at x = 0.1",
+          "answer": 1.105,
+          "tol": 0,
+          "method": "1 + x + x²/2."
+        },
+        {
+          "q": "Coefficient of x⁴ in cos x",
+          "answer": 0.0416666667,
+          "tol": 0,
+          "method": "1/4!."
+        },
+        {
+          "q": "Remainder bound for sin to degree 5 at x = 0.5 (scientific: value)",
+          "answer": 1.5501e-06,
+          "tol": 1e-09,
+          "method": "x⁷/7!."
+        },
+        {
+          "q": "Terms of the eˣ series needed so 1/n! < 1e−8 (smallest n)",
+          "answer": 12.0,
+          "tol": 0,
+          "method": "12! ≈ 4.8 × 10⁸."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "A Taylor series matches f at a in...",
+          "options": [
+            "every derivative",
+            "only the value"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "sin θ ≈ θ comes from...",
+          "options": [
+            "the first Taylor term",
+            "the unit circle only"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Your own sin",
+      "goal": "```\nTrue\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m220.taylor"
+      ],
+      "steps": [
+        {
+          "goal": "Range reduction then a short series",
+          "why": "",
+          "hint": "",
+          "line": "import math\n\ndef my_sin(x):\n    x = math.fmod(x, 2 * math.pi)\n    if x > math.pi:\n        x -= 2 * math.pi\n    if x < -math.pi:\n        x += 2 * math.pi\n    term, s = x, x\n    for n in range(1, 12):\n        term *= -x * x / ((2 * n) * (2 * n + 1))\n        s += term\n    return s",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Worst error over many inputs",
+          "why": "",
+          "hint": "",
+          "line": "print(max(abs(my_sin(k / 7) - math.sin(k / 7)) for k in range(-700, 700)) < 1e-12)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "True"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Taylor cos",
+      "prompt": "Print 1 − x²/2 + x⁴/24 at x = 0.3, and math.cos(0.3), both rounded to 8 decimals.",
+      "requirements": [
+        "Prints `0.9553375 0.95533649`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nx = 0.3\nprint(round(1 - x * x / 2 + x ** 4 / 24, 8), round(math.cos(x), 8))\n",
+      "uses": [
+        "m220.taylor"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.9553375 0.95533649`",
+          "expect": "0.9553375 0.95533649"
+        }
+      ],
+      "hints": [
+        "The first three Maclaurin terms."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Taylor remainder bound?",
+      "back": "M|x − a|^{N+1}/(N + 1)!, with M bounding the next derivative."
+    }
+  ]
+}

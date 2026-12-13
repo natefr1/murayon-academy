@@ -1,0 +1,211 @@
+{
+  "id": "m220-m01-l03",
+  "course": "math220",
+  "module": "m220-m01",
+  "title": "Partial fractions",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m220.partial-frac"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Splitting rational functions",
+      "body": "A rational integrand with a factorable denominator splits into simple pieces:\n\n1/((x − 1)(x + 2)) = A/(x − 1) + B/(x + 2).\n\nCover-up: A = 1/(1 + 2) = 1/3 (cover (x − 1), put x = 1); B = 1/(−2 − 1) = −1/3.\n\nEach piece integrates to a log: ∫ = (1/3) ln|x − 1| − (1/3) ln|x + 2| + C."
+    },
+    {
+      "type": "read",
+      "title": "Checking the decomposition",
+      "lines": [
+        {
+          "code": "f = lambda x: 1 / ((x - 1) * (x + 2))",
+          "explain": ""
+        },
+        {
+          "code": "g = lambda x: (1 / 3) / (x - 1) - (1 / 3) / (x + 2)",
+          "explain": ""
+        },
+        {
+          "code": "print([round(f(x) - g(x), 12) for x in (0, 3, 5.5)])",
+          "explain": ""
+        }
+      ],
+      "output": "[0.0, 0.0, 0.0]"
+    },
+    {
+      "type": "teach",
+      "title": "Where they appear",
+      "body": "Partial fractions are how inverse Laplace transforms are done (MATH300), how logistic growth is integrated, and how control engineers read off a system's modes from its transfer function.\n\nRequirement: degree of top < degree of bottom (otherwise divide first)."
+    },
+    {
+      "type": "read",
+      "title": "Logistic integral",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "F = lambda x: math.log(x / (1 - x))",
+          "explain": "antiderivative of 1/(x(1 − x)) = 1/x + 1/(1 − x)"
+        },
+        {
+          "code": "h = 1e-6",
+          "explain": ""
+        },
+        {
+          "code": "print(round((F(0.3 + h) - F(0.3 - h)) / (2 * h), 5), round(1 / (0.3 * 0.7), 5))",
+          "explain": ""
+        }
+      ],
+      "output": "4.7619 4.7619"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "A in 1/((x − 1)(x + 2)) = A/(x − 1) + B/(x + 2)",
+          "answer": 0.3333333333,
+          "tol": 0,
+          "method": "Cover-up at x = 1."
+        },
+        {
+          "q": "B in the same decomposition",
+          "answer": -0.3333333333,
+          "tol": 0,
+          "method": "Cover-up at x = −2."
+        },
+        {
+          "q": "∫₂³ 1/((x − 1)(x + 2)) dx (four decimals)",
+          "answer": 0.1566678764,
+          "tol": 0.0001,
+          "method": "(1/3)[ln|x − 1| − ln|x + 2|]₂³."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Before partial fractions, the top degree must be...",
+          "options": [
+            "less than the bottom degree",
+            "equal to it"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Each linear factor integrates to...",
+          "options": [
+            "a logarithm",
+            "a power"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Cover-up solver",
+      "goal": "```\n[-0.166667, 0.066667, 0.1]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m220.partial-frac"
+      ],
+      "steps": [
+        {
+          "goal": "Coefficients for 1/∏(x − rᵢ) with distinct roots",
+          "why": "",
+          "hint": "",
+          "line": "def coverup(roots):\n    out = []\n    for i, r in enumerate(roots):\n        p = 1.0\n        for j, s in enumerate(roots):\n            if j != i:\n                p *= r - s\n        out.append(1 / p)\n    return out",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "def\\s+coverup\\(roots\\):",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "1/((x − 1)(x + 2)(x − 3))",
+          "why": "",
+          "hint": "",
+          "line": "print([round(c, 6) for c in coverup([1, -2, 3])])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[-0.166667, 0.066667, 0.1]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Decomposition check",
+      "prompt": "Verify (2x + 3)/((x + 1)(x + 2)) = 1/(x + 1) + 1/(x + 2) at x = 4. Print both sides rounded to 10 decimals.",
+      "requirements": [
+        "Prints `0.3666666667 0.3666666667`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "x = 4\nprint(round((2 * x + 3) / ((x + 1) * (x + 2)), 10), round(1 / (x + 1) + 1 / (x + 2), 10))\n",
+      "uses": [
+        "m220.partial-frac"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.3666666667 0.3666666667`",
+          "expect": "0.3666666667 0.3666666667"
+        }
+      ],
+      "hints": [
+        "Both sides equal 11/30."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Cover-up method?",
+      "back": "For a factor (x − r), cover it and evaluate the rest at x = r."
+    }
+  ]
+}

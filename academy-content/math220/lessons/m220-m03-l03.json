@@ -1,0 +1,235 @@
+{
+  "id": "m220-m03-l03",
+  "course": "math220",
+  "module": "m220-m03",
+  "title": "Arc length and work",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m220.arc-work"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Length of a curve",
+      "body": "A small piece has length √(dx² + dy²) = √(1 + f′(x)²) dx. So\n\nL = ∫ₐᵇ √(1 + f′(x)²) dx.\n\nUsually computed numerically: arc length integrals rarely have neat antiderivatives. Cable length, road length on a hill, toolpath length for a CNC machine."
+    },
+    {
+      "type": "read",
+      "title": "Length of y = x² on [0, 1]",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "n = 100_000",
+          "explain": ""
+        },
+        {
+          "code": "dx = 1 / n",
+          "explain": ""
+        },
+        {
+          "code": "L = sum(math.sqrt(1 + (2 * (i + 0.5) * dx) ** 2) for i in range(n)) * dx",
+          "explain": ""
+        },
+        {
+          "code": "print(round(L, 6))",
+          "explain": "exact ≈ 1.478943"
+        }
+      ],
+      "output": "1.478943"
+    },
+    {
+      "type": "teach",
+      "title": "Work by a varying force",
+      "body": "W = ∫ F(x) dx. Springs: F = kx → W = ½kx². Pumping water out of a tank: each slice lifted its own distance: W = ∫ ρ g A(y) (distance) dy."
+    },
+    {
+      "type": "read",
+      "title": "Pumping out a tank",
+      "lines": [
+        {
+          "code": "rho, g = 1000, 9.81",
+          "explain": ""
+        },
+        {
+          "code": "A, H = 2.0, 3.0",
+          "explain": "2 m² base, 3 m deep, pump to the top"
+        },
+        {
+          "code": "n = 100_000",
+          "explain": ""
+        },
+        {
+          "code": "dy = H / n",
+          "explain": ""
+        },
+        {
+          "code": "W = sum(rho * g * A * (H - (i + 0.5) * dy) * dy for i in range(n))",
+          "explain": ""
+        },
+        {
+          "code": "print(round(W), round(rho * g * A * H * H / 2))",
+          "explain": ""
+        }
+      ],
+      "output": "88290 88290"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Arc length of y = x² on [0, 1] (four decimals)",
+          "answer": 1.478943,
+          "tol": 0.0001,
+          "method": "Numerical."
+        },
+        {
+          "q": "Length of y = 2x on [0, 3] (four decimals)",
+          "answer": 6.7082039325,
+          "tol": 0.0001,
+          "method": "√(1 + 4)·3."
+        },
+        {
+          "q": "Work stretching a 400 N/m spring by 0.2 m",
+          "answer": 8.0,
+          "tol": 0,
+          "unit": "J",
+          "method": "½·400·0.04."
+        },
+        {
+          "q": "Work pumping out the 2 m² × 3 m tank (kJ, one decimal)",
+          "answer": 88.29,
+          "tol": 0.05,
+          "unit": "kJ",
+          "method": "ρgAH²/2."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Arc length integrand?",
+          "options": [
+            "√(1 + f′²)",
+            "f′²"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Work by force F(x)?",
+          "options": [
+            "∫ F dx",
+            "F·x always"
+          ],
+          "answer": 0,
+          "why": "Only for constant force is it F·x."
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Arc length tool",
+      "goal": "```\n1.5708 1.5708\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m220.arc-work"
+      ],
+      "steps": [
+        {
+          "goal": "Polyline approximation",
+          "why": "",
+          "hint": "",
+          "line": "import math\n\ndef arc(f, a, b, n=100000):\n    xs = [a + (b - a) * i / n for i in range(n + 1)]\n    return sum(math.hypot(x2 - x1, f(x2) - f(x1)) for x1, x2 in zip(xs, xs[1:]))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Quarter circle of radius 1 (should be π/2)",
+          "why": "",
+          "hint": "",
+          "line": "print(round(arc(lambda x: math.sqrt(max(1 - x * x, 0)), 0, 1), 5), round(math.pi / 2, 5))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "1.5708 1.5708"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Sine wave length",
+      "prompt": "Print the arc length of y = sin x on [0, π] with the polyline method (n = 100000) rounded to 5 decimals.",
+      "requirements": [
+        "Prints `3.8202`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nn = 100000\nxs = [math.pi * i / n for i in range(n + 1)]\nprint(round(sum(math.hypot(b - a, math.sin(b) - math.sin(a)) for a, b in zip(xs, xs[1:])), 5))\n",
+      "uses": [
+        "m220.arc-work"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `3.8202`",
+          "expect": "3.8202"
+        }
+      ],
+      "hints": [
+        "Sum the segment lengths."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Work done by a spring stretched x?",
+      "back": "½kx²."
+    }
+  ]
+}
