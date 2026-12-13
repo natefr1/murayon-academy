@@ -1,0 +1,209 @@
+{
+  "id": "m320-m05-l03",
+  "course": "math320",
+  "module": "m320-m05",
+  "title": "Trade-off evaluation",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m320.tradeoffs"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Deciding with incomplete information",
+      "body": "A practical decision process:\n\n1. State the decision and the options (include \"do nothing\")\n2. List criteria; mark hard constraints (must-haves) vs preferences\n3. Estimate each option's performance, with uncertainty\n4. Eliminate options failing constraints; find the Pareto set\n5. Apply weights or a clear rule; check sensitivity to the weights\n6. Write down the reasoning so it can be revisited when facts change\n\nGood decisions can have bad outcomes (and vice versa): judge the process, not only the result."
+    },
+    {
+      "type": "read",
+      "title": "Weighted decision matrix",
+      "lines": [
+        {
+          "code": "options = {\"aluminium\": {\"cost\": 6, \"weight\": 9, \"strength\": 7}, \"steel\": {\"cost\": 8, \"weight\": 4, \"strength\": 9}, \"composite\": {\"cost\": 3, \"weight\": 10, \"strength\": 8}}",
+          "explain": ""
+        },
+        {
+          "code": "weights = {\"cost\": 0.4, \"weight\": 0.35, \"strength\": 0.25}",
+          "explain": ""
+        },
+        {
+          "code": "scores = {k: round(sum(weights[c] * v[c] for c in weights), 3) for k, v in options.items()}",
+          "explain": ""
+        },
+        {
+          "code": "print(scores, max(scores, key=scores.get))",
+          "explain": ""
+        }
+      ],
+      "output": "{'aluminium': 7.3, 'steel': 6.85, 'composite': 6.7} aluminium"
+    },
+    {
+      "type": "teach",
+      "title": "Weight sensitivity",
+      "body": "If a small change in weights flips the winner, the decision is close: gather more information on the deciding criterion or pick the more robust option."
+    },
+    {
+      "type": "read",
+      "title": "Does the winner change?",
+      "lines": [
+        {
+          "code": "options = {\"aluminium\": (6, 9, 7), \"steel\": (8, 4, 9), \"composite\": (3, 10, 8)}",
+          "explain": ""
+        },
+        {
+          "code": "for wc in (0.2, 0.4, 0.6):",
+          "explain": ""
+        },
+        {
+          "code": "    w = (wc, (1 - wc) * 0.6, (1 - wc) * 0.4)",
+          "explain": ""
+        },
+        {
+          "code": "    print(wc, max(options, key=lambda k: sum(a * b for a, b in zip(w, options[k]))))",
+          "explain": ""
+        }
+      ],
+      "output": "0.2 composite\n0.4 aluminium\n0.6 steel"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Weighted score: weights (0.5, 0.5), scores (6, 8)",
+          "answer": 7.0,
+          "tol": 0,
+          "method": "3 + 4."
+        },
+        {
+          "q": "Weighted score of steel with weights 0.4, 0.35, 0.25",
+          "answer": 6.85,
+          "tol": 0,
+          "method": "3.2 + 1.4 + 2.25."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Hard constraints should be applied...",
+          "options": [
+            "before weighing preferences",
+            "after picking a winner"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "If small weight changes flip the winner...",
+          "options": [
+            "the decision is close; get more information",
+            "the method is wrong"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Decision log",
+      "goal": "```\n[(7.0, 'B'), (6.3, 'C')]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m320.tradeoffs"
+      ],
+      "steps": [
+        {
+          "goal": "Options, a hard constraint (max cost score 8) and weights",
+          "why": "",
+          "hint": "",
+          "line": "options = {\"A\": {\"cost\": 9, \"speed\": 8, \"risk\": 6}, \"B\": {\"cost\": 6, \"speed\": 7, \"risk\": 8}, \"C\": {\"cost\": 4, \"speed\": 9, \"risk\": 5}}\nw = {\"cost\": 0.3, \"speed\": 0.4, \"risk\": 0.3}\nfeasible = {k: v for k, v in options.items() if v[\"cost\"] <= 8}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "options\\s+=\\s+\\{\"A\":\\s+\\{\"cost\":\\s+9,\\s+\"speed\":\\s+8,\\s+\"risk\":\\s+6\\},\\s+\"B\":\\s+\\{\"cost\":\\s+6,\\s+\"speed\":\\s+7,\\s+\"risk\":\\s+8\\},\\s+\"C\":\\s+\\{\"cost\":\\s+4,\\s+\"speed\":\\s+9,\\s+\"risk\":\\s+5\\}\\}",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Ranked feasible options with scores",
+          "why": "",
+          "hint": "",
+          "line": "ranked = sorted(((round(sum(w[c] * v[c] for c in w), 2), k) for k, v in feasible.items()), reverse=True)\nprint(ranked)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[(7.0, 'B'), (6.3, 'C')]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Score",
+      "prompt": "Option X scores (7, 5, 9) on criteria weighted (0.5, 0.3, 0.2). Print its weighted score.",
+      "requirements": [
+        "Prints `6.8`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(round(0.5 * 7 + 0.3 * 5 + 0.2 * 9, 2))\n",
+      "uses": [
+        "m320.tradeoffs"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `6.8`",
+          "expect": "6.8"
+        }
+      ],
+      "hints": [
+        "Sum of weight × score."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you judge a decision?",
+      "back": "By the quality of the process and reasoning at the time, not only by the outcome."
+    }
+  ]
+}

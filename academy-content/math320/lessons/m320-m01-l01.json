@@ -1,0 +1,214 @@
+{
+  "id": "m320-m01-l01",
+  "course": "math320",
+  "module": "m320-m01",
+  "title": "Formulating problems",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m320.formulation"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Decision, objective, constraints",
+      "body": "Every optimization problem has:\n\n- **Decision variables**: what you choose (units to make, route, sizes)\n- **Objective**: what to maximise or minimise (profit, cost, time, weight)\n- **Constraints**: limits (capacity, budget, physics, safety)\n\nWriting these down precisely is most of the work; solving is often the easy part. A vague goal (\"make it better\") can't be optimised."
+    },
+    {
+      "type": "read",
+      "title": "A workshop plan as data",
+      "lines": [
+        {
+          "code": "products = {\"bracket\": {\"profit\": 12, \"machine_h\": 1, \"labour_h\": 2}, \"housing\": {\"profit\": 20, \"machine_h\": 3, \"labour_h\": 1}}",
+          "explain": ""
+        },
+        {
+          "code": "limits = {\"machine_h\": 60, \"labour_h\": 50}",
+          "explain": ""
+        },
+        {
+          "code": "plan = {\"bracket\": 18, \"housing\": 14}",
+          "explain": ""
+        },
+        {
+          "code": "use = {r: sum(plan[p] * products[p][r] for p in plan) for r in limits}",
+          "explain": ""
+        },
+        {
+          "code": "print(use, all(use[r] <= limits[r] for r in limits), sum(plan[p] * products[p][\"profit\"] for p in plan))",
+          "explain": ""
+        }
+      ],
+      "output": "{'machine_h': 60, 'labour_h': 50} True 496"
+    },
+    {
+      "type": "teach",
+      "title": "Hidden constraints",
+      "body": "Real constraints often hide: non-negativity, integer quantities, minimum batch sizes, logical rules (\"if we build A we must also build B\"). Missing one gives an optimum that can't be used.\n\nCheck every answer against reality before trusting it."
+    },
+    {
+      "type": "read",
+      "title": "Brute-force check of a small problem",
+      "lines": [
+        {
+          "code": "best = max((12 * b + 20 * h, b, h) for b in range(0, 61) for h in range(0, 61) if b + 3 * h <= 60 and 2 * b + h <= 50)",
+          "explain": ""
+        },
+        {
+          "code": "print(best)",
+          "explain": ""
+        }
+      ],
+      "output": "(496, 18, 14)"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Profit of 18 brackets and 14 housings",
+          "answer": 496.0,
+          "tol": 0,
+          "unit": "$",
+          "method": "12·18 + 20·14."
+        },
+        {
+          "q": "Machine hours used by that plan",
+          "answer": 60.0,
+          "tol": 0,
+          "unit": "h",
+          "method": "18 + 42."
+        },
+        {
+          "q": "Labour hours used",
+          "answer": 50.0,
+          "tol": 0,
+          "unit": "h",
+          "method": "36 + 14."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "The three parts of an optimization model are...",
+          "options": [
+            "variables, objective, constraints",
+            "inputs, outputs, code"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Forgetting a constraint leads to...",
+          "options": [
+            "an optimum you cannot use",
+            "a more accurate answer"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Feasibility checker",
+      "goal": "```\n(18, 14) True 496\n(25, 0) True 300\n(20, 15) False 540\n(0, 20) True 400\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m320.formulation"
+      ],
+      "steps": [
+        {
+          "goal": "Constraints as (coefficients, limit) pairs",
+          "why": "",
+          "hint": "",
+          "line": "cons = [((1, 3), 60), ((2, 1), 50)]\nfeasible = lambda x: all(sum(a * v for a, v in zip(c, x)) <= lim for c, lim in cons) and all(v >= 0 for v in x)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "cons\\s+=\\s+\\[\\(\\(1,\\s+3\\),\\s+60\\),\\s+\\(\\(2,\\s+1\\),\\s+50\\)\\]",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Check several candidate plans",
+          "why": "",
+          "hint": "",
+          "line": "for plan in [(18, 14), (25, 0), (20, 15), (0, 20)]:\n    print(plan, feasible(plan), 12 * plan[0] + 20 * plan[1])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "(18, 14) True 496\n(25, 0) True 300\n(20, 15) False 540\n(0, 20) True 400"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Diet problem",
+      "prompt": "Food A costs $2 with 3 g protein; food B costs $3 with 5 g protein. Need ≥ 30 g. Print the cheapest integer plan (cost, a, b) by brute force over 0..15 each.",
+      "requirements": [
+        "Prints `(18, 0, 6)`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(min((2 * a + 3 * b, a, b) for a in range(16) for b in range(16) if 3 * a + 5 * b >= 30))\n",
+      "uses": [
+        "m320.formulation"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `(18, 0, 6)`",
+          "expect": "(18, 0, 6)"
+        }
+      ],
+      "hints": [
+        "Search all combinations."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Parts of an optimization model?",
+      "back": "Decision variables, an objective to optimise, and constraints."
+    }
+  ]
+}

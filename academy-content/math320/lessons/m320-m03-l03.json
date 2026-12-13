@@ -1,0 +1,231 @@
+{
+  "id": "m320-m03-l03",
+  "course": "math320",
+  "module": "m320-m03",
+  "title": "Convexity",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m320.convexity"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "When local means global",
+      "body": "A function is **convex** if the line between any two points on its graph lies above the graph (like a bowl). A convex set contains the line segment between any two of its points.\n\nFor convex problems (convex objective, convex feasible set), **every local minimum is global**: descent methods find the true optimum.\n\nNon-convex problems can have many local minima: results depend on the start. Use multiple starts or global methods."
+    },
+    {
+      "type": "read",
+      "title": "Multiple local minima",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "f = lambda x: math.sin(3 * x) + 0.1 * x * x",
+          "explain": ""
+        },
+        {
+          "code": "def descend(x):",
+          "explain": ""
+        },
+        {
+          "code": "    for _ in range(5000):",
+          "explain": ""
+        },
+        {
+          "code": "        x -= 0.01 * (3 * math.cos(3 * x) + 0.2 * x)",
+          "explain": ""
+        },
+        {
+          "code": "    return round(x, 3), round(f(x), 4)",
+          "explain": ""
+        },
+        {
+          "code": "print([descend(s) for s in (-3, -1, 0.5, 2, 4)])",
+          "explain": ""
+        }
+      ],
+      "output": "[(-2.561, -0.3295), (-0.512, -0.9732), (-0.512, -0.9732), (1.537, -0.7586), (3.585, 0.314)]"
+    },
+    {
+      "type": "teach",
+      "title": "Recognising convexity",
+      "body": "- f″ ≥ 0 everywhere (1D), or positive semidefinite Hessian (nD)\n- Sums of convex functions are convex; linear functions are both convex and concave\n- Norms, squared errors, exponentials and −log are convex\n\nLeast squares and LPs are convex: that's why they're solved reliably."
+    },
+    {
+      "type": "read",
+      "title": "Checking second derivatives",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "h = 1e-4",
+          "explain": ""
+        },
+        {
+          "code": "second = lambda f, x: (f(x + h) - 2 * f(x) + f(x - h)) / (h * h)",
+          "explain": ""
+        },
+        {
+          "code": "for name, f in [(\"x²\", lambda x: x * x), (\"e^x\", math.exp), (\"sin\", math.sin)]:",
+          "explain": ""
+        },
+        {
+          "code": "    print(name, all(second(f, x / 10) >= -1e-6 for x in range(-30, 31)))",
+          "explain": ""
+        }
+      ],
+      "output": "x² True\ne^x True\nsin False"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "f″ of x² (any x)",
+          "answer": 2.0,
+          "tol": 0,
+          "method": "Constant positive."
+        },
+        {
+          "q": "Is e^x convex? (1 yes, 0 no)",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "f″ = e^x > 0."
+        },
+        {
+          "q": "Is sin x convex on all reals? (1 yes, 0 no)",
+          "answer": 0.0,
+          "tol": 0,
+          "method": "f″ changes sign."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "In a convex problem, a local minimum is...",
+          "options": [
+            "global",
+            "possibly not global"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "For non-convex problems a practical remedy is...",
+          "options": [
+            "multiple random starts",
+            "a bigger learning rate"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Multi-start optimizer",
+      "goal": "```\n-0.9732 -0.9732\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m320.convexity"
+      ],
+      "steps": [
+        {
+          "goal": "Random starts with local descent on a bumpy function",
+          "why": "",
+          "hint": "",
+          "line": "import math, random\nrandom.seed(1)\nf = lambda x: math.sin(3 * x) + 0.1 * x * x\ndef descend(x):\n    for _ in range(3000):\n        x -= 0.01 * (3 * math.cos(3 * x) + 0.2 * x)\n    return x",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math,\\s+random",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Best of 20 starts vs a dense grid search",
+          "why": "",
+          "hint": "",
+          "line": "best = min((f(descend(random.uniform(-5, 5))), 0) for _ in range(20))[0]\ngrid = min(f(x / 1000) for x in range(-5000, 5001))\nprint(round(best, 4), round(grid, 4))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "-0.9732 -0.9732"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Convex combination",
+      "prompt": "For convex f(x) = x², check f(0.3·2 + 0.7·5) ≤ 0.3·f(2) + 0.7·f(5). Print both sides.",
+      "requirements": [
+        "Prints `16.81 18.7`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "f = lambda x: x * x\nprint(round(f(0.3 * 2 + 0.7 * 5), 4), round(0.3 * f(2) + 0.7 * f(5), 4))\n",
+      "uses": [
+        "m320.convexity"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `16.81 18.7`",
+          "expect": "16.81 18.7"
+        }
+      ],
+      "hints": [
+        "Chord above the curve."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why does convexity matter?",
+      "back": "For convex problems every local minimum is global, so descent methods find the true optimum."
+    }
+  ]
+}

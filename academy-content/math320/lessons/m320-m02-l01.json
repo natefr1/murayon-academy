@@ -1,0 +1,223 @@
+{
+  "id": "m320-m02-l01",
+  "course": "math320",
+  "module": "m320-m02",
+  "title": "Integer programming",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m320.integer"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Whole-number decisions",
+      "body": "Many decisions are integers (trucks, machines) or yes/no (build the depot or not: a 0/1 variable). Integer programs are much harder than LPs: rounding the LP answer can be infeasible or far from optimal.\n\n**Branch and bound**: solve the LP relaxation; if a variable is fractional, branch (x ≤ 3 or x ≥ 4) and prune branches whose relaxation can't beat the best integer answer found."
+    },
+    {
+      "type": "read",
+      "title": "Rounding can fail",
+      "lines": [
+        {
+          "code": "## max 5x + 4y, 6x + 4y ≤ 24, x + 2y ≤ 6",
+          "explain": ""
+        },
+        {
+          "code": "best = max((5 * x + 4 * y, x, y) for x in range(10) for y in range(10) if 6 * x + 4 * y <= 24 and x + 2 * y <= 6)",
+          "explain": ""
+        },
+        {
+          "code": "lp = (3.0, 1.5)",
+          "explain": "continuous optimum"
+        },
+        {
+          "code": "rounded = (3, 2)",
+          "explain": ""
+        },
+        {
+          "code": "print(best, 6 * rounded[0] + 4 * rounded[1] <= 24 and rounded[0] + 2 * rounded[1] <= 6)",
+          "explain": ""
+        }
+      ],
+      "output": "(20, 4, 0) False"
+    },
+    {
+      "type": "teach",
+      "title": "Logical constraints with 0/1 variables",
+      "body": "Build depot d (0/1) with fixed cost: shipments x ≤ M·d (can only ship if built). \"At most 2 of these 5 projects\": Σ yᵢ ≤ 2. \"If A then B\": y_A ≤ y_B."
+    },
+    {
+      "type": "read",
+      "title": "Choosing projects",
+      "lines": [
+        {
+          "code": "from itertools import product",
+          "explain": ""
+        },
+        {
+          "code": "cost = [4, 3, 5, 2, 6]",
+          "explain": ""
+        },
+        {
+          "code": "value = [9, 5, 11, 4, 12]",
+          "explain": ""
+        },
+        {
+          "code": "best = max((sum(v * c for v, c in zip(value, ch)), ch) for ch in product((0, 1), repeat=5) if sum(c * k for c, k in zip(cost, ch)) <= 11 and ch[0] <= ch[2])",
+          "explain": ""
+        },
+        {
+          "code": "print(best)",
+          "explain": ""
+        }
+      ],
+      "output": "(24, (1, 0, 1, 1, 0))"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "LP optimum value 5·3 + 4·1.5",
+          "answer": 21.0,
+          "tol": 0,
+          "method": "Continuous corner."
+        },
+        {
+          "q": "Integer optimum of max 5x + 4y, 6x + 4y ≤ 24, x + 2y ≤ 6",
+          "answer": 20.0,
+          "tol": 0,
+          "method": "Search integers: (4, 0)."
+        },
+        {
+          "q": "Number of 0/1 combinations for 5 projects",
+          "answer": 32.0,
+          "tol": 0,
+          "method": "2⁵."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Rounding an LP solution...",
+          "options": [
+            "may be infeasible or poor",
+            "is always optimal"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "\"If A then B\" with 0/1 variables is...",
+          "options": [
+            "y_A ≤ y_B",
+            "y_A + y_B = 1"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Branch and bound",
+      "goal": "```\n24\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m320.integer"
+      ],
+      "steps": [
+        {
+          "goal": "Bound: the LP relaxation value of a knapsack (greedy fractional)",
+          "why": "",
+          "hint": "",
+          "line": "items = [(9, 4), (5, 3), (11, 5), (4, 2), (12, 6)]  # (value, weight)\ncap = 11\ndef bound(i, w, v):\n    for val, wt in sorted(items[i:], key=lambda t: -t[0] / t[1]):\n        if w + wt <= cap:\n            w, v = w + wt, v + val\n        else:\n            return v + val * (cap - w) / wt\n    return v",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "items\\s+=\\s+\\[\\(9,\\s+4\\),\\s+\\(5,\\s+3\\),\\s+\\(11,\\s+5\\),\\s+\\(4,\\s+2\\),\\s+\\(12,\\s+6\\)\\]\\s+\\s+\\#\\s+\\(value,\\s+weight\\)",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Depth-first search with pruning",
+          "why": "",
+          "hint": "",
+          "line": "best = [0]\ndef search(i, w, v):\n    if w > cap:\n        return\n    best[0] = max(best[0], v)\n    if i == len(items) or bound(i, w, v) <= best[0]:\n        return\n    search(i + 1, w + items[i][1], v + items[i][0])\n    search(i + 1, w, v)\nsearch(0, 0, 0)\nprint(best[0])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "24"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Trucks",
+      "prompt": "Ship 47 tonnes using trucks of 10 t ($300) and 4 t ($140). Print the cheapest (cost, big, small) by brute force over 0..10 of each.",
+      "requirements": [
+        "Prints `(1480, 4, 2)`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(min((300 * a + 140 * b, a, b) for a in range(11) for b in range(11) if 10 * a + 4 * b >= 47))\n",
+      "uses": [
+        "m320.integer"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `(1480, 4, 2)`",
+          "expect": "(1480, 4, 2)"
+        }
+      ],
+      "hints": [
+        "Integer search."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why are integer programs harder?",
+      "back": "The optimum need not be at an LP corner, and rounding can be infeasible or poor; search like branch and bound is needed."
+    }
+  ]
+}

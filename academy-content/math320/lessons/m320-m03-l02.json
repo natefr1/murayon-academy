@@ -1,0 +1,239 @@
+{
+  "id": "m320-m03-l02",
+  "course": "math320",
+  "module": "m320-m03",
+  "title": "Constraints and penalties",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m320.constrained"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Handling limits",
+      "body": "Options for constraints in nonlinear problems:\n\n- **Eliminate**: use the constraint to remove a variable (when easy)\n- **Lagrange multipliers** (MATH230): ∇f = λ∇g at the optimum\n- **Penalty**: minimise f + μ·(violation)², increasing μ\n- **Barrier**: add −μ log(slack), keeping iterates strictly inside\n\nKKT conditions generalise Lagrange to inequalities: active constraints get multipliers ≥ 0, inactive ones zero."
+    },
+    {
+      "type": "read",
+      "title": "Penalty method",
+      "lines": [
+        {
+          "code": "## minimise (x − 3)² + (y − 2)² subject to x + y ≤ 4",
+          "explain": ""
+        },
+        {
+          "code": "def solve(mu):",
+          "explain": ""
+        },
+        {
+          "code": "    x, y = 0.0, 0.0",
+          "explain": ""
+        },
+        {
+          "code": "    for _ in range(20000):",
+          "explain": ""
+        },
+        {
+          "code": "        v = max(0.0, x + y - 4)",
+          "explain": ""
+        },
+        {
+          "code": "        gx = 2 * (x - 3) + 2 * mu * v",
+          "explain": ""
+        },
+        {
+          "code": "        gy = 2 * (y - 2) + 2 * mu * v",
+          "explain": ""
+        },
+        {
+          "code": "        lr = 0.4 / (1 + mu)",
+          "explain": ""
+        },
+        {
+          "code": "        x, y = x - lr * gx, y - lr * gy",
+          "explain": ""
+        },
+        {
+          "code": "    return round(x, 4), round(y, 4)",
+          "explain": ""
+        },
+        {
+          "code": "for mu in (1, 10, 100, 1000):",
+          "explain": ""
+        },
+        {
+          "code": "    print(mu, solve(mu))",
+          "explain": "approaches (2.5, 1.5)"
+        }
+      ],
+      "output": "1 (2.6667, 1.6667)\n10 (2.5238, 1.5238)\n100 (2.5025, 1.5025)\n1000 (2.5002, 1.5002)"
+    },
+    {
+      "type": "teach",
+      "title": "Reading multipliers",
+      "body": "At (2.5, 1.5) the constraint is active with λ = 1: loosening it to x + y ≤ 4.1 improves the objective by about 0.1. Multipliers are sensitivities, again."
+    },
+    {
+      "type": "read",
+      "title": "Sensitivity check",
+      "lines": [
+        {
+          "code": "f = lambda c: 2 * ((5 - c) / 2) ** 2",
+          "explain": "optimum value when x + y ≤ c binds, c < 5"
+        },
+        {
+          "code": "print(round(f(4) - f(4.1), 4))",
+          "explain": ""
+        }
+      ],
+      "output": "0.095"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Constrained optimum x for min (x − 3)² + (y − 2)², x + y ≤ 4",
+          "answer": 2.5,
+          "tol": 0,
+          "method": "Project onto the line."
+        },
+        {
+          "q": "Optimal objective value at that point",
+          "answer": 0.5,
+          "tol": 0,
+          "method": "0.25 + 0.25."
+        },
+        {
+          "q": "Multiplier λ at the optimum",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "2(3 − 2.5)."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "A penalty method enforces constraints by...",
+          "options": [
+            "adding a growing cost for violation",
+            "forbidding infeasible points"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "An inactive inequality constraint has multiplier...",
+          "options": [
+            "0",
+            "negative"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Barrier method",
+      "goal": "```\n1 1.63397\n0.1 1.95228\n0.01 1.99502\n0.001 1.9995\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m320.constrained"
+      ],
+      "steps": [
+        {
+          "goal": "Minimise (x − 3)² subject to x ≤ 2 with −μ log(2 − x)",
+          "why": "",
+          "hint": "",
+          "line": "def solve(mu):\n    lo, hi = -10.0, 2.0 - 1e-12\n    for _ in range(200):\n        m = (lo + hi) / 2\n        g = 2 * (m - 3) + mu / (2 - m)\n        lo, hi = (m, hi) if g < 0 else (lo, m)\n    return (lo + hi) / 2",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "def\\s+solve\\(mu\\):",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "As μ shrinks, x approaches the boundary 2",
+          "why": "",
+          "hint": "",
+          "line": "for mu in (1, 0.1, 0.01, 0.001):\n    print(mu, round(solve(mu), 5))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "1 1.63397\n0.1 1.95228\n0.01 1.99502\n0.001 1.9995"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Eliminate a variable",
+      "prompt": "Minimise x² + y² with x + 2y = 10 by substitution x = 10 − 2y. Print the optimal (x, y).",
+      "requirements": [
+        "Prints `2.0 4.0`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "y = 20 / 5\nprint(10 - 2 * y, y)\n",
+      "uses": [
+        "m320.constrained"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `2.0 4.0`",
+          "expect": "2.0 4.0"
+        }
+      ],
+      "hints": [
+        "d/dy[(10 − 2y)² + y²] = 0."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "KKT conditions?",
+      "back": "Lagrange conditions extended to inequalities: active constraints have multipliers ≥ 0, inactive ones have zero."
+    }
+  ]
+}

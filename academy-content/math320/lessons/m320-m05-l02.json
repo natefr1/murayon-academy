@@ -1,0 +1,251 @@
+{
+  "id": "m320-m05-l02",
+  "course": "math320",
+  "module": "m320-m05",
+  "title": "Dynamic optimization over time",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m320.dp-dynamic"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Decisions in stages",
+      "body": "**Bellman's principle**: an optimal plan's remaining decisions are optimal for the state they start from. So solve backwards from the end:\n\nV_t(state) = best over actions of [reward now + V_{t+1}(next state)].\n\nInventory control, equipment replacement, battery charging schedules, shortest paths: all dynamic programs. Reinforcement learning approximates this when the state space is huge."
+    },
+    {
+      "type": "read",
+      "title": "Equipment replacement",
+      "lines": [
+        {
+          "code": "## keep a machine (age 0..4) or replace it each year for 6 years",
+          "explain": ""
+        },
+        {
+          "code": "upkeep = [100, 150, 250, 400, 600]",
+          "explain": ""
+        },
+        {
+          "code": "resale = [0, 600, 450, 300, 200]",
+          "explain": ""
+        },
+        {
+          "code": "new_cost = 1000",
+          "explain": ""
+        },
+        {
+          "code": "V = {age: -resale[age] for age in range(5)}",
+          "explain": "end: sell it"
+        },
+        {
+          "code": "for year in range(6):",
+          "explain": ""
+        },
+        {
+          "code": "    V = {age: min(",
+          "explain": ""
+        },
+        {
+          "code": "            upkeep[age] + V.get(age + 1, 10 ** 9) if age < 4 else 10 ** 9,",
+          "explain": ""
+        },
+        {
+          "code": "            new_cost - resale[age] + upkeep[0] + V[1])",
+          "explain": ""
+        },
+        {
+          "code": "         for age in range(5)}",
+          "explain": ""
+        },
+        {
+          "code": "print(V[0])",
+          "explain": ""
+        }
+      ],
+      "output": "1400"
+    },
+    {
+      "type": "teach",
+      "title": "Inventory",
+      "body": "Each period: order quantity q (with a fixed ordering cost), meet demand, pay holding cost on stock left. DP over stock levels gives the optimal ordering policy, often of the (s, S) form: when stock drops below s, order up to S."
+    },
+    {
+      "type": "read",
+      "title": "Tiny inventory DP",
+      "lines": [
+        {
+          "code": "demand = [3, 2, 4, 1]",
+          "explain": ""
+        },
+        {
+          "code": "K, h, cap = 10, 1, 6",
+          "explain": "fixed order cost, holding cost per unit, storage cap"
+        },
+        {
+          "code": "V = {s: 0 for s in range(cap + 1)}",
+          "explain": ""
+        },
+        {
+          "code": "for d in reversed(demand):",
+          "explain": ""
+        },
+        {
+          "code": "    V = {s: min((K if q > 0 else 0) + h * (s + q - d) + V[s + q - d] for q in range(0, cap + 1 - s) if s + q >= d) if any(s + q >= d for q in range(0, cap + 1 - s)) else 10 ** 9 for s in range(cap + 1)}",
+          "explain": ""
+        },
+        {
+          "code": "print(V[0])",
+          "explain": ""
+        }
+      ],
+      "output": "23"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Stages in a 6-year replacement plan",
+          "answer": 6.0,
+          "tol": 0,
+          "method": "One per year."
+        },
+        {
+          "q": "Total demand over the four periods",
+          "answer": 10.0,
+          "tol": 0,
+          "method": "3 + 2 + 4 + 1."
+        },
+        {
+          "q": "Minimum number of orders to cover 10 units with a storage cap of 6 starting empty",
+          "answer": 2.0,
+          "tol": 0,
+          "method": "At least two batches."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Bellman's principle says...",
+          "options": [
+            "the rest of an optimal plan is optimal from where it starts",
+            "decisions are independent"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Dynamic programs are usually solved...",
+          "options": [
+            "backwards from the end",
+            "forwards greedily"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Battery schedule",
+      "goal": "```\n70\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m320.dp-dynamic"
+      ],
+      "steps": [
+        {
+          "goal": "Prices per hour and a 2-unit battery (charge or discharge 1 unit/hour)",
+          "why": "",
+          "hint": "",
+          "line": "prices = [30, 25, 20, 40, 60, 55, 35, 20]\ncap = 2\nV = {s: 0 for s in range(cap + 1)}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "prices\\s+=\\s+\\[30,\\s+25,\\s+20,\\s+40,\\s+60,\\s+55,\\s+35,\\s+20\\]",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Backwards DP: maximise profit from buying low and selling high",
+          "why": "",
+          "hint": "",
+          "line": "for p in reversed(prices):\n    V = {s: max(V[s], (V[s + 1] - p) if s < cap else -10 ** 9, (V[s - 1] + p) if s > 0 else -10 ** 9) for s in range(cap + 1)}\nprint(V[0])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "70"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Stage values",
+      "prompt": "Two stages. Stage 2 values: V₂(A) = 5, V₂(B) = 9. From the start, action 1 earns 4 and leads to A; action 2 earns 1 and leads to B. Print the best total.",
+      "requirements": [
+        "Prints `10`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(max(4 + 5, 1 + 9))\n",
+      "uses": [
+        "m320.dp-dynamic"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `10`",
+          "expect": "10"
+        }
+      ],
+      "hints": [
+        "Reward now + value next."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Bellman's principle?",
+      "back": "An optimal policy’s remaining decisions are optimal from the state reached; solve backward stage by stage."
+    }
+  ]
+}

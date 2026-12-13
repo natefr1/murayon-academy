@@ -1,0 +1,209 @@
+{
+  "id": "m320-m04-l03",
+  "course": "math320",
+  "module": "m320-m04",
+  "title": "Multi-objective optimization",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m320.pareto"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "When goals conflict",
+      "body": "Light vs strong, cheap vs reliable, fast vs efficient. Usually no single best design exists.\n\nA design **dominates** another if it's at least as good in every objective and strictly better in one. Non-dominated designs form the **Pareto front**: the real menu of choices.\n\nChoosing a point on the front needs priorities (weights, or a hard limit on one objective): that's a human decision, not a calculation."
+    },
+    {
+      "type": "read",
+      "title": "Finding the Pareto front",
+      "lines": [
+        {
+          "code": "designs = {\"A\": (10, 50), \"B\": (12, 40), \"C\": (15, 30), \"D\": (14, 45), \"E\": (20, 25), \"F\": (11, 55)}",
+          "explain": "(cost, weight): lower is better"
+        },
+        {
+          "code": "dominated = lambda p, q: q[0] <= p[0] and q[1] <= p[1] and q != p",
+          "explain": ""
+        },
+        {
+          "code": "front = sorted(k for k, p in designs.items() if not any(dominated(p, q) for q in designs.values()))",
+          "explain": ""
+        },
+        {
+          "code": "print(front)",
+          "explain": ""
+        }
+      ],
+      "output": "['A', 'B', 'C', 'E']"
+    },
+    {
+      "type": "teach",
+      "title": "Weighted sums and constraints",
+      "body": "Two ways to pick: minimise w₁f₁ + w₂f₂ (weights express priorities; normalise scales first), or minimise f₁ subject to f₂ ≤ limit (the ε-constraint method). Sweeping weights or limits traces the front."
+    },
+    {
+      "type": "read",
+      "title": "Choosing with weights",
+      "lines": [
+        {
+          "code": "designs = {\"A\": (10, 50), \"B\": (12, 40), \"C\": (15, 30), \"E\": (20, 25)}",
+          "explain": ""
+        },
+        {
+          "code": "for w in (0.2, 0.5, 0.8):",
+          "explain": "weight on cost (both scaled to 0–1)"
+        },
+        {
+          "code": "    score = {k: w * (c - 10) / 10 + (1 - w) * (m - 25) / 25 for k, (c, m) in designs.items()}",
+          "explain": ""
+        },
+        {
+          "code": "    print(w, min(score, key=score.get))",
+          "explain": ""
+        }
+      ],
+      "output": "0.2 E\n0.5 C\n0.8 A"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Pareto-optimal designs in the example",
+          "answer": 4.0,
+          "tol": 0,
+          "method": "A, B, C, E."
+        },
+        {
+          "q": "Is D (14, 45) dominated by B (12, 40)? (1 yes, 0 no)",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "B is better in both."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "The Pareto front contains...",
+          "options": [
+            "designs no other design beats in every objective",
+            "only the cheapest design"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Choosing a point on the front requires...",
+          "options": [
+            "stated priorities",
+            "more computation only"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Beam design front",
+      "goal": "```\n54 15 [(7.9, 40.0), (11.8, 26.6667), (15.7, 5.0)]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m320.pareto"
+      ],
+      "steps": [
+        {
+          "goal": "Rectangular beams: width and depth choices; weight ∝ area, deflection ∝ 1/(w·d³)",
+          "why": "",
+          "hint": "",
+          "line": "designs = [(w / 100, d / 100) for w in range(2, 11) for d in range(5, 31, 5)]\nobj = {(w, d): (round(w * d * 7850, 1), round(1e-4 / (w * d ** 3), 4)) for w, d in designs}",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "designs\\s+=\\s+\\[\\(w\\s+/\\s+100,\\s+d\\s+/\\s+100\\)\\s+for\\s+w\\s+in\\s+range\\(2,\\s+11\\)\\s+for\\s+d\\s+in\\s+range\\(5,\\s+31,\\s+5\\)\\]",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Non-dominated designs (weight per metre, relative deflection)",
+          "why": "",
+          "hint": "",
+          "line": "front = [k for k, p in obj.items() if not any(q[0] <= p[0] and q[1] <= p[1] and q != p for q in obj.values())]\nprint(len(obj), len(front), sorted(obj[k] for k in front)[:3])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "54 15 [(7.9, 40.0), (11.8, 26.6667), (15.7, 5.0)]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Dominance",
+      "prompt": "Print True if design (8, 30) dominates (9, 30) when both objectives are minimised.",
+      "requirements": [
+        "Prints `True`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "p, q = (8, 30), (9, 30)\nprint(p[0] <= q[0] and p[1] <= q[1] and p != q)\n",
+      "uses": [
+        "m320.pareto"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `True`",
+          "expect": "True"
+        }
+      ],
+      "hints": [
+        "At least as good in all, better in one."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Pareto front?",
+      "back": "The set of designs not dominated by any other; improving one objective worsens another."
+    }
+  ]
+}

@@ -1,0 +1,235 @@
+{
+  "id": "m320-m01-l02",
+  "course": "math320",
+  "module": "m320-m01",
+  "title": "Linear programming",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m320.lp-graphical"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Straight-line models",
+      "body": "A **linear program**: linear objective, linear constraints, continuous variables.\n\nThe feasible region is a convex polygon (polytope). The optimum is always at a **corner** (vertex), so you only need to check corners.\n\nMaximise 12x + 20y subject to x + 3y ≤ 60, 2x + y ≤ 50, x, y ≥ 0: corners (0, 0), (25, 0), (0, 20), (18, 14); best is (18, 14) with 496."
+    },
+    {
+      "type": "read",
+      "title": "Evaluating every corner",
+      "lines": [
+        {
+          "code": "from itertools import combinations",
+          "explain": ""
+        },
+        {
+          "code": "lines = [(1, 3, 60), (2, 1, 50), (1, 0, 0), (0, 1, 0)]",
+          "explain": "a·x + b·y = c"
+        },
+        {
+          "code": "corners = []",
+          "explain": ""
+        },
+        {
+          "code": "for (a1, b1, c1), (a2, b2, c2) in combinations(lines, 2):",
+          "explain": ""
+        },
+        {
+          "code": "    d = a1 * b2 - a2 * b1",
+          "explain": ""
+        },
+        {
+          "code": "    if d:",
+          "explain": ""
+        },
+        {
+          "code": "        x, y = (c1 * b2 - c2 * b1) / d, (a1 * c2 - a2 * c1) / d",
+          "explain": ""
+        },
+        {
+          "code": "        if x >= -1e-9 and y >= -1e-9 and x + 3 * y <= 60 + 1e-9 and 2 * x + y <= 50 + 1e-9:",
+          "explain": ""
+        },
+        {
+          "code": "            corners.append((round(12 * x + 20 * y, 6), x, y))",
+          "explain": ""
+        },
+        {
+          "code": "print(sorted(corners)[-1], len(corners))",
+          "explain": ""
+        }
+      ],
+      "output": "(496.0, 18.0, 14.0) 4"
+    },
+    {
+      "type": "teach",
+      "title": "Shadow prices",
+      "body": "How much would one more hour of machine time be worth? Re-solve with 61 hours: the objective rises by the **shadow price**. Resources with zero shadow price aren't binding: buying more is pointless."
+    },
+    {
+      "type": "read",
+      "title": "Shadow price by re-solving",
+      "lines": [
+        {
+          "code": "def best(machine, labour):",
+          "explain": ""
+        },
+        {
+          "code": "    return max(12 * x / 10 + 20 * y / 10 for x in range(0, 601) for y in range(0, 301) if x / 10 + 3 * y / 10 <= machine and 2 * x / 10 + y / 10 <= labour)",
+          "explain": ""
+        },
+        {
+          "code": "print(round(best(61, 50) - best(60, 50), 3), round(best(60, 51) - best(60, 50), 3))",
+          "explain": ""
+        }
+      ],
+      "output": "5.6 3.2"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Objective at corner (25, 0) for 12x + 20y",
+          "answer": 300.0,
+          "tol": 0,
+          "method": "12·25."
+        },
+        {
+          "q": "Objective at corner (0, 20)",
+          "answer": 400.0,
+          "tol": 0,
+          "method": "20·20."
+        },
+        {
+          "q": "Optimal objective of the workshop LP",
+          "answer": 496.0,
+          "tol": 0,
+          "method": "Corner (18, 14)."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "A linear program’s optimum lies at...",
+          "options": [
+            "a corner of the feasible region",
+            "the centre"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "A zero shadow price means the constraint...",
+          "options": [
+            "is not binding",
+            "is the most important"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Two-variable LP solver",
+      "goal": "```\n(496.0, 18.0, 14.0)\n(820.0, 18.0, 14.0)\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m320.lp-graphical"
+      ],
+      "steps": [
+        {
+          "goal": "Intersect all constraint pairs and keep feasible corners",
+          "why": "",
+          "hint": "",
+          "line": "from itertools import combinations\ndef solve_lp(obj, cons):\n    lines = cons + [((1, 0), 0), ((0, 1), 0)]\n    feas = lambda x, y: x >= -1e-9 and y >= -1e-9 and all(a * x + b * y <= c + 1e-9 for (a, b), c in cons)\n    best = None\n    for ((a1, b1), c1), ((a2, b2), c2) in combinations(lines, 2):\n        d = a1 * b2 - a2 * b1\n        if d:\n            x, y = (c1 * b2 - c2 * b1) / d, (a1 * c2 - a2 * c1) / d\n            if feas(x, y):\n                v = obj[0] * x + obj[1] * y\n                if best is None or v > best[0]:\n                    best = (round(v, 6), round(x, 6), round(y, 6))\n    return best",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "from\\s+itertools\\s+import\\s+combinations",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Solve the workshop problem and a variant",
+          "why": "",
+          "hint": "",
+          "line": "print(solve_lp((12, 20), [((1, 3), 60), ((2, 1), 50)]))\nprint(solve_lp((30, 20), [((1, 3), 60), ((2, 1), 50)]))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "(496.0, 18.0, 14.0)\n(820.0, 18.0, 14.0)"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Corner check",
+      "prompt": "Maximise 3x + 2y subject to x + y ≤ 4, x + 3y ≤ 6, x, y ≥ 0. Print the best value among corners (0,0), (4,0), (0,2), (3,1).",
+      "requirements": [
+        "Prints `12`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(max(3 * x + 2 * y for x, y in [(0, 0), (4, 0), (0, 2), (3, 1)]))\n",
+      "uses": [
+        "m320.lp-graphical"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `12`",
+          "expect": "12"
+        }
+      ],
+      "hints": [
+        "Evaluate each corner."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why check only corners in an LP?",
+      "back": "A linear objective over a convex polygon is maximised at a vertex."
+    }
+  ]
+}

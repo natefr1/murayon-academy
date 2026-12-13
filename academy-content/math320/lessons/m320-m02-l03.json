@@ -1,0 +1,235 @@
+{
+  "id": "m320-m02-l03",
+  "course": "math320",
+  "module": "m320-m02",
+  "title": "Scheduling",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m320.scheduling"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Ordering work",
+      "body": "Classic results:\n\n- One machine, minimise average completion time: **shortest processing time first** (SPT)\n- One machine, minimise maximum lateness: **earliest due date first** (EDD)\n- Two machines in sequence (flow shop): **Johnson's rule**\n\nProjects with dependencies: the **critical path** (longest chain) sets the minimum duration; delaying any critical task delays everything."
+    },
+    {
+      "type": "read",
+      "title": "SPT vs other orders",
+      "lines": [
+        {
+          "code": "jobs = {\"A\": 7, \"B\": 2, \"C\": 5, \"D\": 1}",
+          "explain": ""
+        },
+        {
+          "code": "def avg_completion(order):",
+          "explain": ""
+        },
+        {
+          "code": "    t, total = 0, 0",
+          "explain": ""
+        },
+        {
+          "code": "    for j in order:",
+          "explain": ""
+        },
+        {
+          "code": "        t += jobs[j]",
+          "explain": ""
+        },
+        {
+          "code": "        total += t",
+          "explain": ""
+        },
+        {
+          "code": "    return total / len(order)",
+          "explain": ""
+        },
+        {
+          "code": "print(avg_completion(\"ABCD\"), avg_completion(sorted(jobs, key=jobs.get)))",
+          "explain": ""
+        }
+      ],
+      "output": "11.25 6.75"
+    },
+    {
+      "type": "teach",
+      "title": "Critical path",
+      "body": "Forward pass: earliest start = max over predecessors of their earliest finish. The project length is the largest finish. Tasks with zero slack form the critical path."
+    },
+    {
+      "type": "read",
+      "title": "Critical path of a small project",
+      "lines": [
+        {
+          "code": "tasks = {\"design\": (5, []), \"order parts\": (8, [\"design\"]), \"build frame\": (6, [\"design\"]), \"assemble\": (4, [\"order parts\", \"build frame\"]), \"test\": (3, [\"assemble\"])}",
+          "explain": ""
+        },
+        {
+          "code": "finish = {}",
+          "explain": ""
+        },
+        {
+          "code": "for name, (dur, pre) in tasks.items():",
+          "explain": "listed in dependency order"
+        },
+        {
+          "code": "    finish[name] = max((finish[p] for p in pre), default=0) + dur",
+          "explain": ""
+        },
+        {
+          "code": "print(finish[\"test\"], finish)",
+          "explain": ""
+        }
+      ],
+      "output": "20 {'design': 5, 'order parts': 13, 'build frame': 11, 'assemble': 17, 'test': 20}"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Average completion time with SPT for jobs 7, 2, 5, 1",
+          "answer": 7.0,
+          "tol": 0,
+          "method": "Order 1, 2, 5, 7: completions 1, 3, 8, 15."
+        },
+        {
+          "q": "Project length of the example",
+          "answer": 20.0,
+          "tol": 0,
+          "method": "5 + 8 + 4 + 3."
+        },
+        {
+          "q": "Slack of \"build frame\" (two branches: 8 vs 6)",
+          "answer": 2.0,
+          "tol": 0,
+          "method": "8 − 6."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "To minimise average completion time on one machine...",
+          "options": [
+            "do the shortest jobs first",
+            "do the longest first"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Delaying a critical-path task...",
+          "options": [
+            "delays the whole project",
+            "never matters"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Johnson's rule",
+      "goal": "```\n['C', 'A', 'D', 'E', 'B'] 24\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m320.scheduling"
+      ],
+      "steps": [
+        {
+          "goal": "Two-machine flow shop: jobs with (machine 1, machine 2) times",
+          "why": "",
+          "hint": "",
+          "line": "jobs = {\"A\": (3, 6), \"B\": (5, 2), \"C\": (1, 2), \"D\": (6, 6), \"E\": (7, 5)}\nfront = sorted([j for j, (a, b) in jobs.items() if a < b], key=lambda j: jobs[j][0])\nback = sorted([j for j, (a, b) in jobs.items() if a >= b], key=lambda j: -jobs[j][1])\norder = front + back",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "jobs\\s+=\\s+\\{\"A\":\\s+\\(3,\\s+6\\),\\s+\"B\":\\s+\\(5,\\s+2\\),\\s+\"C\":\\s+\\(1,\\s+2\\),\\s+\"D\":\\s+\\(6,\\s+6\\),\\s+\"E\":\\s+\\(7,\\s+5\\)\\}",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Makespan of Johnson order",
+          "why": "",
+          "hint": "",
+          "line": "t1 = t2 = 0\nfor j in order:\n    t1 += jobs[j][0]\n    t2 = max(t2, t1) + jobs[j][1]\nprint(order, t2)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "['C', 'A', 'D', 'E', 'B'] 24"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "EDD lateness",
+      "prompt": "Jobs (time, due): A (4, 6), B (2, 3), C (3, 12), D (5, 9). Schedule by earliest due date and print the maximum lateness (completion − due, at least 0).",
+      "requirements": [
+        "Prints `2`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "jobs = [(\"A\", 4, 6), (\"B\", 2, 3), (\"C\", 3, 12), (\"D\", 5, 9)]\nt, worst = 0, 0\nfor name, p, d in sorted(jobs, key=lambda j: j[2]):\n    t += p\n    worst = max(worst, t - d)\nprint(worst)\n",
+      "uses": [
+        "m320.scheduling"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `2`",
+          "expect": "2"
+        }
+      ],
+      "hints": [
+        "Sort by due date."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Critical path?",
+      "back": "The longest chain of dependent tasks; it sets the minimum project duration."
+    }
+  ]
+}

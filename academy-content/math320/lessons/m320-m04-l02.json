@@ -1,0 +1,251 @@
+{
+  "id": "m320-m04-l02",
+  "course": "math320",
+  "module": "m320-m04",
+  "title": "Local search and simulated annealing",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m320.local-search"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Improving a solution step by step",
+      "body": "Start with any solution; try small changes (swap two stops, flip one decision); keep improvements. Stops at a local optimum.\n\n**Simulated annealing** sometimes accepts worse moves, with probability e^{−Δ/T}, lowering the \"temperature\" T over time. Early on it explores; later it settles. It escapes local optima that trap pure descent."
+    },
+    {
+      "type": "read",
+      "title": "2-opt improvement of a route",
+      "lines": [
+        {
+          "code": "import math, random",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(3)",
+          "explain": ""
+        },
+        {
+          "code": "pts = [(random.uniform(0, 10), random.uniform(0, 10)) for _ in range(30)]",
+          "explain": ""
+        },
+        {
+          "code": "length = lambda r: sum(math.dist(pts[a], pts[b]) for a, b in zip(r, r[1:] + r[:1]))",
+          "explain": ""
+        },
+        {
+          "code": "route = list(range(30))",
+          "explain": ""
+        },
+        {
+          "code": "improved = True",
+          "explain": ""
+        },
+        {
+          "code": "while improved:",
+          "explain": ""
+        },
+        {
+          "code": "    improved = False",
+          "explain": ""
+        },
+        {
+          "code": "    for i in range(1, 29):",
+          "explain": ""
+        },
+        {
+          "code": "        for j in range(i + 1, 30):",
+          "explain": ""
+        },
+        {
+          "code": "            new = route[:i] + route[i:j + 1][::-1] + route[j + 1:]",
+          "explain": ""
+        },
+        {
+          "code": "            if length(new) < length(route) - 1e-12:",
+          "explain": ""
+        },
+        {
+          "code": "                route, improved = new, True",
+          "explain": ""
+        },
+        {
+          "code": "print(round(length(list(range(30))), 3), round(length(route), 3))",
+          "explain": ""
+        }
+      ],
+      "output": "149.406 48.158"
+    },
+    {
+      "type": "teach",
+      "title": "Annealing schedule",
+      "body": "Accept a worse move with probability e^{−Δ/T}. T starts high (accept most moves) and cools geometrically (T ← 0.995T). Too fast cooling = greedy; too slow = wasted time."
+    },
+    {
+      "type": "read",
+      "title": "Acceptance probabilities",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "for T in (10, 1, 0.1):",
+          "explain": ""
+        },
+        {
+          "code": "    print(T, [round(math.exp(-d / T), 4) for d in (0.5, 2, 5)])",
+          "explain": ""
+        }
+      ],
+      "output": "10 [0.9512, 0.8187, 0.6065]\n1 [0.6065, 0.1353, 0.0067]\n0.1 [0.0067, 0.0, 0.0]"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Acceptance probability (four decimals) for Δ = 2, T = 1",
+          "answer": 0.1353352832,
+          "tol": 0.0001,
+          "method": "e^{−Δ/T}."
+        },
+        {
+          "q": "Acceptance probability of an improving move",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "Always accepted."
+        },
+        {
+          "q": "Temperature (four decimals) after 100 steps of 0.99 cooling from 10",
+          "answer": 3.6603234127,
+          "tol": 0.0001,
+          "method": "T₀·0.99ⁿ."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Simulated annealing accepts worse moves to...",
+          "options": [
+            "escape local optima",
+            "save time"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Cooling too fast makes annealing behave like...",
+          "options": [
+            "greedy local search",
+            "random search"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Annealing a route",
+      "goal": "```\n136.37 40.67\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m320.local-search"
+      ],
+      "steps": [
+        {
+          "goal": "Random 25-stop route and a length function",
+          "why": "",
+          "hint": "",
+          "line": "import math, random\nrandom.seed(4)\npts = [(random.uniform(0, 10), random.uniform(0, 10)) for _ in range(25)]\nlength = lambda r: sum(math.dist(pts[a], pts[b]) for a, b in zip(r, r[1:] + r[:1]))\nroute = list(range(25))\nstart = length(route)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math,\\s+random",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Anneal with segment reversals",
+          "why": "",
+          "hint": "",
+          "line": "T, cur = 5.0, length(route)\nbest = cur\nwhile T > 1e-3:\n    i, j = sorted(random.sample(range(25), 2))\n    new = route[:i] + route[i:j + 1][::-1] + route[j + 1:]\n    d = length(new) - cur\n    if d < 0 or random.random() < math.exp(-d / T):\n        route, cur = new, cur + d\n        best = min(best, cur)\n    T *= 0.999\nprint(round(start, 2), round(best, 2))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "136.37 40.67"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Accept or not",
+      "prompt": "At temperature 0.5, a move worsens the cost by 0.3. Print the acceptance probability rounded to 4 decimals.",
+      "requirements": [
+        "Prints `0.5488`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nprint(round(math.exp(-0.3 / 0.5), 4))\n",
+      "uses": [
+        "m320.local-search"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.5488`",
+          "expect": "0.5488"
+        }
+      ],
+      "hints": [
+        "e^{−Δ/T}."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Simulated annealing?",
+      "back": "Local search that accepts worse moves with probability e^{−Δ/T}, cooling T so it explores then settles."
+    }
+  ]
+}

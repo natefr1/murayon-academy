@@ -1,0 +1,215 @@
+{
+  "id": "m320-m05-l01",
+  "course": "math320",
+  "module": "m320-m05",
+  "title": "Sensitivity and robustness",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m320.sensitivity"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "How fragile is the optimum?",
+      "body": "Inputs to models are estimates. Ask:\n\n- How much does the optimal value change if a parameter changes (shadow prices, derivatives)?\n- Does the optimal **decision** change? Over what range of the parameter is it still best?\n- Is there a slightly worse but much more **robust** choice that performs well across scenarios?\n\nA plan that is optimal for one forecast and terrible for nearby ones is a bad plan."
+    },
+    {
+      "type": "read",
+      "title": "When does the best plan switch?",
+      "lines": [
+        {
+          "code": "def best_plan(price_b):",
+          "explain": ""
+        },
+        {
+          "code": "    return max((price_b * x + 20 * y, x, y) for x in range(0, 51) for y in range(0, 21) if x + 3 * y <= 60 and 2 * x + y <= 50)[1:]",
+          "explain": ""
+        },
+        {
+          "code": "for p in (5, 6, 7, 12, 30, 40, 41):",
+          "explain": ""
+        },
+        {
+          "code": "    print(p, best_plan(p))",
+          "explain": ""
+        }
+      ],
+      "output": "5 (0, 20)\n6 (0, 20)\n7 (18, 14)\n12 (18, 14)\n30 (18, 14)\n40 (25, 0)\n41 (25, 0)"
+    },
+    {
+      "type": "teach",
+      "title": "Robust choices",
+      "body": "Evaluate each candidate under several scenarios. Choose by worst case (max-min), by expected value, or by regret (how far from the best you could have done). Different rules suit different stakes."
+    },
+    {
+      "type": "read",
+      "title": "Expected vs worst case",
+      "lines": [
+        {
+          "code": "payoff = {\"aggressive\": [120, 60, -40], \"balanced\": [80, 55, 20], \"cautious\": [40, 35, 30]}",
+          "explain": ""
+        },
+        {
+          "code": "probs = [0.3, 0.5, 0.2]",
+          "explain": ""
+        },
+        {
+          "code": "for k, v in payoff.items():",
+          "explain": ""
+        },
+        {
+          "code": "    print(k, round(sum(p * x for p, x in zip(probs, v)), 1), min(v))",
+          "explain": ""
+        }
+      ],
+      "output": "aggressive 58.0 -40\nbalanced 55.5 20\ncautious 35.5 30"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Expected payoff of \"balanced\"",
+          "answer": 55.5,
+          "tol": 0,
+          "method": "24 + 27.5 + 4."
+        },
+        {
+          "q": "Worst-case payoff of \"aggressive\"",
+          "answer": -40.0,
+          "tol": 0,
+          "method": "Minimum."
+        },
+        {
+          "q": "Max-min choice value among 120/60/−40, 80/55/20, 40/35/30",
+          "answer": 30.0,
+          "tol": 0,
+          "method": "Best worst case: cautious."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "A robust plan is one that...",
+          "options": [
+            "performs well across many scenarios",
+            "is optimal for one forecast"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Sensitivity analysis asks...",
+          "options": [
+            "how the optimum changes with inputs",
+            "how fast the solver runs"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Regret table",
+      "goal": "```\n{'aggressive': 70, 'balanced': 40, 'cautious': 80} balanced\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m320.sensitivity"
+      ],
+      "steps": [
+        {
+          "goal": "Payoffs per scenario",
+          "why": "",
+          "hint": "",
+          "line": "payoff = {\"aggressive\": [120, 60, -40], \"balanced\": [80, 55, 20], \"cautious\": [40, 35, 30]}\nbest = [max(v[s] for v in payoff.values()) for s in range(3)]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "payoff\\s+=\\s+\\{\"aggressive\":\\s+\\[120,\\s+60,\\s+\\-40\\],\\s+\"balanced\":\\s+\\[80,\\s+55,\\s+20\\],\\s+\"cautious\":\\s+\\[40,\\s+35,\\s+30\\]\\}",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Maximum regret for each choice; pick the smallest",
+          "why": "",
+          "hint": "",
+          "line": "regret = {k: max(best[s] - v[s] for s in range(3)) for k, v in payoff.items()}\nprint(regret, min(regret, key=regret.get))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "{'aggressive': 70, 'balanced': 40, 'cautious': 80} balanced"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Break-even parameter",
+      "prompt": "Plan A earns 40 + 3p, plan B earns 70 + p, where p is an uncertain price. Print the p where they tie.",
+      "requirements": [
+        "Prints `15.0`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print((70 - 40) / (3 - 1))\n",
+      "uses": [
+        "m320.sensitivity"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `15.0`",
+          "expect": "15.0"
+        }
+      ],
+      "hints": [
+        "40 + 3p = 70 + p."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Robust optimization?",
+      "back": "Choosing a plan that performs acceptably across plausible scenarios, not just the single forecast."
+    }
+  ]
+}

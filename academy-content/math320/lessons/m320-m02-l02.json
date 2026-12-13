@@ -1,0 +1,239 @@
+{
+  "id": "m320-m02-l02",
+  "course": "math320",
+  "module": "m320-m02",
+  "title": "Knapsack and dynamic programming",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m320.knapsack"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Packing the most value",
+      "body": "Items with weight wᵢ and value vᵢ; capacity W; maximise value.\n\n**Dynamic programming**: best[w] = max over items of best[w − wᵢ] + vᵢ (each item once: loop capacities downward). Cost O(nW) instead of 2ⁿ.\n\nSame structure: budget allocation, cutting stock, choosing features for a release."
+    },
+    {
+      "type": "read",
+      "title": "0/1 knapsack by DP",
+      "lines": [
+        {
+          "code": "items = [(60, 10), (100, 20), (120, 30)]",
+          "explain": "(value, weight)"
+        },
+        {
+          "code": "W = 50",
+          "explain": ""
+        },
+        {
+          "code": "best = [0] * (W + 1)",
+          "explain": ""
+        },
+        {
+          "code": "for v, w in items:",
+          "explain": ""
+        },
+        {
+          "code": "    for c in range(W, w - 1, -1):",
+          "explain": ""
+        },
+        {
+          "code": "        best[c] = max(best[c], best[c - w] + v)",
+          "explain": ""
+        },
+        {
+          "code": "print(best[W])",
+          "explain": ""
+        }
+      ],
+      "output": "220"
+    },
+    {
+      "type": "teach",
+      "title": "Greedy is not enough",
+      "body": "Taking items by value/weight ratio is optimal for the **fractional** knapsack but can fail for 0/1. In the example, greedy takes the 60 and 100 items (160) while the optimum is 100 + 120 = 220."
+    },
+    {
+      "type": "read",
+      "title": "Greedy vs optimal",
+      "lines": [
+        {
+          "code": "items = [(60, 10), (100, 20), (120, 30)]",
+          "explain": ""
+        },
+        {
+          "code": "W, total, used = 50, 0, 0",
+          "explain": ""
+        },
+        {
+          "code": "for v, w in sorted(items, key=lambda t: -t[0] / t[1]):",
+          "explain": ""
+        },
+        {
+          "code": "    if used + w <= W:",
+          "explain": ""
+        },
+        {
+          "code": "        used += w",
+          "explain": ""
+        },
+        {
+          "code": "        total += v",
+          "explain": ""
+        },
+        {
+          "code": "print(total)",
+          "explain": ""
+        }
+      ],
+      "output": "160"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Knapsack optimum for (60,10), (100,20), (120,30), W = 50",
+          "answer": 220.0,
+          "tol": 0,
+          "method": "Take the last two."
+        },
+        {
+          "q": "Greedy-by-ratio value for the same problem",
+          "answer": 160.0,
+          "tol": 0,
+          "method": "60 + 100."
+        },
+        {
+          "q": "DP table size for 3 items and W = 50 (capacities 0..50)",
+          "answer": 51.0,
+          "tol": 0,
+          "method": "W + 1 entries."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Dynamic programming works by...",
+          "options": [
+            "reusing solutions to subproblems",
+            "trying random choices"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Greedy by value/weight is optimal for...",
+          "options": [
+            "the fractional knapsack",
+            "the 0/1 knapsack"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Recover the chosen items",
+      "goal": "```\n220 [1, 2]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m320.knapsack"
+      ],
+      "steps": [
+        {
+          "goal": "DP with a 2D table",
+          "why": "",
+          "hint": "",
+          "line": "items = [(60, 10), (100, 20), (120, 30), (30, 5)]\nW = 50\nn = len(items)\nT = [[0] * (W + 1) for _ in range(n + 1)]\nfor i, (v, w) in enumerate(items, 1):\n    for c in range(W + 1):\n        T[i][c] = T[i - 1][c]\n        if w <= c:\n            T[i][c] = max(T[i][c], T[i - 1][c - w] + v)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "items\\s+=\\s+\\[\\(60,\\s+10\\),\\s+\\(100,\\s+20\\),\\s+\\(120,\\s+30\\),\\s+\\(30,\\s+5\\)\\]",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Trace back which items were used",
+          "why": "",
+          "hint": "",
+          "line": "c, chosen = W, []\nfor i in range(n, 0, -1):\n    if T[i][c] != T[i - 1][c]:\n        chosen.append(i - 1)\n        c -= items[i - 1][1]\nprint(T[n][W], sorted(chosen))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "220 [1, 2]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Budget allocation",
+      "prompt": "Projects (value, cost): (7, 3), (9, 4), (5, 2), (12, 6). Budget 9. Print the best total value using DP.",
+      "requirements": [
+        "Prints `21`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "items = [(7, 3), (9, 4), (5, 2), (12, 6)]\nbest = [0] * 10\nfor v, w in items:\n    for c in range(9, w - 1, -1):\n        best[c] = max(best[c], best[c - w] + v)\nprint(best[9])\n",
+      "uses": [
+        "m320.knapsack"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `21`",
+          "expect": "21"
+        }
+      ],
+      "hints": [
+        "Loop capacities downward."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Dynamic programming?",
+      "back": "Solve a problem by combining optimal solutions of smaller overlapping subproblems."
+    }
+  ]
+}

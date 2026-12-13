@@ -1,0 +1,271 @@
+{
+  "id": "m320-m04-l01",
+  "course": "math320",
+  "module": "m320-m04",
+  "title": "Greedy heuristics",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "m320.greedy"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Fast and often good enough",
+      "body": "A greedy algorithm makes the locally best choice at each step. Sometimes it's provably optimal (Dijkstra's shortest paths, Kruskal's spanning tree, fractional knapsack); often it's just a fast, decent approximation.\n\nNearest-neighbour for a delivery route: always go to the closest unvisited stop. Typically ~25% longer than optimal."
+    },
+    {
+      "type": "read",
+      "title": "Nearest-neighbour route",
+      "lines": [
+        {
+          "code": "import math, random",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(2)",
+          "explain": ""
+        },
+        {
+          "code": "stops = [(random.uniform(0, 10), random.uniform(0, 10)) for _ in range(12)]",
+          "explain": ""
+        },
+        {
+          "code": "route, left = [0], set(range(1, 12))",
+          "explain": ""
+        },
+        {
+          "code": "while left:",
+          "explain": ""
+        },
+        {
+          "code": "    nxt = min(left, key=lambda j: math.dist(stops[route[-1]], stops[j]))",
+          "explain": ""
+        },
+        {
+          "code": "    route.append(nxt)",
+          "explain": ""
+        },
+        {
+          "code": "    left.remove(nxt)",
+          "explain": ""
+        },
+        {
+          "code": "length = sum(math.dist(stops[a], stops[b]) for a, b in zip(route, route[1:] + route[:1]))",
+          "explain": ""
+        },
+        {
+          "code": "print(route, round(length, 3))",
+          "explain": ""
+        }
+      ],
+      "output": "[0, 7, 2, 8, 4, 6, 11, 9, 5, 3, 1, 10] 38.688"
+    },
+    {
+      "type": "teach",
+      "title": "Shortest paths",
+      "body": "Dijkstra: repeatedly finalise the closest unfinalised node. Greedy, and provably optimal when all edge weights are non-negative. Maps, network routing and robot path planning use it (and A*, which adds a distance estimate)."
+    },
+    {
+      "type": "read",
+      "title": "Dijkstra's algorithm",
+      "lines": [
+        {
+          "code": "import heapq",
+          "explain": ""
+        },
+        {
+          "code": "g = {\"A\": {\"B\": 4, \"C\": 2}, \"B\": {\"D\": 5}, \"C\": {\"B\": 1, \"D\": 8}, \"D\": {}}",
+          "explain": ""
+        },
+        {
+          "code": "dist, pq = {\"A\": 0}, [(0, \"A\")]",
+          "explain": ""
+        },
+        {
+          "code": "while pq:",
+          "explain": ""
+        },
+        {
+          "code": "    d, u = heapq.heappop(pq)",
+          "explain": ""
+        },
+        {
+          "code": "    if d > dist[u]:",
+          "explain": ""
+        },
+        {
+          "code": "        continue",
+          "explain": ""
+        },
+        {
+          "code": "    for v, w in g[u].items():",
+          "explain": ""
+        },
+        {
+          "code": "        if d + w < dist.get(v, float(\"inf\")):",
+          "explain": ""
+        },
+        {
+          "code": "            dist[v] = d + w",
+          "explain": ""
+        },
+        {
+          "code": "            heapq.heappush(pq, (d + w, v))",
+          "explain": ""
+        },
+        {
+          "code": "print(dist)",
+          "explain": ""
+        }
+      ],
+      "output": "{'A': 0, 'B': 3, 'C': 2, 'D': 8}"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Shortest A → D distance in the example graph",
+          "answer": 8.0,
+          "tol": 0,
+          "method": "A→C→B→D: 2 + 1 + 5."
+        },
+        {
+          "q": "Shortest A → B distance",
+          "answer": 3.0,
+          "tol": 0,
+          "method": "Through C."
+        },
+        {
+          "q": "Edges in a spanning tree of 12 nodes",
+          "answer": 11.0,
+          "tol": 0,
+          "method": "n − 1."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Dijkstra requires...",
+          "options": [
+            "non-negative edge weights",
+            "a complete graph"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Greedy algorithms are...",
+          "options": [
+            "fast, sometimes optimal",
+            "always optimal"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Minimum spanning tree",
+      "goal": "```\n[('B', 'C', 1), ('A', 'C', 2), ('D', 'E', 3), ('B', 'D', 5)] 11\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m320.greedy"
+      ],
+      "steps": [
+        {
+          "goal": "Kruskal's algorithm with union-find",
+          "why": "",
+          "hint": "",
+          "line": "edges = [(4, \"A\", \"B\"), (2, \"A\", \"C\"), (1, \"B\", \"C\"), (5, \"B\", \"D\"), (8, \"C\", \"D\"), (3, \"D\", \"E\"), (7, \"C\", \"E\")]\nparent = {v: v for v in \"ABCDE\"}\ndef find(v):\n    while parent[v] != v:\n        v = parent[v]\n    return v",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "edges\\s+=\\s+\\[\\(4,\\s+\"A\",\\s+\"B\"\\),\\s+\\(2,\\s+\"A\",\\s+\"C\"\\),\\s+\\(1,\\s+\"B\",\\s+\"C\"\\),\\s+\\(5,\\s+\"B\",\\s+\"D\"\\),\\s+\\(8,\\s+\"C\",\\s+\"D\"\\),\\s+\\(3,\\s+\"D\",\\s+\"E\"\\),\\s+\\(7,\\s+\"C\",\\s+\"E\"\\)\\]",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Pick cheapest edges that join different components",
+          "why": "",
+          "hint": "",
+          "line": "tree = []\nfor w, a, b in sorted(edges):\n    ra, rb = find(a), find(b)\n    if ra != rb:\n        parent[ra] = rb\n        tree.append((a, b, w))\nprint(tree, sum(w for _, _, w in tree))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[('B', 'C', 1), ('A', 'C', 2), ('D', 'E', 3), ('B', 'D', 5)] 11"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Coin change",
+      "prompt": "Greedy change for 63 cents with coins [25, 10, 5, 1]: print the list of coins used.",
+      "requirements": [
+        "Prints `[25, 25, 10, 1, 1, 1]`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "left, coins = 63, []\nfor c in (25, 10, 5, 1):\n    while left >= c:\n        coins.append(c)\n        left -= c\nprint(coins)\n",
+      "uses": [
+        "m320.greedy"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `[25, 25, 10, 1, 1, 1]`",
+          "expect": "[25, 25, 10, 1, 1, 1]"
+        }
+      ],
+      "hints": [
+        "Largest coin first (optimal for these denominations)."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Greedy algorithm?",
+      "back": "Take the locally best choice at each step; fast, and optimal only for special problem structures."
+    }
+  ]
+}
