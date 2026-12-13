@@ -1,0 +1,208 @@
+{
+  "id": "m150-m05-l02",
+  "course": "math150",
+  "module": "m150-m05",
+  "title": "Perspective projection",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m150.perspective"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "How cameras and eyes see",
+      "body": "A pinhole camera at the origin looking along +z maps (x, y, z) to (f·x/z, f·y/z). Farther objects look smaller; parallel lines meet at **vanishing points**.\n\nEvery 3D game and photograph follows this. Undoing it (from images back to 3D) is how photogrammetry and stereo vision measure the world."
+    },
+    {
+      "type": "read",
+      "title": "Project points onto an image",
+      "lines": [
+        {
+          "code": "f = 800",
+          "explain": "focal length in pixels"
+        },
+        {
+          "code": "pts = [(1, 0.5, 5), (1, 0.5, 10), (1, 0.5, 20)]",
+          "explain": ""
+        },
+        {
+          "code": "print([(round(f * x / z, 1), round(f * y / z, 1)) for x, y, z in pts])",
+          "explain": ""
+        }
+      ],
+      "output": "[(160.0, 80.0), (80.0, 40.0), (40.0, 20.0)]"
+    },
+    {
+      "type": "teach",
+      "title": "Depth from two cameras",
+      "body": "Stereo: two cameras a baseline B apart see a point at horizontal pixel positions differing by disparity d. Depth z = f·B/d. Closer objects have bigger disparity."
+    },
+    {
+      "type": "read",
+      "title": "Stereo depth",
+      "lines": [
+        {
+          "code": "f, B = 800.0, 0.12",
+          "explain": "pixels, metres"
+        },
+        {
+          "code": "for d in (96, 48, 24, 12):",
+          "explain": ""
+        },
+        {
+          "code": "    print(d, round(f * B / d, 3))",
+          "explain": ""
+        }
+      ],
+      "output": "96 1.0\n48 2.0\n24 4.0\n12 8.0"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Image x (pixels) of (1, 0.5, 5) with f = 800",
+          "answer": 160.0,
+          "tol": 0,
+          "method": "f·x/z."
+        },
+        {
+          "q": "Depth (m) for disparity 48 px, f = 800 px, B = 0.12 m",
+          "answer": 2.0,
+          "tol": 0,
+          "unit": "m",
+          "method": "fB/d."
+        },
+        {
+          "q": "Size factor when an object moves twice as far away",
+          "answer": 0.5,
+          "tol": 0,
+          "method": "1/z."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "In perspective, parallel lines...",
+          "options": [
+            "meet at a vanishing point",
+            "stay parallel"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Stereo depth is inversely proportional to...",
+          "options": [
+            "disparity",
+            "focal length"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Wireframe renderer",
+      "goal": "```\n[(-133.3, -133.3), (-80.0, -80.0), (-133.3, 133.3), (-80.0, 80.0), (133.3, -133.3), (80.0, -80.0), (133.3, 133.3), (80.0, 80.0)]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m150.perspective"
+      ],
+      "steps": [
+        {
+          "goal": "Cube corners placed 4 m in front of a camera",
+          "why": "",
+          "hint": "",
+          "line": "f = 400\ncube = [(x, y, z + 4) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]\nproject = lambda p: (round(f * p[0] / p[2], 1), round(f * p[1] / p[2], 1))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "f\\s+=\\s+400",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Image coordinates of each corner (near face is larger)",
+          "why": "",
+          "hint": "",
+          "line": "print([project(p) for p in cube])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[(-133.3, -133.3), (-80.0, -80.0), (-133.3, 133.3), (-80.0, 80.0), (133.3, -133.3), (80.0, -80.0), (133.3, 133.3), (80.0, 80.0)]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Object height from an image",
+      "prompt": "A person 1.8 m tall appears 240 px tall with f = 800 px. Print their distance from the camera (m).",
+      "requirements": [
+        "Prints `6.0`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(800 * 1.8 / 240)\n",
+      "uses": [
+        "m150.perspective"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `6.0`",
+          "expect": "6.0"
+        }
+      ],
+      "hints": [
+        "z = f·H/h."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Pinhole projection?",
+      "back": "(x, y, z) ↦ (f·x/z, f·y/z): farther things look smaller."
+    }
+  ]
+}

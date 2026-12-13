@@ -1,0 +1,228 @@
+{
+  "id": "m150-m04-l01",
+  "course": "math150",
+  "module": "m150-m04",
+  "title": "Rigid transformations",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m150.transformations"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Moving shapes without changing them",
+      "body": "- Translation: add a vector\n- Rotation about the origin by θ: (x cos θ − y sin θ, x sin θ + y cos θ)\n- Reflection in the x-axis: (x, −y); in the line y = x: (y, x)\n\nThese preserve lengths and angles (rigid motions). Rotation about another point: translate to the origin, rotate, translate back."
+    },
+    {
+      "type": "read",
+      "title": "Rotating about a pivot",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "def rotate_about(p, c, deg):",
+          "explain": ""
+        },
+        {
+          "code": "    t = math.radians(deg)",
+          "explain": ""
+        },
+        {
+          "code": "    x, y = p[0] - c[0], p[1] - c[1]",
+          "explain": ""
+        },
+        {
+          "code": "    return (round(c[0] + x * math.cos(t) - y * math.sin(t), 6), round(c[1] + x * math.sin(t) + y * math.cos(t), 6))",
+          "explain": ""
+        },
+        {
+          "code": "print([rotate_about(p, (2, 1), 90) for p in [(3, 1), (4, 1), (4, 3)]])",
+          "explain": ""
+        }
+      ],
+      "output": "[(2.0, 2.0), (2.0, 3.0), (0.0, 3.0)]"
+    },
+    {
+      "type": "teach",
+      "title": "Order matters",
+      "body": "Rotate then translate ≠ translate then rotate. Two reflections in intersecting lines equal a rotation by twice the angle between them."
+    },
+    {
+      "type": "read",
+      "title": "Two reflections make a rotation",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "reflect = lambda p, a: (p[0] * math.cos(2 * a) + p[1] * math.sin(2 * a), p[0] * math.sin(2 * a) - p[1] * math.cos(2 * a))",
+          "explain": "line at angle a"
+        },
+        {
+          "code": "p = (1.0, 0.0)",
+          "explain": ""
+        },
+        {
+          "code": "q = reflect(reflect(p, 0.0), math.radians(30))",
+          "explain": ""
+        },
+        {
+          "code": "print([round(c, 6) for c in q], [round(math.cos(math.radians(60)), 6), round(math.sin(math.radians(60)), 6)])",
+          "explain": ""
+        }
+      ],
+      "output": "[0.5, 0.866025] [0.5, 0.866025]"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "x-coordinate of (3, 0) rotated 90° about the origin",
+          "answer": 0.0,
+          "tol": 1e-09,
+          "method": "(0, 3)."
+        },
+        {
+          "q": "y-coordinate of (2, 5) reflected in the x-axis",
+          "answer": -5.0,
+          "tol": 0,
+          "method": "(x, −y)."
+        },
+        {
+          "q": "Rotation from reflections in lines 25° apart",
+          "answer": 50.0,
+          "tol": 0,
+          "unit": "°",
+          "method": "Twice the angle."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Rigid transformations preserve...",
+          "options": [
+            "lengths and angles",
+            "only area"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "To rotate about point c...",
+          "options": [
+            "translate c to the origin, rotate, translate back",
+            "rotate the coordinates directly"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Transform pipeline",
+      "goal": "```\n(2.0, 1.0) (0.0, 3.0)\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m150.transformations"
+      ],
+      "steps": [
+        {
+          "goal": "Apply a list of (kind, parameter) transforms in order",
+          "why": "",
+          "hint": "",
+          "line": "import math\ndef apply(p, ops):\n    x, y = p\n    for kind, a in ops:\n        if kind == \"move\":\n            x, y = x + a[0], y + a[1]\n        elif kind == \"rot\":\n            t = math.radians(a)\n            x, y = x * math.cos(t) - y * math.sin(t), x * math.sin(t) + y * math.cos(t)\n        elif kind == \"flipx\":\n            y = -y\n    return round(x, 6), round(y, 6)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Same steps, different order",
+          "why": "",
+          "hint": "",
+          "line": "p = (1, 0)\nprint(apply(p, [(\"rot\", 90), (\"move\", (2, 0))]), apply(p, [(\"move\", (2, 0)), (\"rot\", 90)]))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "(2.0, 1.0) (0.0, 3.0)"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Reflection in y = x",
+      "prompt": "Reflect the triangle (1, 2), (4, 2), (1, 6) in the line y = x. Print the new vertices.",
+      "requirements": [
+        "Prints `[(2, 1), (2, 4), (6, 1)]`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print([(y, x) for x, y in [(1, 2), (4, 2), (1, 6)]])\n",
+      "uses": [
+        "m150.transformations"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `[(2, 1), (2, 4), (6, 1)]`",
+          "expect": "[(2, 1), (2, 4), (6, 1)]"
+        }
+      ],
+      "hints": [
+        "Swap coordinates."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Rotation formula?",
+      "back": "(x cos θ − y sin θ, x sin θ + y cos θ) about the origin."
+    }
+  ]
+}

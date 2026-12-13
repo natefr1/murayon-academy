@@ -1,0 +1,223 @@
+{
+  "id": "m150-m04-l02",
+  "course": "math150",
+  "module": "m150-m04",
+  "title": "Scaling and composition",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "m150.scaling"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Enlargements",
+      "body": "Scaling by k about the origin: (kx, ky). About a centre c: c + k(p − c).\n\nNon-uniform scaling (different k in x and y) changes shapes: circles become ellipses. Negative k also reflects.\n\nCombine transformations as matrices (MATH240): graphics engines multiply them into one before applying to every vertex."
+    },
+    {
+      "type": "read",
+      "title": "Enlarging about a centre",
+      "lines": [
+        {
+          "code": "c, k = (1, 1), 3",
+          "explain": ""
+        },
+        {
+          "code": "tri = [(2, 1), (3, 1), (2, 3)]",
+          "explain": ""
+        },
+        {
+          "code": "print([(c[0] + k * (x - c[0]), c[1] + k * (y - c[1])) for x, y in tri])",
+          "explain": ""
+        }
+      ],
+      "output": "[(4, 1), (7, 1), (4, 7)]"
+    },
+    {
+      "type": "teach",
+      "title": "Homogeneous coordinates",
+      "body": "Write (x, y) as (x, y, 1); then translation becomes a matrix too: [[1, 0, tx], [0, 1, ty], [0, 0, 1]]. Every rigid motion and scaling is one 3×3 matrix, and composition is multiplication."
+    },
+    {
+      "type": "read",
+      "title": "Composing with 3×3 matrices",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "T = lambda tx, ty: [[1, 0, tx], [0, 1, ty], [0, 0, 1]]",
+          "explain": ""
+        },
+        {
+          "code": "R = lambda d: [[math.cos(math.radians(d)), -math.sin(math.radians(d)), 0], [math.sin(math.radians(d)), math.cos(math.radians(d)), 0], [0, 0, 1]]",
+          "explain": ""
+        },
+        {
+          "code": "mm = lambda A, B: [[sum(A[i][k] * B[k][j] for k in range(3)) for j in range(3)] for i in range(3)]",
+          "explain": ""
+        },
+        {
+          "code": "M = mm(T(5, 0), R(90))",
+          "explain": "rotate, then move"
+        },
+        {
+          "code": "p = [1, 0, 1]",
+          "explain": ""
+        },
+        {
+          "code": "print([round(sum(M[i][j] * p[j] for j in range(3)), 6) for i in range(2)])",
+          "explain": ""
+        }
+      ],
+      "output": "[5.0, 1.0]"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Image of (2, 3) scaled by 2 about the origin: x",
+          "answer": 4.0,
+          "tol": 0,
+          "method": "2·2."
+        },
+        {
+          "q": "Area factor for scaling x by 2 and y by 3",
+          "answer": 6.0,
+          "tol": 0,
+          "method": "2·3."
+        },
+        {
+          "q": "Image x of (4, 1) scaled by 3 about (1, 1)",
+          "answer": 10.0,
+          "tol": 0,
+          "method": "1 + 3·3."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Scaling x and y by different factors turns a circle into...",
+          "options": [
+            "an ellipse",
+            "a bigger circle"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Homogeneous coordinates let translation be...",
+          "options": [
+            "a matrix multiplication",
+            "impossible"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Sprite transform",
+      "goal": "```\n[(10.0, 5.0), (11.414, 6.414), (10.0, 7.828), (8.586, 6.414)]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m150.scaling"
+      ],
+      "steps": [
+        {
+          "goal": "Scale, rotate and move a square as one matrix",
+          "why": "",
+          "hint": "",
+          "line": "import math\nmm = lambda A, B: [[sum(A[i][k] * B[k][j] for k in range(3)) for j in range(3)] for i in range(3)]\nS = [[2, 0, 0], [0, 2, 0], [0, 0, 1]]\nc, s = math.cos(math.radians(45)), math.sin(math.radians(45))\nR = [[c, -s, 0], [s, c, 0], [0, 0, 1]]\nT = [[1, 0, 10], [0, 1, 5], [0, 0, 1]]\nM = mm(T, mm(R, S))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Transformed corners",
+          "why": "",
+          "hint": "",
+          "line": "square = [(0, 0), (1, 0), (1, 1), (0, 1)]\nprint([(round(M[0][0] * x + M[0][1] * y + M[0][2], 3), round(M[1][0] * x + M[1][1] * y + M[1][2], 3)) for x, y in square])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[(10.0, 5.0), (11.414, 6.414), (10.0, 7.828), (8.586, 6.414)]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Scale factor from areas",
+      "prompt": "A shape’s area grows from 12 to 75 under uniform scaling. Print the scale factor.",
+      "requirements": [
+        "Prints `2.5`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nprint(math.sqrt(75 / 12))\n",
+      "uses": [
+        "m150.scaling"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `2.5`",
+          "expect": "2.5"
+        }
+      ],
+      "hints": [
+        "k = √(area ratio)."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Scaling about a centre c?",
+      "back": "p ↦ c + k(p − c)."
+    }
+  ]
+}

@@ -1,0 +1,223 @@
+{
+  "id": "m150-m03-l03",
+  "course": "math150",
+  "module": "m150-m03",
+  "title": "Lines, planes and normals",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m150.vectors-3d"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Describing flat things in space",
+      "body": "- Line: point P plus direction d: P + td\n- Plane: normal n and a point P₀: n·(X − P₀) = 0, i.e. ax + by + cz = d\n- Normal of a triangle: cross product of two edges\n\nDistance from a point to a plane: |n·X − d|/|n|. Normals decide lighting in 3D graphics and contact forces in physics engines."
+    },
+    {
+      "type": "read",
+      "title": "Plane through three points",
+      "lines": [
+        {
+          "code": "A, B, C = (1, 0, 0), (0, 2, 0), (0, 0, 3)",
+          "explain": ""
+        },
+        {
+          "code": "u = [B[i] - A[i] for i in range(3)]",
+          "explain": ""
+        },
+        {
+          "code": "v = [C[i] - A[i] for i in range(3)]",
+          "explain": ""
+        },
+        {
+          "code": "n = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])",
+          "explain": ""
+        },
+        {
+          "code": "d = sum(n[i] * A[i] for i in range(3))",
+          "explain": ""
+        },
+        {
+          "code": "print(n, d)",
+          "explain": "6x + 3y + 2z = 6"
+        }
+      ],
+      "output": "(6, 3, 2) 6"
+    },
+    {
+      "type": "teach",
+      "title": "Line meets plane",
+      "body": "Substitute P + td into the plane equation and solve for t: t = (d − n·P)/(n·d_dir). If n·d_dir = 0, the line is parallel. This is ray casting: how renderers and laser scanners find hit points."
+    },
+    {
+      "type": "read",
+      "title": "Ray hitting a floor",
+      "lines": [
+        {
+          "code": "P, D = (0.0, 0.0, 10.0), (1.0, 2.0, -2.0)",
+          "explain": "ray start and direction"
+        },
+        {
+          "code": "n, d = (0.0, 0.0, 1.0), 0.0",
+          "explain": "floor z = 0"
+        },
+        {
+          "code": "t = (d - sum(a * b for a, b in zip(n, P))) / sum(a * b for a, b in zip(n, D))",
+          "explain": ""
+        },
+        {
+          "code": "print(t, tuple(P[i] + t * D[i] for i in range(3)))",
+          "explain": ""
+        }
+      ],
+      "output": "5.0 (5.0, 10.0, 0.0)"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Distance from (0, 0, 0) to the plane 6x + 3y + 2z = 6 (four decimals)",
+          "answer": 0.8571428571,
+          "tol": 0.0001,
+          "method": "|0 − 6|/7."
+        },
+        {
+          "q": "Ray parameter t where (0,0,10) + t(1,2,−2) hits z = 0",
+          "answer": 5.0,
+          "tol": 0,
+          "method": "10 − 2t = 0."
+        },
+        {
+          "q": "z-component of the normal (1,0,0) × (0,1,0)",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "i × j = k."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "A plane is determined by...",
+          "options": [
+            "a normal and a point",
+            "one point"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "If n·d = 0, a line and plane are...",
+          "options": [
+            "parallel",
+            "perpendicular"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Ray-triangle test",
+      "goal": "```\n5.0 None\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m150.vectors-3d"
+      ],
+      "steps": [
+        {
+          "goal": "Möller-Trumbore ray-triangle intersection",
+          "why": "",
+          "hint": "",
+          "line": "def hit(O, D, A, B, C, eps=1e-12):\n    sub = lambda p, q: [p[i] - q[i] for i in range(3)]\n    cross = lambda u, v: [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]\n    dot = lambda u, v: sum(u[i] * v[i] for i in range(3))\n    e1, e2 = sub(B, A), sub(C, A)\n    p = cross(D, e2)\n    det = dot(e1, p)\n    if abs(det) < eps:\n        return None\n    s = sub(O, A)\n    u = dot(s, p) / det\n    q = cross(s, e1)\n    v = dot(D, q) / det\n    t = dot(e2, q) / det\n    return round(t, 6) if u >= 0 and v >= 0 and u + v <= 1 and t > 0 else None",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "def\\s+hit\\(O,\\s+D,\\s+A,\\s+B,\\s+C,\\s+eps=1e\\-12\\):",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Two rays against one triangle",
+          "why": "",
+          "hint": "",
+          "line": "tri = ((0, 0, 0), (4, 0, 0), (0, 4, 0))\nprint(hit((1, 1, 5), (0, 0, -1), *tri), hit((5, 5, 5), (0, 0, -1), *tri))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "5.0 None"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Point to plane",
+      "prompt": "Print the distance from (3, 1, 2) to the plane x + 2y + 2z = 3.",
+      "requirements": [
+        "Prints `2.0`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nprint(abs(3 + 2 + 4 - 3) / math.sqrt(1 + 4 + 4))\n",
+      "uses": [
+        "m150.vectors-3d"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `2.0`",
+          "expect": "2.0"
+        }
+      ],
+      "hints": [
+        "|n·X − d|/|n|."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you find a triangle’s normal?",
+      "back": "Take the cross product of two of its edge vectors."
+    }
+  ]
+}
