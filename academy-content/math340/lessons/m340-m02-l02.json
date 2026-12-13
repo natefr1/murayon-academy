@@ -1,0 +1,223 @@
+{
+  "id": "m340-m02-l02",
+  "course": "math340",
+  "module": "m340-m02",
+  "title": "Volatility",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m340.volatility"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "How much returns swing",
+      "body": "**Volatility** σ = standard deviation of returns. Annualise by √time: σ_annual = σ_daily × √252 (trading days).\n\nVolatility drag: with returns of mean μ and volatility σ, long-run growth ≈ μ − σ²/2. High volatility erodes compounding even with the same average."
+    },
+    {
+      "type": "read",
+      "title": "Annualising",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "daily = 0.012",
+          "explain": ""
+        },
+        {
+          "code": "print(round(daily * math.sqrt(252), 4), round(daily * math.sqrt(21), 4))",
+          "explain": "per year, per month"
+        }
+      ],
+      "output": "0.1905 0.055"
+    },
+    {
+      "type": "teach",
+      "title": "Volatility drag",
+      "body": "Two strategies with the same 10% average annual return: one with 10% volatility, one with 40%. The second compounds at only ~2%."
+    },
+    {
+      "type": "read",
+      "title": "Drag in simulation",
+      "lines": [
+        {
+          "code": "import random, math",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(1)",
+          "explain": ""
+        },
+        {
+          "code": "for sigma in (0.1, 0.4):",
+          "explain": ""
+        },
+        {
+          "code": "    wealth = 1.0",
+          "explain": ""
+        },
+        {
+          "code": "    for _ in range(10000):",
+          "explain": ""
+        },
+        {
+          "code": "        wealth *= max(1 + random.gauss(0.10, sigma), 0.01)",
+          "explain": ""
+        },
+        {
+          "code": "    print(sigma, round(wealth ** (1 / 10000) - 1, 4), round(0.10 - sigma ** 2 / 2, 4))",
+          "explain": ""
+        }
+      ],
+      "output": "0.1 inf 0.095\n0.4 -0.005 0.02"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Annual vol (four decimals) from 1.2% daily",
+          "answer": 0.1904940944,
+          "tol": 0.0001,
+          "method": "× √252."
+        },
+        {
+          "q": "Approximate growth rate: μ = 10%, σ = 40%",
+          "answer": 0.02,
+          "tol": 0,
+          "method": "μ − σ²/2."
+        },
+        {
+          "q": "Daily vol (four decimals) from 20% annual",
+          "answer": 0.0125988158,
+          "tol": 0.0001,
+          "method": "÷ √252."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Volatility scales with time as...",
+          "options": [
+            "√t",
+            "t"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Higher volatility with the same mean...",
+          "options": [
+            "lowers long-run growth",
+            "raises it"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Realised volatility",
+      "goal": "```\n0.161\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m340.volatility"
+      ],
+      "steps": [
+        {
+          "goal": "Simulated daily returns with 1% vol",
+          "why": "",
+          "hint": "",
+          "line": "import random, statistics as st, math\nrandom.seed(2)\nrets = [random.gauss(0.0004, 0.01) for _ in range(252)]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+random,\\s+statistics\\s+as\\s+st,\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Annualised volatility estimate",
+          "why": "",
+          "hint": "",
+          "line": "print(round(st.stdev(rets) * math.sqrt(252), 4))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "0.161"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Monthly vol",
+      "prompt": "Annual volatility is 18%. Print the monthly volatility (÷ √12) rounded to 4 decimals.",
+      "requirements": [
+        "Prints `0.052`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nprint(round(0.18 / math.sqrt(12), 4))\n",
+      "uses": [
+        "m340.volatility"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.052`",
+          "expect": "0.052"
+        }
+      ],
+      "hints": [
+        "Scale by √time."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Volatility drag?",
+      "back": "Long-run growth ≈ μ − σ²/2, so higher volatility lowers compounded returns."
+    }
+  ]
+}

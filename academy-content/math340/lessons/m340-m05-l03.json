@@ -1,0 +1,264 @@
+{
+  "id": "m340-m05-l03",
+  "course": "math340",
+  "module": "m340-m05",
+  "title": "Backtesting and overfitting",
+  "minutes": 22,
+  "lang": "python",
+  "teaches": [
+    "m340.backtest"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Testing a rule on history honestly",
+      "body": "A backtest applies a rule to past data. Common ways it lies:\n\n- **Look-ahead bias**: using information not available at the time (today's close to trade today)\n- **Survivorship bias**: only testing assets that still exist\n- **Ignoring costs**: commissions, spread, slippage, borrowing\n- **Overfitting**: tuning many parameters until history looks great\n\nProtect yourself: hold out data, test out-of-sample and walk-forward, count how many variants you tried, and keep the rule simple."
+    },
+    {
+      "type": "read",
+      "title": "Costs turn a strategy around",
+      "lines": [
+        {
+          "code": "import random",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(13)",
+          "explain": ""
+        },
+        {
+          "code": "gross = [random.gauss(0.0004, 0.01) for _ in range(1000)]",
+          "explain": "per trade"
+        },
+        {
+          "code": "for cost in (0.0, 0.0003, 0.0006):",
+          "explain": ""
+        },
+        {
+          "code": "    net = [g - cost for g in gross]",
+          "explain": ""
+        },
+        {
+          "code": "    print(cost, round(sum(net) * 100, 2))",
+          "explain": "total % over 1000 trades"
+        }
+      ],
+      "output": "0.0 39.53\n0.0003 9.53\n0.0006 -20.47"
+    },
+    {
+      "type": "teach",
+      "title": "Overfitting by search",
+      "body": "Test enough random rules on noise and the best one will look brilliant in-sample. Its out-of-sample performance is just noise. This is multiple testing (MATH270) with money attached."
+    },
+    {
+      "type": "read",
+      "title": "The best of 200 random strategies",
+      "lines": [
+        {
+          "code": "import random, statistics as st, math",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(14)",
+          "explain": ""
+        },
+        {
+          "code": "market = [random.gauss(0, 0.01) for _ in range(1000)]",
+          "explain": ""
+        },
+        {
+          "code": "insample, outsample = market[:500], market[500:]",
+          "explain": ""
+        },
+        {
+          "code": "best = None",
+          "explain": ""
+        },
+        {
+          "code": "for k in range(200):",
+          "explain": ""
+        },
+        {
+          "code": "    rng = random.Random(k)",
+          "explain": ""
+        },
+        {
+          "code": "    signal = [rng.choice((-1, 1)) for _ in range(1000)]",
+          "explain": ""
+        },
+        {
+          "code": "    ins = [s * r for s, r in zip(signal[:500], insample)]",
+          "explain": ""
+        },
+        {
+          "code": "    sharpe = st.mean(ins) / st.stdev(ins) * math.sqrt(252)",
+          "explain": ""
+        },
+        {
+          "code": "    if best is None or sharpe > best[0]:",
+          "explain": ""
+        },
+        {
+          "code": "        outs = [s * r for s, r in zip(signal[500:], outsample)]",
+          "explain": ""
+        },
+        {
+          "code": "        best = (sharpe, st.mean(outs) / st.stdev(outs) * math.sqrt(252))",
+          "explain": ""
+        },
+        {
+          "code": "print(round(best[0], 2), round(best[1], 2))",
+          "explain": ""
+        }
+      ],
+      "output": "1.8 -0.32"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Expected false \"significant\" strategies among 200 at α = 0.05",
+          "answer": 10.0,
+          "tol": 0,
+          "method": "200 × 0.05."
+        },
+        {
+          "q": "Net edge per trade: gross 0.04%, costs 0.03% (in %)",
+          "answer": 0.01,
+          "tol": 0,
+          "unit": "%",
+          "method": "0.04 − 0.03."
+        },
+        {
+          "q": "Data points held out in a 70/30 split of 1000 days",
+          "answer": 300.0,
+          "tol": 0,
+          "method": "30%."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Using the same day’s close to decide a trade at that close is...",
+          "options": [
+            "look-ahead bias",
+            "fine"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "The best of many strategies tested on noise...",
+          "options": [
+            "looks great in-sample and fails out-of-sample",
+            "is reliable"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Walk-forward test",
+      "goal": "```\n[(100, -3.9), (20, 28.24), (50, 15.09), (50, 4.97)]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m340.backtest"
+      ],
+      "steps": [
+        {
+          "goal": "A moving-average rule on a simulated random-walk market",
+          "why": "",
+          "hint": "",
+          "line": "import random\nrandom.seed(15)\nrets = [random.gauss(0.0002, 0.01) for _ in range(1500)]\nprices = [100.0]\nfor r in rets:\n    prices.append(prices[-1] * (1 + r))\ndef run(window, start, end, cost=0.0005):\n    total, pos = 0.0, 0\n    for t in range(max(start, window), end):\n        ma = sum(prices[t - window:t]) / window\n        new = 1 if prices[t] > ma else 0\n        total += pos * rets[t] - cost * abs(new - pos)\n        pos = new\n    return total",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+random",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Pick the best window on each training block, then test it on the next block",
+          "why": "",
+          "hint": "",
+          "line": "results = []\nfor start in range(0, 1200, 300):\n    best = max((10, 20, 50, 100), key=lambda w: run(w, start, start + 300))\n    results.append((best, round(run(best, start + 300, start + 600) * 100, 2)))\nprint(results)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[(100, -3.9), (20, 28.24), (50, 15.09), (50, 4.97)]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Cost drag",
+      "prompt": "A strategy trades 250 times a year with 0.05% round-trip cost per trade. Print the yearly cost drag in percent.",
+      "requirements": [
+        "Prints `12.5`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(round(250 * 0.05, 2))\n",
+      "uses": [
+        "m340.backtest"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `12.5`",
+          "expect": "12.5"
+        }
+      ],
+      "hints": [
+        "Trades × cost."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Main ways backtests lie?",
+      "back": "Look-ahead bias, survivorship bias, ignored costs and overfitting through many trials."
+    }
+  ]
+}

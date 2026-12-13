@@ -1,0 +1,237 @@
+{
+  "id": "m340-m03-l02",
+  "course": "math340",
+  "module": "m340-m03",
+  "title": "Position sizing and Kelly",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m340.kelly"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "How much to risk",
+      "body": "The **Kelly fraction** maximises long-run growth: f* = p − (1 − p)/b (for win b per unit risked).\n\np = 0.55, b = 1: f* = 10% of capital per bet.\n\nFull Kelly is very volatile and assumes your p and b are exact; mis-estimating them makes it dangerous. Practitioners use fractions (½ Kelly or less) or fixed small risk per trade (e.g. 0.5–1%)."
+    },
+    {
+      "type": "read",
+      "title": "Growth vs bet size",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "p, b = 0.55, 1.0",
+          "explain": ""
+        },
+        {
+          "code": "for f in (0.02, 0.05, 0.10, 0.20, 0.30):",
+          "explain": ""
+        },
+        {
+          "code": "    g = p * math.log(1 + b * f) + (1 - p) * math.log(1 - f)",
+          "explain": ""
+        },
+        {
+          "code": "    print(f, round(g * 1000, 3))",
+          "explain": "growth per 1000 bets (log units)"
+        }
+      ],
+      "output": "0.02 1.8\n0.05 3.753\n0.1 5.008\n0.2 -0.138\n0.3 -16.203"
+    },
+    {
+      "type": "teach",
+      "title": "Over-betting destroys wealth",
+      "body": "Betting twice Kelly gives roughly zero growth; beyond that, a positive edge still loses money in the long run. Volatility drag again."
+    },
+    {
+      "type": "read",
+      "title": "Simulated paths at different fractions",
+      "lines": [
+        {
+          "code": "import random",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(6)",
+          "explain": ""
+        },
+        {
+          "code": "for f in (0.05, 0.10, 0.25, 0.4):",
+          "explain": ""
+        },
+        {
+          "code": "    w = 1.0",
+          "explain": ""
+        },
+        {
+          "code": "    for _ in range(2000):",
+          "explain": ""
+        },
+        {
+          "code": "        w *= (1 + f) if random.random() < 0.55 else (1 - f)",
+          "explain": ""
+        },
+        {
+          "code": "    print(f, f\"{w:.3g}\")",
+          "explain": ""
+        }
+      ],
+      "output": "0.05 4.05e+03\n0.1 148\n0.25 5.24e-11\n0.4 1.26e-14"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Kelly fraction: p = 0.55, b = 1",
+          "answer": 0.1,
+          "tol": 0,
+          "method": "p − (1 − p)/b."
+        },
+        {
+          "q": "Kelly fraction: p = 0.4, b = 2",
+          "answer": 0.1,
+          "tol": 0,
+          "method": "0.4 − 0.6/2."
+        },
+        {
+          "q": "Half-Kelly for p = 0.6, b = 1",
+          "answer": 0.1,
+          "tol": 0,
+          "method": "½·0.2."
+        },
+        {
+          "q": "Kelly fraction: p = 0.5, b = 1 (no edge)",
+          "answer": 0.0,
+          "tol": 0,
+          "method": "0.5 − 0.5."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Betting more than Kelly...",
+          "options": [
+            "lowers long-run growth and raises risk",
+            "raises growth"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why use fractional Kelly?",
+          "options": [
+            "Edge estimates are uncertain",
+            "It grows faster"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Fixed-fractional risk",
+      "goal": "```\n111.11\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m340.kelly"
+      ],
+      "steps": [
+        {
+          "goal": "Risk 1% of equity per trade with a stop: size = risk / stop distance",
+          "why": "",
+          "hint": "",
+          "line": "def size(equity, risk_pct, entry, stop):\n    return equity * risk_pct / abs(entry - stop)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "def\\s+size\\(equity,\\s+risk_pct,\\s+entry,\\s+stop\\):",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Shares for $50,000 equity, entry 120, stop 115.50",
+          "why": "",
+          "hint": "",
+          "line": "print(round(size(50000, 0.01, 120, 115.5), 2))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "111.11"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Kelly",
+      "prompt": "A strategy wins 45% of the time with 1.8:1 reward-to-risk. Print the Kelly fraction rounded to 4 decimals.",
+      "requirements": [
+        "Prints `0.1444`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "p, b = 0.45, 1.8\nprint(round(p - (1 - p) / b, 4))\n",
+      "uses": [
+        "m340.kelly"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.1444`",
+          "expect": "0.1444"
+        }
+      ],
+      "hints": [
+        "f* = p − (1 − p)/b."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Kelly criterion?",
+      "back": "f* = p − (1 − p)/b maximises long-run growth; practical use takes a fraction of it."
+    }
+  ]
+}

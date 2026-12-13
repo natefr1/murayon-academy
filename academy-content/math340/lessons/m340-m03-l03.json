@@ -1,0 +1,249 @@
+{
+  "id": "m340-m03-l03",
+  "course": "math340",
+  "module": "m340-m03",
+  "title": "Portfolio mathematics",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m340.portfolio"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Combining assets",
+      "body": "Portfolio return: weighted average. Portfolio variance: σ² = Σᵢ Σⱼ wᵢwⱼσᵢσⱼρᵢⱼ.\n\nWith low correlations, portfolio volatility is less than the weighted average of volatilities: **diversification**. n uncorrelated assets with equal volatility σ: portfolio σ/√n.\n\nCorrelations tend to rise in crises, exactly when diversification is needed."
+    },
+    {
+      "type": "read",
+      "title": "Diversification by correlation",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "s1, s2, w = 0.20, 0.20, 0.5",
+          "explain": ""
+        },
+        {
+          "code": "for rho in (1.0, 0.5, 0.0, -0.5):",
+          "explain": ""
+        },
+        {
+          "code": "    print(rho, round(math.sqrt(w * w * s1 * s1 + w * w * s2 * s2 + 2 * w * w * rho * s1 * s2), 4))",
+          "explain": ""
+        }
+      ],
+      "output": "1.0 0.2\n0.5 0.1732\n0.0 0.1414\n-0.5 0.1"
+    },
+    {
+      "type": "teach",
+      "title": "Risk of ruin",
+      "body": "Even with positive expectancy, a run of losses can wipe out an account if risk per trade is too large. Ten 10% losses in a row leave 35%; ten 1% losses leave 90%.\n\nSimulate before trusting a sizing rule."
+    },
+    {
+      "type": "read",
+      "title": "Probability of a deep drawdown",
+      "lines": [
+        {
+          "code": "import random",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(7)",
+          "explain": ""
+        },
+        {
+          "code": "def hits_floor(risk, trades=500, floor=0.5):",
+          "explain": ""
+        },
+        {
+          "code": "    w = 1.0",
+          "explain": ""
+        },
+        {
+          "code": "    for _ in range(trades):",
+          "explain": ""
+        },
+        {
+          "code": "        w *= (1 + 1.5 * risk) if random.random() < 0.45 else (1 - risk)",
+          "explain": ""
+        },
+        {
+          "code": "        if w < floor:",
+          "explain": ""
+        },
+        {
+          "code": "            return True",
+          "explain": ""
+        },
+        {
+          "code": "    return False",
+          "explain": ""
+        },
+        {
+          "code": "for risk in (0.01, 0.03, 0.08):",
+          "explain": ""
+        },
+        {
+          "code": "    print(risk, sum(hits_floor(risk) for _ in range(2000)) / 2000)",
+          "explain": ""
+        }
+      ],
+      "output": "0.01 0.0\n0.03 0.0435\n0.08 0.4485"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Portfolio vol (four decimals): two 20% assets, ρ = 0, 50/50",
+          "answer": 0.1414213562,
+          "tol": 0.0001,
+          "method": "σ/√2."
+        },
+        {
+          "q": "Portfolio vol: two 20% assets, ρ = 1, 50/50",
+          "answer": 0.2,
+          "tol": 0,
+          "method": "No diversification."
+        },
+        {
+          "q": "Equity left (four decimals) after ten 10% losses",
+          "answer": 0.3486784401,
+          "tol": 0.0001,
+          "method": "0.9¹⁰."
+        },
+        {
+          "q": "Vol of 25 equal uncorrelated 30% assets",
+          "answer": 0.06,
+          "tol": 0,
+          "method": "0.3/5."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Diversification works best when correlations are...",
+          "options": [
+            "low",
+            "high"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "In crises, correlations tend to...",
+          "options": [
+            "rise",
+            "fall"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Minimum-variance mix",
+      "goal": "```\n0.786 0.786 0.1389\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m340.portfolio"
+      ],
+      "steps": [
+        {
+          "goal": "Two assets: σ = 0.15 and 0.25, ρ = 0.2",
+          "why": "",
+          "hint": "",
+          "line": "import math\ns1, s2, rho = 0.15, 0.25, 0.2\nvol = lambda w: math.sqrt(w * w * s1 * s1 + (1 - w) ** 2 * s2 * s2 + 2 * w * (1 - w) * rho * s1 * s2)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Weight in asset 1 that minimises volatility",
+          "why": "",
+          "hint": "",
+          "line": "best = min((vol(w / 1000), w / 1000) for w in range(1001))\nexact = (s2 * s2 - rho * s1 * s2) / (s1 * s1 + s2 * s2 - 2 * rho * s1 * s2)\nprint(round(best[1], 3), round(exact, 3), round(best[0], 4))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "0.786 0.786 0.1389"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Three assets",
+      "prompt": "Equal weights in three uncorrelated assets with vols 10%, 20%, 30%. Print the portfolio vol rounded to 4 decimals.",
+      "requirements": [
+        "Prints `0.1247`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nprint(round(math.sqrt(sum((v / 3) ** 2 for v in (0.1, 0.2, 0.3))), 4))\n",
+      "uses": [
+        "m340.portfolio"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.1247`",
+          "expect": "0.1247"
+        }
+      ],
+      "hints": [
+        "No cross terms when ρ = 0."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why diversify?",
+      "back": "Combining imperfectly correlated assets lowers portfolio volatility below the weighted average."
+    }
+  ]
+}

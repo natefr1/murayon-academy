@@ -1,0 +1,235 @@
+{
+  "id": "m340-m05-l01",
+  "course": "math340",
+  "module": "m340-m05",
+  "title": "Geometric Brownian motion",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m340.gbm"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "A standard price model",
+      "body": "dS = μS dt + σS dW. Exact simulation step:\n\nS_{t+Δt} = S_t exp((μ − σ²/2)Δt + σ√Δt Z), Z ~ N(0, 1).\n\nLog prices follow a random walk with drift; prices stay positive. Note the −σ²/2: volatility drag again.\n\nReal prices have fat tails, volatility clustering and jumps that GBM lacks: it's a baseline, not reality."
+    },
+    {
+      "type": "read",
+      "title": "Simulating paths",
+      "lines": [
+        {
+          "code": "import random, math",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(8)",
+          "explain": ""
+        },
+        {
+          "code": "mu, sigma, dt = 0.07, 0.2, 1 / 252",
+          "explain": ""
+        },
+        {
+          "code": "ends = []",
+          "explain": ""
+        },
+        {
+          "code": "for _ in range(5000):",
+          "explain": ""
+        },
+        {
+          "code": "    S = 100.0",
+          "explain": ""
+        },
+        {
+          "code": "    for _ in range(252):",
+          "explain": ""
+        },
+        {
+          "code": "        S *= math.exp((mu - sigma ** 2 / 2) * dt + sigma * math.sqrt(dt) * random.gauss(0, 1))",
+          "explain": ""
+        },
+        {
+          "code": "    ends.append(S)",
+          "explain": ""
+        },
+        {
+          "code": "ends.sort()",
+          "explain": ""
+        },
+        {
+          "code": "print(round(sum(ends) / len(ends), 2), round(ends[2500], 2), round(100 * math.exp(mu), 2))",
+          "explain": "mean, median, theory mean"
+        }
+      ],
+      "output": "107.23 105.37 107.25"
+    },
+    {
+      "type": "teach",
+      "title": "Mean vs median",
+      "body": "Under GBM, the mean grows at μ but the median grows at μ − σ²/2. Most paths end below the average because a few paths do extremely well."
+    },
+    {
+      "type": "read",
+      "title": "Theoretical median",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "print(round(100 * math.exp(0.07 - 0.02), 2))",
+          "explain": ""
+        }
+      ],
+      "output": "105.13"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Expected price (two decimals) after 1 year: S₀ = 100, μ = 7%",
+          "answer": 107.2508181254,
+          "tol": 0.005,
+          "method": "S₀e^{μT}."
+        },
+        {
+          "q": "Median price (two decimals): S₀ = 100, μ = 7%, σ = 20%, T = 1",
+          "answer": 105.1271096376,
+          "tol": 0.005,
+          "method": "S₀e^{(μ − σ²/2)T}."
+        },
+        {
+          "q": "Log-price drift: μ = 10%, σ = 30%",
+          "answer": 0.055,
+          "tol": 0,
+          "method": "μ − σ²/2."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Under GBM, most paths end...",
+          "options": [
+            "below the mean",
+            "above the mean"
+          ],
+          "answer": 0,
+          "why": "The mean is pulled up by a few big winners."
+        },
+        {
+          "q": "GBM lacks...",
+          "options": [
+            "fat tails and jumps",
+            "positive prices"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Fan of outcomes",
+      "goal": "```\n[6565, 11619, 20421]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m340.gbm"
+      ],
+      "steps": [
+        {
+          "goal": "Percentiles of 3-year outcomes for $10,000",
+          "why": "",
+          "hint": "",
+          "line": "import random, math\nrandom.seed(9)\nends = []\nfor _ in range(4000):\n    z = random.gauss(0, 1)\n    ends.append(10000 * math.exp((0.07 - 0.02) * 3 + 0.2 * math.sqrt(3) * z))\nends.sort()",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+random,\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "5th, 50th and 95th percentiles",
+          "why": "",
+          "hint": "",
+          "line": "print([round(ends[int(p * 4000)]) for p in (0.05, 0.5, 0.95)])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[6565, 11619, 20421]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "One step",
+      "prompt": "With S = 100, μ = 0.08, σ = 0.25, Δt = 1/252 and Z = 1.0, print the next price rounded to 4 decimals.",
+      "requirements": [
+        "Prints `101.607`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\ndt = 1 / 252\nprint(round(100 * math.exp((0.08 - 0.25 ** 2 / 2) * dt + 0.25 * math.sqrt(dt) * 1.0), 4))\n",
+      "uses": [
+        "m340.gbm"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `101.607`",
+          "expect": "101.607"
+        }
+      ],
+      "hints": [
+        "Exact GBM step."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "GBM step?",
+      "back": "S ← S·exp((μ − σ²/2)Δt + σ√Δt Z)."
+    }
+  ]
+}

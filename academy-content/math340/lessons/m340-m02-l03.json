@@ -1,0 +1,231 @@
+{
+  "id": "m340-m02-l03",
+  "course": "math340",
+  "module": "m340-m02",
+  "title": "Sharpe ratio and drawdown",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m340.risk-adj"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Return per unit of risk",
+      "body": "**Sharpe ratio** = (return − risk-free rate)/volatility, annualised. Compares strategies with different risk levels.\n\n**Maximum drawdown**: the largest peak-to-trough fall in equity. It's what people actually feel and what ends strategies.\n\nBoth are estimates with large uncertainty over short histories."
+    },
+    {
+      "type": "read",
+      "title": "Max drawdown of an equity curve",
+      "lines": [
+        {
+          "code": "equity = [100, 108, 112, 104, 96, 101, 115, 109, 99, 118]",
+          "explain": ""
+        },
+        {
+          "code": "peak, mdd = equity[0], 0.0",
+          "explain": ""
+        },
+        {
+          "code": "for v in equity:",
+          "explain": ""
+        },
+        {
+          "code": "    peak = max(peak, v)",
+          "explain": ""
+        },
+        {
+          "code": "    mdd = max(mdd, (peak - v) / peak)",
+          "explain": ""
+        },
+        {
+          "code": "print(round(mdd, 4))",
+          "explain": ""
+        }
+      ],
+      "output": "0.1429"
+    },
+    {
+      "type": "teach",
+      "title": "Sharpe from daily returns",
+      "body": "Sharpe_annual = mean(daily excess)/std(daily) × √252.\n\nA Sharpe of 1 over one year can easily be luck; distinguishing skill needs many years of data or many independent bets."
+    },
+    {
+      "type": "read",
+      "title": "Computing a Sharpe ratio",
+      "lines": [
+        {
+          "code": "import random, statistics as st, math",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(3)",
+          "explain": ""
+        },
+        {
+          "code": "rets = [random.gauss(0.0005, 0.01) for _ in range(252 * 3)]",
+          "explain": ""
+        },
+        {
+          "code": "rf = 0.04 / 252",
+          "explain": ""
+        },
+        {
+          "code": "ex = [r - rf for r in rets]",
+          "explain": ""
+        },
+        {
+          "code": "print(round(st.mean(ex) / st.stdev(rets) * math.sqrt(252), 3))",
+          "explain": ""
+        }
+      ],
+      "output": "-0.275"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Sharpe: return 12%, risk-free 4%, vol 16%",
+          "answer": 0.5,
+          "tol": 0,
+          "method": "(12 − 4)/16."
+        },
+        {
+          "q": "Max drawdown from a peak of 120 to 90",
+          "answer": 0.25,
+          "tol": 0,
+          "method": "30/120."
+        },
+        {
+          "q": "Max drawdown of the sample equity curve (four decimals)",
+          "answer": 0.1428571429,
+          "tol": 0.0001,
+          "method": "Peak 112, trough 96."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Sharpe ratio measures...",
+          "options": [
+            "excess return per unit of volatility",
+            "total return"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "A high Sharpe over one year is...",
+          "options": [
+            "weak evidence of skill",
+            "proof of skill"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Strategy report",
+      "goal": "```\n0.3219 0.192 1.55 0.1676\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m340.risk-adj"
+      ],
+      "steps": [
+        {
+          "goal": "Equity curve from simulated returns",
+          "why": "",
+          "hint": "",
+          "line": "import random, statistics as st, math\nrandom.seed(4)\nrets = [random.gauss(0.0003, 0.012) for _ in range(756)]\neq = [1.0]\nfor r in rets:\n    eq.append(eq[-1] * (1 + r))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+random,\\s+statistics\\s+as\\s+st,\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "CAGR, volatility, Sharpe (rf = 0), max drawdown",
+          "why": "",
+          "hint": "",
+          "line": "years = len(rets) / 252\ncagr = eq[-1] ** (1 / years) - 1\nvol = st.stdev(rets) * math.sqrt(252)\nsharpe = st.mean(rets) / st.stdev(rets) * math.sqrt(252)\npeak, mdd = eq[0], 0.0\nfor v in eq:\n    peak = max(peak, v)\n    mdd = max(mdd, 1 - v / peak)\nprint(round(cagr, 4), round(vol, 4), round(sharpe, 3), round(mdd, 4))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "0.3219 0.192 1.55 0.1676"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Sharpe from daily data",
+      "prompt": "Daily mean excess return 0.0004 and daily volatility 0.008. Print the annualised Sharpe ratio rounded to 3 decimals.",
+      "requirements": [
+        "Prints `0.794`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nprint(round(0.0004 / 0.008 * math.sqrt(252), 3))\n",
+      "uses": [
+        "m340.risk-adj"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.794`",
+          "expect": "0.794"
+        }
+      ],
+      "hints": [
+        "Scale by √252."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Maximum drawdown?",
+      "back": "The largest percentage fall from a running peak to a later trough."
+    }
+  ]
+}

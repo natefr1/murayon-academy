@@ -1,0 +1,251 @@
+{
+  "id": "m340-m04-l03",
+  "course": "math340",
+  "module": "m340-m04",
+  "title": "Black-Scholes and the Greeks",
+  "minutes": 22,
+  "lang": "python",
+  "teaches": [
+    "m340.black-scholes"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "The formula",
+      "body": "European call: C = SN(d₁) − Ke^{−rT}N(d₂),\n\nd₁ = (ln(S/K) + (r + σ²/2)T)/(σ√T), d₂ = d₁ − σ√T, N = standard normal CDF.\n\nAssumptions: constant volatility and rates, lognormal prices, no jumps, continuous hedging. Real markets violate them (volatility smiles), so treat it as a language for prices, not truth."
+    },
+    {
+      "type": "read",
+      "title": "Black-Scholes price",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "N = lambda x: 0.5 * (1 + math.erf(x / math.sqrt(2)))",
+          "explain": ""
+        },
+        {
+          "code": "def bs_call(S, K, r, sigma, T):",
+          "explain": ""
+        },
+        {
+          "code": "    d1 = (math.log(S / K) + (r + sigma ** 2 / 2) * T) / (sigma * math.sqrt(T))",
+          "explain": ""
+        },
+        {
+          "code": "    d2 = d1 - sigma * math.sqrt(T)",
+          "explain": ""
+        },
+        {
+          "code": "    return S * N(d1) - K * math.exp(-r * T) * N(d2)",
+          "explain": ""
+        },
+        {
+          "code": "print(round(bs_call(100, 100, 0.05, 0.2, 1), 4))",
+          "explain": ""
+        }
+      ],
+      "output": "10.4506"
+    },
+    {
+      "type": "teach",
+      "title": "The Greeks",
+      "body": "Sensitivities of the price:\n\n- **Delta** ∂C/∂S = N(d₁): shares needed to hedge\n- **Gamma** ∂²C/∂S²: how fast delta changes\n- **Vega** ∂C/∂σ: exposure to volatility\n- **Theta** ∂C/∂t: time decay\n\nComputed analytically or by finite differences (MATH310)."
+    },
+    {
+      "type": "read",
+      "title": "Greeks by finite differences",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "N = lambda x: 0.5 * (1 + math.erf(x / math.sqrt(2)))",
+          "explain": ""
+        },
+        {
+          "code": "def C(S, sigma=0.2, T=1.0, K=100.0, r=0.05):",
+          "explain": ""
+        },
+        {
+          "code": "    d1 = (math.log(S / K) + (r + sigma ** 2 / 2) * T) / (sigma * math.sqrt(T))",
+          "explain": ""
+        },
+        {
+          "code": "    return S * N(d1) - K * math.exp(-r * T) * N(d1 - sigma * math.sqrt(T))",
+          "explain": ""
+        },
+        {
+          "code": "h = 0.01",
+          "explain": ""
+        },
+        {
+          "code": "delta = (C(100 + h) - C(100 - h)) / (2 * h)",
+          "explain": ""
+        },
+        {
+          "code": "gamma = (C(100 + h) - 2 * C(100) + C(100 - h)) / h ** 2",
+          "explain": ""
+        },
+        {
+          "code": "vega = (C(100, 0.2 + 1e-4) - C(100, 0.2 - 1e-4)) / 2e-4 / 100",
+          "explain": ""
+        },
+        {
+          "code": "print(round(delta, 4), round(gamma, 4), round(vega, 4))",
+          "explain": ""
+        }
+      ],
+      "output": "0.6368 0.0188 0.3752"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "d₁ (four decimals): S = K = 100, r = 5%, σ = 20%, T = 1",
+          "answer": 0.35,
+          "tol": 0.0001,
+          "method": "(0 + 0.07)/0.2."
+        },
+        {
+          "q": "Delta (four decimals) of that call",
+          "answer": 0.6368306512,
+          "tol": 0.0001,
+          "method": "N(d₁)."
+        },
+        {
+          "q": "d₂ (four decimals) of that call",
+          "answer": 0.15,
+          "tol": 0.0001,
+          "method": "d₁ − σ√T."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Delta tells you...",
+          "options": [
+            "how many shares hedge the option",
+            "its time decay"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Black-Scholes assumes volatility is...",
+          "options": [
+            "constant",
+            "random"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Implied volatility",
+      "goal": "```\n0.2411\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m340.black-scholes"
+      ],
+      "steps": [
+        {
+          "goal": "Black-Scholes call price function",
+          "why": "",
+          "hint": "",
+          "line": "import math\nN = lambda x: 0.5 * (1 + math.erf(x / math.sqrt(2)))\ndef bs(S, K, r, s, T):\n    d1 = (math.log(S / K) + (r + s * s / 2) * T) / (s * math.sqrt(T))\n    return S * N(d1) - K * math.exp(-r * T) * N(d1 - s * math.sqrt(T))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Find the σ that matches a market price of 12.00 by bisection",
+          "why": "",
+          "hint": "",
+          "line": "lo, hi = 0.01, 2.0\nfor _ in range(60):\n    mid = (lo + hi) / 2\n    lo, hi = (mid, hi) if bs(100, 100, 0.05, mid, 1) < 12.0 else (lo, mid)\nprint(round(mid, 4))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "0.2411"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Put price",
+      "prompt": "Using put-call parity with the Black-Scholes call (S = K = 100, r = 0.05, σ = 0.2, T = 1, call ≈ 10.4506), print the put price rounded to 4 decimals.",
+      "requirements": [
+        "Prints `5.5735`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nprint(round(10.4506 - 100 + 100 * math.exp(-0.05), 4))\n",
+      "uses": [
+        "m340.black-scholes"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `5.5735`",
+          "expect": "5.5735"
+        }
+      ],
+      "hints": [
+        "P = C − S + Ke^{−rT}."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What are the Greeks?",
+      "back": "Sensitivities of an option price: delta (price), gamma (delta’s change), vega (volatility), theta (time)."
+    }
+  ]
+}

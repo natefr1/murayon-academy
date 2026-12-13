@@ -1,0 +1,203 @@
+{
+  "id": "m340-m03-l01",
+  "course": "math340",
+  "module": "m340-m03",
+  "title": "Expected value and edge",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "m340.ev"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Is a bet worth taking?",
+      "body": "Expected value per trade = p·(average win) − (1 − p)·(average loss).\n\nA 40% win rate is fine if winners are 2× losers: EV = 0.4·2 − 0.6·1 = +0.2 risk units per trade.\n\nCosts (commissions, spread, slippage) come off every trade and often turn a small edge negative."
+    },
+    {
+      "type": "read",
+      "title": "Win rate vs payoff",
+      "lines": [
+        {
+          "code": "for p, win, loss in [(0.4, 2.0, 1.0), (0.6, 0.8, 1.0), (0.55, 1.0, 1.0)]:",
+          "explain": ""
+        },
+        {
+          "code": "    ev = p * win - (1 - p) * loss",
+          "explain": ""
+        },
+        {
+          "code": "    print(p, win, round(ev, 3), round(ev - 0.1, 3))",
+          "explain": "after 0.1R costs"
+        }
+      ],
+      "output": "0.4 2.0 0.2 0.1\n0.6 0.8 0.08 -0.02\n0.55 1.0 0.1 0.0"
+    },
+    {
+      "type": "teach",
+      "title": "Break-even win rate",
+      "body": "With reward-to-risk ratio b, break-even p = 1/(1 + b). b = 2 needs 33.3%; b = 0.5 needs 66.7%."
+    },
+    {
+      "type": "read",
+      "title": "Break-even table",
+      "lines": [
+        {
+          "code": "for b in (0.5, 1, 2, 3):",
+          "explain": ""
+        },
+        {
+          "code": "    print(b, round(1 / (1 + b), 4))",
+          "explain": ""
+        }
+      ],
+      "output": "0.5 0.6667\n1 0.5\n2 0.3333\n3 0.25"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "EV per trade: p = 0.4, win 2R, loss 1R",
+          "answer": 0.2,
+          "tol": 0,
+          "method": "0.8 − 0.6."
+        },
+        {
+          "q": "Break-even win rate (four decimals) for 2:1 reward-to-risk",
+          "answer": 0.3333333333,
+          "tol": 0.0001,
+          "method": "1/(1 + b)."
+        },
+        {
+          "q": "EV after 0.1R costs: p = 0.55, 1:1",
+          "answer": 0.0,
+          "tol": 0,
+          "method": "0.1 − 0.1."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "A low win rate can still be profitable if...",
+          "options": [
+            "winners are much larger than losers",
+            "trades are frequent"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Costs matter most for...",
+          "options": [
+            "small edges with many trades",
+            "large rare trades"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Edge simulation",
+      "goal": "```\n0.207 0.15\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m340.ev"
+      ],
+      "steps": [
+        {
+          "goal": "Simulate 1000 trades with p = 0.4, 2R wins, 1R losses, 0.05R costs",
+          "why": "",
+          "hint": "",
+          "line": "import random\nrandom.seed(5)\ntrades = [(2.0 if random.random() < 0.4 else -1.0) - 0.05 for _ in range(1000)]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+random",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Average R per trade vs theory",
+          "why": "",
+          "hint": "",
+          "line": "print(round(sum(trades) / 1000, 3), round(0.4 * 2 - 0.6 - 0.05, 3))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "0.207 0.15"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Required win rate",
+      "prompt": "A setup risks $100 to make $250. Print the break-even win rate rounded to 4 decimals.",
+      "requirements": [
+        "Prints `0.2857`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(round(1 / (1 + 2.5), 4))\n",
+      "uses": [
+        "m340.ev"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.2857`",
+          "expect": "0.2857"
+        }
+      ],
+      "hints": [
+        "b = 2.5."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Expected value of a trade?",
+      "back": "p·(average win) − (1 − p)·(average loss), minus costs."
+    }
+  ]
+}

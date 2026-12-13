@@ -1,0 +1,236 @@
+{
+  "id": "m340-m05-l02",
+  "course": "math340",
+  "module": "m340-m05",
+  "title": "Monte Carlo pricing and risk",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m340.mc-pricing"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Pricing by simulation",
+      "body": "Price = e^{−rT} × average payoff over risk-neutral paths (drift r instead of μ). Works for any payoff: Asian (average price), barrier, baskets.\n\nReport the standard error: price ± 1.96·sd/√N.\n\n**Value at Risk** (VaR): the loss not exceeded with, say, 95% confidence. **Expected shortfall**: the average loss beyond VaR (more informative about the tail)."
+    },
+    {
+      "type": "read",
+      "title": "Monte Carlo call price vs Black-Scholes",
+      "lines": [
+        {
+          "code": "import random, math, statistics as st",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(10)",
+          "explain": ""
+        },
+        {
+          "code": "S, K, r, sigma, T, N = 100, 100, 0.05, 0.2, 1.0, 100_000",
+          "explain": ""
+        },
+        {
+          "code": "pay = [max(S * math.exp((r - sigma ** 2 / 2) * T + sigma * math.sqrt(T) * random.gauss(0, 1)) - K, 0) for _ in range(N)]",
+          "explain": ""
+        },
+        {
+          "code": "price = math.exp(-r * T) * st.mean(pay)",
+          "explain": ""
+        },
+        {
+          "code": "se = math.exp(-r * T) * st.stdev(pay) / math.sqrt(N)",
+          "explain": ""
+        },
+        {
+          "code": "print(round(price, 3), round(se, 3))",
+          "explain": "Black-Scholes: 10.4506"
+        }
+      ],
+      "output": "10.485 0.047"
+    },
+    {
+      "type": "teach",
+      "title": "VaR and expected shortfall",
+      "body": "Simulate one-day P&L; sort; the 5th percentile loss is the 95% VaR. Average everything worse for expected shortfall.\n\nVaR says nothing about how bad the bad days are; always look at the tail."
+    },
+    {
+      "type": "read",
+      "title": "One-day risk of a $1M position",
+      "lines": [
+        {
+          "code": "import random",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(11)",
+          "explain": ""
+        },
+        {
+          "code": "pnl = sorted(1_000_000 * random.gauss(0.0003, 0.015) for _ in range(100_000))",
+          "explain": ""
+        },
+        {
+          "code": "var95 = -pnl[5000]",
+          "explain": ""
+        },
+        {
+          "code": "es95 = -sum(pnl[:5000]) / 5000",
+          "explain": ""
+        },
+        {
+          "code": "print(round(var95), round(es95))",
+          "explain": ""
+        }
+      ],
+      "output": "24350 30624"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "95% half-width: sd 14.7, N = 100,000 (four decimals)",
+          "answer": 0.0911115439,
+          "tol": 0.0001,
+          "method": "1.96·sd/√N."
+        },
+        {
+          "q": "Normal 95% one-day VaR (z = 1.645) of $1M at 1.5% vol, zero mean",
+          "answer": 24675.0,
+          "tol": 0,
+          "unit": "$",
+          "method": "1.645·0.015·10⁶."
+        },
+        {
+          "q": "Runs needed to cut the standard error by 4×",
+          "answer": 16.0,
+          "tol": 0,
+          "method": "4²."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Risk-neutral simulation uses drift...",
+          "options": [
+            "r",
+            "μ"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Expected shortfall tells you...",
+          "options": [
+            "the average loss beyond VaR",
+            "the best case"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Asian option",
+      "goal": "```\n5.93 0.058\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m340.mc-pricing"
+      ],
+      "steps": [
+        {
+          "goal": "Price an average-price call by simulation (no closed form)",
+          "why": "",
+          "hint": "",
+          "line": "import random, math, statistics as st\nrandom.seed(12)\nS0, K, r, sigma, T, steps, N = 100, 100, 0.05, 0.2, 1.0, 50, 20000\ndt = T / steps\npays = []\nfor _ in range(N):\n    S, total = S0, 0.0\n    for _ in range(steps):\n        S *= math.exp((r - sigma ** 2 / 2) * dt + sigma * math.sqrt(dt) * random.gauss(0, 1))\n        total += S\n    pays.append(max(total / steps - K, 0))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+random,\\s+math,\\s+statistics\\s+as\\s+st",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Price and standard error",
+          "why": "",
+          "hint": "",
+          "line": "disc = math.exp(-r * T)\nprint(round(disc * st.mean(pays), 3), round(disc * st.stdev(pays) / math.sqrt(N), 3))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "5.93 0.058"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Parametric VaR",
+      "prompt": "A $250,000 position has daily volatility 2%. Print its 99% one-day VaR using z = 2.326, rounded to the nearest dollar.",
+      "requirements": [
+        "Prints `11630`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(round(2.326 * 0.02 * 250000))\n",
+      "uses": [
+        "m340.mc-pricing"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `11630`",
+          "expect": "11630"
+        }
+      ],
+      "hints": [
+        "z·σ·value."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Value at Risk?",
+      "back": "A loss level that should be exceeded only with a small probability (e.g. 5%) over a horizon."
+    }
+  ]
+}

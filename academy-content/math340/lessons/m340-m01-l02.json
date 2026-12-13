@@ -1,0 +1,237 @@
+{
+  "id": "m340-m01-l02",
+  "course": "math340",
+  "module": "m340-m01",
+  "title": "Present value and annuities",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m340.pv"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Money now vs later",
+      "body": "A dollar today is worth more than a dollar later (it can earn interest). **Present value** PV = FV/(1 + r)ᵗ.\n\nAnnuity (equal payments C for n periods): PV = C(1 − (1 + r)^{−n})/r.\n\nLoan payment: C = PV·r/(1 − (1 + r)^{−n}). Most of an early mortgage payment is interest."
+    },
+    {
+      "type": "read",
+      "title": "Mortgage payment and the first months",
+      "lines": [
+        {
+          "code": "P, rate, years = 300_000, 0.065, 30",
+          "explain": ""
+        },
+        {
+          "code": "r, n = rate / 12, years * 12",
+          "explain": ""
+        },
+        {
+          "code": "C = P * r / (1 - (1 + r) ** -n)",
+          "explain": ""
+        },
+        {
+          "code": "bal = P",
+          "explain": ""
+        },
+        {
+          "code": "for m in range(1, 4):",
+          "explain": ""
+        },
+        {
+          "code": "    interest = bal * r",
+          "explain": ""
+        },
+        {
+          "code": "    bal -= C - interest",
+          "explain": ""
+        },
+        {
+          "code": "    print(m, round(interest, 2), round(C - interest, 2), round(bal, 2))",
+          "explain": ""
+        },
+        {
+          "code": "print(round(C, 2), round(C * n - P))",
+          "explain": "payment and total interest"
+        }
+      ],
+      "output": "1 1625.0 271.2 299728.8\n2 1623.53 272.67 299456.12\n3 1622.05 274.15 299181.97\n1896.2 382633"
+    },
+    {
+      "type": "teach",
+      "title": "Perpetuities",
+      "body": "A payment C forever: PV = C/r. Growing at g: PV = C/(r − g) (needs r > g). The basis of simple stock valuation models."
+    },
+    {
+      "type": "read",
+      "title": "Perpetuity values",
+      "lines": [
+        {
+          "code": "C, r = 100, 0.05",
+          "explain": ""
+        },
+        {
+          "code": "print(C / r, round(C / (r - 0.02), 2))",
+          "explain": ""
+        }
+      ],
+      "output": "2000.0 3333.33"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "PV of $1000 in 3 years at 5% (two decimals)",
+          "answer": 863.8375985315,
+          "tol": 0.005,
+          "unit": "$",
+          "method": "FV/(1 + r)ᵗ."
+        },
+        {
+          "q": "Perpetuity: $50/yr at 4%",
+          "answer": 1250.0,
+          "tol": 0,
+          "unit": "$",
+          "method": "C/r."
+        },
+        {
+          "q": "PV (two decimals) of $1000/yr for 10 years at 6%",
+          "answer": 7360.0870514147,
+          "tol": 0.005,
+          "unit": "$",
+          "method": "Annuity formula."
+        },
+        {
+          "q": "Monthly payment (two decimals): $20,000 car loan, 6% APR, 60 months",
+          "answer": 386.6560305886,
+          "tol": 0.005,
+          "unit": "$",
+          "method": "PV·r/(1 − (1 + r)^{−n})."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Early mortgage payments are mostly...",
+          "options": [
+            "interest",
+            "principal"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Present value falls when the discount rate...",
+          "options": [
+            "rises",
+            "falls"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Amortisation schedule",
+      "goal": "```\n(594.04, [(1, 24807), (2, 19239), (3, 13268), (4, 6865), (5, 0)])\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m340.pv"
+      ],
+      "steps": [
+        {
+          "goal": "Yearly summary of a loan",
+          "why": "",
+          "hint": "",
+          "line": "def schedule(P, rate, years):\n    r, n = rate / 12, years * 12\n    C = P * r / (1 - (1 + r) ** -n)\n    bal, rows = P, []\n    for m in range(1, n + 1):\n        interest = bal * r\n        bal -= C - interest\n        if m % 12 == 0:\n            rows.append((m // 12, round(bal)))\n    return round(C, 2), rows",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "def\\s+schedule\\(P,\\s+rate,\\s+years\\):",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Balance after each of 5 years on $30,000 at 7%",
+          "why": "",
+          "hint": "",
+          "line": "print(schedule(30000, 0.07, 5))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "(594.04, [(1, 24807), (2, 19239), (3, 13268), (4, 6865), (5, 0)])"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Lump sum vs payments",
+      "prompt": "Choose between $100,000 now or $13,000/yr for 10 years at a 6% discount rate. Print the PV of the payments, rounded to 2 decimals.",
+      "requirements": [
+        "Prints `95681.13`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(round(13000 * (1 - 1.06 ** -10) / 0.06, 2))\n",
+      "uses": [
+        "m340.pv"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `95681.13`",
+          "expect": "95681.13"
+        }
+      ],
+      "hints": [
+        "Compare with 100,000."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Present value?",
+      "back": "PV = FV/(1 + r)ᵗ: the value today of money received later."
+    }
+  ]
+}
