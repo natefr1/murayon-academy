@@ -1,0 +1,233 @@
+{
+  "id": "m250-m03-l03",
+  "course": "math250",
+  "module": "m250-m03",
+  "title": "Recurrence relations",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m250.recurrences"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Sequences defined by earlier terms",
+      "body": "aₙ = 3aₙ₋₁ with a₀ = 2 → aₙ = 2·3ⁿ. Fibonacci: Fₙ = Fₙ₋₁ + Fₙ₋₂.\n\nLinear recurrences: try aₙ = rⁿ → characteristic equation. For Fibonacci r² = r + 1, r = φ, 1 − φ.\n\nAlgorithm costs are recurrences: merge sort T(n) = 2T(n/2) + n → n log n. Binary search T(n) = T(n/2) + 1 → log n."
+    },
+    {
+      "type": "read",
+      "title": "Recurrence vs closed form",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "phi = (1 + math.sqrt(5)) / 2",
+          "explain": ""
+        },
+        {
+          "code": "a, b = 0, 1",
+          "explain": ""
+        },
+        {
+          "code": "for n in range(1, 31):",
+          "explain": ""
+        },
+        {
+          "code": "    a, b = b, a + b",
+          "explain": ""
+        },
+        {
+          "code": "print(a, round((phi ** 30 - (1 - phi) ** 30) / math.sqrt(5)))",
+          "explain": ""
+        }
+      ],
+      "output": "832040 832040"
+    },
+    {
+      "type": "teach",
+      "title": "Divide and conquer",
+      "body": "Master theorem shortcut for T(n) = aT(n/b) + n^d: compare a with b^d. Merge sort (a = 2, b = 2, d = 1): equal → n log n. Counting the work by levels of the recursion tree gives the same answer."
+    },
+    {
+      "type": "read",
+      "title": "Counting merge-sort comparisons",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "def T(n):",
+          "explain": ""
+        },
+        {
+          "code": "    return 0 if n <= 1 else 2 * T(n // 2) + n",
+          "explain": ""
+        },
+        {
+          "code": "for n in (16, 256, 4096):",
+          "explain": ""
+        },
+        {
+          "code": "    print(n, T(n), int(n * math.log2(n)))",
+          "explain": ""
+        }
+      ],
+      "output": "16 64 64\n256 2048 2048\n4096 49152 49152"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "a₅ for aₙ = 3aₙ₋₁, a₀ = 2",
+          "answer": 486.0,
+          "tol": 0,
+          "method": "2·3⁵."
+        },
+        {
+          "q": "F₂₀",
+          "answer": 6765.0,
+          "tol": 0,
+          "method": "Fibonacci."
+        },
+        {
+          "q": "T(16) for T(n) = 2T(n/2) + n, T(1) = 0",
+          "answer": 64.0,
+          "tol": 0,
+          "method": "16·log₂16."
+        },
+        {
+          "q": "Steps of binary search on 1024 items (log₂)",
+          "answer": 10.0,
+          "tol": 0,
+          "method": "T(n) = T(n/2) + 1."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Merge sort’s recurrence solves to...",
+          "options": [
+            "n log n",
+            "n²"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "A linear recurrence is solved by trying...",
+          "options": [
+            "aₙ = rⁿ",
+            "aₙ = n"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Tower of Hanoi",
+      "goal": "```\n[(1, 1, 1), (3, 7, 7), (5, 31, 31), (10, 1023, 1023)]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m250.recurrences"
+      ],
+      "steps": [
+        {
+          "goal": "Moves satisfy M(n) = 2M(n − 1) + 1",
+          "why": "",
+          "hint": "",
+          "line": "def moves(n, a=\"A\", b=\"B\", c=\"C\", out=None):\n    if out is None:\n        out = []\n    if n:\n        moves(n - 1, a, c, b, out)\n        out.append((a, c))\n        moves(n - 1, b, a, c, out)\n    return out",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "def\\s+moves\\(n,\\s+a=\"A\",\\s+b=\"B\",\\s+c=\"C\",\\s+out=None\\):",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Count moves vs 2ⁿ − 1",
+          "why": "",
+          "hint": "",
+          "line": "print([(n, len(moves(n)), 2 ** n - 1) for n in (1, 3, 5, 10)])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[(1, 1, 1), (3, 7, 7), (5, 31, 31), (10, 1023, 1023)]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Loan recurrence",
+      "prompt": "A balance follows Bₙ = 1.01·Bₙ₋₁ − 300 with B₀ = 10000. Print B₁₂ rounded to 2 decimals.",
+      "requirements": [
+        "Prints `7463.5`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "B = 10000.0\nfor _ in range(12):\n    B = 1.01 * B - 300\nprint(round(B, 2))\n",
+      "uses": [
+        "m250.recurrences"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `7463.5`",
+          "expect": "7463.5"
+        }
+      ],
+      "hints": [
+        "Iterate the recurrence."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Merge sort cost?",
+      "back": "T(n) = 2T(n/2) + n, which solves to Θ(n log n)."
+    }
+  ]
+}

@@ -1,0 +1,229 @@
+{
+  "id": "m250-m05-l02",
+  "course": "math250",
+  "module": "m250-m05",
+  "title": "Modular arithmetic",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m250.modular"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Clock arithmetic",
+      "body": "a ≡ b (mod n) when n divides a − b. Addition and multiplication work modulo n; reduce as you go to keep numbers small.\n\nUses: hashing, checksums (ISBN, credit-card Luhn check), calendars, random-number generators, and cryptography (RSA works with exponents modulo huge numbers).\n\n**Fast modular exponentiation** computes aᵇ mod n in log b steps: pow(a, b, n)."
+    },
+    {
+      "type": "read",
+      "title": "Day of the week arithmetic",
+      "lines": [
+        {
+          "code": "days = [\"Mon\", \"Tue\", \"Wed\", \"Thu\", \"Fri\", \"Sat\", \"Sun\"]",
+          "explain": ""
+        },
+        {
+          "code": "today = 5",
+          "explain": "Saturday"
+        },
+        {
+          "code": "print(days[(today + 100) % 7], days[(today + 1000) % 7])",
+          "explain": ""
+        }
+      ],
+      "output": "Mon Fri"
+    },
+    {
+      "type": "teach",
+      "title": "Inverses and the extended Euclidean algorithm",
+      "body": "a has an inverse mod n iff gcd(a, n) = 1. The extended Euclidean algorithm finds it. RSA decryption needs exactly this inverse."
+    },
+    {
+      "type": "read",
+      "title": "Modular inverse",
+      "lines": [
+        {
+          "code": "def egcd(a, b):",
+          "explain": ""
+        },
+        {
+          "code": "    if b == 0:",
+          "explain": ""
+        },
+        {
+          "code": "        return a, 1, 0",
+          "explain": ""
+        },
+        {
+          "code": "    g, x, y = egcd(b, a % b)",
+          "explain": ""
+        },
+        {
+          "code": "    return g, y, x - (a // b) * y",
+          "explain": ""
+        },
+        {
+          "code": "g, x, _ = egcd(17, 3120)",
+          "explain": ""
+        },
+        {
+          "code": "print(g, x % 3120, (17 * (x % 3120)) % 3120, pow(17, -1, 3120))",
+          "explain": ""
+        }
+      ],
+      "output": "1 2753 1 2753"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "17 mod 5",
+          "answer": 2.0,
+          "tol": 0,
+          "method": "17 − 15."
+        },
+        {
+          "q": "Day index 100 days after Saturday (Mon = 0)",
+          "answer": 0.0,
+          "tol": 0,
+          "method": "(5 + 100) mod 7 = 0: Monday."
+        },
+        {
+          "q": "3¹⁰⁰ mod 7",
+          "answer": 4.0,
+          "tol": 0,
+          "method": "Powers of 3 cycle with period 6 mod 7."
+        },
+        {
+          "q": "Inverse of 3 mod 7",
+          "answer": 5.0,
+          "tol": 0,
+          "method": "3·5 = 15 ≡ 1."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "a has an inverse mod n when...",
+          "options": [
+            "gcd(a, n) = 1",
+            "a < n"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "pow(a, b, n) is fast because...",
+          "options": [
+            "it squares repeatedly (log b steps)",
+            "it uses floating point"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Toy RSA",
+      "goal": "```\n3233 2753 2183 1234\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m250.modular"
+      ],
+      "steps": [
+        {
+          "goal": "Keys from small primes",
+          "why": "",
+          "hint": "",
+          "line": "p, q = 61, 53\nn, phi = p * q, (p - 1) * (q - 1)\ne = 17\nd = pow(e, -1, phi)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "p,\\s+q\\s+=\\s+61,\\s+53",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Encrypt and decrypt a number",
+          "why": "",
+          "hint": "",
+          "line": "m = 1234\nc = pow(m, e, n)\nprint(n, d, c, pow(c, d, n))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "3233 2753 2183 1234"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Luhn check",
+      "prompt": "Validate the number 79927398713 with the Luhn algorithm (double every second digit from the right, subtract 9 if > 9, total mod 10 == 0). Print True or False.",
+      "requirements": [
+        "Prints `True`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "digits = [int(c) for c in \"79927398713\"][::-1]\ntotal = sum(d if i % 2 == 0 else (2 * d - 9 if 2 * d > 9 else 2 * d) for i, d in enumerate(digits))\nprint(total % 10 == 0)\n",
+      "uses": [
+        "m250.modular"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `True`",
+          "expect": "True"
+        }
+      ],
+      "hints": [
+        "Classic test number: valid."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Modular inverse?",
+      "back": "A number x with a·x ≡ 1 (mod n); it exists when gcd(a, n) = 1."
+    }
+  ]
+}

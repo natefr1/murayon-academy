@@ -1,0 +1,257 @@
+{
+  "id": "m250-m05-l01",
+  "course": "math250",
+  "module": "m250-m05",
+  "title": "Boolean algebra and gates",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m250.boolean"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Logic as hardware",
+      "body": "Gates implement logic: AND, OR, NOT, XOR, NAND. Every Boolean function can be built from NAND alone.\n\nSimplify with algebra (De Morgan, absorption: A + AB = A) or Karnaugh maps: fewer gates, cheaper and faster circuits.\n\nA **half adder**: sum = A XOR B, carry = A AND B. Chain full adders to add binary numbers: the heart of an ALU."
+    },
+    {
+      "type": "read",
+      "title": "A ripple-carry adder from gates",
+      "lines": [
+        {
+          "code": "def full_adder(a, b, c):",
+          "explain": ""
+        },
+        {
+          "code": "    s = a ^ b ^ c",
+          "explain": ""
+        },
+        {
+          "code": "    carry = (a & b) | (c & (a ^ b))",
+          "explain": ""
+        },
+        {
+          "code": "    return s, carry",
+          "explain": ""
+        },
+        {
+          "code": "def add(x, y, bits=8):",
+          "explain": ""
+        },
+        {
+          "code": "    c, out = 0, 0",
+          "explain": ""
+        },
+        {
+          "code": "    for i in range(bits):",
+          "explain": ""
+        },
+        {
+          "code": "        s, c = full_adder((x >> i) & 1, (y >> i) & 1, c)",
+          "explain": ""
+        },
+        {
+          "code": "        out |= s << i",
+          "explain": ""
+        },
+        {
+          "code": "    return out, c",
+          "explain": ""
+        },
+        {
+          "code": "print(add(100, 27), add(200, 100))",
+          "explain": "second overflows 8 bits"
+        }
+      ],
+      "output": "(127, 0) (44, 1)"
+    },
+    {
+      "type": "teach",
+      "title": "NAND is universal",
+      "body": "NOT A = A NAND A; A AND B = NOT(A NAND B); A OR B = (NOT A) NAND (NOT B). Chip makers build whole processors from one well-optimised gate type."
+    },
+    {
+      "type": "read",
+      "title": "Everything from NAND",
+      "lines": [
+        {
+          "code": "nand = lambda a, b: 1 - (a & b)",
+          "explain": ""
+        },
+        {
+          "code": "NOT = lambda a: nand(a, a)",
+          "explain": ""
+        },
+        {
+          "code": "AND = lambda a, b: NOT(nand(a, b))",
+          "explain": ""
+        },
+        {
+          "code": "OR = lambda a, b: nand(NOT(a), NOT(b))",
+          "explain": ""
+        },
+        {
+          "code": "XOR = lambda a, b: AND(OR(a, b), nand(a, b))",
+          "explain": ""
+        },
+        {
+          "code": "print([(a, b, AND(a, b), OR(a, b), XOR(a, b)) for a in (0, 1) for b in (0, 1)])",
+          "explain": ""
+        }
+      ],
+      "output": "[(0, 0, 0, 0, 0), (0, 1, 0, 1, 1), (1, 0, 0, 1, 1), (1, 1, 1, 1, 0)]"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "1 XOR 1",
+          "answer": 0.0,
+          "tol": 0,
+          "method": "Different → 1, same → 0."
+        },
+        {
+          "q": "Carry of the half adder for A = 1, B = 1",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "A AND B."
+        },
+        {
+          "q": "Sum 100 + 27 in 8 bits",
+          "answer": 127.0,
+          "tol": 0,
+          "method": "No overflow."
+        },
+        {
+          "q": "200 + 100 mod 256 (8-bit result)",
+          "answer": 44.0,
+          "tol": 0,
+          "method": "300 − 256."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which gate alone can build every Boolean function?",
+          "options": [
+            "NAND",
+            "XOR"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "A + AB simplifies to...",
+          "options": [
+            "A",
+            "AB"
+          ],
+          "answer": 0,
+          "why": "Absorption."
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Truth table to formula",
+      "goal": "```\nTrue [(0, 0, 0, 0), (0, 0, 1, 0), (0, 1, 0, 0), (0, 1, 1, 1), (1, 0, 0, 0), (1, 0, 1, 1), (1, 1, 0, 1), (1, 1, 1, 1)]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m250.boolean"
+      ],
+      "steps": [
+        {
+          "goal": "Majority function: true when at least two of three inputs are 1",
+          "why": "",
+          "hint": "",
+          "line": "from itertools import product\nmaj = lambda a, b, c: (a & b) | (b & c) | (a & c)\nrows = [(a, b, c, maj(a, b, c)) for a, b, c in product((0, 1), repeat=3)]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "from\\s+itertools\\s+import\\s+product",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Check it against counting ones",
+          "why": "",
+          "hint": "",
+          "line": "print(all(m == (a + b + c >= 2) for a, b, c, m in rows), rows)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "True [(0, 0, 0, 0), (0, 0, 1, 0), (0, 1, 0, 0), (0, 1, 1, 1), (1, 0, 0, 0), (1, 0, 1, 1), (1, 1, 0, 1), (1, 1, 1, 1)]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Binary addition",
+      "prompt": "Print the binary string of 0b1011 + 0b0110 using bin().",
+      "requirements": [
+        "Prints `0b10001`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(bin(0b1011 + 0b0110))\n",
+      "uses": [
+        "m250.boolean"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0b10001`",
+          "expect": "0b10001"
+        }
+      ],
+      "hints": [
+        "11 + 6 = 17."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Half adder outputs?",
+      "back": "Sum = A XOR B, carry = A AND B."
+    }
+  ]
+}

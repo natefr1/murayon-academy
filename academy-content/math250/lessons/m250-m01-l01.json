@@ -1,0 +1,225 @@
+{
+  "id": "m250-m01-l01",
+  "course": "math250",
+  "module": "m250-m01",
+  "title": "Propositional logic",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m250.prop-logic"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Statements and connectives",
+      "body": "A proposition is true or false. Connectives: ¬ (not), ∧ (and), ∨ (or), → (implies), ↔ (iff).\n\n**p → q** is false only when p is true and q is false. \"If it rains, the ground is wet\" says nothing when it doesn't rain.\n\nTruth tables settle any question about a formula by checking every combination. Equivalences: ¬(p ∧ q) ≡ ¬p ∨ ¬q (De Morgan); p → q ≡ ¬q → ¬p (contrapositive)."
+    },
+    {
+      "type": "read",
+      "title": "A truth table in code",
+      "lines": [
+        {
+          "code": "from itertools import product",
+          "explain": ""
+        },
+        {
+          "code": "imp = lambda p, q: (not p) or q",
+          "explain": ""
+        },
+        {
+          "code": "for p, q in product((True, False), repeat=2):",
+          "explain": ""
+        },
+        {
+          "code": "    print(p, q, imp(p, q), imp(not q, not p))",
+          "explain": "the contrapositive agrees"
+        }
+      ],
+      "output": "True True True True\nTrue False False False\nFalse True True True\nFalse False True True"
+    },
+    {
+      "type": "teach",
+      "title": "Tautologies and validity",
+      "body": "A **tautology** is true in every row. An argument is **valid** if whenever all premises are true, the conclusion is true. Modus ponens: p, p → q ⊢ q.\n\nFallacy: affirming the consequent (q, p → q ⊢ p) is invalid."
+    },
+    {
+      "type": "read",
+      "title": "Checking arguments by truth table",
+      "lines": [
+        {
+          "code": "from itertools import product",
+          "explain": ""
+        },
+        {
+          "code": "imp = lambda a, b: (not a) or b",
+          "explain": ""
+        },
+        {
+          "code": "valid = lambda prem, concl: all(concl(p, q) for p, q in product((True, False), repeat=2) if prem(p, q))",
+          "explain": ""
+        },
+        {
+          "code": "print(valid(lambda p, q: p and imp(p, q), lambda p, q: q))",
+          "explain": "modus ponens"
+        },
+        {
+          "code": "print(valid(lambda p, q: q and imp(p, q), lambda p, q: p))",
+          "explain": "affirming the consequent"
+        }
+      ],
+      "output": "True\nFalse"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Rows in a truth table with 4 variables",
+          "answer": 16.0,
+          "tol": 0,
+          "method": "2⁴."
+        },
+        {
+          "q": "Truth value of (True → False) (1 true, 0 false)",
+          "answer": 0.0,
+          "tol": 0,
+          "method": "Only false case of →."
+        },
+        {
+          "q": "Truth value of (False → False)",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "Vacuously true."
+        },
+        {
+          "q": "Rows where p ∧ q is true (2 variables)",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "Both true."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "p → q is equivalent to...",
+          "options": [
+            "¬q → ¬p",
+            "q → p"
+          ],
+          "answer": 0,
+          "why": "The contrapositive."
+        },
+        {
+          "q": "¬(p ∧ q) ≡",
+          "options": [
+            "¬p ∨ ¬q",
+            "¬p ∧ ¬q"
+          ],
+          "answer": 0,
+          "why": "De Morgan."
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Tautology checker",
+      "goal": "```\nTrue False True\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m250.prop-logic"
+      ],
+      "steps": [
+        {
+          "goal": "Evaluate a formula over every assignment",
+          "why": "",
+          "hint": "",
+          "line": "from itertools import product\ndef tautology(f, n):\n    return all(f(*vals) for vals in product((True, False), repeat=n))\nimp = lambda a, b: (not a) or b",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "from\\s+itertools\\s+import\\s+product",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Test three formulas",
+          "why": "",
+          "hint": "",
+          "line": "print(tautology(lambda p, q: imp(p and imp(p, q), q), 2), tautology(lambda p, q: imp(p or q, p), 2), tautology(lambda p, q, r: imp(imp(p, q) and imp(q, r), imp(p, r)), 3))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "True False True"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "De Morgan check",
+      "prompt": "Print True if not (p or q) equals (not p and not q) for all four combinations of p and q.",
+      "requirements": [
+        "Prints `True`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "from itertools import product\nprint(all((not (p or q)) == ((not p) and (not q)) for p, q in product((True, False), repeat=2)))\n",
+      "uses": [
+        "m250.prop-logic"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `True`",
+          "expect": "True"
+        }
+      ],
+      "hints": [
+        "Check every row."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "When is p → q false?",
+      "back": "Only when p is true and q is false."
+    }
+  ]
+}

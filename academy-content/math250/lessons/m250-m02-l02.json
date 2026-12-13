@@ -1,0 +1,235 @@
+{
+  "id": "m250-m02-l02",
+  "course": "math250",
+  "module": "m250-m02",
+  "title": "Relations",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m250.relations"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Pairs that are related",
+      "body": "A relation R on a set is a set of pairs. Properties:\n\n- Reflexive: a R a for all a\n- Symmetric: a R b → b R a\n- Transitive: a R b and b R c → a R c\n\n**Equivalence relation**: all three; it splits the set into classes (same remainder mod 3, same colour). **Partial order**: reflexive, antisymmetric, transitive (≤, \"is a subset of\", task dependencies)."
+    },
+    {
+      "type": "read",
+      "title": "Testing properties",
+      "lines": [
+        {
+          "code": "S = range(6)",
+          "explain": ""
+        },
+        {
+          "code": "R = {(a, b) for a in S for b in S if (a - b) % 3 == 0}",
+          "explain": ""
+        },
+        {
+          "code": "refl = all((a, a) in R for a in S)",
+          "explain": ""
+        },
+        {
+          "code": "sym = all((b, a) in R for a, b in R)",
+          "explain": ""
+        },
+        {
+          "code": "trans = all((a, d) in R for a, b in R for c, d in R if b == c)",
+          "explain": ""
+        },
+        {
+          "code": "print(refl, sym, trans)",
+          "explain": ""
+        }
+      ],
+      "output": "True True True"
+    },
+    {
+      "type": "teach",
+      "title": "Topological order",
+      "body": "Dependencies form a partial order. A **topological sort** lists items so each comes after everything it depends on: build systems, course prerequisites, spreadsheet recalculation."
+    },
+    {
+      "type": "read",
+      "title": "Kahn's algorithm",
+      "lines": [
+        {
+          "code": "deps = {\"pcb\": [], \"case\": [], \"firmware\": [\"pcb\"], \"assembly\": [\"pcb\", \"case\"], \"test\": [\"assembly\", \"firmware\"]}",
+          "explain": ""
+        },
+        {
+          "code": "order, done = [], set()",
+          "explain": ""
+        },
+        {
+          "code": "while len(order) < len(deps):",
+          "explain": ""
+        },
+        {
+          "code": "    ready = sorted(t for t, d in deps.items() if t not in done and all(x in done for x in d))",
+          "explain": ""
+        },
+        {
+          "code": "    order.extend(ready)",
+          "explain": ""
+        },
+        {
+          "code": "    done.update(ready)",
+          "explain": ""
+        },
+        {
+          "code": "print(order)",
+          "explain": ""
+        }
+      ],
+      "output": "['case', 'pcb', 'assembly', 'firmware', 'test']"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Equivalence classes of \"same remainder mod 3\" on 0..5",
+          "answer": 3.0,
+          "tol": 0,
+          "method": "Remainders 0, 1, 2."
+        },
+        {
+          "q": "Is \"<\" reflexive on integers? (1 yes, 0 no)",
+          "answer": 0.0,
+          "tol": 0,
+          "method": "3 < 3 is false."
+        },
+        {
+          "q": "Is \"divides\" transitive? (1 yes, 0 no)",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "a | b, b | c ⇒ a | c."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "An equivalence relation is...",
+          "options": [
+            "reflexive, symmetric and transitive",
+            "only symmetric"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Topological sort orders items so that...",
+          "options": [
+            "each comes after its dependencies",
+            "they are alphabetical"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Equivalence classes",
+      "goal": "```\n[['gear', 'rage'], ['listen', 'silent', 'enlist'], ['motor'], ['stop', 'pots', 'tops']]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m250.relations"
+      ],
+      "steps": [
+        {
+          "goal": "Group words by their sorted letters (anagram classes)",
+          "why": "",
+          "hint": "",
+          "line": "words = [\"stop\", \"pots\", \"tops\", \"listen\", \"silent\", \"enlist\", \"gear\", \"rage\", \"motor\"]\nclasses = {}\nfor w in words:\n    classes.setdefault(\"\".join(sorted(w)), []).append(w)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "words\\s+=\\s+\\[\"stop\",\\s+\"pots\",\\s+\"tops\",\\s+\"listen\",\\s+\"silent\",\\s+\"enlist\",\\s+\"gear\",\\s+\"rage\",\\s+\"motor\"\\]",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Print the classes",
+          "why": "",
+          "hint": "",
+          "line": "print(sorted(classes.values()))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[['gear', 'rage'], ['listen', 'silent', 'enlist'], ['motor'], ['stop', 'pots', 'tops']]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Cycle detection",
+      "prompt": "Dependencies {a: [b], b: [c], c: [a]} form a cycle. Print True if a topological order is impossible (some items never become ready).",
+      "requirements": [
+        "Prints `True`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "deps = {\"a\": [\"b\"], \"b\": [\"c\"], \"c\": [\"a\"]}\nready = [t for t, d in deps.items() if not d]\nprint(len(ready) == 0)\n",
+      "uses": [
+        "m250.relations"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `True`",
+          "expect": "True"
+        }
+      ],
+      "hints": [
+        "Nothing has zero dependencies."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Equivalence relation?",
+      "back": "A reflexive, symmetric, transitive relation; it partitions the set into classes."
+    }
+  ]
+}

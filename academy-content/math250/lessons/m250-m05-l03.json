@@ -1,0 +1,227 @@
+{
+  "id": "m250-m05-l03",
+  "course": "math250",
+  "module": "m250-m05",
+  "title": "Finite-state machines",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m250.fsm"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Systems with states",
+      "body": "A finite-state machine has states, inputs, and a transition table (state, input) → next state. Some states are accepting.\n\nTraffic lights, vending machines, protocol handlers, game AI, text parsers (regular expressions compile to FSMs) and embedded controllers are all FSMs.\n\nDesigning with an explicit table makes behaviour complete: every state handles every input."
+    },
+    {
+      "type": "read",
+      "title": "A turnstile",
+      "lines": [
+        {
+          "code": "table = {(\"locked\", \"coin\"): \"unlocked\", (\"locked\", \"push\"): \"locked\", (\"unlocked\", \"push\"): \"locked\", (\"unlocked\", \"coin\"): \"unlocked\"}",
+          "explain": ""
+        },
+        {
+          "code": "state = \"locked\"",
+          "explain": ""
+        },
+        {
+          "code": "for event in [\"push\", \"coin\", \"push\", \"push\", \"coin\", \"coin\", \"push\"]:",
+          "explain": ""
+        },
+        {
+          "code": "    state = table[(state, event)]",
+          "explain": ""
+        },
+        {
+          "code": "    print(event, state)",
+          "explain": ""
+        }
+      ],
+      "output": "push locked\ncoin unlocked\npush locked\npush locked\ncoin unlocked\ncoin unlocked\npush locked"
+    },
+    {
+      "type": "teach",
+      "title": "Recognising patterns",
+      "body": "An FSM can check whether a binary number is divisible by 3 by tracking the remainder: reading bit b moves r → (2r + b) mod 3. Three states, any length of input, constant memory."
+    },
+    {
+      "type": "read",
+      "title": "Divisible-by-3 machine",
+      "lines": [
+        {
+          "code": "def div3(bits):",
+          "explain": ""
+        },
+        {
+          "code": "    r = 0",
+          "explain": ""
+        },
+        {
+          "code": "    for b in bits:",
+          "explain": ""
+        },
+        {
+          "code": "        r = (2 * r + int(b)) % 3",
+          "explain": ""
+        },
+        {
+          "code": "    return r == 0",
+          "explain": ""
+        },
+        {
+          "code": "print([(n, div3(bin(n)[2:])) for n in range(10)])",
+          "explain": ""
+        }
+      ],
+      "output": "[(0, True), (1, False), (2, False), (3, True), (4, False), (5, False), (6, True), (7, False), (8, False), (9, True)]"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "States needed to track remainders mod 5",
+          "answer": 5.0,
+          "tol": 0,
+          "method": "One per remainder."
+        },
+        {
+          "q": "Remainder state after reading bits 1, 1, 0 (mod 3)",
+          "answer": 0.0,
+          "tol": 0,
+          "method": "110₂ = 6."
+        },
+        {
+          "q": "Transitions in a complete table with 4 states and 3 inputs",
+          "answer": 12.0,
+          "tol": 0,
+          "method": "4·3."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "A complete FSM table defines a next state for...",
+          "options": [
+            "every state and every input",
+            "only common inputs"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Regular expressions compile to...",
+          "options": [
+            "finite-state machines",
+            "neural networks"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Token lexer",
+      "goal": "```\n[('word', 'move'), ('number', '12'), ('word', 'steps'), ('word', 'then'), ('word', 'turn'), ('number', '90')]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m250.fsm"
+      ],
+      "steps": [
+        {
+          "goal": "States: start, in_number, in_word; emit tokens on transitions",
+          "why": "",
+          "hint": "",
+          "line": "def lex(text):\n    tokens, state, cur = [], \"start\", \"\"\n    for ch in text + \" \":\n        kind = \"digit\" if ch.isdigit() else \"alpha\" if ch.isalpha() else \"other\"\n        if state == \"in_number\" and kind != \"digit\" or state == \"in_word\" and kind != \"alpha\":\n            tokens.append((state[3:], cur))\n            state, cur = \"start\", \"\"\n        if state == \"start\" and kind == \"digit\":\n            state = \"in_number\"\n        elif state == \"start\" and kind == \"alpha\":\n            state = \"in_word\"\n        if state != \"start\":\n            cur += ch\n    return tokens",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "def\\s+lex\\(text\\):",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Lex a command",
+          "why": "",
+          "hint": "",
+          "line": "print(lex(\"move 12 steps then turn 90\"))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[('word', 'move'), ('number', '12'), ('word', 'steps'), ('word', 'then'), ('word', 'turn'), ('number', '90')]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Traffic light",
+      "prompt": "A light cycles green → yellow → red → green on each tick. Starting at green, print the state after 10 ticks.",
+      "requirements": [
+        "Prints `yellow`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "cycle = [\"green\", \"yellow\", \"red\"]\nprint(cycle[10 % 3])\n",
+      "uses": [
+        "m250.fsm"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `yellow`",
+          "expect": "yellow"
+        }
+      ],
+      "hints": [
+        "Three-state cycle."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Finite-state machine?",
+      "back": "A system with finitely many states whose next state is set by a transition table from the current state and input."
+    }
+  ]
+}
