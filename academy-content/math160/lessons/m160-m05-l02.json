@@ -1,0 +1,230 @@
+{
+  "id": "m160-m05-l02",
+  "course": "math160",
+  "module": "m160-m05",
+  "title": "Superposition of waves",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m160.superposition"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Adding sinusoids",
+      "body": "Same frequency: the sum is a sinusoid with amplitude √(A₁² + A₂² + 2A₁A₂cos Δφ). In phase: A₁ + A₂; opposite: |A₁ − A₂|.\n\nDifferent frequencies: the sum is not a simple sinusoid. Close frequencies make **beats** at |f₁ − f₂|: sin a + sin b = 2 sin((a + b)/2) cos((a − b)/2)."
+    },
+    {
+      "type": "read",
+      "title": "Resultant amplitude vs phase difference",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "A1, A2 = 3.0, 2.0",
+          "explain": ""
+        },
+        {
+          "code": "for d in (0, 60, 90, 180):",
+          "explain": ""
+        },
+        {
+          "code": "    print(d, round(math.sqrt(A1 ** 2 + A2 ** 2 + 2 * A1 * A2 * math.cos(math.radians(d))), 4))",
+          "explain": ""
+        }
+      ],
+      "output": "0 5.0\n60 4.3589\n90 3.6056\n180 1.0"
+    },
+    {
+      "type": "teach",
+      "title": "Beats",
+      "body": "Two tuning forks at 440 Hz and 444 Hz: the loudness rises and falls 4 times per second. The envelope is 2cos(2π·2t)."
+    },
+    {
+      "type": "read",
+      "title": "Envelope from the identity",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "f1, f2 = 440.0, 444.0",
+          "explain": ""
+        },
+        {
+          "code": "t = 0.0371",
+          "explain": ""
+        },
+        {
+          "code": "lhs = math.sin(2 * math.pi * f1 * t) + math.sin(2 * math.pi * f2 * t)",
+          "explain": ""
+        },
+        {
+          "code": "rhs = 2 * math.sin(math.pi * (f1 + f2) * t) * math.cos(math.pi * (f1 - f2) * t)",
+          "explain": ""
+        },
+        {
+          "code": "print(round(lhs, 12), round(rhs, 12), abs(f1 - f2))",
+          "explain": ""
+        }
+      ],
+      "output": "1.066389452897 1.066389452897 4.0"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Resultant amplitude of 3 and 2 in phase",
+          "answer": 5.0,
+          "tol": 0,
+          "method": "A₁ + A₂."
+        },
+        {
+          "q": "Resultant amplitude of 3 and 2 at 180°",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "|A₁ − A₂|."
+        },
+        {
+          "q": "Resultant amplitude (four decimals) of 3 and 2 at 90°",
+          "answer": 3.6055512755,
+          "tol": 0.0001,
+          "method": "√(9 + 4)."
+        },
+        {
+          "q": "Beat frequency of 440 and 444 Hz",
+          "answer": 4.0,
+          "tol": 0,
+          "unit": "Hz",
+          "method": "|f₁ − f₂|."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Close frequencies added together produce...",
+          "options": [
+            "beats",
+            "a pure tone"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Opposite-phase equal waves...",
+          "options": [
+            "cancel",
+            "double"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Noise cancellation",
+      "goal": "```\n0 0.0\n10 0.0126\n50 0.0628\n200 0.2507\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m160.superposition"
+      ],
+      "steps": [
+        {
+          "goal": "A noise tone and an anti-noise tone with a small timing error",
+          "why": "",
+          "hint": "",
+          "line": "import math\nf = 200.0\nnoise = lambda t: math.sin(2 * math.pi * f * t)\nanti = lambda t, err: -math.sin(2 * math.pi * f * (t - err))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Residual amplitude for several timing errors (µs)",
+          "why": "",
+          "hint": "",
+          "line": "for err_us in (0, 10, 50, 200):\n    err = err_us * 1e-6\n    peak = max(abs(noise(n / 100000) + anti(n / 100000, err)) for n in range(1000))\n    print(err_us, round(peak, 4))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "0 0.0\n10 0.0126\n50 0.0628\n200 0.2507"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Combined amplitude",
+      "prompt": "Two waves of amplitude 4 and 4 differ in phase by 120°. Print the resultant amplitude rounded to 4 decimals.",
+      "requirements": [
+        "Prints `4.0`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nprint(round(math.sqrt(16 + 16 + 32 * math.cos(math.radians(120))), 4))\n",
+      "uses": [
+        "m160.superposition"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `4.0`",
+          "expect": "4.0"
+        }
+      ],
+      "hints": [
+        "Use the phasor formula."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Beats?",
+      "back": "Loudness fluctuation at |f₁ − f₂| when two close frequencies add."
+    }
+  ]
+}
