@@ -1,0 +1,229 @@
+{
+  "id": "m330-m02-l03",
+  "course": "math330",
+  "module": "m330-m02",
+  "title": "Impedance networks",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m330.impedance-net"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Series, parallel, dividers",
+      "body": "Impedances combine exactly like resistors: series add; parallel 1/Z = Σ1/Zᵢ. Voltage dividers become **frequency-dependent filters**:\n\n- RC low-pass: H = 1/(1 + iωRC), cutoff ω_c = 1/RC, falling 20 dB per decade above\n- RC high-pass: H = iωRC/(1 + iωRC)\n\nAt the cutoff, gain is 1/√2 (−3 dB) and phase is ∓45°."
+    },
+    {
+      "type": "read",
+      "title": "Low-pass Bode data",
+      "lines": [
+        {
+          "code": "import cmath, math",
+          "explain": ""
+        },
+        {
+          "code": "R, C = 1000.0, 1e-6",
+          "explain": ""
+        },
+        {
+          "code": "fc = 1 / (2 * math.pi * R * C)",
+          "explain": ""
+        },
+        {
+          "code": "for k in (0.1, 1, 10, 100):",
+          "explain": ""
+        },
+        {
+          "code": "    H = 1 / (1 + 1j * 2 * math.pi * k * fc * R * C)",
+          "explain": ""
+        },
+        {
+          "code": "    print(round(k * fc, 1), round(20 * math.log10(abs(H)), 2), round(math.degrees(cmath.phase(H)), 1))",
+          "explain": ""
+        }
+      ],
+      "output": "15.9 -0.04 -5.7\n159.2 -3.01 -45.0\n1591.5 -20.04 -84.3\n15915.5 -40.0 -89.4"
+    },
+    {
+      "type": "teach",
+      "title": "Second-order filters",
+      "body": "An RLC network gives a sharper, second-order roll-off (40 dB/decade) and can resonate. Quality factor Q controls the peak. Audio crossovers, anti-aliasing filters and radio front-ends use these."
+    },
+    {
+      "type": "read",
+      "title": "Band-pass RLC",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "R, L, C = 50.0, 1e-3, 1e-6",
+          "explain": ""
+        },
+        {
+          "code": "f0 = 1 / (2 * math.pi * math.sqrt(L * C))",
+          "explain": ""
+        },
+        {
+          "code": "H = lambda f: R / (R + 1j * (2 * math.pi * f * L - 1 / (2 * math.pi * f * C)))",
+          "explain": ""
+        },
+        {
+          "code": "print(round(f0, 1), [round(abs(H(f0 * k)), 3) for k in (0.5, 0.9, 1.0, 1.1, 2.0)])",
+          "explain": ""
+        }
+      ],
+      "output": "5032.9 [0.725, 0.991, 1.0, 0.993, 0.725]"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "RC cutoff (Hz, two decimals): 1 kΩ, 1 µF",
+          "answer": 159.1549430919,
+          "tol": 0.005,
+          "unit": "Hz",
+          "method": "1/(2πRC)."
+        },
+        {
+          "q": "Low-pass gain (dB, two decimals) at the cutoff",
+          "answer": -3.0102999566,
+          "tol": 0.005,
+          "unit": "dB",
+          "method": "−3 dB."
+        },
+        {
+          "q": "Roll-off (dB per decade) of a first-order filter",
+          "answer": 20.0,
+          "tol": 0,
+          "method": "Gain ∝ 1/f."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "A first-order low-pass at its cutoff has phase...",
+          "options": [
+            "−45°",
+            "−90°"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Second-order filters roll off at...",
+          "options": [
+            "40 dB/decade",
+            "20 dB/decade"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Filter designer",
+      "goal": "```\n[159.15, 15.92, 0.8]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m330.impedance-net"
+      ],
+      "steps": [
+        {
+          "goal": "Choose C for a target cutoff with a standard resistor",
+          "why": "",
+          "hint": "",
+          "line": "import math\nR = 10_000\nC_for = lambda fc: 1 / (2 * math.pi * R * fc)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Capacitors for 100 Hz, 1 kHz and 20 kHz cutoffs (nF)",
+          "why": "",
+          "hint": "",
+          "line": "print([round(C_for(f) * 1e9, 2) for f in (100, 1000, 20000)])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[159.15, 15.92, 0.8]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Parallel impedance",
+      "prompt": "Print the magnitude of a 100 Ω resistor in parallel with a 10 µF capacitor at 159.15 Hz, rounded to 3 decimals.",
+      "requirements": [
+        "Prints `70.712`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nZr = 100\nZc = 1 / (1j * 2 * math.pi * 159.15 * 10e-6)\nprint(round(abs(1 / (1 / Zr + 1 / Zc)), 3))\n",
+      "uses": [
+        "m330.impedance-net"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `70.712`",
+          "expect": "70.712"
+        }
+      ],
+      "hints": [
+        "1/Z = 1/Z₁ + 1/Z₂."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Cutoff of an RC filter?",
+      "back": "ω_c = 1/RC (f_c = 1/(2πRC)), where the gain is −3 dB."
+    }
+  ]
+}

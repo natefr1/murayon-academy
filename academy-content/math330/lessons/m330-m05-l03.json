@@ -1,0 +1,260 @@
+{
+  "id": "m330-m05-l03",
+  "course": "math330",
+  "module": "m330-m05",
+  "title": "Numerical modelling workflow",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m330.num-model"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "From physics to trustworthy numbers",
+      "body": "1. **Model**: governing equations, assumptions, boundary/initial conditions\n2. **Discretise**: grid or time step; pick a method\n3. **Verify**: does the code solve the equations correctly? (exact solutions, convergence order)\n4. **Validate**: do the equations describe reality? (compare with measurements)\n5. **Quantify uncertainty**: inputs, parameters, numerical error\n6. **Report** with assumptions stated\n\nVerification ≠ validation: a perfectly coded wrong model is still wrong."
+    },
+    {
+      "type": "read",
+      "title": "Convergence check (verification)",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "def solve(n):",
+          "explain": "heat equation, first mode, to t = 0.05"
+        },
+        {
+          "code": "    dx = 1 / (n - 1)",
+          "explain": ""
+        },
+        {
+          "code": "    dt = 0.25 * dx * dx",
+          "explain": ""
+        },
+        {
+          "code": "    u = [math.sin(math.pi * i * dx) for i in range(n)]",
+          "explain": ""
+        },
+        {
+          "code": "    t = 0.0",
+          "explain": ""
+        },
+        {
+          "code": "    while t < 0.05 - 1e-12:",
+          "explain": ""
+        },
+        {
+          "code": "        u = [0.0] + [u[i] + dt / dx ** 2 * (u[i + 1] - 2 * u[i] + u[i - 1]) for i in range(1, n - 1)] + [0.0]",
+          "explain": ""
+        },
+        {
+          "code": "        t += dt",
+          "explain": ""
+        },
+        {
+          "code": "    return abs(u[(n - 1) // 2] - math.exp(-math.pi ** 2 * t))",
+          "explain": ""
+        },
+        {
+          "code": "e1, e2 = solve(21), solve(41)",
+          "explain": ""
+        },
+        {
+          "code": "print(f\"{e1:.2e}\", f\"{e2:.2e}\", round(e1 / e2, 2))",
+          "explain": "≈ 4 for second order"
+        }
+      ],
+      "output": "3.10e-04 7.75e-05 4.0"
+    },
+    {
+      "type": "teach",
+      "title": "Sensitivity analysis",
+      "body": "Which inputs matter? Vary each by ±10% and watch the output. Spend measurement effort on the inputs the result is most sensitive to."
+    },
+    {
+      "type": "read",
+      "title": "One-at-a-time sensitivity",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "def cooling_time(m=0.5, c=900, h=25, A=0.03, T0=200, Tenv=25, Tt=50):",
+          "explain": ""
+        },
+        {
+          "code": "    return -m * c / (h * A) * math.log((Tt - Tenv) / (T0 - Tenv))",
+          "explain": ""
+        },
+        {
+          "code": "base = cooling_time()",
+          "explain": ""
+        },
+        {
+          "code": "for name in (\"m\", \"c\", \"h\", \"A\"):",
+          "explain": ""
+        },
+        {
+          "code": "    hi = cooling_time(**{name: {\"m\": 0.55, \"c\": 990, \"h\": 27.5, \"A\": 0.033}[name]})",
+          "explain": ""
+        },
+        {
+          "code": "    print(name, round((hi - base) / base * 100, 2))",
+          "explain": ""
+        }
+      ],
+      "output": "m 10.0\nc 10.0\nh -9.09\nA -9.09"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Error ratio when Δx halves for a second-order method",
+          "answer": 4.0,
+          "tol": 0,
+          "method": "2²."
+        },
+        {
+          "q": "Error ratio when Δx halves for a fourth-order method",
+          "answer": 16.0,
+          "tol": 0,
+          "method": "2⁴."
+        },
+        {
+          "q": "Change (%) in cooling time when h rises 10% (three decimals)",
+          "answer": -9.0909090909,
+          "tol": 0.0005,
+          "unit": "%",
+          "method": "t ∝ 1/h."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Verification asks...",
+          "options": [
+            "is the code solving the equations correctly?",
+            "is the model realistic?"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Validation compares the model with...",
+          "options": [
+            "measurements",
+            "another run of the same code"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Model report",
+      "goal": "```\n1.667 1.672 1.439 1.937\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m330.num-model"
+      ],
+      "steps": [
+        {
+          "goal": "A beam deflection model δ = FL³/(3EI) with uncertain inputs",
+          "why": "",
+          "hint": "",
+          "line": "import random, statistics as st\nrandom.seed(3)\ndef deflection(F, L, E, I):\n    return F * L ** 3 / (3 * E * I)\nsims = [deflection(random.gauss(1000, 50), random.gauss(2.0, 0.005), random.gauss(200e9, 10e9), random.gauss(8e-6, 0.2e-6)) for _ in range(50000)]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+random,\\s+statistics\\s+as\\s+st",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Nominal value, mean and 95% range in mm",
+          "why": "",
+          "hint": "",
+          "line": "nominal = deflection(1000, 2.0, 200e9, 8e-6)\ns = sorted(sims)\nprint(round(nominal * 1000, 3), round(st.mean(sims) * 1000, 3), round(s[1250] * 1000, 3), round(s[48750] * 1000, 3))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "1.667 1.672 1.439 1.937"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Observed order",
+      "prompt": "Errors 3.2e−3 at Δx = 0.1 and 2.0e−4 at Δx = 0.025. Print the observed order log(e₁/e₂)/log(Δx₁/Δx₂), rounded to 3 decimals.",
+      "requirements": [
+        "Prints `2.0`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nprint(round(math.log(3.2e-3 / 2.0e-4) / math.log(0.1 / 0.025), 3))\n",
+      "uses": [
+        "m330.num-model"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `2.0`",
+          "expect": "2.0"
+        }
+      ],
+      "hints": [
+        "Two halvings."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Verification vs validation?",
+      "back": "Verification: the code solves the equations right. Validation: the equations match reality."
+    }
+  ]
+}

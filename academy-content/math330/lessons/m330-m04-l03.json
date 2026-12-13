@@ -1,0 +1,255 @@
+{
+  "id": "m330-m04-l03",
+  "course": "math330",
+  "module": "m330-m04",
+  "title": "Stability",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m330.stability"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Will it settle or run away?",
+      "body": "A linear system is stable if all poles (roots of the closed-loop denominator) have **negative real parts**.\n\nFeedback can stabilise an unstable system, or destabilise a stable one if the gain is too high, especially with delays.\n\nDiscrete-time systems (digital controllers): poles must lie inside the unit circle |z| < 1."
+    },
+    {
+      "type": "read",
+      "title": "Closed-loop poles vs gain",
+      "lines": [
+        {
+          "code": "import cmath",
+          "explain": ""
+        },
+        {
+          "code": "## plant 1/(s(s + 2)(s + 4)) with gain K: s³ + 6s² + 8s + K = 0",
+          "explain": ""
+        },
+        {
+          "code": "def poles(K):",
+          "explain": ""
+        },
+        {
+          "code": "",
+          "explain": "Durand-Kerner root finding"
+        },
+        {
+          "code": "    r = [complex(0.4, 0.9) ** k for k in range(3)]",
+          "explain": ""
+        },
+        {
+          "code": "    for _ in range(200):",
+          "explain": ""
+        },
+        {
+          "code": "        r = [ri - (ri ** 3 + 6 * ri ** 2 + 8 * ri + K) / ((ri - r[(i + 1) % 3]) * (ri - r[(i + 2) % 3])) for i, ri in enumerate(r)]",
+          "explain": ""
+        },
+        {
+          "code": "    return max(p.real for p in r)",
+          "explain": ""
+        },
+        {
+          "code": "for K in (10, 40, 47, 48, 60):",
+          "explain": ""
+        },
+        {
+          "code": "    print(K, round(poles(K), 4))",
+          "explain": ""
+        }
+      ],
+      "output": "10 -0.6196\n40 -0.0958\n47 -0.0114\n48 0.0\n60 0.1273"
+    },
+    {
+      "type": "teach",
+      "title": "Delay is dangerous",
+      "body": "A time delay adds phase lag without reducing gain. Too much lag at the frequency where loop gain is 1 makes feedback push in the wrong direction: oscillation. Gain and phase margins quantify the safety buffer."
+    },
+    {
+      "type": "read",
+      "title": "Delayed feedback oscillates",
+      "lines": [
+        {
+          "code": "def run(delay_steps, K=1.5, dt=0.01, n=3000):",
+          "explain": ""
+        },
+        {
+          "code": "    y = [0.0] * (delay_steps + 1)",
+          "explain": ""
+        },
+        {
+          "code": "    for _ in range(n):",
+          "explain": ""
+        },
+        {
+          "code": "        e = 1.0 - y[-1 - delay_steps]",
+          "explain": ""
+        },
+        {
+          "code": "        y.append(y[-1] + (K * e - y[-1]) * dt * 5)",
+          "explain": ""
+        },
+        {
+          "code": "    tail = y[-500:]",
+          "explain": ""
+        },
+        {
+          "code": "    return round(max(tail) - min(tail), 4)",
+          "explain": ""
+        },
+        {
+          "code": "print(run(0), run(20), run(60))",
+          "explain": ""
+        }
+      ],
+      "output": "0.0 0.0 882.2633"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Critical gain K for s³ + 6s² + 8s + K (Routh: 6·8)",
+          "answer": 48.0,
+          "tol": 0,
+          "method": "Stable while K < 48."
+        },
+        {
+          "q": "Is a pole at s = −2 + 3i stable? (1 yes, 0 no)",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "Negative real part."
+        },
+        {
+          "q": "Is a discrete pole at z = 1.1 stable? (1 yes, 0 no)",
+          "answer": 0.0,
+          "tol": 0,
+          "method": "Outside the unit circle."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Continuous-time stability requires poles with...",
+          "options": [
+            "negative real parts",
+            "positive real parts"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Adding time delay to a feedback loop tends to...",
+          "options": [
+            "reduce stability",
+            "improve it"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Routh-Hurwitz for cubics",
+      "goal": "```\n[(10, True), (40, True), (47, True), (48, False), (60, False)]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m330.stability"
+      ],
+      "steps": [
+        {
+          "goal": "s³ + a s² + b s + c is stable iff a, b, c > 0 and ab > c",
+          "why": "",
+          "hint": "",
+          "line": "stable = lambda a, b, c: a > 0 and b > 0 and c > 0 and a * b > c",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "stable\\s+=\\s+lambda\\s+a,\\s+b,\\s+c:\\s+a\\s+>\\s+0\\s+and\\s+b\\s+>\\s+0\\s+and\\s+c\\s+>\\s+0\\s+and\\s+a\\s+\\*\\s+b\\s+>\\s+c",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Check several gains for s³ + 6s² + 8s + K",
+          "why": "",
+          "hint": "",
+          "line": "print([(K, stable(6, 8, K)) for K in (10, 40, 47, 48, 60)])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[(10, True), (40, True), (47, True), (48, False), (60, False)]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Discrete stability",
+      "prompt": "A digital filter y[n] = 1.2·y[n − 1] − 0.5·y[n − 2] + x[n] has poles at the roots of z² − 1.2z + 0.5. Print the largest pole magnitude rounded to 4 decimals.",
+      "requirements": [
+        "Prints `0.7071`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import cmath\nd = cmath.sqrt(1.44 - 2)\nprint(round(max(abs((1.2 + d) / 2), abs((1.2 - d) / 2)), 4))\n",
+      "uses": [
+        "m330.stability"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.7071`",
+          "expect": "0.7071"
+        }
+      ],
+      "hints": [
+        "Stable if below 1."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Stability condition?",
+      "back": "All poles in the left half-plane (continuous) or inside the unit circle (discrete)."
+    }
+  ]
+}

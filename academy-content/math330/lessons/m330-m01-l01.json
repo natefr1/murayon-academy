@@ -1,0 +1,226 @@
+{
+  "id": "m330-m01-l01",
+  "course": "math330",
+  "module": "m330-m01",
+  "title": "Dimensional analysis",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m330.dimensional"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Units as algebra",
+      "body": "Every equation must balance in dimensions: mass M, length L, time T, temperature Θ, current I.\n\nForce = MLT⁻², energy = ML²T⁻², power = ML²T⁻³, pressure = ML⁻¹T⁻².\n\nUses: catch errors instantly, convert units safely, and **predict the form of a law** before solving it: the pendulum period can only be T ∝ √(L/g), because nothing else combines L and g into a time."
+    },
+    {
+      "type": "read",
+      "title": "Checking dimensions with exponent tuples",
+      "lines": [
+        {
+          "code": "dims = {\"m\": (1, 0, 0), \"v\": (0, 1, -1), \"g\": (0, 1, -2), \"h\": (0, 1, 0)}",
+          "explain": "(M, L, T)"
+        },
+        {
+          "code": "mul = lambda *ds: tuple(sum(c) for c in zip(*ds))",
+          "explain": ""
+        },
+        {
+          "code": "power = lambda d, k: tuple(k * c for c in d)",
+          "explain": ""
+        },
+        {
+          "code": "ke = mul(dims[\"m\"], power(dims[\"v\"], 2))",
+          "explain": ""
+        },
+        {
+          "code": "pe = mul(dims[\"m\"], dims[\"g\"], dims[\"h\"])",
+          "explain": ""
+        },
+        {
+          "code": "print(ke, pe, ke == pe)",
+          "explain": ""
+        }
+      ],
+      "output": "(1, 2, -2) (1, 2, -2) True"
+    },
+    {
+      "type": "teach",
+      "title": "Dimensionless groups",
+      "body": "The Buckingham π theorem: a law with n variables and k independent dimensions can be written with n − k dimensionless groups. Reynolds number, Mach number, drag coefficient: all dimensionless.\n\nScale models work when the relevant dimensionless numbers match."
+    },
+    {
+      "type": "read",
+      "title": "Mach number",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "for v in (100, 250, 400):",
+          "explain": ""
+        },
+        {
+          "code": "    print(v, round(v / math.sqrt(1.4 * 287 * 288.15), 3))",
+          "explain": "speed of sound from √(γRT)"
+        }
+      ],
+      "output": "100 0.294\n250 0.735\n400 1.176"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Mass exponent of energy (ML²T⁻²)",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "kg·m²/s²."
+        },
+        {
+          "q": "Time exponent of power",
+          "answer": -3.0,
+          "tol": 0,
+          "method": "ML²T⁻³."
+        },
+        {
+          "q": "Dimensionless groups for 5 variables and 3 dimensions",
+          "answer": 2.0,
+          "tol": 0,
+          "method": "n − k."
+        },
+        {
+          "q": "Speed of sound (m/s, one decimal) at 288.15 K in air",
+          "answer": 340.2626485526,
+          "tol": 0.05,
+          "unit": "m/s",
+          "method": "√(γRT)."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "If dimensions don’t balance, the equation is...",
+          "options": [
+            "wrong",
+            "possibly fine"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Scale models need matching...",
+          "options": [
+            "dimensionless numbers",
+            "sizes"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Dimension checker",
+      "goal": "```\n(1, 2, -3) True\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m330.dimensional"
+      ],
+      "steps": [
+        {
+          "goal": "Dimensions as (M, L, T) tuples and a multiplier",
+          "why": "",
+          "hint": "",
+          "line": "D = {\"N\": (1, 1, -2), \"m\": (0, 1, 0), \"s\": (0, 0, 1), \"kg\": (1, 0, 0)}\ndef dim(*terms):\n    out = [0, 0, 0]\n    for unit, k in terms:\n        for i in range(3):\n            out[i] += k * D[unit][i]\n    return tuple(out)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "D\\s+=\\s+\\{\"N\":\\s+\\(1,\\s+1,\\s+\\-2\\),\\s+\"m\":\\s+\\(0,\\s+1,\\s+0\\),\\s+\"s\":\\s+\\(0,\\s+0,\\s+1\\),\\s+\"kg\":\\s+\\(1,\\s+0,\\s+0\\)\\}",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Is N·m/s a power (ML²T⁻³)?",
+          "why": "",
+          "hint": "",
+          "line": "print(dim((\"N\", 1), (\"m\", 1), (\"s\", -1)), dim((\"N\", 1), (\"m\", 1), (\"s\", -1)) == (1, 2, -3))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "(1, 2, -3) True"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Pendulum law by dimensions",
+      "prompt": "Assume T = C·Lᵃgᵇ. Matching L: a + b = 0; matching T: −2b = 1. Print a and b.",
+      "requirements": [
+        "Prints `0.5 -0.5`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "b = -1 / 2\na = -b\nprint(a, b)\n",
+      "uses": [
+        "m330.dimensional"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.5 -0.5`",
+          "expect": "0.5 -0.5"
+        }
+      ],
+      "hints": [
+        "Solve the exponent equations."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Dimensional analysis?",
+      "back": "Checking and deriving equations by requiring both sides to have the same dimensions."
+    }
+  ]
+}

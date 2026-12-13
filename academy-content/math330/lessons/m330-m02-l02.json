@@ -1,0 +1,237 @@
+{
+  "id": "m330-m02-l02",
+  "course": "math330",
+  "module": "m330-m02",
+  "title": "Phasors",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m330.phasors"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Steady-state AC without differential equations",
+      "body": "In a circuit driven at one frequency ω, every voltage and current is a sinusoid at ω. Represent each by its **phasor** (complex amplitude). Then:\n\nV = IZ (Ohm's law with impedances), and Kirchhoff's laws hold for phasors.\n\nThe time signal is Re(V e^{iωt})."
+    },
+    {
+      "type": "read",
+      "title": "RC circuit at 50 Hz",
+      "lines": [
+        {
+          "code": "import cmath, math",
+          "explain": ""
+        },
+        {
+          "code": "R, C, f, V = 1000.0, 2e-6, 50.0, 10.0",
+          "explain": ""
+        },
+        {
+          "code": "w = 2 * math.pi * f",
+          "explain": ""
+        },
+        {
+          "code": "Z = R + 1 / (1j * w * C)",
+          "explain": ""
+        },
+        {
+          "code": "I = V / Z",
+          "explain": ""
+        },
+        {
+          "code": "Vc = I / (1j * w * C)",
+          "explain": ""
+        },
+        {
+          "code": "print(round(abs(I) * 1000, 4), round(abs(Vc), 4), round(math.degrees(cmath.phase(Vc)), 2))",
+          "explain": ""
+        }
+      ],
+      "output": "5.3202 8.4673 -32.14"
+    },
+    {
+      "type": "teach",
+      "title": "Power with phasors",
+      "body": "Complex power S = V·I*/2 (peak phasors) = P + jQ. P (watts) does work; Q (VAR) sloshes back and forth. Power factor = P/|S|.\n\nCapacitors are added to industrial plants to cancel the inductive Q of motors."
+    },
+    {
+      "type": "read",
+      "title": "Power factor correction",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "P, pf_old, pf_new, V, f = 50_000.0, 0.75, 0.95, 400.0, 50.0",
+          "explain": ""
+        },
+        {
+          "code": "Q_old = P * math.tan(math.acos(pf_old))",
+          "explain": ""
+        },
+        {
+          "code": "Q_new = P * math.tan(math.acos(pf_new))",
+          "explain": ""
+        },
+        {
+          "code": "C = (Q_old - Q_new) / (V * V * 2 * math.pi * f)",
+          "explain": ""
+        },
+        {
+          "code": "print(round(Q_old), round(Q_new), round(C * 1e6, 1))",
+          "explain": "VAR, VAR, µF"
+        }
+      ],
+      "output": "44096 16434 550.3"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "|Z| (two decimals) of 1 kΩ in series with 2 µF at 50 Hz",
+          "answer": 1879.6354942005,
+          "tol": 0.005,
+          "unit": "Ω",
+          "method": "|R + 1/(jωC)|."
+        },
+        {
+          "q": "Reactive power (VAR, nearest whole) of 50 kW at pf 0.75",
+          "answer": 44096.0,
+          "tol": 0,
+          "method": "P tan φ."
+        },
+        {
+          "q": "Phase (degrees) of an ideal inductor’s impedance",
+          "answer": 90.0,
+          "tol": 0,
+          "unit": "°",
+          "method": "jωL."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Phasor analysis applies to...",
+          "options": [
+            "steady-state single-frequency signals",
+            "any transient"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Capacitors correct power factor by...",
+          "options": [
+            "cancelling inductive reactive power",
+            "adding real power"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "RL filter response",
+      "goal": "```\n10 -0.0\n100 -0.41\n318 -3.01\n1000 -10.36\n10000 -29.95\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m330.phasors"
+      ],
+      "steps": [
+        {
+          "goal": "Output across R in a series RL circuit, as a function of frequency",
+          "why": "",
+          "hint": "",
+          "line": "import math\nR, L = 100.0, 0.05\nH = lambda f: R / (R + 1j * 2 * math.pi * f * L)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Gain in dB at several frequencies",
+          "why": "",
+          "hint": "",
+          "line": "for f in (10, 100, 318, 1000, 10000):\n    print(f, round(20 * math.log10(abs(H(f))), 2))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "10 -0.0\n100 -0.41\n318 -3.01\n1000 -10.36\n10000 -29.95"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Inductor current",
+      "prompt": "A 230 V RMS, 50 Hz supply across a 0.5 H inductor. Print the RMS current (A), rounded to 4 decimals.",
+      "requirements": [
+        "Prints `1.4642`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nprint(round(230 / (2 * math.pi * 50 * 0.5), 4))\n",
+      "uses": [
+        "m330.phasors"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `1.4642`",
+          "expect": "1.4642"
+        }
+      ],
+      "hints": [
+        "V/(ωL)."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a phasor?",
+      "back": "The complex amplitude of a sinusoid at a fixed frequency; circuits then obey V = IZ."
+    }
+  ]
+}

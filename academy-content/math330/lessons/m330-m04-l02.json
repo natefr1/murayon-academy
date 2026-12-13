@@ -1,0 +1,283 @@
+{
+  "id": "m330-m04-l02",
+  "course": "math330",
+  "module": "m330-m04",
+  "title": "Feedback and PID control",
+  "minutes": 22,
+  "lang": "python",
+  "teaches": [
+    "m330.feedback"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Closing the loop",
+      "body": "Measure the output, compare with the setpoint, act on the error e = r − y:\n\nu = K_p e + K_i ∫e dt + K_d de/dt\n\n- P: reacts to present error (alone often leaves a steady-state offset)\n- I: removes steady-state error (too much → overshoot, oscillation)\n- D: damps by reacting to the trend (amplifies noise)\n\nThermostats, cruise control, drones and motor drives all run some version of PID."
+    },
+    {
+      "type": "read",
+      "title": "PID on a first-order plant",
+      "lines": [
+        {
+          "code": "def simulate(Kp, Ki, Kd, T=10.0, dt=0.001):",
+          "explain": ""
+        },
+        {
+          "code": "    y, integ, prev_e = 0.0, 0.0, 1.0",
+          "explain": ""
+        },
+        {
+          "code": "    tau, out = 1.0, []",
+          "explain": ""
+        },
+        {
+          "code": "    for k in range(int(T / dt)):",
+          "explain": ""
+        },
+        {
+          "code": "        e = 1.0 - y",
+          "explain": ""
+        },
+        {
+          "code": "        integ += e * dt",
+          "explain": ""
+        },
+        {
+          "code": "        u = Kp * e + Ki * integ + Kd * (e - prev_e) / dt",
+          "explain": ""
+        },
+        {
+          "code": "        prev_e = e",
+          "explain": ""
+        },
+        {
+          "code": "        y += (u - y) / tau * dt",
+          "explain": ""
+        },
+        {
+          "code": "        out.append(y)",
+          "explain": ""
+        },
+        {
+          "code": "    return round(max(out), 3), round(out[-1], 4)",
+          "explain": ""
+        },
+        {
+          "code": "print(simulate(2, 0, 0), simulate(2, 2, 0), simulate(2, 2, 0.1))",
+          "explain": ""
+        }
+      ],
+      "output": "(0.667, 0.6667) (1.0, 1.0) (1.004, 1.0)"
+    },
+    {
+      "type": "teach",
+      "title": "Tuning and practicalities",
+      "body": "Start with P, raise until it responds briskly; add I to remove offset; add a little D to reduce overshoot.\n\nReal controllers need: output limits, **anti-windup** (stop integrating while saturated), filtered derivative, and a fixed sample rate."
+    },
+    {
+      "type": "read",
+      "title": "Integral windup",
+      "lines": [
+        {
+          "code": "def run(antiwindup):",
+          "explain": ""
+        },
+        {
+          "code": "    y, integ, dt = 0.0, 0.0, 0.01",
+          "explain": ""
+        },
+        {
+          "code": "    peak = 0.0",
+          "explain": ""
+        },
+        {
+          "code": "    for _ in range(2000):",
+          "explain": ""
+        },
+        {
+          "code": "        e = 1.0 - y",
+          "explain": ""
+        },
+        {
+          "code": "        u_raw = 1.0 * e + 3.0 * integ",
+          "explain": ""
+        },
+        {
+          "code": "        u = max(-0.5, min(0.5, u_raw))",
+          "explain": "actuator limit"
+        },
+        {
+          "code": "        if not antiwindup or u == u_raw:",
+          "explain": ""
+        },
+        {
+          "code": "            integ += e * dt",
+          "explain": ""
+        },
+        {
+          "code": "        y += (u - 0.1 * y) * dt",
+          "explain": ""
+        },
+        {
+          "code": "        peak = max(peak, y)",
+          "explain": ""
+        },
+        {
+          "code": "    return round(peak, 3)",
+          "explain": ""
+        },
+        {
+          "code": "print(run(False), run(True))",
+          "explain": ""
+        }
+      ],
+      "output": "1.72 1.129"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Steady-state output with P only: K_p = 2, plant gain 1",
+          "answer": 0.6666666667,
+          "tol": 0.0001,
+          "method": "K_p/(1 + K_p)."
+        },
+        {
+          "q": "Steady-state error with P only, K_p = 9",
+          "answer": 0.1,
+          "tol": 0,
+          "method": "1/(1 + K_p)."
+        },
+        {
+          "q": "Steady-state error with integral action",
+          "answer": 0.0,
+          "tol": 0,
+          "method": "The integral removes it."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which term removes steady-state error?",
+          "options": [
+            "Integral",
+            "Derivative"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Anti-windup prevents...",
+          "options": [
+            "the integral growing while the actuator is saturated",
+            "noise"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Cruise control",
+      "goal": "```\n(24.695, 24.695) (25.44, 25.0)\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m330.feedback"
+      ],
+      "steps": [
+        {
+          "goal": "A car: m dv/dt = u − 0.5·c·v² with force limited to ±4000 N",
+          "why": "",
+          "hint": "",
+          "line": "m, c = 1200.0, 0.8\ndef cruise(Kp, Ki, target=25.0, T=60.0, dt=0.01):\n    v, integ, peak = 20.0, 0.0, 0.0\n    for _ in range(int(T / dt)):\n        e = target - v\n        u = max(-4000.0, min(4000.0, Kp * e + Ki * integ))\n        if abs(u) < 4000.0:\n            integ += e * dt\n        v += (u - 0.5 * c * v * v) / m * dt\n        peak = max(peak, v)\n    return round(peak, 3), round(v, 3)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "m,\\s+c\\s+=\\s+1200\\.0,\\s+0\\.8",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Responses with two tunings",
+          "why": "",
+          "hint": "",
+          "line": "print(cruise(800, 0), cruise(800, 120))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "(24.695, 24.695) (25.44, 25.0)"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "P controller offset",
+      "prompt": "A plant with gain 4 under proportional control K_p = 3 tracks a setpoint of 10. Print the steady-state output (K·K_p/(1 + K·K_p) × setpoint), rounded to 4 decimals.",
+      "requirements": [
+        "Prints `9.2308`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(round(4 * 3 / (1 + 4 * 3) * 10, 4))\n",
+      "uses": [
+        "m330.feedback"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `9.2308`",
+          "expect": "9.2308"
+        }
+      ],
+      "hints": [
+        "Closed-loop gain."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Roles of P, I and D?",
+      "back": "P reacts to error, I removes steady-state offset, D damps by reacting to the error’s trend."
+    }
+  ]
+}

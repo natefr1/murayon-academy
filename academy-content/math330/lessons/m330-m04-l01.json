@@ -1,0 +1,241 @@
+{
+  "id": "m330-m04-l01",
+  "course": "math330",
+  "module": "m330-m04",
+  "title": "Transfer functions and responses",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m330.transfer"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Systems as G(s)",
+      "body": "A linear system's transfer function G(s) = Y(s)/U(s) (MATH300). Standard forms:\n\n- First-order: G = K/(τs + 1). Step response K(1 − e^{−t/τ}), 63% at t = τ.\n- Second-order: G = Kω_n²/(s² + 2ζω_n s + ω_n²). ζ and ω_n set overshoot and speed.\n\nOvershoot % = 100 e^{−ζπ/√(1 − ζ²)}; settling time ≈ 4/(ζω_n)."
+    },
+    {
+      "type": "read",
+      "title": "Second-order step response",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "wn, zeta = 10.0, 0.3",
+          "explain": ""
+        },
+        {
+          "code": "y, v, dt, peak = 0.0, 0.0, 1e-4, 0.0",
+          "explain": ""
+        },
+        {
+          "code": "for _ in range(int(3 / dt)):",
+          "explain": ""
+        },
+        {
+          "code": "    a = wn ** 2 * (1 - y) - 2 * zeta * wn * v",
+          "explain": ""
+        },
+        {
+          "code": "    v += a * dt",
+          "explain": ""
+        },
+        {
+          "code": "    y += v * dt",
+          "explain": ""
+        },
+        {
+          "code": "    peak = max(peak, y)",
+          "explain": ""
+        },
+        {
+          "code": "print(round((peak - 1) * 100, 2), round(100 * math.exp(-zeta * math.pi / math.sqrt(1 - zeta ** 2)), 2))",
+          "explain": ""
+        }
+      ],
+      "output": "37.23 37.23"
+    },
+    {
+      "type": "teach",
+      "title": "Frequency response",
+      "body": "Substitute s = iω: |G(iω)| is the gain, arg G(iω) the phase at frequency ω. Bode plots show both on log scales; engineers read stability margins from them."
+    },
+    {
+      "type": "read",
+      "title": "Gain of a first-order system",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "K, tau = 2.0, 0.1",
+          "explain": ""
+        },
+        {
+          "code": "for w in (1, 10, 100):",
+          "explain": ""
+        },
+        {
+          "code": "    G = K / (1j * w * tau + 1)",
+          "explain": ""
+        },
+        {
+          "code": "    print(w, round(abs(G), 4), round(math.degrees(math.atan2(G.imag, G.real)), 1))",
+          "explain": ""
+        }
+      ],
+      "output": "1 1.9901 -5.7\n10 1.4142 -45.0\n100 0.199 -84.3"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Overshoot (%, two decimals) for ζ = 0.3",
+          "answer": 37.2326104927,
+          "tol": 0.005,
+          "unit": "%",
+          "method": "e^{−ζπ/√(1 − ζ²)}."
+        },
+        {
+          "q": "Settling time (s, four decimals): ζ = 0.3, ω_n = 10",
+          "answer": 1.3333333333,
+          "tol": 0.0001,
+          "unit": "s",
+          "method": "4/(ζω_n)."
+        },
+        {
+          "q": "First-order step response fraction (four decimals) at t = τ",
+          "answer": 0.6321205588,
+          "tol": 0.0001,
+          "method": "1 − e⁻¹."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Lower ζ (less damping) gives...",
+          "options": [
+            "more overshoot",
+            "less overshoot"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "|G(iω)| is the...",
+          "options": [
+            "gain at frequency ω",
+            "time constant"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Design for overshoot",
+      "goal": "```\n[0.4559, 0.5912, 0.6901, 0.8261]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m330.transfer"
+      ],
+      "steps": [
+        {
+          "goal": "ζ needed for a target overshoot: ζ = −ln(OS)/√(π² + ln²(OS))",
+          "why": "",
+          "hint": "",
+          "line": "import math\nzeta_for = lambda os: -math.log(os) / math.sqrt(math.pi ** 2 + math.log(os) ** 2)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "ζ for 20%, 10%, 5%, 1% overshoot",
+          "why": "",
+          "hint": "",
+          "line": "print([round(zeta_for(o), 4) for o in (0.2, 0.1, 0.05, 0.01)])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[0.4559, 0.5912, 0.6901, 0.8261]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Natural frequency",
+      "prompt": "A system has G = 25/(s² + 4s + 25). Print ω_n and ζ.",
+      "requirements": [
+        "Prints `5.0 0.4`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nwn = math.sqrt(25)\nprint(wn, 4 / (2 * wn))\n",
+      "uses": [
+        "m330.transfer"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `5.0 0.4`",
+          "expect": "5.0 0.4"
+        }
+      ],
+      "hints": [
+        "Match s² + 2ζω_n s + ω_n²."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "First-order step response?",
+      "back": "K(1 − e^{−t/τ}), reaching 63% at one time constant."
+    }
+  ]
+}

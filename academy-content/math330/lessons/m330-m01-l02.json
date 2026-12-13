@@ -1,0 +1,237 @@
+{
+  "id": "m330-m01-l02",
+  "course": "math330",
+  "module": "m330-m01",
+  "title": "Error propagation",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m330.uncertainty"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "How measurement uncertainty spreads",
+      "body": "For f(x, y, …) with independent uncertainties:\n\nσ_f² ≈ (∂f/∂x)²σ_x² + (∂f/∂y)²σ_y² + …\n\nShortcuts: for products and quotients, **relative** uncertainties add in quadrature; for powers, multiply the relative uncertainty by the exponent.\n\nReport results like 9.81 ± 0.05 m/s², with sensible significant figures."
+    },
+    {
+      "type": "read",
+      "title": "Density from mass and volume",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "m, sm = 152.3, 0.1",
+          "explain": "g"
+        },
+        {
+          "code": "V, sV = 19.4, 0.2",
+          "explain": "cm³"
+        },
+        {
+          "code": "rho = m / V",
+          "explain": ""
+        },
+        {
+          "code": "rel = math.sqrt((sm / m) ** 2 + (sV / V) ** 2)",
+          "explain": ""
+        },
+        {
+          "code": "print(round(rho, 3), round(rho * rel, 3))",
+          "explain": ""
+        }
+      ],
+      "output": "7.851 0.081"
+    },
+    {
+      "type": "teach",
+      "title": "Monte Carlo propagation",
+      "body": "When the formula is complicated or uncertainties are large, simulate: sample each input from its distribution, compute f many times, take the spread. It also handles correlated inputs and nonlinear effects."
+    },
+    {
+      "type": "read",
+      "title": "g from a pendulum: formula vs simulation",
+      "lines": [
+        {
+          "code": "import math, random, statistics as st",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(1)",
+          "explain": ""
+        },
+        {
+          "code": "L, sL, T, sT = 1.000, 0.002, 2.006, 0.004",
+          "explain": ""
+        },
+        {
+          "code": "g = 4 * math.pi ** 2 * L / T ** 2",
+          "explain": ""
+        },
+        {
+          "code": "sg = g * math.sqrt((sL / L) ** 2 + (2 * sT / T) ** 2)",
+          "explain": ""
+        },
+        {
+          "code": "sims = [4 * math.pi ** 2 * random.gauss(L, sL) / random.gauss(T, sT) ** 2 for _ in range(100000)]",
+          "explain": ""
+        },
+        {
+          "code": "print(round(g, 4), round(sg, 4), round(st.stdev(sims), 4))",
+          "explain": ""
+        }
+      ],
+      "output": "9.8107 0.0438 0.0438"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Relative uncertainty (%) of x² if x has 2%",
+          "answer": 4.0,
+          "tol": 0,
+          "unit": "%",
+          "method": "Exponent × 2%."
+        },
+        {
+          "q": "Relative uncertainty (%, three decimals) of a product with 3% and 4%",
+          "answer": 5.0,
+          "tol": 0.0005,
+          "unit": "%",
+          "method": "√(9 + 16)."
+        },
+        {
+          "q": "Uncertainty of x + y: σ_x = 0.3, σ_y = 0.4",
+          "answer": 0.5,
+          "tol": 0,
+          "method": "Quadrature."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Independent relative uncertainties of a product combine...",
+          "options": [
+            "in quadrature",
+            "by simple addition always"
+          ],
+          "answer": 0,
+          "why": "Simple addition gives a worst case."
+        },
+        {
+          "q": "When formulas get complicated, propagate uncertainty by...",
+          "options": [
+            "Monte Carlo simulation",
+            "ignoring it"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Uncertainty calculator",
+      "goal": "```\n12.25 0.3553\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m330.uncertainty"
+      ],
+      "steps": [
+        {
+          "goal": "General first-order propagation with numerical partials",
+          "why": "",
+          "hint": "",
+          "line": "import math\ndef propagate(f, xs, sigmas, h=1e-6):\n    total = 0.0\n    for i in range(len(xs)):\n        up = list(xs)\n        dn = list(xs)\n        up[i] += h\n        dn[i] -= h\n        total += ((f(*up) - f(*dn)) / (2 * h) * sigmas[i]) ** 2\n    return f(*xs), math.sqrt(total)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Kinetic energy ½mv² with m = 2.00 ± 0.01 kg, v = 3.50 ± 0.05 m/s",
+          "why": "",
+          "hint": "",
+          "line": "val, err = propagate(lambda m, v: 0.5 * m * v * v, [2.0, 3.5], [0.01, 0.05])\nprint(round(val, 4), round(err, 4))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "12.25 0.3553"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Resistance",
+      "prompt": "V = 12.0 ± 0.1 V, I = 2.00 ± 0.03 A. Print R = V/I and its uncertainty (relative in quadrature), rounded to 3 decimals.",
+      "requirements": [
+        "Prints `6.0 0.103`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nR = 12.0 / 2.0\nprint(round(R, 3), round(R * math.sqrt((0.1 / 12) ** 2 + (0.03 / 2) ** 2), 3))\n",
+      "uses": [
+        "m330.uncertainty"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `6.0 0.103`",
+          "expect": "6.0 0.103"
+        }
+      ],
+      "hints": [
+        "Relative uncertainties in quadrature."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Propagation formula?",
+      "back": "σ_f² ≈ Σ(∂f/∂xᵢ)²σᵢ² for independent inputs."
+    }
+  ]
+}

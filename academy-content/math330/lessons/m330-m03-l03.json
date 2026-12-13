@@ -1,0 +1,248 @@
+{
+  "id": "m330-m03-l03",
+  "course": "math330",
+  "module": "m330-m03",
+  "title": "Spectral analysis and filtering",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m330.spectral"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Working in the frequency domain",
+      "body": "Filtering by spectrum: FFT, zero (or scale) unwanted bins, inverse FFT. Convolution in time = multiplication in frequency.\n\nPractical issues:\n- **Leakage**: non-integer cycles smear peaks; apply a window (Hann)\n- **Resolution**: f_s/N, so record longer for finer detail\n- Removing mains hum (50/60 Hz) or isolating a machine's vibration frequency"
+    },
+    {
+      "type": "read",
+      "title": "Removing hum by zeroing bins",
+      "lines": [
+        {
+          "code": "import cmath, math",
+          "explain": ""
+        },
+        {
+          "code": "N, fs = 256, 256.0",
+          "explain": ""
+        },
+        {
+          "code": "x = [math.sin(2 * math.pi * 10 * n / fs) + 0.8 * math.sin(2 * math.pi * 60 * n / fs) for n in range(N)]",
+          "explain": ""
+        },
+        {
+          "code": "X = [sum(x[n] * cmath.exp(-2j * math.pi * k * n / N) for n in range(N)) for k in range(N)]",
+          "explain": ""
+        },
+        {
+          "code": "for k in (60, N - 60):",
+          "explain": ""
+        },
+        {
+          "code": "    X[k] = 0",
+          "explain": ""
+        },
+        {
+          "code": "y = [sum(X[k] * cmath.exp(2j * math.pi * k * n / N) for k in range(N)).real / N for n in range(N)]",
+          "explain": ""
+        },
+        {
+          "code": "clean = [math.sin(2 * math.pi * 10 * n / fs) for n in range(N)]",
+          "explain": ""
+        },
+        {
+          "code": "print(round(max(abs(a - b) for a, b in zip(y, clean)), 9))",
+          "explain": ""
+        }
+      ],
+      "output": "0.0"
+    },
+    {
+      "type": "teach",
+      "title": "Windowing",
+      "body": "A Hann window w(n) = ½(1 − cos(2πn/(N − 1))) tapers the ends to zero, reducing leakage from a tone that doesn't fit an integer number of cycles."
+    },
+    {
+      "type": "read",
+      "title": "Leakage with and without a window",
+      "lines": [
+        {
+          "code": "import cmath, math",
+          "explain": ""
+        },
+        {
+          "code": "N = 64",
+          "explain": ""
+        },
+        {
+          "code": "x = [math.sin(2 * math.pi * 10.5 * n / N) for n in range(N)]",
+          "explain": "between bins"
+        },
+        {
+          "code": "w = [0.5 * (1 - math.cos(2 * math.pi * n / (N - 1))) for n in range(N)]",
+          "explain": ""
+        },
+        {
+          "code": "mag = lambda s: [abs(sum(s[n] * cmath.exp(-2j * math.pi * k * n / N) for n in range(N))) for k in range(N // 2)]",
+          "explain": ""
+        },
+        {
+          "code": "a, b = mag(x), mag([xi * wi for xi, wi in zip(x, w)])",
+          "explain": ""
+        },
+        {
+          "code": "print(round(a[20] / max(a), 4), round(b[20] / max(b), 4))",
+          "explain": "leakage 10 bins away"
+        }
+      ],
+      "output": "0.0462 0.0004"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Frequency resolution (Hz) of a 2-second recording",
+          "answer": 0.5,
+          "tol": 0,
+          "unit": "Hz",
+          "method": "1/T."
+        },
+        {
+          "q": "Hann window value at the middle (n = (N − 1)/2)",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "½(1 − cos π)."
+        },
+        {
+          "q": "Hann window value at n = 0",
+          "answer": 0.0,
+          "tol": 0,
+          "method": "½(1 − cos 0)."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Windowing reduces...",
+          "options": [
+            "spectral leakage",
+            "the sample rate"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Convolution in time equals...",
+          "options": [
+            "multiplication in frequency",
+            "addition in frequency"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Vibration diagnosis",
+      "goal": "```\n[25.0, 75.0]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m330.spectral"
+      ],
+      "steps": [
+        {
+          "goal": "A machine signal: 25 Hz shaft, 75 Hz bearing tone, noise",
+          "why": "",
+          "hint": "",
+          "line": "import cmath, math, random\nrandom.seed(2)\nfs, N = 512, 512\nx = [math.sin(2 * math.pi * 25 * n / fs) + 0.3 * math.sin(2 * math.pi * 75 * n / fs) + random.gauss(0, 0.3) for n in range(N)]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+cmath,\\s+math,\\s+random",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "The two strongest frequencies",
+          "why": "",
+          "hint": "",
+          "line": "mags = [(abs(sum(x[n] * cmath.exp(-2j * math.pi * k * n / N) for n in range(N))), k * fs / N) for k in range(1, N // 2)]\nprint(sorted(f for _, f in sorted(mags, reverse=True)[:2]))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[25.0, 75.0]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Moving average as a filter",
+      "prompt": "A 4-point moving average has gain |Σₙ e^{−iωn}|/4 (n = 0..3). Print it at ω = π/2 (a quarter of the sample rate), rounded to 6 decimals.",
+      "requirements": [
+        "Prints `0.0`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import cmath, math\nw = math.pi / 2\nprint(round(abs(sum(cmath.exp(-1j * w * n) for n in range(4))) / 4, 6))\n",
+      "uses": [
+        "m330.spectral"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.0`",
+          "expect": "0.0"
+        }
+      ],
+      "hints": [
+        "The four phasors cancel."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you filter in the frequency domain?",
+      "back": "Transform, scale or zero unwanted bins, transform back; window first to reduce leakage."
+    }
+  ]
+}

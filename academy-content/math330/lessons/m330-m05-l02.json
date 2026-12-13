@@ -1,0 +1,250 @@
+{
+  "id": "m330-m05-l02",
+  "course": "math330",
+  "module": "m330-m05",
+  "title": "Tensors and stress",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m330.tensors"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Quantities with direction pairs",
+      "body": "A **tensor** (rank 2) relates two directions: stress σᵢⱼ is the force in direction j on a surface facing direction i. In 2D it's a symmetric matrix [[σ_x, τ], [τ, σ_y]].\n\nRotating axes transforms it as σ′ = RσRᵀ. Its eigenvalues are the **principal stresses** (maximum and minimum normal stress) and the eigenvectors their directions: where cracks start.\n\nOther tensors: inertia, strain, conductivity in anisotropic materials."
+    },
+    {
+      "type": "read",
+      "title": "Principal stresses",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "sx, sy, txy = 80.0, 20.0, 40.0",
+          "explain": "MPa"
+        },
+        {
+          "code": "c = (sx + sy) / 2",
+          "explain": ""
+        },
+        {
+          "code": "r = math.sqrt(((sx - sy) / 2) ** 2 + txy ** 2)",
+          "explain": ""
+        },
+        {
+          "code": "angle = 0.5 * math.degrees(math.atan2(2 * txy, sx - sy))",
+          "explain": ""
+        },
+        {
+          "code": "print(c + r, c - r, round(angle, 3), r)",
+          "explain": "σ1, σ2, direction, max shear"
+        }
+      ],
+      "output": "100.0 0.0 26.565 50.0"
+    },
+    {
+      "type": "teach",
+      "title": "Rotating a stress state",
+      "body": "The same physical stress looks different in rotated axes, but invariants don't change: trace (σ_x + σ_y) and determinant. Mohr's circle is a picture of this transformation."
+    },
+    {
+      "type": "read",
+      "title": "Rotation preserves invariants",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "S = [[80.0, 40.0], [40.0, 20.0]]",
+          "explain": ""
+        },
+        {
+          "code": "t = math.radians(25)",
+          "explain": ""
+        },
+        {
+          "code": "R = [[math.cos(t), -math.sin(t)], [math.sin(t), math.cos(t)]]",
+          "explain": ""
+        },
+        {
+          "code": "mm = lambda A, B: [[sum(A[i][k] * B[k][j] for k in range(2)) for j in range(2)] for i in range(2)]",
+          "explain": ""
+        },
+        {
+          "code": "RT = [[R[0][0], R[1][0]], [R[0][1], R[1][1]]]",
+          "explain": ""
+        },
+        {
+          "code": "S2 = mm(mm(R, S), RT)",
+          "explain": ""
+        },
+        {
+          "code": "tr = lambda A: A[0][0] + A[1][1]",
+          "explain": ""
+        },
+        {
+          "code": "det = lambda A: A[0][0] * A[1][1] - A[0][1] * A[1][0]",
+          "explain": ""
+        },
+        {
+          "code": "print([[round(v, 3) for v in row] for row in S2], round(tr(S2), 6), round(det(S2), 6))",
+          "explain": ""
+        }
+      ],
+      "output": "[[38.642, 48.693], [48.693, 61.358]] 100.0 0.0"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "σ₁ for σ_x = 80, σ_y = 20, τ = 40 MPa",
+          "answer": 100.0,
+          "tol": 0,
+          "unit": "MPa",
+          "method": "c + r = 50 + 50."
+        },
+        {
+          "q": "σ₂ for the same state",
+          "answer": 0.0,
+          "tol": 0,
+          "unit": "MPa",
+          "method": "c − r."
+        },
+        {
+          "q": "Max in-plane shear for that state",
+          "answer": 50.0,
+          "tol": 0,
+          "unit": "MPa",
+          "method": "r."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Principal stresses are the stress tensor’s...",
+          "options": [
+            "eigenvalues",
+            "diagonal entries in any frame"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Under rotation of axes, the trace...",
+          "options": [
+            "stays the same",
+            "changes"
+          ],
+          "answer": 0,
+          "why": "It is an invariant."
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Von Mises check",
+      "goal": "```\n(80, 20, 40) 100.0 2.5\n(150, -50, 60) 208.09 1.201\n(200, 100, 90) 233.02 1.073\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m330.tensors"
+      ],
+      "steps": [
+        {
+          "goal": "Equivalent stress for a 2D state: √(σ₁² − σ₁σ₂ + σ₂²)",
+          "why": "",
+          "hint": "",
+          "line": "import math\ndef von_mises(sx, sy, txy):\n    c = (sx + sy) / 2\n    r = math.sqrt(((sx - sy) / 2) ** 2 + txy ** 2)\n    s1, s2 = c + r, c - r\n    return math.sqrt(s1 * s1 - s1 * s2 + s2 * s2)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Safety factor against a 250 MPa yield strength for three load cases",
+          "why": "",
+          "hint": "",
+          "line": "for case in [(80, 20, 40), (150, -50, 60), (200, 100, 90)]:\n    vm = von_mises(*case)\n    print(case, round(vm, 2), round(250 / vm, 3))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "(80, 20, 40) 100.0 2.5\n(150, -50, 60) 208.09 1.201\n(200, 100, 90) 233.02 1.073"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Mohr centre and radius",
+      "prompt": "For σ_x = 120, σ_y = −40, τ = 60 MPa, print the Mohr circle centre and radius.",
+      "requirements": [
+        "Prints `40.0 100.0`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nprint((120 - 40) / 2, math.sqrt(((120 + 40) / 2) ** 2 + 60 ** 2))\n",
+      "uses": [
+        "m330.tensors"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `40.0 100.0`",
+          "expect": "40.0 100.0"
+        }
+      ],
+      "hints": [
+        "c = (σ_x + σ_y)/2, r = √(((σ_x − σ_y)/2)² + τ²)."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What are principal stresses?",
+      "back": "The eigenvalues of the stress tensor: the maximum and minimum normal stresses, on planes with no shear."
+    }
+  ]
+}

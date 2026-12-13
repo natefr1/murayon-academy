@@ -1,0 +1,244 @@
+{
+  "id": "m330-m03-l02",
+  "course": "math330",
+  "module": "m330-m03",
+  "title": "The discrete Fourier transform",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m330.dft"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Spectra of sampled data",
+      "body": "X_k = Σₙ xₙ e^{−2πikn/N}, k = 0…N − 1. Bin k corresponds to frequency k·f_s/N. For real signals, bins above N/2 mirror those below.\n\nDirect computation costs N²; the **FFT** costs N log₂ N: for N = 1,048,576 that's ~50,000× faster.\n\nAmplitude of a sinusoid A cos(2πf₀t) in bin k: |X_k| = AN/2."
+    },
+    {
+      "type": "read",
+      "title": "A DFT from scratch",
+      "lines": [
+        {
+          "code": "import cmath, math",
+          "explain": ""
+        },
+        {
+          "code": "N, fs = 64, 64.0",
+          "explain": ""
+        },
+        {
+          "code": "x = [3 * math.cos(2 * math.pi * 5 * n / fs) + math.sin(2 * math.pi * 12 * n / fs) for n in range(N)]",
+          "explain": ""
+        },
+        {
+          "code": "X = [sum(x[n] * cmath.exp(-2j * math.pi * k * n / N) for n in range(N)) for k in range(N // 2)]",
+          "explain": ""
+        },
+        {
+          "code": "print([(k, round(abs(v) * 2 / N, 3)) for k, v in enumerate(X) if abs(v) > 1e-6])",
+          "explain": ""
+        }
+      ],
+      "output": "[(5, 3.0), (12, 1.0)]"
+    },
+    {
+      "type": "teach",
+      "title": "The FFT idea",
+      "body": "Split the sum into even and odd samples: two half-size DFTs, combined with \"twiddle factors\". Recurse. It needs N to be a power of two in the simplest version."
+    },
+    {
+      "type": "read",
+      "title": "A recursive FFT",
+      "lines": [
+        {
+          "code": "import cmath, math",
+          "explain": ""
+        },
+        {
+          "code": "def fft(x):",
+          "explain": ""
+        },
+        {
+          "code": "    n = len(x)",
+          "explain": ""
+        },
+        {
+          "code": "    if n == 1:",
+          "explain": ""
+        },
+        {
+          "code": "        return x",
+          "explain": ""
+        },
+        {
+          "code": "    even, odd = fft(x[0::2]), fft(x[1::2])",
+          "explain": ""
+        },
+        {
+          "code": "    tw = [cmath.exp(-2j * math.pi * k / n) * odd[k] for k in range(n // 2)]",
+          "explain": ""
+        },
+        {
+          "code": "    return [even[k] + tw[k] for k in range(n // 2)] + [even[k] - tw[k] for k in range(n // 2)]",
+          "explain": ""
+        },
+        {
+          "code": "x = [math.cos(2 * math.pi * 3 * n / 16) for n in range(16)]",
+          "explain": ""
+        },
+        {
+          "code": "print([round(abs(v), 3) for v in fft(x)])",
+          "explain": ""
+        }
+      ],
+      "output": "[0.0, 0.0, 0.0, 8.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 8.0, 0.0, 0.0]"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Bin spacing (Hz): f_s = 1000, N = 250",
+          "answer": 4.0,
+          "tol": 0,
+          "unit": "Hz",
+          "method": "f_s/N."
+        },
+        {
+          "q": "|X_k| of 3cos at an exact bin with N = 64",
+          "answer": 96.0,
+          "tol": 0,
+          "method": "AN/2."
+        },
+        {
+          "q": "Speed-up N²/(N log₂ N) for N = 1024 (two decimals)",
+          "answer": 102.4,
+          "tol": 0.005,
+          "method": "N/log₂N."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "For real signals, the DFT is...",
+          "options": [
+            "symmetric (mirrored above N/2)",
+            "all zero above N/2"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "The FFT reduces cost from...",
+          "options": [
+            "N² to N log N",
+            "N to log N"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "FFT vs direct",
+      "goal": "```\nTrue\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m330.dft"
+      ],
+      "steps": [
+        {
+          "goal": "Recursive FFT and direct DFT",
+          "why": "",
+          "hint": "",
+          "line": "import cmath, math, random\ndef fft(x):\n    n = len(x)\n    if n == 1:\n        return x\n    e, o = fft(x[0::2]), fft(x[1::2])\n    t = [cmath.exp(-2j * math.pi * k / n) * o[k] for k in range(n // 2)]\n    return [e[k] + t[k] for k in range(n // 2)] + [e[k] - t[k] for k in range(n // 2)]\ndft = lambda x: [sum(x[n] * cmath.exp(-2j * math.pi * k * n / len(x)) for n in range(len(x))) for k in range(len(x))]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+cmath,\\s+math,\\s+random",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "They agree on random data",
+          "why": "",
+          "hint": "",
+          "line": "random.seed(1)\nx = [random.gauss(0, 1) for _ in range(128)]\nprint(max(abs(a - b) for a, b in zip(fft(x), dft(x))) < 1e-9)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "True"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Bin of a tone",
+      "prompt": "A 440 Hz tone sampled at 8000 Hz with N = 800. Print the bin index where it appears.",
+      "requirements": [
+        "Prints `44`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(440 * 800 // 8000)\n",
+      "uses": [
+        "m330.dft"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `44`",
+          "expect": "44"
+        }
+      ],
+      "hints": [
+        "k = f·N/f_s."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "DFT bin frequency?",
+      "back": "Bin k corresponds to k·f_s/N."
+    }
+  ]
+}
