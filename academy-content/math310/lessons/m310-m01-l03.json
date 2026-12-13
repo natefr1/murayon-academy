@@ -1,0 +1,231 @@
+{
+  "id": "m310-m01-l03",
+  "course": "math310",
+  "module": "m310-m01",
+  "title": "Error propagation and stability",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m310.error-prop"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "How errors grow",
+      "body": "Relative errors add under multiplication and division. Under subtraction they can explode (cancellation).\n\n**Condition number** of a problem: how much output error per unit of input error. For f(x): κ = |x f′(x)/f(x)|. Ill-conditioned problems amplify any error, whatever the algorithm.\n\nAn algorithm is **stable** if it doesn't add much error beyond what the problem's conditioning forces."
+    },
+    {
+      "type": "read",
+      "title": "Condition numbers of functions",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "kappa = lambda f, fp, x: abs(x * fp(x) / f(x))",
+          "explain": ""
+        },
+        {
+          "code": "print(round(kappa(math.sqrt, lambda x: 0.5 / math.sqrt(x), 4.0), 3))",
+          "explain": "well conditioned"
+        },
+        {
+          "code": "print(round(kappa(lambda x: x - 1, lambda x: 1.0, 1.000001), 1))",
+          "explain": "near 1: terrible"
+        }
+      ],
+      "output": "0.5\n1000001.0"
+    },
+    {
+      "type": "teach",
+      "title": "An unstable recurrence",
+      "body": "Iₙ = ∫₀¹ xⁿeˣ⁻¹ dx satisfies Iₙ = 1 − nIₙ₋₁. Running it forward multiplies the initial rounding error by n!: garbage by n = 20. Running it **backward** (Iₙ₋₁ = (1 − Iₙ)/n) divides the error instead."
+    },
+    {
+      "type": "read",
+      "title": "Forward vs backward",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "I = 1 - 1 / math.e",
+          "explain": "I_0"
+        },
+        {
+          "code": "for n in range(1, 21):",
+          "explain": ""
+        },
+        {
+          "code": "    I = 1 - n * I",
+          "explain": ""
+        },
+        {
+          "code": "J = 0.0",
+          "explain": "a rough guess at I_40, refined going down"
+        },
+        {
+          "code": "for n in range(40, 20, -1):",
+          "explain": ""
+        },
+        {
+          "code": "    J = (1 - J) / n",
+          "explain": ""
+        },
+        {
+          "code": "print(I, J)",
+          "explain": ""
+        }
+      ],
+      "output": "-30.19239488558378 0.045544884075818054"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Condition number of √x (any x > 0)",
+          "answer": 0.5,
+          "tol": 0,
+          "method": "x·(1/(2√x))/√x."
+        },
+        {
+          "q": "Relative error of a product if inputs have 1% and 2% errors (in %)",
+          "answer": 3.0,
+          "tol": 0,
+          "method": "Relative errors add."
+        },
+        {
+          "q": "Error amplification of forward recurrence after 5 steps (5!)",
+          "answer": 120.0,
+          "tol": 0,
+          "method": "Multiplied by n each step."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "An ill-conditioned problem...",
+          "options": [
+            "amplifies input errors for any algorithm",
+            "is caused by a bad algorithm"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "A stable algorithm...",
+          "options": [
+            "adds little error beyond the conditioning",
+            "has no rounding"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Interval arithmetic",
+      "goal": "```\n[29.2306, 29.7706]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m310.error-prop"
+      ],
+      "steps": [
+        {
+          "goal": "Track lower and upper bounds through a calculation",
+          "why": "",
+          "hint": "",
+          "line": "def mul(a, b):\n    ps = [a[0] * b[0], a[0] * b[1], a[1] * b[0], a[1] * b[1]]\n    return (min(ps), max(ps))\ndef add(a, b):\n    return (a[0] + b[0], a[1] + b[1])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "def\\s+mul\\(a,\\s+b\\):",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Area ± error of a 4.0 ± 0.02 by 7.0 ± 0.03 plate, plus a 1.5 ± 0.01 strip",
+          "why": "",
+          "hint": "",
+          "line": "A = add(mul((3.98, 4.02), (6.97, 7.03)), (1.49, 1.51))\nprint([round(v, 4) for v in A])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[29.2306, 29.7706]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Propagated error",
+      "prompt": "Power P = V²/R with V = 12.0 ± 1% and R = 6.0 ± 2%. Print the worst-case relative error of P in percent (2·1 + 2).",
+      "requirements": [
+        "Prints `4`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(2 * 1 + 2)\n",
+      "uses": [
+        "m310.error-prop"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `4`",
+          "expect": "4"
+        }
+      ],
+      "hints": [
+        "Squaring doubles a relative error."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Condition number?",
+      "back": "How much a problem amplifies relative input errors: κ = |x f′(x)/f(x)|."
+    }
+  ]
+}

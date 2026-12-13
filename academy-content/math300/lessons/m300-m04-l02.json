@@ -1,0 +1,229 @@
+{
+  "id": "m300-m04-l02",
+  "course": "math300",
+  "module": "m300-m04",
+  "title": "Laplace transforms",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m300.laplace"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Turning calculus into algebra",
+      "body": "L{f}(s) = ∫₀^∞ e^{−st} f(t) dt.\n\nKey pairs: L{1} = 1/s, L{e^{at}} = 1/(s − a), L{sin ωt} = ω/(s² + ω²), L{cos ωt} = s/(s² + ω²), L{t} = 1/s².\n\nAnd the magic: **L{f′} = sF(s) − f(0)**. Derivatives become multiplication by s; differential equations become algebra."
+    },
+    {
+      "type": "read",
+      "title": "Checking a transform numerically",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "s, a = 2.0, -1.0",
+          "explain": ""
+        },
+        {
+          "code": "n, T = 200_000, 40.0",
+          "explain": ""
+        },
+        {
+          "code": "dt = T / n",
+          "explain": ""
+        },
+        {
+          "code": "num = sum(math.exp(-s * (i + 0.5) * dt) * math.exp(a * (i + 0.5) * dt) for i in range(n)) * dt",
+          "explain": ""
+        },
+        {
+          "code": "print(round(num, 6), round(1 / (s - a), 6))",
+          "explain": ""
+        }
+      ],
+      "output": "0.333333 0.333333"
+    },
+    {
+      "type": "teach",
+      "title": "Transfer functions",
+      "body": "For a system with zero initial conditions, output Y(s) = G(s) U(s). G(s) is the **transfer function**: an RC low-pass is 1/(RCs + 1); a mass-spring-damper 1/(ms² + cs + k).\n\nPoles (roots of the denominator) are the system's natural modes: their real parts set decay rates, imaginary parts oscillation frequencies."
+    },
+    {
+      "type": "read",
+      "title": "Poles of a mass-spring-damper",
+      "lines": [
+        {
+          "code": "import cmath",
+          "explain": ""
+        },
+        {
+          "code": "m, c, k = 1.0, 2.0, 26.0",
+          "explain": ""
+        },
+        {
+          "code": "d = cmath.sqrt(c * c - 4 * m * k)",
+          "explain": ""
+        },
+        {
+          "code": "print((-c + d) / (2 * m), (-c - d) / (2 * m))",
+          "explain": "decay rate 1, oscillation 5 rad/s"
+        }
+      ],
+      "output": "(-1+5j) (-1-5j)"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "L{e^{3t}} at s = 5",
+          "answer": 0.5,
+          "tol": 0,
+          "method": "1/(s − 3)."
+        },
+        {
+          "q": "L{sin 2t} at s = 0 (as a number)",
+          "answer": 0.5,
+          "tol": 0,
+          "method": "2/(0 + 4)."
+        },
+        {
+          "q": "L{t} at s = 2",
+          "answer": 0.25,
+          "tol": 0,
+          "method": "1/s²."
+        },
+        {
+          "q": "Imaginary part of the poles of s² + 2s + 26",
+          "answer": 5.0,
+          "tol": 0,
+          "method": "Roots −1 ± 5i."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "L{f′} =",
+          "options": [
+            "sF(s) − f(0)",
+            "F(s)/s"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Poles with negative real parts mean...",
+          "options": [
+            "decaying modes",
+            "growing modes"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Transform table checker",
+      "goal": "```\n0.15385 0.15385\n0.23077 0.23077\n0.11111 0.11111\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m300.laplace"
+      ],
+      "steps": [
+        {
+          "goal": "Numerical Laplace transform",
+          "why": "",
+          "hint": "",
+          "line": "import math\ndef laplace(f, s, T=60.0, n=200000):\n    dt = T / n\n    return sum(math.exp(-s * (i + 0.5) * dt) * f((i + 0.5) * dt) for i in range(n)) * dt",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Check sin, cos and t at s = 3",
+          "why": "",
+          "hint": "",
+          "line": "print(round(laplace(lambda t: math.sin(2 * t), 3), 5), round(2 / 13, 5))\nprint(round(laplace(lambda t: math.cos(2 * t), 3), 5), round(3 / 13, 5))\nprint(round(laplace(lambda t: t, 3), 5), round(1 / 9, 5))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "0.15385 0.15385\n0.23077 0.23077\n0.11111 0.11111"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Transfer function value",
+      "prompt": "For G(s) = 1/(0.5s + 1), print |G(jω)| at ω = 2 rad/s, rounded to 4 decimals.",
+      "requirements": [
+        "Prints `0.7071`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(round(abs(1 / (0.5 * 2j + 1)), 4))\n",
+      "uses": [
+        "m300.laplace"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.7071`",
+          "expect": "0.7071"
+        }
+      ],
+      "hints": [
+        "Substitute s = jω."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why use Laplace transforms?",
+      "back": "They turn derivatives into multiplication by s, so differential equations become algebra."
+    }
+  ]
+}

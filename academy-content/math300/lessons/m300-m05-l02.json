@@ -1,0 +1,218 @@
+{
+  "id": "m300-m05-l02",
+  "course": "math300",
+  "module": "m300-m05",
+  "title": "The wave equation",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m300.wave-eq"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Vibrating strings and pressure waves",
+      "body": "u_tt = c² u_xx. Any shape f(x − ct) + g(x + ct) solves it: two waves travelling at speed c in opposite directions (d'Alembert).\n\nOn a string fixed at both ends: modes sin(nπx/L)cos(nπct/L) with frequencies f_n = nc/(2L): the harmonics from PHY230.\n\nUnlike heat, waves don't smooth out: energy is conserved (without damping)."
+    },
+    {
+      "type": "read",
+      "title": "d'Alembert solution",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "c = 2.0",
+          "explain": ""
+        },
+        {
+          "code": "f = lambda x: math.exp(-x * x * 10)",
+          "explain": ""
+        },
+        {
+          "code": "u = lambda x, t: 0.5 * (f(x - c * t) + f(x + c * t))",
+          "explain": "a pulse splitting in two"
+        },
+        {
+          "code": "print([round(u(x / 2, 1.0), 3) for x in range(-6, 7, 2)])",
+          "explain": ""
+        }
+      ],
+      "output": "[0.0, 0.5, 0.0, 0.0, 0.0, 0.5, 0.0]"
+    },
+    {
+      "type": "teach",
+      "title": "Energy",
+      "body": "E = ½∫(u_t² + c²u_x²) dx stays constant: kinetic and potential energy trade places. A good numerical scheme should keep E nearly constant too."
+    },
+    {
+      "type": "read",
+      "title": "String harmonics",
+      "lines": [
+        {
+          "code": "T, mu, L = 80.0, 0.0005, 0.65",
+          "explain": ""
+        },
+        {
+          "code": "c = (T / mu) ** 0.5",
+          "explain": ""
+        },
+        {
+          "code": "print([round(n * c / (2 * L), 1) for n in range(1, 5)])",
+          "explain": ""
+        }
+      ],
+      "output": "[307.7, 615.4, 923.1, 1230.8]"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Wave speed c for T = 80 N, μ = 0.0005 kg/m",
+          "answer": 400.0,
+          "tol": 0,
+          "unit": "m/s",
+          "method": "√(T/μ)."
+        },
+        {
+          "q": "Second harmonic (Hz, one decimal) of a 0.65 m string with c = 400",
+          "answer": 615.3846153846,
+          "tol": 0.05,
+          "unit": "Hz",
+          "method": "nc/2L."
+        },
+        {
+          "q": "Distance (m) each half of a pulse travels in 3 s at c = 2",
+          "answer": 6.0,
+          "tol": 0,
+          "unit": "m",
+          "method": "ct."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "D'Alembert's solution is...",
+          "options": [
+            "two waves travelling in opposite directions",
+            "a decaying exponential"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "The undamped wave equation conserves...",
+          "options": [
+            "energy",
+            "temperature"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Plucked string",
+      "goal": "```\n0 0.998\n0.25 0.5\n0.5 0.0\n0.75 -0.5\n1.0 -0.998\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m300.wave-eq"
+      ],
+      "steps": [
+        {
+          "goal": "Triangle pluck at the middle as a Fourier sum",
+          "why": "",
+          "hint": "",
+          "line": "import math\nL, c = 1.0, 1.0\ncoef = lambda n: 8 / (n * math.pi) ** 2 * math.sin(n * math.pi / 2)\nu = lambda x, t: sum(coef(n) * math.sin(n * math.pi * x) * math.cos(n * math.pi * c * t) for n in range(1, 200))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Middle displacement over half a period",
+          "why": "",
+          "hint": "",
+          "line": "for t in (0, 0.25, 0.5, 0.75, 1.0):\n    print(t, round(u(0.5, t), 4))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "0 0.998\n0.25 0.5\n0.5 0.0\n0.75 -0.5\n1.0 -0.998"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Period",
+      "prompt": "A string with c = 300 m/s and L = 0.75 m: print the period (ms) of its fundamental, 2L/c in ms.",
+      "requirements": [
+        "Prints `5.0`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(2 * 0.75 / 300 * 1000)\n",
+      "uses": [
+        "m300.wave-eq"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `5.0`",
+          "expect": "5.0"
+        }
+      ],
+      "hints": [
+        "T = 1/f₁."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Wave equation solutions?",
+      "back": "Any f(x − ct) + g(x + ct); on a fixed string, modes with frequencies nc/(2L)."
+    }
+  ]
+}

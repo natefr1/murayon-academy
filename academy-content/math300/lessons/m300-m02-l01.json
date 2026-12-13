@@ -1,0 +1,239 @@
+{
+  "id": "m300-m02-l01",
+  "course": "math300",
+  "module": "m300-m02",
+  "title": "Euler's method",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m300.euler"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Step along the slope",
+      "body": "y_{n+1} = y_n + h f(t_n, y_n).\n\nError per step ~h², total error ~h: halving h halves the error (first-order). Simple but slow to converge; RK4 (MATH310) is fourth-order.\n\nEuler can also be **unstable**: for y′ = −ky it blows up if h > 2/k."
+    },
+    {
+      "type": "read",
+      "title": "Error halves when h halves",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "def euler(h):",
+          "explain": ""
+        },
+        {
+          "code": "    y, t = 1.0, 0.0",
+          "explain": ""
+        },
+        {
+          "code": "    while t < 1 - 1e-12:",
+          "explain": ""
+        },
+        {
+          "code": "        y += h * y",
+          "explain": ""
+        },
+        {
+          "code": "        t += h",
+          "explain": ""
+        },
+        {
+          "code": "    return y",
+          "explain": ""
+        },
+        {
+          "code": "for h in (0.1, 0.05, 0.025):",
+          "explain": ""
+        },
+        {
+          "code": "    print(h, round(abs(euler(h) - math.e), 5))",
+          "explain": ""
+        }
+      ],
+      "output": "0.1 0.12454\n0.05 0.06498\n0.025 0.03322"
+    },
+    {
+      "type": "teach",
+      "title": "Stiffness",
+      "body": "For y′ = −50y with h = 0.05 (> 2/50), Euler oscillates and explodes although the true solution decays to 0 smoothly. Fast-decaying modes force tiny steps: such equations are \"stiff\" and need implicit methods."
+    },
+    {
+      "type": "read",
+      "title": "Unstable Euler",
+      "lines": [
+        {
+          "code": "for h in (0.01, 0.05):",
+          "explain": ""
+        },
+        {
+          "code": "    y = 1.0",
+          "explain": ""
+        },
+        {
+          "code": "    for _ in range(10):",
+          "explain": ""
+        },
+        {
+          "code": "        y += h * (-50 * y)",
+          "explain": ""
+        },
+        {
+          "code": "    print(h, round(y, 4))",
+          "explain": ""
+        }
+      ],
+      "output": "0.01 0.001\n0.05 57.665"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "One Euler step for y′ = y from y = 1 with h = 0.1",
+          "answer": 1.1,
+          "tol": 0,
+          "method": "1 + 0.1·1."
+        },
+        {
+          "q": "Stability limit h for y′ = −50y",
+          "answer": 0.04,
+          "tol": 0,
+          "method": "2/k."
+        },
+        {
+          "q": "Error factor when h halves (Euler)",
+          "answer": 0.5,
+          "tol": 0,
+          "method": "First order."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Euler's method is...",
+          "options": [
+            "first-order accurate",
+            "fourth-order accurate"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Euler on y′ = −ky with h > 2/k...",
+          "options": [
+            "blows up",
+            "is more accurate"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Euler solver",
+      "goal": "```\n[-1.002, 0.0]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m300.euler"
+      ],
+      "steps": [
+        {
+          "goal": "General Euler for a system written as a function",
+          "why": "",
+          "hint": "",
+          "line": "def euler(f, y, t0, t1, h):\n    t = t0\n    while t < t1 - 1e-12:\n        y = [yi + h * di for yi, di in zip(y, f(t, y))]\n        t += h\n    return y",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "def\\s+euler\\(f,\\s+y,\\s+t0,\\s+t1,\\s+h\\):",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Solve y″ = −y as a system from (1, 0) to t = π",
+          "why": "",
+          "hint": "",
+          "line": "import math\nprint([round(v, 3) for v in euler(lambda t, s: [s[1], -s[0]], [1.0, 0.0], 0, math.pi, 0.001)])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[-1.002, 0.0]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Euler table",
+      "prompt": "Use Euler with h = 0.25 on y′ = t − y, y(0) = 1, for 4 steps. Print y(1) rounded to 5 decimals.",
+      "requirements": [
+        "Prints `0.63281`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "y, t = 1.0, 0.0\nfor _ in range(4):\n    y += 0.25 * (t - y)\n    t += 0.25\nprint(round(y, 5))\n",
+      "uses": [
+        "m300.euler"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.63281`",
+          "expect": "0.63281"
+        }
+      ],
+      "hints": [
+        "y_{n+1} = y_n + h(t_n − y_n)."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Euler's method?",
+      "back": "y_{n+1} = y_n + h f(t_n, y_n); error ∝ h, unstable for large h on decaying problems."
+    }
+  ]
+}

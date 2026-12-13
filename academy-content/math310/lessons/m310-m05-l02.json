@@ -1,0 +1,263 @@
+{
+  "id": "m310-m05-l02",
+  "course": "math310",
+  "module": "m310-m05",
+  "title": "Iterative solvers",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m310.iterative"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Huge sparse systems",
+      "body": "Systems from PDEs have millions of unknowns but each equation involves only a few neighbours (sparse). Factoring would fill in the zeros; iterate instead:\n\n- **Jacobi**: xᵢ ← (bᵢ − Σⱼ≠ᵢ aᵢⱼxⱼ)/aᵢᵢ using old values\n- **Gauss-Seidel**: same, using new values as soon as available (usually ~2× faster)\n\nConverge when A is diagonally dominant. Conjugate gradient is far faster for symmetric positive-definite A."
+    },
+    {
+      "type": "read",
+      "title": "Jacobi vs Gauss-Seidel",
+      "lines": [
+        {
+          "code": "A = [[4, -1, 0], [-1, 4, -1], [0, -1, 4]]",
+          "explain": ""
+        },
+        {
+          "code": "b = [15, 10, 10]",
+          "explain": ""
+        },
+        {
+          "code": "def run(seidel, iters=25):",
+          "explain": ""
+        },
+        {
+          "code": "    x = [0.0, 0.0, 0.0]",
+          "explain": ""
+        },
+        {
+          "code": "    for _ in range(iters):",
+          "explain": ""
+        },
+        {
+          "code": "        new = x[:] if not seidel else x",
+          "explain": ""
+        },
+        {
+          "code": "        for i in range(3):",
+          "explain": ""
+        },
+        {
+          "code": "            s = sum(A[i][j] * (new[j] if seidel else x[j]) for j in range(3) if j != i)",
+          "explain": ""
+        },
+        {
+          "code": "            new[i] = (b[i] - s) / A[i][i]",
+          "explain": ""
+        },
+        {
+          "code": "        x = new",
+          "explain": ""
+        },
+        {
+          "code": "    return [round(v, 8) for v in x]",
+          "explain": ""
+        },
+        {
+          "code": "print(run(False), run(True))",
+          "explain": ""
+        }
+      ],
+      "output": "[4.91071429, 4.64285714, 3.66071429] [4.91071429, 4.64285714, 3.66071429]"
+    },
+    {
+      "type": "teach",
+      "title": "Residuals and stopping",
+      "body": "Stop when the residual ‖b − Ax‖ is small relative to ‖b‖. A small residual doesn't guarantee a small error if A is ill-conditioned."
+    },
+    {
+      "type": "read",
+      "title": "Convergence history",
+      "lines": [
+        {
+          "code": "A = [[4, -1, 0], [-1, 4, -1], [0, -1, 4]]",
+          "explain": ""
+        },
+        {
+          "code": "b = [15, 10, 10]",
+          "explain": ""
+        },
+        {
+          "code": "x = [0.0] * 3",
+          "explain": ""
+        },
+        {
+          "code": "for k in range(8):",
+          "explain": ""
+        },
+        {
+          "code": "    for i in range(3):",
+          "explain": ""
+        },
+        {
+          "code": "        x[i] = (b[i] - sum(A[i][j] * x[j] for j in range(3) if j != i)) / A[i][i]",
+          "explain": ""
+        },
+        {
+          "code": "    r = max(abs(b[i] - sum(A[i][j] * x[j] for j in range(3))) for i in range(3))",
+          "explain": ""
+        },
+        {
+          "code": "    print(k, f\"{r:.1e}\")",
+          "explain": ""
+        }
+      ],
+      "output": "0 3.4e+00\n1 1.1e+00\n2 1.3e-01\n3 1.6e-02\n4 2.1e-03\n5 2.6e-04\n6 3.2e-05\n7 4.0e-06"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Jacobi update x₁ = (15 − (−1)(0))/4 from zero",
+          "answer": 3.75,
+          "tol": 0,
+          "method": "(b₁ − a₁₂x₂)/a₁₁."
+        },
+        {
+          "q": "Is [[4, −1], [−1, 4]] diagonally dominant? (1 yes, 0 no)",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "|4| > |−1| in each row."
+        },
+        {
+          "q": "Exact x₁ of the 3×3 system (four decimals)",
+          "answer": 4.9107142857,
+          "tol": 0.0001,
+          "method": "Solve directly."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Iterative solvers suit...",
+          "options": [
+            "large sparse systems",
+            "small dense systems"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Gauss-Seidel differs from Jacobi by...",
+          "options": [
+            "using updated values immediately",
+            "using a random order"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Conjugate gradient",
+      "goal": "```\n[4.9107142857, 4.6428571429, 3.6607142857]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m310.iterative"
+      ],
+      "steps": [
+        {
+          "goal": "CG for a symmetric positive-definite system",
+          "why": "",
+          "hint": "",
+          "line": "def cg(A, b, iters=50):\n    n = len(b)\n    mv = lambda v: [sum(A[i][j] * v[j] for j in range(n)) for i in range(n)]\n    dot = lambda u, v: sum(p * q for p, q in zip(u, v))\n    x = [0.0] * n\n    r = b[:]\n    p = r[:]\n    for _ in range(iters):\n        if dot(r, r) < 1e-24:\n            break\n        Ap = mv(p)\n        a = dot(r, r) / dot(p, Ap)\n        x = [xi + a * pi for xi, pi in zip(x, p)]\n        rn = [ri - a * qi for ri, qi in zip(r, Ap)]\n        p = [ri + dot(rn, rn) / dot(r, r) * pi for ri, pi in zip(rn, p)]\n        r = rn\n    return x",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "def\\s+cg\\(A,\\s+b,\\s+iters=50\\):",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Solve the 3×3 system (CG finishes in ≤ 3 steps)",
+          "why": "",
+          "hint": "",
+          "line": "print([round(v, 10) for v in cg([[4, -1, 0], [-1, 4, -1], [0, -1, 4]], [15, 10, 10])])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[4.9107142857, 4.6428571429, 3.6607142857]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Gauss-Seidel",
+      "prompt": "Run 30 Gauss-Seidel sweeps on [[10, 2], [3, 8]]x = [14, 19] from zero. Print x rounded to 8 decimals.",
+      "requirements": [
+        "Prints `[1.0, 2.0]`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "x = [0.0, 0.0]\nfor _ in range(30):\n    x[0] = (14 - 2 * x[1]) / 10\n    x[1] = (19 - 3 * x[0]) / 8\nprint([round(v, 8) for v in x])\n",
+      "uses": [
+        "m310.iterative"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `[1.0, 2.0]`",
+          "expect": "[1.0, 2.0]"
+        }
+      ],
+      "hints": [
+        "Exact: (1, 2)."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "When do Jacobi and Gauss-Seidel converge?",
+      "back": "Reliably when A is diagonally dominant (or symmetric positive-definite for Gauss-Seidel)."
+    }
+  ]
+}

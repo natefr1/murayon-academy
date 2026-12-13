@@ -1,0 +1,239 @@
+{
+  "id": "m310-m04-l01",
+  "course": "math310",
+  "module": "m310-m04",
+  "title": "Euler methods",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "m310.ode-euler"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Forward, backward, symplectic",
+      "body": "- **Forward Euler**: y_{n+1} = y_n + h f(y_n). Explicit, first order, can be unstable.\n- **Backward Euler**: y_{n+1} = y_n + h f(y_{n+1}). Implicit (solve each step), very stable: good for stiff problems.\n- **Symplectic Euler** (for mechanics): update velocity then position: keeps energy bounded over long runs."
+    },
+    {
+      "type": "read",
+      "title": "Stiff decay: forward vs backward",
+      "lines": [
+        {
+          "code": "k, h = 100.0, 0.05",
+          "explain": ""
+        },
+        {
+          "code": "yf = yb = 1.0",
+          "explain": ""
+        },
+        {
+          "code": "for _ in range(10):",
+          "explain": ""
+        },
+        {
+          "code": "    yf = yf + h * (-k * yf)",
+          "explain": ""
+        },
+        {
+          "code": "    yb = yb / (1 + h * k)",
+          "explain": "backward Euler solved exactly for linear decay"
+        },
+        {
+          "code": "print(round(yf, 3), f\"{yb:.3e}\")",
+          "explain": ""
+        }
+      ],
+      "output": "1048576.0 1.654e-08"
+    },
+    {
+      "type": "teach",
+      "title": "Global error",
+      "body": "Local error per step ~h²; after T/h steps the global error ~h. To check order empirically, halve h and see the error ratio: 2 for first order, 4 for second, 16 for fourth."
+    },
+    {
+      "type": "read",
+      "title": "Empirical order",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "def euler(h):",
+          "explain": ""
+        },
+        {
+          "code": "    y = 1.0",
+          "explain": ""
+        },
+        {
+          "code": "    for _ in range(int(round(1 / h))):",
+          "explain": ""
+        },
+        {
+          "code": "        y += h * y",
+          "explain": ""
+        },
+        {
+          "code": "    return y",
+          "explain": ""
+        },
+        {
+          "code": "e1, e2 = abs(euler(0.01) - math.e), abs(euler(0.005) - math.e)",
+          "explain": ""
+        },
+        {
+          "code": "print(round(e1 / e2, 3))",
+          "explain": ""
+        }
+      ],
+      "output": "1.991"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Backward Euler step for y′ = −100y, h = 0.05, from y = 1 (four decimals)",
+          "answer": 0.1666666667,
+          "tol": 0.0001,
+          "method": "y/(1 + hk)."
+        },
+        {
+          "q": "Forward Euler growth factor |1 − hk| for h = 0.05, k = 100",
+          "answer": 4.0,
+          "tol": 0,
+          "method": "|1 − 5|."
+        },
+        {
+          "q": "Error ratio when h halves for a first-order method",
+          "answer": 2.0,
+          "tol": 0,
+          "method": "Error ∝ h."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "For stiff problems use...",
+          "options": [
+            "implicit methods like backward Euler",
+            "forward Euler with large h"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Symplectic Euler is good for...",
+          "options": [
+            "long mechanics simulations",
+            "stiff chemistry"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Orbit energy test",
+      "goal": "```\n-0.2968 -0.5\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m310.ode-euler"
+      ],
+      "steps": [
+        {
+          "goal": "Simulate a circular orbit (GM = 1, r = 1) with plain and symplectic Euler",
+          "why": "",
+          "hint": "",
+          "line": "def orbit(symp, h=0.01, steps=6283):\n    x, y, vx, vy = 1.0, 0.0, 0.0, 1.0\n    for _ in range(steps):\n        r3 = (x * x + y * y) ** 1.5\n        ax, ay = -x / r3, -y / r3\n        if symp:\n            vx += h * ax\n            vy += h * ay\n            x += h * vx\n            y += h * vy\n        else:\n            x, y, vx, vy = x + h * vx, y + h * vy, vx + h * ax, vy + h * ay\n    return 0.5 * (vx * vx + vy * vy) - 1 / (x * x + y * y) ** 0.5",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "def\\s+orbit\\(symp,\\s+h=0\\.01,\\s+steps=6283\\):",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Energy after 10 orbits (exact −0.5)",
+          "why": "",
+          "hint": "",
+          "line": "print(round(orbit(False), 4), round(orbit(True), 4))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "-0.2968 -0.5"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Backward Euler",
+      "prompt": "Apply backward Euler to y′ = −2y with h = 0.5 for 4 steps from y = 1. Print y.",
+      "requirements": [
+        "Prints `0.0625`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "y = 1.0\nfor _ in range(4):\n    y = y / (1 + 0.5 * 2)\nprint(y)\n",
+      "uses": [
+        "m310.ode-euler"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.0625`",
+          "expect": "0.0625"
+        }
+      ],
+      "hints": [
+        "y_{n+1} = y_n/(1 + hk)."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Forward vs backward Euler?",
+      "back": "Forward is explicit and can be unstable; backward is implicit and stable for stiff problems."
+    }
+  ]
+}

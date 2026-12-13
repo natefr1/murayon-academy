@@ -1,0 +1,245 @@
+{
+  "id": "m300-m04-l01",
+  "course": "math300",
+  "module": "m300-m04",
+  "title": "Systems of ODEs",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m300.systems"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Coupled rates",
+      "body": "Many problems couple several quantities: x′ = Ax for a vector x.\n\n- Eigenvalues of A decide behaviour: all real parts negative → decays to 0 (stable); any positive → grows\n- Complex eigenvalues → spiralling\n\nAny higher-order equation becomes a first-order system: y″ = f becomes (y, v)′ = (v, f). That's how numerical solvers handle everything."
+    },
+    {
+      "type": "read",
+      "title": "Predator and prey",
+      "lines": [
+        {
+          "code": "a, b, c, d = 1.0, 0.1, 1.5, 0.075",
+          "explain": "Lotka-Volterra"
+        },
+        {
+          "code": "x, y, dt = 10.0, 5.0, 0.001",
+          "explain": ""
+        },
+        {
+          "code": "out = []",
+          "explain": ""
+        },
+        {
+          "code": "for k in range(20000):",
+          "explain": ""
+        },
+        {
+          "code": "    x, y = x + (a * x - b * x * y) * dt, y + (-c * y + d * x * y) * dt",
+          "explain": ""
+        },
+        {
+          "code": "    if k % 4000 == 0:",
+          "explain": ""
+        },
+        {
+          "code": "        out.append((round(x, 1), round(y, 1)))",
+          "explain": ""
+        },
+        {
+          "code": "print(out)",
+          "explain": ""
+        }
+      ],
+      "output": "[(10.0, 5.0), (10.0, 17.7), (40.7, 10.5), (19.1, 3.1), (8.3, 7.2)]"
+    },
+    {
+      "type": "teach",
+      "title": "Stability from eigenvalues",
+      "body": "For a 2×2 system: trace T and determinant D. Stable when **T < 0 and D > 0**. Spiral when T² < 4D.\n\nLinearising a nonlinear system at an equilibrium (Jacobian) tells you its local behaviour."
+    },
+    {
+      "type": "read",
+      "title": "Classify a few systems",
+      "lines": [
+        {
+          "code": "def classify(a, b, c, d):",
+          "explain": ""
+        },
+        {
+          "code": "    T, D = a + d, a * d - b * c",
+          "explain": ""
+        },
+        {
+          "code": "    kind = \"saddle\" if D < 0 else \"spiral\" if T * T < 4 * D else \"node\"",
+          "explain": ""
+        },
+        {
+          "code": "    return kind, \"stable\" if T < 0 and D > 0 else \"unstable\"",
+          "explain": ""
+        },
+        {
+          "code": "for A in [(-1, 2, -2, -1), (1, 0, 0, -2), (-3, 1, 1, -3)]:",
+          "explain": ""
+        },
+        {
+          "code": "    print(A, classify(*A))",
+          "explain": ""
+        }
+      ],
+      "output": "(-1, 2, -2, -1) ('spiral', 'stable')\n(1, 0, 0, -2) ('saddle', 'unstable')\n(-3, 1, 1, -3) ('node', 'stable')"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Trace of [[−1, 2], [−2, −1]]",
+          "answer": -2.0,
+          "tol": 0,
+          "method": "Sum of the diagonal."
+        },
+        {
+          "q": "Determinant of the same matrix",
+          "answer": 5.0,
+          "tol": 0,
+          "method": "1 + 4."
+        },
+        {
+          "q": "Prey equilibrium x* = c/d for c = 1.5, d = 0.075",
+          "answer": 20.0,
+          "tol": 0,
+          "method": "y′ = 0."
+        },
+        {
+          "q": "Predator equilibrium y* = a/b for a = 1, b = 0.1",
+          "answer": 10.0,
+          "tol": 0,
+          "method": "x′ = 0."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "A 2×2 linear system is stable when...",
+          "options": [
+            "T < 0 and D > 0",
+            "D < 0"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "y″ = f(y, y′) becomes a system by...",
+          "options": [
+            "introducing v = y′",
+            "integrating twice"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Two-tank cascade",
+      "goal": "```\n(3.03, 5.43)\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m300.systems"
+      ],
+      "steps": [
+        {
+          "goal": "Tank 1 drains into tank 2, which drains out",
+          "why": "",
+          "hint": "",
+          "line": "k1, k2 = 0.5, 0.2\nx, y, dt, t = 10.0, 0.0, 0.001, 0.0\npeak = (0.0, 0.0)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "k1,\\s+k2\\s+=\\s+0\\.5,\\s+0\\.2",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "When is tank 2 fullest?",
+          "why": "",
+          "hint": "",
+          "line": "while t < 20:\n    x, y = x - k1 * x * dt, y + (k1 * x - k2 * y) * dt\n    t += dt\n    if y > peak[1]:\n        peak = (round(t, 2), round(y, 3))\nprint(peak)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "(3.03, 5.43)"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Stability check",
+      "prompt": "For x′ = −2x + y, y′ = x − 2y print the trace, determinant and whether it is stable.",
+      "requirements": [
+        "Prints `-4 3 True`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "T, D = -4, 4 - 1\nprint(T, D, T < 0 and D > 0)\n",
+      "uses": [
+        "m300.systems"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `-4 3 True`",
+          "expect": "-4 3 True"
+        }
+      ],
+      "hints": [
+        "A = [[−2, 1], [1, −2]]."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "When is x′ = Ax stable?",
+      "back": "When all eigenvalues have negative real part (for 2×2: trace < 0, det > 0)."
+    }
+  ]
+}

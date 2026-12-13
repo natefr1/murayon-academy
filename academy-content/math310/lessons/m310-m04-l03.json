@@ -1,0 +1,311 @@
+{
+  "id": "m310-m04-l03",
+  "course": "math310",
+  "module": "m310-m04",
+  "title": "Adaptive step size",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m310.adaptive"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Small steps only where needed",
+      "body": "Take a step two ways (e.g. one full step vs two half steps, or an embedded RK pair). Their difference estimates the error. If too big, reject and shrink h; if tiny, grow h.\n\nh_new = h · (tol/err)^{1/(p+1)} × safety factor.\n\nComet orbits, rocket launches and chemical spikes all have quiet stretches and violent moments: adaptive steps make them affordable."
+    },
+    {
+      "type": "read",
+      "title": "Step doubling with RK4",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "def step(f, t, y, h):",
+          "explain": ""
+        },
+        {
+          "code": "    k1 = f(t, y); k2 = f(t + h / 2, y + h * k1 / 2); k3 = f(t + h / 2, y + h * k2 / 2); k4 = f(t + h, y + h * k3)",
+          "explain": ""
+        },
+        {
+          "code": "    return y + h * (k1 + 2 * k2 + 2 * k3 + k4) / 6",
+          "explain": ""
+        },
+        {
+          "code": "f = lambda t, y: -50 * (y - math.cos(t))",
+          "explain": ""
+        },
+        {
+          "code": "t, y, h, tol, steps = 0.0, 0.0, 0.1, 1e-8, 0",
+          "explain": ""
+        },
+        {
+          "code": "while t < 2:",
+          "explain": ""
+        },
+        {
+          "code": "    h = min(h, 2 - t)",
+          "explain": ""
+        },
+        {
+          "code": "    big = step(f, t, y, h)",
+          "explain": ""
+        },
+        {
+          "code": "    small = step(f, t + h / 2, step(f, t, y, h / 2), h / 2)",
+          "explain": ""
+        },
+        {
+          "code": "    err = abs(big - small)",
+          "explain": ""
+        },
+        {
+          "code": "    if err < tol:",
+          "explain": ""
+        },
+        {
+          "code": "        t, y = t + h, small",
+          "explain": ""
+        },
+        {
+          "code": "        steps += 1",
+          "explain": ""
+        },
+        {
+          "code": "    h *= min(2.0, max(0.2, 0.9 * (tol / max(err, 1e-16)) ** 0.2))",
+          "explain": ""
+        },
+        {
+          "code": "print(steps, round(y, 6))",
+          "explain": ""
+        }
+      ],
+      "output": "352 -0.397802"
+    },
+    {
+      "type": "teach",
+      "title": "Tolerances",
+      "body": "Use both absolute and relative tolerances: err ≤ atol + rtol·|y|. Too loose: wrong answers; too tight: slow, and below ~1e−13 rounding dominates.\n\nStiff problems defeat explicit adaptive solvers (h stays tiny everywhere): switch to an implicit method."
+    },
+    {
+      "type": "read",
+      "title": "Step count vs tolerance",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "f = lambda t, y: y * math.cos(t)",
+          "explain": ""
+        },
+        {
+          "code": "def count(tol):",
+          "explain": ""
+        },
+        {
+          "code": "    def step(t, y, h):",
+          "explain": ""
+        },
+        {
+          "code": "        k1 = f(t, y); k2 = f(t + h / 2, y + h * k1 / 2); k3 = f(t + h / 2, y + h * k2 / 2); k4 = f(t + h, y + h * k3)",
+          "explain": ""
+        },
+        {
+          "code": "        return y + h * (k1 + 2 * k2 + 2 * k3 + k4) / 6",
+          "explain": ""
+        },
+        {
+          "code": "    t, y, h, n = 0.0, 1.0, 0.5, 0",
+          "explain": ""
+        },
+        {
+          "code": "    while t < 10:",
+          "explain": ""
+        },
+        {
+          "code": "        h = min(h, 10 - t)",
+          "explain": ""
+        },
+        {
+          "code": "        a, b = step(t, y, h), step(t + h / 2, step(t, y, h / 2), h / 2)",
+          "explain": ""
+        },
+        {
+          "code": "        err = abs(a - b)",
+          "explain": ""
+        },
+        {
+          "code": "        if err < tol:",
+          "explain": ""
+        },
+        {
+          "code": "            t, y, n = t + h, b, n + 1",
+          "explain": ""
+        },
+        {
+          "code": "        h *= min(2.0, max(0.2, 0.9 * (tol / max(err, 1e-16)) ** 0.2))",
+          "explain": ""
+        },
+        {
+          "code": "    return n",
+          "explain": ""
+        },
+        {
+          "code": "print([count(t) for t in (1e-4, 1e-8, 1e-12)])",
+          "explain": ""
+        }
+      ],
+      "output": "[23, 122, 736]"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "New step factor (tol/err)^{1/5} when err = 32·tol",
+          "answer": 0.5,
+          "tol": 0,
+          "method": "(1/32)^{0.2}."
+        },
+        {
+          "q": "Exponent 1/(p + 1) for a fourth-order method",
+          "answer": 0.2,
+          "tol": 0,
+          "method": "1/5."
+        },
+        {
+          "q": "Combined tolerance: atol 1e−6 + rtol 1e−3 × |y| with |y| = 2 (scientific: value)",
+          "answer": 0.002001,
+          "tol": 1e-09,
+          "method": "1e−6 + 2e−3."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "An adaptive solver estimates error by...",
+          "options": [
+            "comparing two approximations of the same step",
+            "using the exact solution"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Stiff problems need...",
+          "options": [
+            "implicit methods",
+            "tighter tolerances"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Orbit with adaptive steps",
+      "goal": "```\n339 5.7e-04 4.7e-02 2.0e-09\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m310.adaptive"
+      ],
+      "steps": [
+        {
+          "goal": "Eccentric orbit: tiny steps near the sun, large far away",
+          "why": "",
+          "hint": "",
+          "line": "import math\ndef acc(x, y):\n    r3 = (x * x + y * y) ** 1.5\n    return -x / r3, -y / r3\ndef rk4(s, h):\n    def f(s):\n        ax, ay = acc(s[0], s[1])\n        return [s[2], s[3], ax, ay]\n    k1 = f(s); k2 = f([a + h * b / 2 for a, b in zip(s, k1)]); k3 = f([a + h * b / 2 for a, b in zip(s, k2)]); k4 = f([a + h * b for a, b in zip(s, k3)])\n    return [a + h * (p + 2 * q + 2 * r + w) / 6 for a, p, q, r, w in zip(s, k1, k2, k3, k4)]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Steps taken and energy drift over one orbit",
+          "why": "",
+          "hint": "",
+          "line": "s, t, h, tol, n, hs = [1.0, 0.0, 0.0, 0.4], 0.0, 0.01, 1e-9, 0, []\nE0 = 0.5 * 0.16 - 1.0\nT = 2 * math.pi * (1 / (2 - 0.16)) ** 1.5\nwhile t < T:\n    h = min(h, T - t)\n    a = rk4(s, h)\n    b = rk4(rk4(s, h / 2), h / 2)\n    err = max(abs(p - q) for p, q in zip(a, b))\n    if err < tol:\n        s, t, n = b, t + h, n + 1\n        hs.append(h)\n    h *= min(2.0, max(0.2, 0.9 * (tol / max(err, 1e-16)) ** 0.2))\nE = 0.5 * (s[2] ** 2 + s[3] ** 2) - 1 / math.hypot(s[0], s[1])\nprint(n, f\"{min(hs):.1e}\", f\"{max(hs):.1e}\", f\"{abs(E - E0):.1e}\")",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "339 5.7e-04 4.7e-02 2.0e-09"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Step update",
+      "prompt": "With h = 0.1, tolerance 1e−8 and error estimate 1e−6 for a fourth-order method, print the new step 0.9·h·(tol/err)^{0.2}, rounded to 6 decimals.",
+      "requirements": [
+        "Prints `0.03583`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(round(0.9 * 0.1 * (1e-8 / 1e-6) ** 0.2, 6))\n",
+      "uses": [
+        "m310.adaptive"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.03583`",
+          "expect": "0.03583"
+        }
+      ],
+      "hints": [
+        "Shrink because err > tol."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How does adaptive stepping work?",
+      "back": "Estimate each step’s error by comparing two methods; shrink h when it is too big, grow it when it is tiny."
+    }
+  ]
+}

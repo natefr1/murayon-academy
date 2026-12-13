@@ -1,0 +1,226 @@
+{
+  "id": "m300-m03-l03",
+  "course": "math300",
+  "module": "m300-m03",
+  "title": "Forced oscillation and resonance",
+  "minutes": 22,
+  "lang": "python",
+  "teaches": [
+    "m300.forced"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Driving an oscillator",
+      "body": "my″ + cy′ + ky = F₀ cos ωt. After transients die, the system oscillates at the **driving** frequency with amplitude\n\nX = F₀ / √((k − mω²)² + (cω)²).\n\nNear ω₀ = √(k/m), X peaks: **resonance**. Light damping means a tall, sharp peak; at exactly ω₀ with no damping, the amplitude grows without bound."
+    },
+    {
+      "type": "read",
+      "title": "Amplitude vs driving frequency",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "m, k, F0 = 1.0, 100.0, 1.0",
+          "explain": ""
+        },
+        {
+          "code": "for c in (0.5, 4.0):",
+          "explain": ""
+        },
+        {
+          "code": "    print(c, [round(F0 / math.sqrt((k - m * w * w) ** 2 + (c * w) ** 2), 4) for w in (5, 9, 10, 11, 15)])",
+          "explain": ""
+        }
+      ],
+      "output": "0.5 [0.0133, 0.0512, 0.2, 0.0461, 0.008]\n4.0 [0.0129, 0.0246, 0.025, 0.0205, 0.0072]"
+    },
+    {
+      "type": "teach",
+      "title": "Living with resonance",
+      "body": "- Avoid it: keep operating frequencies away from natural ones (machine mounts, rotating shafts)\n- Damp it: tuned mass dampers in skyscrapers\n- Use it: radio tuning, MRI, musical instruments, energy harvesters\n\n**Transmissibility** for vibration isolation: mounts only isolate when ω > √2·ω₀, so isolators are made soft."
+    },
+    {
+      "type": "read",
+      "title": "Isolation needs soft mounts",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "zeta = 0.05",
+          "explain": ""
+        },
+        {
+          "code": "for r in (0.5, 1.0, 1.41, 3.0):",
+          "explain": "r = ω/ω₀"
+        },
+        {
+          "code": "    T = math.sqrt((1 + (2 * zeta * r) ** 2) / ((1 - r * r) ** 2 + (2 * zeta * r) ** 2))",
+          "explain": ""
+        },
+        {
+          "code": "    print(r, round(T, 3))",
+          "explain": ""
+        }
+      ],
+      "output": "0.5 1.332\n1.0 10.05\n1.41 1.012\n3.0 0.13"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Natural frequency ω₀ for m = 1, k = 100",
+          "answer": 10.0,
+          "tol": 0,
+          "unit": "rad/s",
+          "method": "√(k/m)."
+        },
+        {
+          "q": "Amplitude at resonance: F₀ = 1, c = 0.5, ω = 10",
+          "answer": 0.2,
+          "tol": 0,
+          "method": "F₀/(cω)."
+        },
+        {
+          "q": "Static deflection F₀/k for F₀ = 1, k = 100",
+          "answer": 0.01,
+          "tol": 0,
+          "method": "ω → 0."
+        },
+        {
+          "q": "Isolation starts above r = ω/ω₀ = (four decimals)",
+          "answer": 1.4142135624,
+          "tol": 0.0001,
+          "method": "√2."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "At steady state, a forced oscillator moves at...",
+          "options": [
+            "the driving frequency",
+            "its natural frequency"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Vibration isolators are made soft so that...",
+          "options": [
+            "ω₀ is well below the forcing",
+            "they look better"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Resonance sweep",
+      "goal": "```\n5.0 0.0133 0.0133\n10.0 0.1 0.1\n15.0 0.008 0.0079\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m300.forced"
+      ],
+      "steps": [
+        {
+          "goal": "Simulate the forced response and measure the late amplitude",
+          "why": "",
+          "hint": "",
+          "line": "import math\ndef amp(w, m=1.0, c=1.0, k=100.0, dt=1e-3):\n    y, v, t, big = 0.0, 0.0, 0.0, 0.0\n    while t < 40:\n        v += (math.cos(w * t) - c * v - k * y) / m * dt\n        y += v * dt\n        t += dt\n        if t > 30:\n            big = max(big, abs(y))\n    return big",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Simulated vs formula at three frequencies",
+          "why": "",
+          "hint": "",
+          "line": "for w in (5.0, 10.0, 15.0):\n    exact = 1 / math.sqrt((100 - w * w) ** 2 + (w) ** 2)\n    print(w, round(amp(w), 4), round(exact, 4))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "5.0 0.0133 0.0133\n10.0 0.1 0.1\n15.0 0.008 0.0079"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Peak frequency",
+      "prompt": "For m = 2, k = 800, c = 8, the amplitude peak is at ω = √(k/m − c²/(2m²)). Print it rounded to 4 decimals.",
+      "requirements": [
+        "Prints `19.799`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nprint(round(math.sqrt(800 / 2 - 64 / 8), 4))\n",
+      "uses": [
+        "m300.forced"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `19.799`",
+          "expect": "19.799"
+        }
+      ],
+      "hints": [
+        "Slightly below ω₀ = 20."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Resonance?",
+      "back": "Large response when the driving frequency is near the natural frequency √(k/m), limited by damping."
+    }
+  ]
+}

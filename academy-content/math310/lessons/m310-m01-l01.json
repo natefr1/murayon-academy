@@ -1,0 +1,211 @@
+{
+  "id": "m310-m01-l01",
+  "course": "math310",
+  "module": "m310-m01",
+  "title": "Floating-point numbers",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m310.float"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "How computers store reals",
+      "body": "A double (IEEE 754) stores sign, a 52-bit fraction and an 11-bit exponent: about **15–16 significant digits**, range ~10^±308.\n\nMost decimals are not exact in binary: 0.1 is stored as 0.1000000000000000055…, so 0.1 + 0.2 ≠ 0.3 exactly.\n\n**Machine epsilon** ε ≈ 2.2 × 10⁻¹⁶: the gap between 1 and the next representable number. Compare floats with a tolerance, never with ==."
+    },
+    {
+      "type": "read",
+      "title": "The classic surprise",
+      "lines": [
+        {
+          "code": "import sys, math",
+          "explain": ""
+        },
+        {
+          "code": "print(0.1 + 0.2 == 0.3, abs(0.1 + 0.2 - 0.3) < 1e-12)",
+          "explain": ""
+        },
+        {
+          "code": "print(sys.float_info.epsilon, 1.0 + sys.float_info.epsilon / 2 == 1.0)",
+          "explain": ""
+        },
+        {
+          "code": "print(math.isclose(0.1 + 0.2, 0.3))",
+          "explain": ""
+        }
+      ],
+      "output": "False True\n2.220446049250313e-16 True\nTrue"
+    },
+    {
+      "type": "teach",
+      "title": "Large and small",
+      "body": "Adding a tiny number to a huge one loses it entirely: 1e16 + 1 == 1e16. Summing many numbers, add small ones first or use compensated (Kahan) summation, or math.fsum.\n\nIntegers in Python are exact at any size; floats are not."
+    },
+    {
+      "type": "read",
+      "title": "Summation order matters",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "xs = [1e16] + [1.0] * 1000 + [-1e16]",
+          "explain": ""
+        },
+        {
+          "code": "print(sum(xs), sum(sorted(xs, key=abs)), math.fsum(xs))",
+          "explain": ""
+        }
+      ],
+      "output": "1000.0 1000.0 1000.0"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Significant decimal digits in a double (about)",
+          "answer": 16.0,
+          "tol": 0,
+          "method": "52 + 1 bits ≈ 15.95 digits."
+        },
+        {
+          "q": "Is 0.1 exactly representable in binary? (1 yes, 0 no)",
+          "answer": 0.0,
+          "tol": 0,
+          "method": "1/10 has an infinite binary expansion."
+        },
+        {
+          "q": "1e16 + 1 − 1e16 in double precision",
+          "answer": 0.0,
+          "tol": 0,
+          "method": "The 1 is lost."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Compare floats with...",
+          "options": [
+            "a tolerance",
+            "=="
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "To sum many floats accurately...",
+          "options": [
+            "use compensated summation (fsum)",
+            "sum in any order"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Kahan summation",
+      "goal": "```\n1000000.0 1000000.0 1000000.0\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m310.float"
+      ],
+      "steps": [
+        {
+          "goal": "Compensated summation keeps the lost low bits",
+          "why": "",
+          "hint": "",
+          "line": "def kahan(xs):\n    s, c = 0.0, 0.0\n    for x in xs:\n        y = x - c\n        t = s + y\n        c = (t - s) - y\n        s = t\n    return s",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "def\\s+kahan\\(xs\\):",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Sum 0.1 ten million times three ways",
+          "why": "",
+          "hint": "",
+          "line": "import math\nxs = [0.1] * 10_000_000\nprint(sum(xs), kahan(xs), math.fsum(xs))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "1000000.0 1000000.0 1000000.0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Epsilon",
+      "prompt": "Find machine epsilon by halving: start e = 1.0 and halve while 1.0 + e/2 > 1.0. Print e.",
+      "requirements": [
+        "Prints `2.220446049250313e-16`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "e = 1.0\nwhile 1.0 + e / 2 > 1.0:\n    e /= 2\nprint(e)\n",
+      "uses": [
+        "m310.float"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `2.220446049250313e-16`",
+          "expect": "2.220446049250313e-16"
+        }
+      ],
+      "hints": [
+        "Should print 2.220446049250313e-16."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Machine epsilon?",
+      "back": "The gap between 1 and the next double, about 2.2 × 10⁻¹⁶: the relative precision of floats."
+    }
+  ]
+}

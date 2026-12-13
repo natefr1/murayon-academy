@@ -1,0 +1,256 @@
+{
+  "id": "m300-m05-l03",
+  "course": "math300",
+  "module": "m300-m05",
+  "title": "Numerical PDE solutions",
+  "minutes": 22,
+  "lang": "python",
+  "teaches": [
+    "m300.numeric-pde"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Explicit schemes",
+      "body": "Discretise space (Δx) and time (Δt):\n\n- Heat: u_i^{n+1} = u_i^n + r(u_{i+1}^n − 2u_i^n + u_{i−1}^n), r = αΔt/Δx² ≤ ½\n- Wave: u_i^{n+1} = 2u_i^n − u_i^{n−1} + C²(u_{i+1}^n − 2u_i^n + u_{i−1}^n), Courant C = cΔt/Δx ≤ 1\n\nAlways validate against an exact solution before trusting a solver."
+    },
+    {
+      "type": "read",
+      "title": "Heat solver vs exact mode",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "n, alpha, L = 51, 1.0, 1.0",
+          "explain": ""
+        },
+        {
+          "code": "dx = L / (n - 1)",
+          "explain": ""
+        },
+        {
+          "code": "dt = 0.4 * dx * dx / alpha",
+          "explain": ""
+        },
+        {
+          "code": "u = [math.sin(math.pi * i * dx) for i in range(n)]",
+          "explain": ""
+        },
+        {
+          "code": "t = 0.0",
+          "explain": ""
+        },
+        {
+          "code": "while t < 0.1:",
+          "explain": ""
+        },
+        {
+          "code": "    u = [0.0] + [u[i] + alpha * dt / dx ** 2 * (u[i + 1] - 2 * u[i] + u[i - 1]) for i in range(1, n - 1)] + [0.0]",
+          "explain": ""
+        },
+        {
+          "code": "    t += dt",
+          "explain": ""
+        },
+        {
+          "code": "print(round(u[25], 5), round(math.exp(-math.pi ** 2 * t), 5))",
+          "explain": ""
+        }
+      ],
+      "output": "0.37195 0.37212"
+    },
+    {
+      "type": "teach",
+      "title": "Wave solver",
+      "body": "With the Courant number exactly 1, the 1D explicit wave scheme is exact for travelling pulses. Above 1 it blows up; below 1 pulses slowly smear (numerical dispersion)."
+    },
+    {
+      "type": "read",
+      "title": "Pulse travelling on a grid",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "n, C = 201, 1.0",
+          "explain": ""
+        },
+        {
+          "code": "u0 = [math.exp(-((i - 50) / 5) ** 2) for i in range(n)]",
+          "explain": ""
+        },
+        {
+          "code": "um = [math.exp(-((i - 50 + C) / 5) ** 2) for i in range(n)]",
+          "explain": "previous step: shifted back one cell"
+        },
+        {
+          "code": "for _ in range(80):",
+          "explain": ""
+        },
+        {
+          "code": "    up = [0.0] + [2 * u0[i] - um[i] + C * C * (u0[i + 1] - 2 * u0[i] + u0[i - 1]) for i in range(1, n - 1)] + [0.0]",
+          "explain": ""
+        },
+        {
+          "code": "    um, u0 = u0, up",
+          "explain": ""
+        },
+        {
+          "code": "print(max(range(n), key=lambda i: u0[i]), round(max(u0), 4))",
+          "explain": "moved 80 cells, unchanged height"
+        }
+      ],
+      "output": "130 1.0"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Max stable Δt (s, six decimals): α = 1, Δx = 0.02, heat equation",
+          "answer": 0.0002,
+          "tol": 1e-06,
+          "unit": "s",
+          "method": "Δx²/(2α)."
+        },
+        {
+          "q": "Courant number: c = 340, Δt = 1e-5, Δx = 0.005",
+          "answer": 0.68,
+          "tol": 0,
+          "method": "cΔt/Δx."
+        },
+        {
+          "q": "Exact decay factor (five decimals) of the first mode after t = 0.1 (α = 1, L = 1)",
+          "answer": 0.3727078389,
+          "tol": 1e-05,
+          "method": "e^{−π²t}."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Exceeding r = ½ in the explicit heat scheme...",
+          "options": [
+            "makes it unstable",
+            "makes it more accurate"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Before trusting a PDE solver...",
+          "options": [
+            "validate it against an exact solution",
+            "run it with larger steps"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "2D plate",
+      "goal": "```\n25.0\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m300.numeric-pde"
+      ],
+      "steps": [
+        {
+          "goal": "Steady temperature of a square plate by relaxation: top edge 100, others 0",
+          "why": "",
+          "hint": "",
+          "line": "n = 21\nu = [[0.0] * n for _ in range(n)]\nfor j in range(n):\n    u[0][j] = 100.0\nfor _ in range(2000):\n    for i in range(1, n - 1):\n        for j in range(1, n - 1):\n            u[i][j] = 0.25 * (u[i - 1][j] + u[i + 1][j] + u[i][j - 1] + u[i][j + 1])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "n\\s+=\\s+21",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Centre temperature (exact is 25 by symmetry)",
+          "why": "",
+          "hint": "",
+          "line": "print(round(u[10][10], 2))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "25.0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Stable step count",
+      "prompt": "Simulate heat on a rod with α = 1e−4, Δx = 0.01 for 60 s using r = 0.4. Print the number of steps needed.",
+      "requirements": [
+        "Prints `150`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\ndt = 0.4 * 0.01 ** 2 / 1e-4\nprint(math.ceil(60 / dt))\n",
+      "uses": [
+        "m300.numeric-pde"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `150`",
+          "expect": "150"
+        }
+      ],
+      "hints": [
+        "Δt = rΔx²/α."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Stability limits for explicit PDE schemes?",
+      "back": "Heat: αΔt/Δx² ≤ ½. Wave: cΔt/Δx ≤ 1."
+    }
+  ]
+}

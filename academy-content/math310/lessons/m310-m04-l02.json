@@ -1,0 +1,279 @@
+{
+  "id": "m310-m04-l02",
+  "course": "math310",
+  "module": "m310-m04",
+  "title": "Runge-Kutta methods",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m310.rk4"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Classical RK4",
+      "body": "Sample the slope four times per step and average:\n\nk₁ = f(t, y), k₂ = f(t + h/2, y + hk₁/2), k₃ = f(t + h/2, y + hk₂/2), k₄ = f(t + h, y + hk₃)\ny ← y + h(k₁ + 2k₂ + 2k₃ + k₄)/6\n\nFourth order: halving h cuts error 16×. The default workhorse for smooth, non-stiff problems."
+    },
+    {
+      "type": "read",
+      "title": "RK4 on y′ = y",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "def rk4(f, y, t, h, n):",
+          "explain": ""
+        },
+        {
+          "code": "    for _ in range(n):",
+          "explain": ""
+        },
+        {
+          "code": "        k1 = f(t, y)",
+          "explain": ""
+        },
+        {
+          "code": "        k2 = f(t + h / 2, y + h * k1 / 2)",
+          "explain": ""
+        },
+        {
+          "code": "        k3 = f(t + h / 2, y + h * k2 / 2)",
+          "explain": ""
+        },
+        {
+          "code": "        k4 = f(t + h, y + h * k3)",
+          "explain": ""
+        },
+        {
+          "code": "        y += h * (k1 + 2 * k2 + 2 * k3 + k4) / 6",
+          "explain": ""
+        },
+        {
+          "code": "        t += h",
+          "explain": ""
+        },
+        {
+          "code": "    return y",
+          "explain": ""
+        },
+        {
+          "code": "for n in (5, 10, 20):",
+          "explain": ""
+        },
+        {
+          "code": "    print(n, f\"{abs(rk4(lambda t, y: y, 1.0, 0.0, 1 / n, n) - math.e):.2e}\")",
+          "explain": ""
+        }
+      ],
+      "output": "5 3.07e-05\n10 2.08e-06\n20 1.36e-07"
+    },
+    {
+      "type": "teach",
+      "title": "RK4 for systems",
+      "body": "The same formulas work with vectors: apply each stage to every component. Any mechanical or circuit model written as a first-order system can be integrated with one RK4 function."
+    },
+    {
+      "type": "read",
+      "title": "Pendulum with RK4",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "def f(s):",
+          "explain": ""
+        },
+        {
+          "code": "    th, w = s",
+          "explain": ""
+        },
+        {
+          "code": "    return [w, -9.81 * math.sin(th)]",
+          "explain": ""
+        },
+        {
+          "code": "s, h = [math.radians(60), 0.0], 0.01",
+          "explain": ""
+        },
+        {
+          "code": "for _ in range(100):",
+          "explain": ""
+        },
+        {
+          "code": "    k1 = f(s)",
+          "explain": ""
+        },
+        {
+          "code": "    k2 = f([s[i] + h * k1[i] / 2 for i in range(2)])",
+          "explain": ""
+        },
+        {
+          "code": "    k3 = f([s[i] + h * k2[i] / 2 for i in range(2)])",
+          "explain": ""
+        },
+        {
+          "code": "    k4 = f([s[i] + h * k3[i] for i in range(2)])",
+          "explain": ""
+        },
+        {
+          "code": "    s = [s[i] + h * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]) / 6 for i in range(2)]",
+          "explain": ""
+        },
+        {
+          "code": "print([round(v, 6) for v in s])",
+          "explain": ""
+        }
+      ],
+      "output": "[-1.022438, -0.646252]"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Error ratio when h halves for RK4",
+          "answer": 16.0,
+          "tol": 0,
+          "method": "Fourth order."
+        },
+        {
+          "q": "Slope evaluations per RK4 step",
+          "answer": 4.0,
+          "tol": 0,
+          "method": "k₁ to k₄."
+        },
+        {
+          "q": "Weight of k₂ in the RK4 average (out of 6)",
+          "answer": 2.0,
+          "tol": 0,
+          "method": "(k₁ + 2k₂ + 2k₃ + k₄)/6."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "RK4 is a good default for...",
+          "options": [
+            "smooth non-stiff problems",
+            "stiff problems"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Applying RK4 to a system means...",
+          "options": [
+            "each stage acts on the whole state vector",
+            "solving one equation at a time"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Generic RK4",
+      "goal": "```\n[-0.336852, 0.370691]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m310.rk4"
+      ],
+      "steps": [
+        {
+          "goal": "RK4 for state lists",
+          "why": "",
+          "hint": "",
+          "line": "def rk4(f, s, h, n):\n    for _ in range(n):\n        k1 = f(s)\n        k2 = f([a + h * b / 2 for a, b in zip(s, k1)])\n        k3 = f([a + h * b / 2 for a, b in zip(s, k2)])\n        k4 = f([a + h * b for a, b in zip(s, k3)])\n        s = [a + h * (p + 2 * q + 2 * r + w) / 6 for a, p, q, r, w in zip(s, k1, k2, k3, k4)]\n    return s",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "def\\s+rk4\\(f,\\s+s,\\s+h,\\s+n\\):",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Damped spring y″ = −4y − 0.4y′ to t = 5",
+          "why": "",
+          "hint": "",
+          "line": "print([round(v, 6) for v in rk4(lambda s: [s[1], -4 * s[0] - 0.4 * s[1]], [1.0, 0.0], 0.01, 500)])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[-0.336852, 0.370691]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "RK4 accuracy",
+      "prompt": "Use RK4 with h = 0.1 on y′ = −2ty, y(0) = 1, to t = 1. Print |y − e^{−1}| in `.1e` format.",
+      "requirements": [
+        "Prints `1.6e-06`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nf = lambda t, y: -2 * t * y\ny, t, h = 1.0, 0.0, 0.1\nfor _ in range(10):\n    k1 = f(t, y)\n    k2 = f(t + h / 2, y + h * k1 / 2)\n    k3 = f(t + h / 2, y + h * k2 / 2)\n    k4 = f(t + h, y + h * k3)\n    y += h * (k1 + 2 * k2 + 2 * k3 + k4) / 6\n    t += h\nprint(f\"{abs(y - math.exp(-1)):.1e}\")\n",
+      "uses": [
+        "m310.rk4"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `1.6e-06`",
+          "expect": "1.6e-06"
+        }
+      ],
+      "hints": [
+        "Exact solution e^{−t²}."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "RK4 update?",
+      "back": "y ← y + h(k₁ + 2k₂ + 2k₃ + k₄)/6 with four slope samples; fourth-order accurate."
+    }
+  ]
+}

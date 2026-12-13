@@ -1,0 +1,249 @@
+{
+  "id": "m300-m02-l03",
+  "course": "math300",
+  "module": "m300-m02",
+  "title": "Modelling",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m300.modelling"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "From a situation to an equation",
+      "body": "1. Identify the quantity and its rate of change\n2. Write rate = (rate in) − (rate out), or force balance\n3. State assumptions (well-mixed, constant parameters…)\n4. Solve analytically or numerically\n5. Check units, limiting cases, and against data\n\nA model is a tool with a range of validity, not the truth."
+    },
+    {
+      "type": "read",
+      "title": "A leaking tank",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "A, a, g = 1.0, 0.001, 9.81",
+          "explain": ""
+        },
+        {
+          "code": "h, t, dt = 2.0, 0.0, 0.1",
+          "explain": ""
+        },
+        {
+          "code": "while h > 0:",
+          "explain": ""
+        },
+        {
+          "code": "    h -= a / A * math.sqrt(2 * g * max(h, 0)) * dt",
+          "explain": "Torricelli outflow"
+        },
+        {
+          "code": "    t += dt",
+          "explain": ""
+        },
+        {
+          "code": "print(round(t / 60, 2), round(A / a * math.sqrt(2 * 2.0 / g) / 60, 2))",
+          "explain": "simulated vs exact empty time (min)"
+        }
+      ],
+      "output": "10.64 10.64"
+    },
+    {
+      "type": "teach",
+      "title": "Checking a model",
+      "body": "- Units consistent on both sides?\n- Limiting cases sensible (no inflow → decay; infinite time → steady state)?\n- Does it match measurements? If not, which assumption failed?\n\nA falling object: y″ = −g − (c/m)y′|y′| fits a skydiver far better than y″ = −g."
+    },
+    {
+      "type": "read",
+      "title": "Two models vs a measured fall",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "data = [(1, 4.8), (2, 18.5), (3, 38.0), (4, 60.2)]",
+          "explain": "(s, m) fallen"
+        },
+        {
+          "code": "def fall(t, k):",
+          "explain": ""
+        },
+        {
+          "code": "    if k == 0:",
+          "explain": ""
+        },
+        {
+          "code": "        return 0.5 * 9.81 * t * t",
+          "explain": ""
+        },
+        {
+          "code": "    vt = math.sqrt(9.81 / k)",
+          "explain": ""
+        },
+        {
+          "code": "    return vt * vt / 9.81 * math.log(math.cosh(9.81 * t / vt))",
+          "explain": ""
+        },
+        {
+          "code": "for k in (0, 0.004):",
+          "explain": ""
+        },
+        {
+          "code": "    print(k, round(sum((fall(t, k) - d) ** 2 for t, d in data), 2))",
+          "explain": "squared error"
+        }
+      ],
+      "output": "0 373.18\n0.004 140.59"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Empty time (s, one decimal) of a 1 m² tank, 0.001 m² hole, 2 m deep",
+          "answer": 638.5508568141,
+          "tol": 0.05,
+          "unit": "s",
+          "method": "(A/a)√(2h₀/g)."
+        },
+        {
+          "q": "Steady state of S′ = 2 − 0.1S",
+          "answer": 20.0,
+          "tol": 0,
+          "method": "Rate in = rate out."
+        },
+        {
+          "q": "Fall distance (m, two decimals) in 3 s with no drag",
+          "answer": 44.145,
+          "tol": 0.005,
+          "unit": "m",
+          "method": "½gt²."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "A model is best thought of as...",
+          "options": [
+            "a tool with a range of validity",
+            "exact truth"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Which check catches a missing factor of g?",
+          "options": [
+            "Units",
+            "A longer simulation"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Caffeine model",
+      "goal": "```\n37.4\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m300.modelling"
+      ],
+      "steps": [
+        {
+          "goal": "Two coffees: dose at t = 0 and t = 4 h, half-life 5 h",
+          "why": "",
+          "hint": "",
+          "line": "import math\nk = math.log(2) / 5\ndoses = [(0, 95), (4, 95)]\nC = lambda t: sum(d * math.exp(-k * (t - t0)) for t0, d in doses if t >= t0)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Caffeine (mg) at bedtime, 14 hours after the first cup",
+          "why": "",
+          "hint": "",
+          "line": "print(round(C(14), 1))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "37.4"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Savings model",
+      "prompt": "A balance grows at 5%/yr continuously with $2000/yr added continuously: B′ = 0.05B + 2000, B(0) = 0. Print B(10) rounded to 2 decimals (B = 40000(e^{0.05t} − 1)).",
+      "requirements": [
+        "Prints `25948.85`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nprint(round(40000 * (math.exp(0.5) - 1), 2))\n",
+      "uses": [
+        "m300.modelling"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `25948.85`",
+          "expect": "25948.85"
+        }
+      ],
+      "hints": [
+        "Linear equation, steady-state style."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Modelling checklist?",
+      "back": "Rates in minus out, stated assumptions, solve, then check units, limits and data."
+    }
+  ]
+}

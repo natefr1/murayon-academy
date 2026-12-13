@@ -1,0 +1,215 @@
+{
+  "id": "m300-m05-l01",
+  "course": "math300",
+  "module": "m300-m05",
+  "title": "The heat equation",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m300.heat-eq"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Diffusion of temperature",
+      "body": "u_t = α u_xx: the temperature changes where the profile is curved. Hot spots (concave down) cool; cold spots warm.\n\nOn a rod of length L with ends held at 0, separation of variables gives modes sin(nπx/L)e^{−α(nπ/L)²t}. Higher modes (sharper wiggles) decay much faster, so profiles smooth out quickly."
+    },
+    {
+      "type": "read",
+      "title": "Mode decay rates",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "alpha, L = 1e-4, 1.0",
+          "explain": ""
+        },
+        {
+          "code": "for n in (1, 2, 5, 10):",
+          "explain": ""
+        },
+        {
+          "code": "    rate = alpha * (n * math.pi / L) ** 2",
+          "explain": ""
+        },
+        {
+          "code": "    print(n, f\"{rate:.3e}\", round(1 / rate))",
+          "explain": "per second, and time constant in seconds"
+        }
+      ],
+      "output": "1 9.870e-04 1013\n2 3.948e-03 253\n5 2.467e-02 41\n10 9.870e-02 10"
+    },
+    {
+      "type": "teach",
+      "title": "Steady state",
+      "body": "As t → ∞, u_t = 0 so u_xx = 0: a straight line between the boundary temperatures. With a heat source, u_xx = −q/k gives a parabola."
+    },
+    {
+      "type": "read",
+      "title": "Steady profile with an internal source",
+      "lines": [
+        {
+          "code": "L, q, k = 1.0, 1000.0, 50.0",
+          "explain": ""
+        },
+        {
+          "code": "u = lambda x: q / (2 * k) * x * (L - x)",
+          "explain": "ends at 0"
+        },
+        {
+          "code": "print([round(u(x / 4), 3) for x in range(5)])",
+          "explain": ""
+        }
+      ],
+      "output": "[0.0, 1.875, 2.5, 1.875, 0.0]"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Decay rate ratio of mode 3 to mode 1",
+          "answer": 9.0,
+          "tol": 0,
+          "method": "n²."
+        },
+        {
+          "q": "Steady temperature at the middle of a rod with ends 0 and 100",
+          "answer": 50.0,
+          "tol": 0,
+          "method": "Linear."
+        },
+        {
+          "q": "Peak steady temperature q L²/(8k) for q = 1000, L = 1, k = 50",
+          "answer": 2.5,
+          "tol": 0,
+          "method": "Parabola vertex."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Under the heat equation, sharp features...",
+          "options": [
+            "decay fastest",
+            "grow"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Steady state without sources is...",
+          "options": [
+            "linear",
+            "sinusoidal"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Fourier solution",
+      "goal": "```\n0.1 1.0\n1 0.9992\n5 0.7723\n20 0.1769\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m300.heat-eq"
+      ],
+      "steps": [
+        {
+          "goal": "Initial profile u(x, 0) = 1 on (0, 1), ends at 0: coefficients 4/(nπ) for odd n",
+          "why": "",
+          "hint": "",
+          "line": "import math\nalpha = 0.01\nu = lambda x, t: sum(4 / (n * math.pi) * math.sin(n * math.pi * x) * math.exp(-alpha * (n * math.pi) ** 2 * t) for n in range(1, 400, 2))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Centre temperature over time",
+          "why": "",
+          "hint": "",
+          "line": "for t in (0.1, 1, 5, 20):\n    print(t, round(u(0.5, t), 4))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "0.1 1.0\n1 0.9992\n5 0.7723\n20 0.1769"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Time constant",
+      "prompt": "Print how long (s) the slowest mode of a 0.1 m steel bar (α = 1.2e−5 m²/s) takes to decay by e: 1/(α(π/L)²), rounded to 1 decimal.",
+      "requirements": [
+        "Prints `84.4`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nprint(round(1 / (1.2e-5 * (math.pi / 0.1) ** 2), 1))\n",
+      "uses": [
+        "m300.heat-eq"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `84.4`",
+          "expect": "84.4"
+        }
+      ],
+      "hints": [
+        "n = 1 mode."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Heat equation?",
+      "back": "u_t = αu_xx: temperature changes in proportion to the curvature of the profile."
+    }
+  ]
+}

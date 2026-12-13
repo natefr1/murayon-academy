@@ -1,0 +1,231 @@
+{
+  "id": "m310-m01-l02",
+  "course": "math310",
+  "module": "m310-m01",
+  "title": "Catastrophic cancellation",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m310.cancellation"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Subtracting nearly equal numbers",
+      "body": "When two close numbers are subtracted, their leading digits cancel and only the noisy trailing digits remain.\n\n(1 − cos x)/x² for x = 10⁻⁸ should be 0.5, but computes as 0. Rewrite: 1 − cos x = 2 sin²(x/2), which has no subtraction.\n\nThe quadratic formula has the same problem when b² ≫ 4ac: compute the larger root normally, the smaller as c/(a·x₁)."
+    },
+    {
+      "type": "read",
+      "title": "Rewrite to avoid cancellation",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "x = 1e-8",
+          "explain": ""
+        },
+        {
+          "code": "naive = (1 - math.cos(x)) / x ** 2",
+          "explain": ""
+        },
+        {
+          "code": "stable = 2 * math.sin(x / 2) ** 2 / x ** 2",
+          "explain": ""
+        },
+        {
+          "code": "print(naive, stable)",
+          "explain": ""
+        }
+      ],
+      "output": "0.0 0.5"
+    },
+    {
+      "type": "teach",
+      "title": "Stable quadratic roots",
+      "body": "x² − 10⁸x + 1 = 0 has roots ≈ 10⁸ and 10⁻⁸. The textbook formula gets the small root badly wrong."
+    },
+    {
+      "type": "read",
+      "title": "Naive vs stable small root",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "a, b, c = 1.0, -1e8, 1.0",
+          "explain": ""
+        },
+        {
+          "code": "d = math.sqrt(b * b - 4 * a * c)",
+          "explain": ""
+        },
+        {
+          "code": "naive = (-b - d) / (2 * a)",
+          "explain": ""
+        },
+        {
+          "code": "x1 = (-b + d) / (2 * a)",
+          "explain": "no cancellation for b < 0"
+        },
+        {
+          "code": "stable = c / (a * x1)",
+          "explain": ""
+        },
+        {
+          "code": "print(naive, stable)",
+          "explain": ""
+        }
+      ],
+      "output": "7.450580596923828e-09 1e-08"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Exact limit of (1 − cos x)/x² as x → 0",
+          "answer": 0.5,
+          "tol": 0,
+          "method": "Taylor: x²/2."
+        },
+        {
+          "q": "Small root of x² − 10⁸x + 1 (scientific: ×10⁻⁸)",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "c/(a·x₁) ≈ 1/10⁸."
+        },
+        {
+          "q": "Relative error of the naive formula result 0 vs true 0.5",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "|0 − 0.5|/0.5."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Cancellation happens when...",
+          "options": [
+            "subtracting nearly equal numbers",
+            "multiplying"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "The fix is usually...",
+          "options": [
+            "an algebraically equivalent formula without the subtraction",
+            "more decimal places in the output"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "log1p and expm1",
+      "goal": "```\n1.000088900581841e-12 9.999999999995e-13\n1.000088900582341e-12 1.0000000000005e-12\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m310.cancellation"
+      ],
+      "steps": [
+        {
+          "goal": "Small-argument functions exist for this reason",
+          "why": "",
+          "hint": "",
+          "line": "import math\nx = 1e-12",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Naive vs library versions",
+          "why": "",
+          "hint": "",
+          "line": "print(math.log(1 + x), math.log1p(x))\nprint(math.exp(x) - 1, math.expm1(x))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "1.000088900581841e-12 9.999999999995e-13\n1.000088900582341e-12 1.0000000000005e-12"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Stable variance",
+      "prompt": "For xs = [1e9 + 4, 1e9 + 7, 1e9 + 13, 1e9 + 16], compute the variance as the mean of squared deviations from the mean (stable form) and print it.",
+      "requirements": [
+        "Prints `22.5`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "xs = [1e9 + 4, 1e9 + 7, 1e9 + 13, 1e9 + 16]\nm = sum(xs) / len(xs)\nprint(sum((x - m) ** 2 for x in xs) / len(xs))\n",
+      "uses": [
+        "m310.cancellation"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `22.5`",
+          "expect": "22.5"
+        }
+      ],
+      "hints": [
+        "Shift by the mean first; the shortcut E[x²] − m² cancels catastrophically."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you avoid catastrophic cancellation?",
+      "back": "Rewrite the expression so nearly equal numbers are never subtracted."
+    }
+  ]
+}

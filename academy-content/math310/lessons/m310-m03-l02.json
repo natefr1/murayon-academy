@@ -1,0 +1,223 @@
+{
+  "id": "m310-m03-l02",
+  "course": "math310",
+  "module": "m310-m03",
+  "title": "Numerical differentiation",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "m310.num-diff"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Differences and their errors",
+      "body": "- Forward: (f(x + h) − f(x))/h, error ~h\n- Central: (f(x + h) − f(x − h))/(2h), error ~h²\n\nBut smaller h is not always better: rounding error grows like ε/h. The best h balances them: ~10⁻⁸ for forward, ~10⁻⁵ for central differences in double precision.\n\nDifferentiating noisy data amplifies noise: smooth or fit first."
+    },
+    {
+      "type": "read",
+      "title": "The error U-curve",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "x = 1.0",
+          "explain": ""
+        },
+        {
+          "code": "for k in range(1, 13, 2):",
+          "explain": ""
+        },
+        {
+          "code": "    h = 10.0 ** -k",
+          "explain": ""
+        },
+        {
+          "code": "    cen = (math.sin(x + h) - math.sin(x - h)) / (2 * h)",
+          "explain": ""
+        },
+        {
+          "code": "    print(f\"{h:.0e}\", f\"{abs(cen - math.cos(x)):.1e}\")",
+          "explain": ""
+        }
+      ],
+      "output": "1e-01 9.0e-04\n1e-03 9.0e-08\n1e-05 1.1e-11\n1e-07 1.9e-10\n1e-09 3.0e-09\n1e-11 1.2e-06"
+    },
+    {
+      "type": "teach",
+      "title": "Richardson extrapolation",
+      "body": "Combine two step sizes to cancel the leading error term: D = (4D(h/2) − D(h))/3 turns an h² method into h⁴. The same trick powers Romberg integration."
+    },
+    {
+      "type": "read",
+      "title": "Extrapolating",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "D = lambda h: (math.exp(1 + h) - math.exp(1 - h)) / (2 * h)",
+          "explain": ""
+        },
+        {
+          "code": "h = 0.1",
+          "explain": ""
+        },
+        {
+          "code": "print(f\"{abs(D(h) - math.e):.2e}\", f\"{abs((4 * D(h / 2) - D(h)) / 3 - math.e):.2e}\")",
+          "explain": ""
+        }
+      ],
+      "output": "4.53e-03 5.66e-07"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Central-difference error factor when h halves",
+          "answer": 4.0,
+          "tol": 0,
+          "method": "h²."
+        },
+        {
+          "q": "Forward difference of x² at 3 with h = 0.1 (two decimals)",
+          "answer": 6.1,
+          "tol": 0.005,
+          "method": "(9.61 − 9)/0.1."
+        },
+        {
+          "q": "Central difference of x² at 3 with h = 0.1",
+          "answer": 6.0,
+          "tol": 1e-09,
+          "method": "Exact for quadratics."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Making h extremely small...",
+          "options": [
+            "eventually increases error (rounding)",
+            "always helps"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Differentiating noisy data...",
+          "options": [
+            "amplifies the noise",
+            "removes the noise"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Velocity from noisy GPS",
+      "goal": "```\n1.34 4.46 3.0\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m310.num-diff"
+      ],
+      "steps": [
+        {
+          "goal": "Noisy position samples of x = 3t",
+          "why": "",
+          "hint": "",
+          "line": "import random\nrandom.seed(7)\ndt = 0.1\nxs = [3 * k * dt + random.gauss(0, 0.05) for k in range(101)]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+random",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Raw differences vs a least-squares slope",
+          "why": "",
+          "hint": "",
+          "line": "raw = [(b - a) / dt for a, b in zip(xs, xs[1:])]\nts = [k * dt for k in range(101)]\nn = 101\nslope = (n * sum(t * x for t, x in zip(ts, xs)) - sum(ts) * sum(xs)) / (n * sum(t * t for t in ts) - sum(ts) ** 2)\nprint(round(min(raw), 2), round(max(raw), 2), round(slope, 3))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "1.34 4.46 3.0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Best step",
+      "prompt": "Try h = 10⁻ᵏ for k = 1..12 with the central difference of exp at 0. Print the k with the smallest error.",
+      "requirements": [
+        "Prints `5`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nerr = {k: abs((math.exp(10.0 ** -k) - math.exp(-10.0 ** -k)) / (2 * 10.0 ** -k) - 1) for k in range(1, 13)}\nprint(min(err, key=err.get))\n",
+      "uses": [
+        "m310.num-diff"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `5`",
+          "expect": "5"
+        }
+      ],
+      "hints": [
+        "Truncation falls, rounding rises."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why not use the tiniest h possible?",
+      "back": "Rounding error grows like ε/h, so too small an h makes the derivative worse."
+    }
+  ]
+}

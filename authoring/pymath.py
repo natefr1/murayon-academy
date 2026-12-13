@@ -60,6 +60,7 @@ _ENV = {'math': math, 'Fraction': Fraction, 'sqrt': math.sqrt, 'pi': math.pi, 'l
 
 
 def P(q, expr, method, tol=0, unit=None, eq=None):
+    assert method.strip(), f"drill needs a method hint: {q}"
     """One drill problem. `expr` is a Python expression (string) or a number; the answer is computed.
     `eq` is the original equation written as 'left == right' in x; generation fails unless the answer satisfies it."""
     ans = eval(expr, _ENV) if isinstance(expr, str) else expr

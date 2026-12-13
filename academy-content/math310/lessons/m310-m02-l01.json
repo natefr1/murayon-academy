@@ -1,0 +1,231 @@
+{
+  "id": "m310-m02-l01",
+  "course": "math310",
+  "module": "m310-m02",
+  "title": "Bisection",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "m310.bisection"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Guaranteed but slow",
+      "body": "If f is continuous and f(a), f(b) have opposite signs, a root lies between (Intermediate Value Theorem). Halve the interval, keep the half with the sign change, repeat.\n\nAfter n steps the bracket is (b − a)/2ⁿ wide: about 3.3 steps per decimal digit. Linear convergence, but it never fails."
+    },
+    {
+      "type": "read",
+      "title": "Bisection with a step count",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "f = lambda x: x ** 3 - 2 * x - 5",
+          "explain": ""
+        },
+        {
+          "code": "a, b, n = 2.0, 3.0, 0",
+          "explain": ""
+        },
+        {
+          "code": "while b - a > 1e-10:",
+          "explain": ""
+        },
+        {
+          "code": "    m = (a + b) / 2",
+          "explain": ""
+        },
+        {
+          "code": "    a, b = (a, m) if f(a) * f(m) <= 0 else (m, b)",
+          "explain": ""
+        },
+        {
+          "code": "    n += 1",
+          "explain": ""
+        },
+        {
+          "code": "print(round((a + b) / 2, 10), n, math.ceil(math.log2(1 / 1e-10)))",
+          "explain": ""
+        }
+      ],
+      "output": "2.0945514816 34 34"
+    },
+    {
+      "type": "teach",
+      "title": "Robust root finding",
+      "body": "Bisection never diverges and needs no derivative. Its weakness is speed and that it needs a bracket. Production solvers (Brent's method) combine bisection's safety with faster steps."
+    },
+    {
+      "type": "read",
+      "title": "Finding a bracket",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "f = lambda x: math.cos(x) - x / 3",
+          "explain": ""
+        },
+        {
+          "code": "xs = [k * 0.5 for k in range(20)]",
+          "explain": ""
+        },
+        {
+          "code": "print([(a, b) for a, b in zip(xs, xs[1:]) if f(a) * f(b) < 0])",
+          "explain": ""
+        }
+      ],
+      "output": "[(1.0, 1.5)]"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Steps to shrink a bracket of width 1 below 1e−6",
+          "answer": 20.0,
+          "tol": 0,
+          "method": "2²⁰ > 10⁶."
+        },
+        {
+          "q": "Bracket width after 10 halvings of [0, 1] (scientific: value)",
+          "answer": 0.0009765625,
+          "tol": 1e-09,
+          "method": "1/1024."
+        },
+        {
+          "q": "Root of x² − 9 in [0, 5]",
+          "answer": 3.0,
+          "tol": 0,
+          "method": "Bisection converges to 3."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Bisection needs...",
+          "options": [
+            "a sign change bracket",
+            "a derivative"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Bisection convergence is...",
+          "options": [
+            "linear (one bit per step)",
+            "quadratic"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Solver with tolerance",
+      "goal": "```\n1.17012095 39\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m310.bisection"
+      ],
+      "steps": [
+        {
+          "goal": "Bisection returning the root and iterations",
+          "why": "",
+          "hint": "",
+          "line": "def bisect(f, a, b, tol=1e-12):\n    n = 0\n    while b - a > tol:\n        m = (a + b) / 2\n        a, b = (a, m) if f(a) * f(m) <= 0 else (m, b)\n        n += 1\n    return (a + b) / 2, n",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "def\\s+bisect\\(f,\\s+a,\\s+b,\\s+tol=1e\\-12\\):",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Root of cos x = x/3",
+          "why": "",
+          "hint": "",
+          "line": "import math\nr, n = bisect(lambda x: math.cos(x) - x / 3, 1.0, 1.5)\nprint(round(r, 10), n)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "1.17012095 39"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Cube root",
+      "prompt": "Use bisection on x³ − 20 in [2, 3] to tolerance 1e−9. Print the root rounded to 8 decimals.",
+      "requirements": [
+        "Prints `2.71441762`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "a, b = 2.0, 3.0\nwhile b - a > 1e-9:\n    m = (a + b) / 2\n    a, b = (a, m) if (a ** 3 - 20) * (m ** 3 - 20) <= 0 else (m, b)\nprint(round((a + b) / 2, 8))\n",
+      "uses": [
+        "m310.bisection"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `2.71441762`",
+          "expect": "2.71441762"
+        }
+      ],
+      "hints": [
+        "Halve and keep the sign change."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why is bisection reliable?",
+      "back": "With a sign-change bracket and continuity, a root is always trapped and the bracket always halves."
+    }
+  ]
+}

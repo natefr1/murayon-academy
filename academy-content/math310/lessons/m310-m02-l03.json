@@ -1,0 +1,263 @@
+{
+  "id": "m310-m02-l03",
+  "course": "math310",
+  "module": "m310-m02",
+  "title": "Secant and hybrid methods",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "m310.secant"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Newton without derivatives",
+      "body": "Replace f′ with the slope through the last two points:\n\nx_{n+1} = x_n − f(x_n)(x_n − x_{n−1})/(f(x_n) − f(x_{n−1})).\n\nConvergence order ≈ 1.618 (the golden ratio): slower per step than Newton but needs only one new f evaluation per step, so often faster overall."
+    },
+    {
+      "type": "read",
+      "title": "Secant iteration",
+      "lines": [
+        {
+          "code": "f = lambda x: x ** 3 - 2 * x - 5",
+          "explain": ""
+        },
+        {
+          "code": "x0, x1 = 2.0, 3.0",
+          "explain": ""
+        },
+        {
+          "code": "while f(x1) != f(x0):",
+          "explain": "stop once converged (the slope would be 0/0)"
+        },
+        {
+          "code": "    x0, x1 = x1, x1 - f(x1) * (x1 - x0) / (f(x1) - f(x0))",
+          "explain": ""
+        },
+        {
+          "code": "print(round(x1, 12))",
+          "explain": ""
+        }
+      ],
+      "output": "2.094551481542"
+    },
+    {
+      "type": "teach",
+      "title": "Choosing a method",
+      "body": "- Need guaranteed convergence, have a bracket: bisection or Brent\n- Have a cheap derivative and a good start: Newton\n- No derivative, smooth function: secant\n- Production code: hybrid (Brent's method): fast when safe, falls back to bisection when not"
+    },
+    {
+      "type": "read",
+      "title": "Safeguarded Newton",
+      "lines": [
+        {
+          "code": "def safe_newton(f, fp, a, b, tol=1e-12):",
+          "explain": ""
+        },
+        {
+          "code": "    x = (a + b) / 2",
+          "explain": ""
+        },
+        {
+          "code": "    for _ in range(100):",
+          "explain": ""
+        },
+        {
+          "code": "        step = x - f(x) / fp(x) if fp(x) != 0 else None",
+          "explain": ""
+        },
+        {
+          "code": "        if step is None or not (a < step < b):",
+          "explain": ""
+        },
+        {
+          "code": "            step = (a + b) / 2",
+          "explain": "fall back to bisection"
+        },
+        {
+          "code": "        if f(a) * f(step) <= 0:",
+          "explain": ""
+        },
+        {
+          "code": "            b = step",
+          "explain": ""
+        },
+        {
+          "code": "        else:",
+          "explain": ""
+        },
+        {
+          "code": "            a = step",
+          "explain": ""
+        },
+        {
+          "code": "        if abs(step - x) < tol:",
+          "explain": ""
+        },
+        {
+          "code": "            return step",
+          "explain": ""
+        },
+        {
+          "code": "        x = step",
+          "explain": ""
+        },
+        {
+          "code": "    return x",
+          "explain": ""
+        },
+        {
+          "code": "print(round(safe_newton(lambda x: x ** 3 - 2 * x - 5, lambda x: 3 * x * x - 2, 2, 3), 12))",
+          "explain": ""
+        }
+      ],
+      "output": "2.094551481543"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Secant convergence order (three decimals)",
+          "answer": 1.6180339887,
+          "tol": 0.0005,
+          "method": "Golden ratio."
+        },
+        {
+          "q": "Secant step from x₀ = 2, x₁ = 3 on x³ − 2x − 5 (five decimals)",
+          "answer": 2.0588235294,
+          "tol": 1e-05,
+          "method": "x₁ − f(x₁)(x₁ − x₀)/(f(x₁) − f(x₀))."
+        },
+        {
+          "q": "Function evaluations per secant step",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "Reuse the previous one."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "The secant method approximates f′ by...",
+          "options": [
+            "the slope through the last two points",
+            "zero"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Brent's method combines...",
+          "options": [
+            "speed with bisection safety",
+            "Newton with Euler"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Method race",
+      "goal": "```\n{'bisection': 37, 'newton': 10, 'secant': 8}\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m310.secant"
+      ],
+      "steps": [
+        {
+          "goal": "Count evaluations to reach 1e−12 for bisection, Newton, secant",
+          "why": "",
+          "hint": "",
+          "line": "f = lambda x: x ** 3 - 2 * x - 5\nfp = lambda x: 3 * x * x - 2\nroot = 2.0945514815423265\nevals = {}\na, b, n = 2.0, 3.0, 0\nwhile abs((a + b) / 2 - root) > 1e-12:\n    m = (a + b) / 2\n    a, b = (a, m) if f(a) * f(m) <= 0 else (m, b)\n    n += 1\nevals[\"bisection\"] = n\nx, n = 3.0, 0\nwhile abs(x - root) > 1e-12:\n    x -= f(x) / fp(x)\n    n += 2\nevals[\"newton\"] = n",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "f\\s+=\\s+lambda\\s+x:\\s+x\\s+\\*\\*\\s+3\\s+\\-\\s+2\\s+\\*\\s+x\\s+\\-\\s+5",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Secant and the comparison",
+          "why": "",
+          "hint": "",
+          "line": "x0, x1, n = 2.0, 3.0, 2\nwhile abs(x1 - root) > 1e-12:\n    x0, x1 = x1, x1 - f(x1) * (x1 - x0) / (f(x1) - f(x0))\n    n += 1\nevals[\"secant\"] = n\nprint(evals)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "{'bisection': 37, 'newton': 10, 'secant': 8}"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Secant root",
+      "prompt": "Use the secant method on cos x − x from 0 and 1, iterating until f(x₁) equals f(x₀). Print the root rounded to 10 decimals.",
+      "requirements": [
+        "Prints `0.7390851332`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nf = lambda x: math.cos(x) - x\nx0, x1 = 0.0, 1.0\nwhile f(x1) != f(x0):\n    x0, x1 = x1, x1 - f(x1) * (x1 - x0) / (f(x1) - f(x0))\nprint(round(x1, 10))\n",
+      "uses": [
+        "m310.secant"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.7390851332`",
+          "expect": "0.7390851332"
+        }
+      ],
+      "hints": [
+        "Replace f′ with the secant slope; stop when the last two values agree."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Secant method?",
+      "back": "Newton with f′ replaced by the slope through the two latest points; order ≈ 1.618."
+    }
+  ]
+}

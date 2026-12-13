@@ -1,0 +1,279 @@
+{
+  "id": "m310-m03-l01",
+  "course": "math310",
+  "module": "m310-m03",
+  "title": "Interpolation",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m310.interp"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Through the points",
+      "body": "n + 1 points determine a unique polynomial of degree ≤ n. **Lagrange form**: p(x) = Σ yᵢ Lᵢ(x), with Lᵢ = 1 at xᵢ and 0 at the other nodes.\n\nWarning (**Runge's phenomenon**): high-degree polynomials through equally spaced points oscillate wildly near the ends. Use piecewise methods (linear, cubic splines) or Chebyshev-spaced nodes."
+    },
+    {
+      "type": "read",
+      "title": "Lagrange interpolation",
+      "lines": [
+        {
+          "code": "def lagrange(xs, ys, x):",
+          "explain": ""
+        },
+        {
+          "code": "    total = 0.0",
+          "explain": ""
+        },
+        {
+          "code": "    for i, (xi, yi) in enumerate(zip(xs, ys)):",
+          "explain": ""
+        },
+        {
+          "code": "        L = 1.0",
+          "explain": ""
+        },
+        {
+          "code": "        for j, xj in enumerate(xs):",
+          "explain": ""
+        },
+        {
+          "code": "            if j != i:",
+          "explain": ""
+        },
+        {
+          "code": "                L *= (x - xj) / (xi - xj)",
+          "explain": ""
+        },
+        {
+          "code": "        total += yi * L",
+          "explain": ""
+        },
+        {
+          "code": "    return total",
+          "explain": ""
+        },
+        {
+          "code": "xs, ys = [0, 1, 2, 3], [1, 2, 0, 5]",
+          "explain": ""
+        },
+        {
+          "code": "print([lagrange(xs, ys, x) for x in xs], round(lagrange(xs, ys, 1.5), 4))",
+          "explain": ""
+        }
+      ],
+      "output": "[1.0, 2.0, 0.0, 5.0] 0.75"
+    },
+    {
+      "type": "teach",
+      "title": "Runge's phenomenon",
+      "body": "Interpolating 1/(1 + 25x²) at 11 equally spaced points on [−1, 1] gives errors near the ends larger than the function itself. Piecewise-linear interpolation of the same points is boring but safe."
+    },
+    {
+      "type": "read",
+      "title": "High-degree interpolation goes wrong",
+      "lines": [
+        {
+          "code": "def lagrange(xs, ys, x):",
+          "explain": ""
+        },
+        {
+          "code": "    s = 0.0",
+          "explain": ""
+        },
+        {
+          "code": "    for i, xi in enumerate(xs):",
+          "explain": ""
+        },
+        {
+          "code": "        L = 1.0",
+          "explain": ""
+        },
+        {
+          "code": "        for j, xj in enumerate(xs):",
+          "explain": ""
+        },
+        {
+          "code": "            if j != i:",
+          "explain": ""
+        },
+        {
+          "code": "                L *= (x - xj) / (xi - xj)",
+          "explain": ""
+        },
+        {
+          "code": "        s += ys[i] * L",
+          "explain": ""
+        },
+        {
+          "code": "    return s",
+          "explain": ""
+        },
+        {
+          "code": "f = lambda x: 1 / (1 + 25 * x * x)",
+          "explain": ""
+        },
+        {
+          "code": "xs = [-1 + 2 * k / 10 for k in range(11)]",
+          "explain": ""
+        },
+        {
+          "code": "ys = [f(x) for x in xs]",
+          "explain": ""
+        },
+        {
+          "code": "print(round(lagrange(xs, ys, 0.95), 4), round(f(0.95), 4))",
+          "explain": ""
+        }
+      ],
+      "output": "1.9236 0.0424"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Linear interpolation between (2, 10) and (4, 18) at x = 3",
+          "answer": 14.0,
+          "tol": 0,
+          "method": "Midpoint."
+        },
+        {
+          "q": "Degree of the polynomial through 5 points (at most)",
+          "answer": 4.0,
+          "tol": 0,
+          "method": "n + 1 points → degree n."
+        },
+        {
+          "q": "Linear interpolation of (0, 0), (10, 50) at x = 7",
+          "answer": 35.0,
+          "tol": 0,
+          "method": "50·0.7."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Runge's phenomenon is...",
+          "options": [
+            "wild oscillation of high-degree interpolants near the ends",
+            "a rounding error"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Safer than one high-degree polynomial?",
+          "options": [
+            "Piecewise (spline) interpolation",
+            "Even higher degree"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Table lookup",
+      "goal": "```\n[4.861, 40.549, 87.919]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m310.interp"
+      ],
+      "steps": [
+        {
+          "goal": "Piecewise-linear interpolation in a sorted table",
+          "why": "",
+          "hint": "",
+          "line": "import bisect\ndef interp(xs, ys, x):\n    i = max(1, min(bisect.bisect_left(xs, x), len(xs) - 1))\n    x0, x1, y0, y1 = xs[i - 1], xs[i], ys[i - 1], ys[i]\n    return y0 + (y1 - y0) * (x - x0) / (x1 - x0)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+bisect",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Steam saturation pressure table (°C → kPa)",
+          "why": "",
+          "hint": "",
+          "line": "T = [20, 40, 60, 80, 100]\nP = [2.339, 7.384, 19.946, 47.416, 101.42]\nprint([round(interp(T, P, t), 3) for t in (30, 75, 95)])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[4.861, 40.549, 87.919]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Midpoint estimate",
+      "prompt": "Interpolate linearly between (1.0, 2.718) and (1.2, 3.320) at x = 1.1. Print the result rounded to 4 decimals.",
+      "requirements": [
+        "Prints `3.019`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(round(2.718 + (3.320 - 2.718) * 0.5, 4))\n",
+      "uses": [
+        "m310.interp"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `3.019`",
+          "expect": "3.019"
+        }
+      ],
+      "hints": [
+        "Halfway."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why avoid high-degree polynomial interpolation on equal spacing?",
+      "back": "Runge's phenomenon: large oscillations near the ends."
+    }
+  ]
+}

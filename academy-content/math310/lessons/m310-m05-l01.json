@@ -1,0 +1,271 @@
+{
+  "id": "m310-m05-l01",
+  "course": "math310",
+  "module": "m310-m05",
+  "title": "LU decomposition",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m310.lu"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Factor once, solve many times",
+      "body": "Gaussian elimination records itself as A = LU (L lower-triangular with the multipliers, U upper-triangular). With pivoting: PA = LU.\n\nThen Ax = b becomes two triangular solves: Ly = b (forward), Ux = y (back). Factoring costs ~n³/3; each new b only ~n².\n\nUse when solving with the same matrix repeatedly: time steps, many load cases."
+    },
+    {
+      "type": "read",
+      "title": "LU without pivoting",
+      "lines": [
+        {
+          "code": "def lu(A):",
+          "explain": ""
+        },
+        {
+          "code": "    n = len(A)",
+          "explain": ""
+        },
+        {
+          "code": "    L = [[float(i == j) for j in range(n)] for i in range(n)]",
+          "explain": ""
+        },
+        {
+          "code": "    U = [row[:] for row in A]",
+          "explain": ""
+        },
+        {
+          "code": "    for c in range(n):",
+          "explain": ""
+        },
+        {
+          "code": "        for r in range(c + 1, n):",
+          "explain": ""
+        },
+        {
+          "code": "            m = U[r][c] / U[c][c]",
+          "explain": ""
+        },
+        {
+          "code": "            L[r][c] = m",
+          "explain": ""
+        },
+        {
+          "code": "            U[r] = [U[r][k] - m * U[c][k] for k in range(n)]",
+          "explain": ""
+        },
+        {
+          "code": "    return L, U",
+          "explain": ""
+        },
+        {
+          "code": "L, U = lu([[4.0, 3.0, 0.0], [8.0, 7.0, 2.0], [0.0, 2.0, 5.0]])",
+          "explain": ""
+        },
+        {
+          "code": "print(L, U)",
+          "explain": ""
+        }
+      ],
+      "output": "[[1.0, 0.0, 0.0], [2.0, 1.0, 0.0], [0.0, 2.0, 1.0]] [[4.0, 3.0, 0.0], [0.0, 1.0, 2.0], [0.0, 0.0, 1.0]]"
+    },
+    {
+      "type": "teach",
+      "title": "Cost",
+      "body": "n = 1000: LU ~3 × 10⁸ operations (a fraction of a second in optimised code); each extra solve ~10⁶. Forming the inverse is never cheaper and is less accurate."
+    },
+    {
+      "type": "read",
+      "title": "Triangular solves",
+      "lines": [
+        {
+          "code": "L = [[1, 0, 0], [2, 1, 0], [0, 2, 1]]",
+          "explain": ""
+        },
+        {
+          "code": "U = [[4, 3, 0], [0, 1, 2], [0, 0, 1]]",
+          "explain": ""
+        },
+        {
+          "code": "b = [7, 17, 7]",
+          "explain": ""
+        },
+        {
+          "code": "y = []",
+          "explain": ""
+        },
+        {
+          "code": "for i in range(3):",
+          "explain": ""
+        },
+        {
+          "code": "    y.append(b[i] - sum(L[i][k] * y[k] for k in range(i)))",
+          "explain": ""
+        },
+        {
+          "code": "x = [0.0] * 3",
+          "explain": ""
+        },
+        {
+          "code": "for i in (2, 1, 0):",
+          "explain": ""
+        },
+        {
+          "code": "    x[i] = (y[i] - sum(U[i][k] * x[k] for k in range(i + 1, 3))) / U[i][i]",
+          "explain": ""
+        },
+        {
+          "code": "print(y, x)",
+          "explain": ""
+        }
+      ],
+      "output": "[7, 3, 1] [1.0, 1.0, 1.0]"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Multiplier L₂₁ when eliminating 8 below a pivot 4",
+          "answer": 2.0,
+          "tol": 0,
+          "method": "8/4."
+        },
+        {
+          "q": "Approximate operations for LU of n = 300 (n³/3, in millions)",
+          "answer": 9.0,
+          "tol": 0,
+          "method": "27e6/3."
+        },
+        {
+          "q": "Cost of each extra solve for n = 1000 (n², in millions)",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "10⁶."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "LU is worth it when...",
+          "options": [
+            "solving many systems with the same matrix",
+            "solving one system once"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Should you compute A⁻¹ to solve systems?",
+          "options": [
+            "No, LU is cheaper and more accurate",
+            "Yes, always"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Reuse a factorisation",
+      "goal": "```\n[1.0, 1.0, 1.0]\n[-0.3333333333, 0.6666666667, -0.3333333333]\n[1.6666666667, 0.6666666667, 3.6666666667]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m310.lu"
+      ],
+      "steps": [
+        {
+          "goal": "LU with partial pivoting returning P, L, U",
+          "why": "",
+          "hint": "",
+          "line": "def plu(A):\n    n = len(A)\n    U = [list(map(float, r)) for r in A]\n    L = [[0.0] * n for _ in range(n)]\n    P = list(range(n))\n    for c in range(n):\n        p = max(range(c, n), key=lambda r: abs(U[r][c]))\n        U[c], U[p] = U[p], U[c]\n        L[c], L[p] = L[p], L[c]\n        P[c], P[p] = P[p], P[c]\n        for r in range(c + 1, n):\n            m = U[r][c] / U[c][c]\n            L[r][c] = m\n            U[r] = [U[r][k] - m * U[c][k] for k in range(n)]\n    for i in range(n):\n        L[i][i] = 1.0\n    return P, L, U\ndef solve(P, L, U, b):\n    n = len(b)\n    bp = [b[P[i]] for i in range(n)]\n    y = []\n    for i in range(n):\n        y.append(bp[i] - sum(L[i][k] * y[k] for k in range(i)))\n    x = [0.0] * n\n    for i in range(n - 1, -1, -1):\n        x[i] = (y[i] - sum(U[i][k] * x[k] for k in range(i + 1, n))) / U[i][i]\n    return x",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "def\\s+plu\\(A\\):",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Factor once, solve for three loads",
+          "why": "",
+          "hint": "",
+          "line": "P, L, U = plu([[0, 2, 1], [1, 1, 1], [2, 1, 0]])\nfor b in ([3, 3, 3], [1, 0, 0], [5, 6, 4]):\n    print([round(v, 10) for v in solve(P, L, U, b)])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[1.0, 1.0, 1.0]\n[-0.3333333333, 0.6666666667, -0.3333333333]\n[1.6666666667, 0.6666666667, 3.6666666667]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Forward substitution",
+      "prompt": "Solve Ly = b with L = [[1, 0], [0.5, 1]] and b = [4, 7]. Print y.",
+      "requirements": [
+        "Prints `[4, 5.0]`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "y0 = 4\ny1 = 7 - 0.5 * y0\nprint([y0, y1])\n",
+      "uses": [
+        "m310.lu"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `[4, 5.0]`",
+          "expect": "[4, 5.0]"
+        }
+      ],
+      "hints": [
+        "Top row first."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why LU?",
+      "back": "Factor A = LU once (~n³/3), then each new right-hand side costs only two triangular solves (~n²)."
+    }
+  ]
+}

@@ -1,0 +1,239 @@
+{
+  "id": "m310-m02-l02",
+  "course": "math310",
+  "module": "m310-m02",
+  "title": "Newton's method and convergence",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m310.newton"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Quadratic convergence",
+      "body": "x_{n+1} = x_n − f(x_n)/f′(x_n). Near a simple root, the error e_{n+1} ≈ C e_n²: correct digits roughly **double** each step.\n\nFailure modes: f′ ≈ 0 (huge jumps), cycling, starting far away, multiple roots (convergence becomes linear).\n\nNewton generalises to systems: x ← x − J⁻¹F(x), with J the Jacobian."
+    },
+    {
+      "type": "read",
+      "title": "Watching digits double",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "x = 1.0",
+          "explain": ""
+        },
+        {
+          "code": "for _ in range(5):",
+          "explain": ""
+        },
+        {
+          "code": "    x = x - (x * x - 2) / (2 * x)",
+          "explain": ""
+        },
+        {
+          "code": "    print(f\"{abs(x - math.sqrt(2)):.2e}\")",
+          "explain": ""
+        }
+      ],
+      "output": "8.58e-02\n2.45e-03\n2.12e-06\n1.59e-12\n0.00e+00"
+    },
+    {
+      "type": "teach",
+      "title": "Newton for systems",
+      "body": "Solve x² + y² = 4 and xy = 1 together: J = [[2x, 2y], [y, x]]. Each step solves a 2×2 linear system.\n\nRobot inverse kinematics and circuit simulators use exactly this."
+    },
+    {
+      "type": "read",
+      "title": "Two equations, two unknowns",
+      "lines": [
+        {
+          "code": "x, y = 2.0, 0.5",
+          "explain": ""
+        },
+        {
+          "code": "for _ in range(8):",
+          "explain": ""
+        },
+        {
+          "code": "    F1, F2 = x * x + y * y - 4, x * y - 1",
+          "explain": ""
+        },
+        {
+          "code": "    a, b, c, d = 2 * x, 2 * y, y, x",
+          "explain": ""
+        },
+        {
+          "code": "    det = a * d - b * c",
+          "explain": ""
+        },
+        {
+          "code": "    dx = (F1 * d - b * F2) / det",
+          "explain": ""
+        },
+        {
+          "code": "    dy = (a * F2 - c * F1) / det",
+          "explain": ""
+        },
+        {
+          "code": "    x, y = x - dx, y - dy",
+          "explain": ""
+        },
+        {
+          "code": "print(round(x, 10), round(y, 10), round(x * x + y * y, 12), round(x * y, 12))",
+          "explain": ""
+        }
+      ],
+      "output": "1.9318516526 0.5176380902 4.0 1.0"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Newton step for x² − 2 from x = 1.5 (six decimals)",
+          "answer": 1.4166666667,
+          "tol": 1e-06,
+          "method": "x − (x² − 2)/(2x)."
+        },
+        {
+          "q": "Error after one more step if e ≈ 2e−3 and C = 0.35 (scientific: ×10⁻⁶, one decimal)",
+          "answer": 1.4,
+          "tol": 0.05,
+          "method": "0.35 × (2e−3)²."
+        },
+        {
+          "q": "Convergence order of Newton at a simple root",
+          "answer": 2.0,
+          "tol": 0,
+          "method": "Quadratic."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Newton struggles when...",
+          "options": [
+            "f′(x) ≈ 0",
+            "f is smooth"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Newton for systems uses...",
+          "options": [
+            "the Jacobian",
+            "only the diagonal"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Convergence order estimate",
+      "goal": "```\n1.92\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m310.newton"
+      ],
+      "steps": [
+        {
+          "goal": "Errors of Newton for x³ − 2x − 5",
+          "why": "",
+          "hint": "",
+          "line": "f = lambda x: x ** 3 - 2 * x - 5\nfp = lambda x: 3 * x * x - 2\nroot = 2.0945514815423265\nx, errs = 3.0, []\nfor _ in range(5):\n    x -= f(x) / fp(x)\n    errs.append(abs(x - root))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "f\\s+=\\s+lambda\\s+x:\\s+x\\s+\\*\\*\\s+3\\s+\\-\\s+2\\s+\\*\\s+x\\s+\\-\\s+5",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Order ≈ log(e₃/e₂)/log(e₂/e₁)",
+          "why": "",
+          "hint": "",
+          "line": "import math\nprint(round(math.log(errs[2] / errs[1]) / math.log(errs[1] / errs[0]), 2))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "1.92"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Reciprocal without division",
+      "prompt": "Newton on f(x) = 1/x − 7 gives x ← x(2 − 7x). From x = 0.1, iterate 6 times and print x rounded to 12 decimals.",
+      "requirements": [
+        "Prints `0.142857142857`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "x = 0.1\nfor _ in range(6):\n    x = x * (2 - 7 * x)\nprint(round(x, 12))\n",
+      "uses": [
+        "m310.newton"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.142857142857`",
+          "expect": "0.142857142857"
+        }
+      ],
+      "hints": [
+        "Hardware dividers use this idea."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Quadratic convergence?",
+      "back": "The error squares each step: e_{n+1} ≈ C e_n², so correct digits roughly double."
+    }
+  ]
+}

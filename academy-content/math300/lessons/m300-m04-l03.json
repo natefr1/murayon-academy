@@ -1,0 +1,219 @@
+{
+  "id": "m300-m04-l03",
+  "course": "math300",
+  "module": "m300-m04",
+  "title": "Solving with Laplace transforms",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m300.laplace-solve"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Transform, solve, invert",
+      "body": "y′ + 2y = 4, y(0) = 0:\n\nsY − 0 + 2Y = 4/s → Y = 4/(s(s + 2)) = 2/s − 2/(s + 2) (partial fractions) → **y = 2 − 2e^{−2t}**.\n\nInitial conditions are built in, and step or switched inputs are easy: that's why control and circuit engineers use this method."
+    },
+    {
+      "type": "read",
+      "title": "Check the solution against a simulation",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "y, t, dt = 0.0, 0.0, 1e-4",
+          "explain": ""
+        },
+        {
+          "code": "while t < 1:",
+          "explain": ""
+        },
+        {
+          "code": "    y += (4 - 2 * y) * dt",
+          "explain": ""
+        },
+        {
+          "code": "    t += dt",
+          "explain": ""
+        },
+        {
+          "code": "print(round(y, 4), round(2 - 2 * math.exp(-2), 4))",
+          "explain": ""
+        }
+      ],
+      "output": "1.7294 1.7293"
+    },
+    {
+      "type": "teach",
+      "title": "Second-order example",
+      "body": "y″ + 3y′ + 2y = 0, y(0) = 1, y′(0) = 0:\n\n(s²Y − s) + 3(sY − 1) + 2Y = 0 → Y = (s + 3)/((s + 1)(s + 2)) = 2/(s + 1) − 1/(s + 2) → **y = 2e^{−t} − e^{−2t}**.\n\nThe **final value theorem**: lim_{t→∞} y(t) = lim_{s→0} sY(s), useful for steady-state error in control systems."
+    },
+    {
+      "type": "read",
+      "title": "Final value theorem",
+      "lines": [
+        {
+          "code": "s = 1e-9",
+          "explain": ""
+        },
+        {
+          "code": "Y = lambda s: 4 / (s * (s + 2))",
+          "explain": ""
+        },
+        {
+          "code": "print(round(s * Y(s), 6))",
+          "explain": "y(∞) = 2"
+        }
+      ],
+      "output": "2.0"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "y(∞) for y′ + 2y = 4",
+          "answer": 2.0,
+          "tol": 0,
+          "method": "Final value theorem."
+        },
+        {
+          "q": "y(1) (four decimals) for y = 2e^{−t} − e^{−2t}",
+          "answer": 0.6004235991,
+          "tol": 0.0001,
+          "method": "Substitute."
+        },
+        {
+          "q": "Partial-fraction coefficient A in 4/(s(s + 2)) = A/s + B/(s + 2)",
+          "answer": 2.0,
+          "tol": 0,
+          "method": "Cover-up at s = 0."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Initial conditions in the Laplace method are...",
+          "options": [
+            "built into the transformed equation",
+            "applied at the end"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Final value theorem: y(∞) =",
+          "options": [
+            "lim_{s→0} sY(s)",
+            "Y(0)"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Step response by partial fractions",
+      "goal": "```\n0.8647 0.8647\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m300.laplace-solve"
+      ],
+      "steps": [
+        {
+          "goal": "First-order system G = 1/(τs + 1) with a unit step: Y = 1/(s(τs + 1))",
+          "why": "",
+          "hint": "",
+          "line": "import math\ntau = 0.5\ny = lambda t: 1 - math.exp(-t / tau)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Compare with a simulation at t = 1",
+          "why": "",
+          "hint": "",
+          "line": "v, t, dt = 0.0, 0.0, 1e-4\nwhile t < 1:\n    v += (1 - v) / tau * dt\n    t += dt\nprint(round(v, 4), round(y(1), 4))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "0.8647 0.8647"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Inverse transform",
+      "prompt": "Y(s) = 3/(s + 4) + 1/s. Print y(0.5) rounded to 6 decimals.",
+      "requirements": [
+        "Prints `1.406006`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nprint(round(3 * math.exp(-2) + 1, 6))\n",
+      "uses": [
+        "m300.laplace-solve"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `1.406006`",
+          "expect": "1.406006"
+        }
+      ],
+      "hints": [
+        "y = 3e^{−4t} + 1."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Laplace method steps?",
+      "back": "Transform the equation (with initial conditions), solve for Y(s), split by partial fractions, invert."
+    }
+  ]
+}
