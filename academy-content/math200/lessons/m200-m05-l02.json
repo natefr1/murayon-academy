@@ -1,0 +1,211 @@
+{
+  "id": "m200-m05-l02",
+  "course": "math200",
+  "module": "m200-m05",
+  "title": "Limits by experiment",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "m200.limits-intro"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "What a function approaches",
+      "body": "lim_{x→a} f(x) is the value f(x) approaches as x gets close to a, even if f(a) itself is undefined.\n\nExperiment: evaluate at a ± 0.1, ± 0.01, ± 0.001… and watch. (sin x)/x → 1 as x → 0, although 0/0 is undefined.\n\nExperiments suggest; algebra proves (MATH210). Floating-point can also fool you when x is extremely small."
+    },
+    {
+      "type": "read",
+      "title": "Two famous limits",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "for h in (0.1, 0.01, 0.001):",
+          "explain": ""
+        },
+        {
+          "code": "    print(h, round(math.sin(h) / h, 8), round((1 + h) ** (1 / h), 6))",
+          "explain": ""
+        },
+        {
+          "code": "print(round(math.e, 6))",
+          "explain": ""
+        }
+      ],
+      "output": "0.1 0.99833417 2.593742\n0.01 0.99998333 2.704814\n0.001 0.99999983 2.716924\n2.718282"
+    },
+    {
+      "type": "teach",
+      "title": "When experiments mislead",
+      "body": "(1 − cos x)/x² → ½, but at x = 10⁻⁸ floating point gives 0 (cancellation, MATH310). If numbers suddenly jump to nonsense as x shrinks, suspect rounding, not the maths."
+    },
+    {
+      "type": "read",
+      "title": "Rounding breaks the pattern",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "for h in (1e-2, 1e-4, 1e-6, 1e-8):",
+          "explain": ""
+        },
+        {
+          "code": "    print(h, (1 - math.cos(h)) / h ** 2)",
+          "explain": ""
+        }
+      ],
+      "output": "0.01 0.4999958333473664\n0.0001 0.4999999969612645\n1e-06 0.5000444502911705\n1e-08 0.0"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "lim_{x→0} sin x/x",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "Famous limit."
+        },
+        {
+          "q": "lim_{x→2} (x² − 4)/(x − 2)",
+          "answer": 4.0,
+          "tol": 0,
+          "method": "Factor: x + 2."
+        },
+        {
+          "q": "lim_{x→0} (1 − cos x)/x²",
+          "answer": 0.5,
+          "tol": 0,
+          "method": "Not 0, despite rounding."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "A limit can exist even when...",
+          "options": [
+            "f(a) is undefined",
+            "f is never defined near a"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Sudden nonsense at tiny x usually means...",
+          "options": [
+            "floating-point rounding",
+            "the limit does not exist"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Limit estimator",
+      "goal": "```\n[(2.71, 3.31), (2.9701, 3.0301), (2.997001, 3.003001), (2.9997, 3.0003), (2.99997, 3.00003)]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m200.limits-intro"
+      ],
+      "steps": [
+        {
+          "goal": "Evaluate from both sides at shrinking steps",
+          "why": "",
+          "hint": "",
+          "line": "def probe(f, a):\n    return [(round(f(a - 10 ** -k), 6), round(f(a + 10 ** -k), 6)) for k in range(1, 6)]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "def\\s+probe\\(f,\\s+a\\):",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "lim_{x→1} (x³ − 1)/(x − 1)",
+          "why": "",
+          "hint": "",
+          "line": "print(probe(lambda x: (x ** 3 - 1) / (x - 1), 1))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[(2.71, 3.31), (2.9701, 3.0301), (2.997001, 3.003001), (2.9997, 3.0003), (2.99997, 3.00003)]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Estimate e",
+      "prompt": "Print (1 + 1/n)ⁿ for n = 10, 1000, 100000, each rounded to 6 decimals, as a list.",
+      "requirements": [
+        "Prints `[2.593742, 2.716924, 2.718268]`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print([round((1 + 1 / n) ** n, 6) for n in (10, 1000, 100000)])\n",
+      "uses": [
+        "m200.limits-intro"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `[2.593742, 2.716924, 2.718268]`",
+          "expect": "[2.593742, 2.716924, 2.718268]"
+        }
+      ],
+      "hints": [
+        "Approaches e = 2.718282."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you estimate a limit numerically?",
+      "back": "Evaluate closer and closer from both sides and watch the values settle (beware rounding)."
+    }
+  ]
+}

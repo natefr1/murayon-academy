@@ -1,0 +1,231 @@
+{
+  "id": "m200-m02-l01",
+  "course": "math200",
+  "module": "m200-m02",
+  "title": "Exponential and logarithmic models",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m200.exp-models"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Growth, decay and log scales",
+      "body": "- Exponential: y = ae^{kt} (k > 0 growth, k < 0 decay)\n- Logistic: growth that saturates at a capacity\n- Logarithmic: y = a + b ln x (diminishing returns)\n\n**Linearise** to fit: if y = ae^{kt} then ln y = ln a + kt is a straight line in t. Plotting ln y vs t reveals exponential data instantly."
+    },
+    {
+      "type": "read",
+      "title": "Fitting an exponential by linearising",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "t = [0, 1, 2, 3, 4, 5]",
+          "explain": ""
+        },
+        {
+          "code": "y = [2.0, 2.9, 4.4, 6.5, 9.7, 14.6]",
+          "explain": ""
+        },
+        {
+          "code": "ly = [math.log(v) for v in y]",
+          "explain": ""
+        },
+        {
+          "code": "n = len(t)",
+          "explain": ""
+        },
+        {
+          "code": "mt, ml = sum(t) / n, sum(ly) / n",
+          "explain": ""
+        },
+        {
+          "code": "k = sum((a - mt) * (b - ml) for a, b in zip(t, ly)) / sum((a - mt) ** 2 for a in t)",
+          "explain": ""
+        },
+        {
+          "code": "a0 = math.exp(ml - k * mt)",
+          "explain": ""
+        },
+        {
+          "code": "print(round(a0, 4), round(k, 4))",
+          "explain": ""
+        }
+      ],
+      "output": "1.9755 0.3986"
+    },
+    {
+      "type": "teach",
+      "title": "Diminishing returns",
+      "body": "Training-hours vs skill, fertiliser vs yield, extra servers vs throughput: each additional unit helps less. A log model captures it: doubling the input adds a constant amount."
+    },
+    {
+      "type": "read",
+      "title": "Each doubling adds the same",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "y = lambda x: 20 + 15 * math.log(x)",
+          "explain": ""
+        },
+        {
+          "code": "print([round(y(x), 3) for x in (1, 2, 4, 8, 16)])",
+          "explain": ""
+        }
+      ],
+      "output": "[20.0, 30.397, 40.794, 51.192, 61.589]"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Growth rate k from ln y = 0.7 + 0.4t",
+          "answer": 0.4,
+          "tol": 0,
+          "method": "Slope."
+        },
+        {
+          "q": "a (four decimals) from ln y = 0.7 + 0.4t",
+          "answer": 2.0137527075,
+          "tol": 0.0001,
+          "method": "e^{intercept}."
+        },
+        {
+          "q": "Gain (three decimals) from doubling x in y = 20 + 15 ln x",
+          "answer": 10.3972077084,
+          "tol": 0.0005,
+          "method": "b ln 2."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Exponential data look straight when you plot...",
+          "options": [
+            "ln y against t",
+            "y against ln t"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Diminishing returns suggest a...",
+          "options": [
+            "logarithmic model",
+            "exponential growth model"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Power-law fit",
+      "goal": "```\n0.7996 2.9965\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m200.exp-models"
+      ],
+      "steps": [
+        {
+          "goal": "If y = axᵇ then ln y = ln a + b ln x",
+          "why": "",
+          "hint": "",
+          "line": "import math\nx = [1, 2, 4, 8, 16]\ny = [3.0, 5.2, 9.1, 15.8, 27.5]\nlx, ly = [math.log(v) for v in x], [math.log(v) for v in y]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Fit b and a",
+          "why": "",
+          "hint": "",
+          "line": "n = len(x)\nmx, my = sum(lx) / n, sum(ly) / n\nb = sum((p - mx) * (q - my) for p, q in zip(lx, ly)) / sum((p - mx) ** 2 for p in lx)\nprint(round(b, 4), round(math.exp(my - b * mx), 4))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "0.7996 2.9965"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Doubling time",
+      "prompt": "A model fits y = 2e^{0.39t}. Print the doubling time (ln 2/0.39) rounded to 4 decimals.",
+      "requirements": [
+        "Prints `1.7773`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nprint(round(math.log(2) / 0.39, 4))\n",
+      "uses": [
+        "m200.exp-models"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `1.7773`",
+          "expect": "1.7773"
+        }
+      ],
+      "hints": [
+        "ln 2/k."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you fit an exponential?",
+      "back": "Take logs: ln y = ln a + kt is linear, then fit a straight line."
+    }
+  ]
+}

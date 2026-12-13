@@ -1,0 +1,236 @@
+{
+  "id": "m200-m02-l02",
+  "course": "math200",
+  "module": "m200-m02",
+  "title": "Piecewise models",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "m200.piecewise"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Different rules in different ranges",
+      "body": "Many real relationships change regime: a spring that stiffens, a tax system, a motor that saturates, a sensor that clips.\n\nWrite each piece with its interval; check continuity at the joins (does the model jump where reality doesn't?).\n\nAbsolute value |x| is the simplest piecewise function."
+    },
+    {
+      "type": "read",
+      "title": "A saturating motor torque curve",
+      "lines": [
+        {
+          "code": "def torque(rpm):",
+          "explain": ""
+        },
+        {
+          "code": "    if rpm <= 2000:",
+          "explain": ""
+        },
+        {
+          "code": "        return 180.0",
+          "explain": "constant torque region"
+        },
+        {
+          "code": "    if rpm <= 6000:",
+          "explain": ""
+        },
+        {
+          "code": "        return 180.0 * 2000 / rpm",
+          "explain": "constant power region"
+        },
+        {
+          "code": "    return 0.0",
+          "explain": "limiter"
+        },
+        {
+          "code": "print([round(torque(r), 2) for r in (500, 2000, 3000, 6000, 6500)])",
+          "explain": ""
+        }
+      ],
+      "output": "[180.0, 180.0, 120.0, 60.0, 0.0]"
+    },
+    {
+      "type": "teach",
+      "title": "Interpolation as a piecewise model",
+      "body": "A lookup table with linear interpolation between points is a piecewise-linear model: engine maps, calibration curves, game physics. Simple, transparent, and easy to update from measurements."
+    },
+    {
+      "type": "read",
+      "title": "Table lookup",
+      "lines": [
+        {
+          "code": "table = [(0, 0.0), (20, 1.2), (40, 3.1), (60, 6.0), (80, 9.8)]",
+          "explain": ""
+        },
+        {
+          "code": "def lookup(x):",
+          "explain": ""
+        },
+        {
+          "code": "    for (x0, y0), (x1, y1) in zip(table, table[1:]):",
+          "explain": ""
+        },
+        {
+          "code": "        if x0 <= x <= x1:",
+          "explain": ""
+        },
+        {
+          "code": "            return y0 + (y1 - y0) * (x - x0) / (x1 - x0)",
+          "explain": ""
+        },
+        {
+          "code": "print([round(lookup(x), 3) for x in (10, 30, 55, 80)])",
+          "explain": ""
+        }
+      ],
+      "output": "[0.6, 2.15, 5.275, 9.8]"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Torque at 4000 rpm in the constant-power region",
+          "answer": 90.0,
+          "tol": 0,
+          "unit": "N·m",
+          "method": "180·2000/4000."
+        },
+        {
+          "q": "Table lookup at x = 50 between (40, 3.1) and (60, 6.0)",
+          "answer": 4.55,
+          "tol": 0,
+          "method": "Midpoint."
+        },
+        {
+          "q": "|−7| + |3|",
+          "answer": 10.0,
+          "tol": 0,
+          "method": "7 + 3."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "At the joins of a piecewise model, check...",
+          "options": [
+            "continuity",
+            "nothing"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Linear interpolation in a table is...",
+          "options": [
+            "a piecewise-linear model",
+            "a polynomial fit"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Power curve",
+      "goal": "```\n[18.85, 37.7, 37.7, 37.7]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m200.piecewise"
+      ],
+      "steps": [
+        {
+          "goal": "Power from the torque curve: P = τω",
+          "why": "",
+          "hint": "",
+          "line": "import math\ndef torque(rpm):\n    if rpm <= 2000:\n        return 180.0\n    if rpm <= 6000:\n        return 180.0 * 2000 / rpm\n    return 0.0\npower_kw = lambda rpm: torque(rpm) * rpm * 2 * math.pi / 60 / 1000",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Power at several rpm",
+          "why": "",
+          "hint": "",
+          "line": "print([round(power_kw(r), 2) for r in (1000, 2000, 4000, 6000)])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[18.85, 37.7, 37.7, 37.7]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Clipping sensor",
+      "prompt": "A sensor reads 2·x but clips to the range [0, 10]. Print the readings for x = −1, 3, 7.",
+      "requirements": [
+        "Prints `[0, 6, 10]`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print([max(0, min(10, 2 * x)) for x in (-1, 3, 7)])\n",
+      "uses": [
+        "m200.piecewise"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `[0, 6, 10]`",
+          "expect": "[0, 6, 10]"
+        }
+      ],
+      "hints": [
+        "Clamp the output."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "When use a piecewise model?",
+      "back": "When the relationship changes regime across ranges of the input."
+    }
+  ]
+}
