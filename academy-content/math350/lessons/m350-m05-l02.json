@@ -1,0 +1,311 @@
+{
+  "id": "m350-m05-l02",
+  "course": "math350",
+  "module": "m350-m05",
+  "title": "A small neural network from scratch",
+  "minutes": 24,
+  "lang": "python",
+  "teaches": [
+    "m350.small-nn"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Putting it together",
+      "body": "A complete training loop:\n\n1. Initialise weights small and random (fixed seed)\n2. Forward pass → loss\n3. Backward pass → gradients\n4. Update with SGD/Adam\n5. Track training and **validation** loss; stop when validation stops improving\n\nEverything in deep learning frameworks is an optimised, automated version of this loop."
+    },
+    {
+      "type": "read",
+      "title": "Fitting a curve with one hidden layer",
+      "lines": [
+        {
+          "code": "import math, random",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(5)",
+          "explain": ""
+        },
+        {
+          "code": "xs = [i / 20 * 2 * math.pi for i in range(21)]",
+          "explain": ""
+        },
+        {
+          "code": "ys = [math.sin(x) for x in xs]",
+          "explain": ""
+        },
+        {
+          "code": "H = 8",
+          "explain": ""
+        },
+        {
+          "code": "W1 = [random.uniform(-1, 1) for _ in range(H)]",
+          "explain": ""
+        },
+        {
+          "code": "B1 = [random.uniform(-1, 1) for _ in range(H)]",
+          "explain": ""
+        },
+        {
+          "code": "W2 = [random.uniform(-1, 1) for _ in range(H)]",
+          "explain": ""
+        },
+        {
+          "code": "b2 = 0.0",
+          "explain": ""
+        },
+        {
+          "code": "eta = 0.01",
+          "explain": ""
+        },
+        {
+          "code": "for epoch in range(3000):",
+          "explain": ""
+        },
+        {
+          "code": "    for x, y in zip(xs, ys):",
+          "explain": ""
+        },
+        {
+          "code": "        h = [math.tanh(W1[j] * x + B1[j]) for j in range(H)]",
+          "explain": ""
+        },
+        {
+          "code": "        p = sum(W2[j] * h[j] for j in range(H)) + b2",
+          "explain": ""
+        },
+        {
+          "code": "        d = 2 * (p - y)",
+          "explain": ""
+        },
+        {
+          "code": "        for j in range(H):",
+          "explain": ""
+        },
+        {
+          "code": "            dh = d * W2[j] * (1 - h[j] ** 2)",
+          "explain": ""
+        },
+        {
+          "code": "            W2[j] -= eta * d * h[j]",
+          "explain": ""
+        },
+        {
+          "code": "            W1[j] -= eta * dh * x",
+          "explain": ""
+        },
+        {
+          "code": "            B1[j] -= eta * dh",
+          "explain": ""
+        },
+        {
+          "code": "        b2 -= eta * d",
+          "explain": ""
+        },
+        {
+          "code": "mse = sum((sum(W2[j] * math.tanh(W1[j] * x + B1[j]) for j in range(H)) + b2 - y) ** 2 for x, y in zip(xs, ys)) / len(xs)",
+          "explain": ""
+        },
+        {
+          "code": "print(round(mse, 4))",
+          "explain": ""
+        }
+      ],
+      "output": "0.0068"
+    },
+    {
+      "type": "teach",
+      "title": "Initialisation and scaling",
+      "body": "- Scale inputs to similar ranges (e.g. mean 0, std 1)\n- Initialise weights with variance ~1/fan_in (Xavier/He) so activations neither vanish nor explode\n- Never initialise all weights equal: every neuron would learn the same thing (symmetry)"
+    },
+    {
+      "type": "read",
+      "title": "Activation scale through layers",
+      "lines": [
+        {
+          "code": "import random, math",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(6)",
+          "explain": ""
+        },
+        {
+          "code": "def depth_std(scale, layers=10, width=100):",
+          "explain": ""
+        },
+        {
+          "code": "    x = [random.gauss(0, 1) for _ in range(width)]",
+          "explain": ""
+        },
+        {
+          "code": "    for _ in range(layers):",
+          "explain": ""
+        },
+        {
+          "code": "        W = [[random.gauss(0, scale / math.sqrt(width)) for _ in range(width)] for _ in range(width)]",
+          "explain": ""
+        },
+        {
+          "code": "        x = [math.tanh(sum(w * v for w, v in zip(row, x))) for row in W]",
+          "explain": ""
+        },
+        {
+          "code": "    return round(math.sqrt(sum(v * v for v in x) / width), 4)",
+          "explain": ""
+        },
+        {
+          "code": "print(depth_std(0.5), depth_std(1.0), depth_std(3.0))",
+          "explain": ""
+        }
+      ],
+      "output": "0.0008 0.2158 0.8088"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Xavier std (four decimals) for fan_in = 100: 1/√fan_in",
+          "answer": 0.1,
+          "tol": 0.0001,
+          "method": "1/10."
+        },
+        {
+          "q": "tanh derivative at 0",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "1 − tanh² 0."
+        },
+        {
+          "q": "Parameters in a 1 → 8 → 1 network",
+          "answer": 25.0,
+          "tol": 0,
+          "method": "8 + 8 + 8 + 1."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why not initialise all weights to the same value?",
+          "options": [
+            "Every neuron would learn the same thing",
+            "It is too slow"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "When should training stop?",
+          "options": [
+            "When validation loss stops improving",
+            "When training loss is 0"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Classifier on a ring",
+      "goal": "```\nTrue\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m350.small-nn"
+      ],
+      "steps": [
+        {
+          "goal": "Points inside vs outside a circle: not linearly separable",
+          "why": "",
+          "hint": "",
+          "line": "import math, random\nrandom.seed(7)\npts = []\nfor _ in range(300):\n    x, y = random.uniform(-2, 2), random.uniform(-2, 2)\n    pts.append(((x, y), 1 if x * x + y * y < 1.5 else 0))\nH = 6\nW1 = [[random.uniform(-1, 1), random.uniform(-1, 1)] for _ in range(H)]\nB1 = [0.0] * H\nW2 = [random.uniform(-1, 1) for _ in range(H)]\nb2 = 0.0\nsig = lambda z: 1 / (1 + math.exp(-max(-60, min(60, z))))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math,\\s+random",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Train and report accuracy",
+          "why": "",
+          "hint": "",
+          "line": "for _ in range(300):\n    for (x, y), t in pts:\n        h = [math.tanh(W1[j][0] * x + W1[j][1] * y + B1[j]) for j in range(H)]\n        p = sig(sum(W2[j] * h[j] for j in range(H)) + b2)\n        d = p - t\n        for j in range(H):\n            dh = d * W2[j] * (1 - h[j] ** 2)\n            W2[j] -= 0.05 * d * h[j]\n            W1[j][0] -= 0.05 * dh * x\n            W1[j][1] -= 0.05 * dh * y\n            B1[j] -= 0.05 * dh\n        b2 -= 0.05 * d\nacc = sum((sig(sum(W2[j] * math.tanh(W1[j][0] * x + W1[j][1] * y + B1[j]) for j in range(H)) + b2) > 0.5) == t for (x, y), t in pts) / len(pts)\nprint(acc > 0.9)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "True"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Standardise inputs",
+      "prompt": "Print the standardised values (x − mean)/std (population std) of [10, 20, 30, 40], rounded to 4 decimals.",
+      "requirements": [
+        "Prints `[-1.3416, -0.4472, 0.4472, 1.3416]`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import statistics as st\nxs = [10, 20, 30, 40]\nm, s = st.mean(xs), st.pstdev(xs)\nprint([round((x - m) / s, 4) for x in xs])\n",
+      "uses": [
+        "m350.small-nn"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `[-1.3416, -0.4472, 0.4472, 1.3416]`",
+          "expect": "[-1.3416, -0.4472, 0.4472, 1.3416]"
+        }
+      ],
+      "hints": [
+        "Mean 25, std √125."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "The training loop?",
+      "back": "Forward pass, loss, backward pass, update, while watching validation loss."
+    }
+  ]
+}

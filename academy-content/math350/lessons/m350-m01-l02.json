@@ -1,0 +1,233 @@
+{
+  "id": "m350-m01-l02",
+  "course": "math350",
+  "module": "m350-m01",
+  "title": "Matrices as layers",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m350.layers"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "A layer is a matrix multiply",
+      "body": "A dense layer computes y = σ(Wx + b): matrix W (weights), bias b, nonlinearity σ.\n\n- Shapes: W is (outputs × inputs)\n- Batches: stack inputs as rows; Y = σ(XWᵀ + b)\n- Parameters: outputs × inputs + outputs\n\nWithout the nonlinearity, stacked layers collapse into one matrix: depth needs σ (ReLU max(0, z), tanh, sigmoid)."
+    },
+    {
+      "type": "read",
+      "title": "A two-layer forward pass",
+      "lines": [
+        {
+          "code": "W1 = [[0.5, -0.2], [0.3, 0.8], [-0.6, 0.1]]",
+          "explain": "3 hidden × 2 inputs"
+        },
+        {
+          "code": "b1 = [0.1, 0.0, -0.1]",
+          "explain": ""
+        },
+        {
+          "code": "W2 = [[1.0, -1.0, 0.5]]",
+          "explain": "1 output × 3 hidden"
+        },
+        {
+          "code": "relu = lambda v: [max(0.0, z) for z in v]",
+          "explain": ""
+        },
+        {
+          "code": "x = [1.0, 2.0]",
+          "explain": ""
+        },
+        {
+          "code": "h = relu([sum(w * xi for w, xi in zip(row, x)) + b for row, b in zip(W1, b1)])",
+          "explain": ""
+        },
+        {
+          "code": "y = sum(w * hi for w, hi in zip(W2[0], h))",
+          "explain": ""
+        },
+        {
+          "code": "print([round(v, 3) for v in h], round(y, 3))",
+          "explain": ""
+        }
+      ],
+      "output": "[0.2, 1.9, 0.0] -1.7"
+    },
+    {
+      "type": "teach",
+      "title": "Linear layers collapse",
+      "body": "W₂(W₁x) = (W₂W₁)x: two linear layers are one linear layer. Nonlinearities are what let networks approximate curved decision boundaries."
+    },
+    {
+      "type": "read",
+      "title": "Counting parameters",
+      "lines": [
+        {
+          "code": "layers = [784, 128, 64, 10]",
+          "explain": ""
+        },
+        {
+          "code": "params = sum(a * b + b for a, b in zip(layers, layers[1:]))",
+          "explain": ""
+        },
+        {
+          "code": "print(params)",
+          "explain": ""
+        }
+      ],
+      "output": "109386"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Parameters in a 784 → 128 dense layer",
+          "answer": 100480.0,
+          "tol": 0,
+          "method": "784·128 + 128."
+        },
+        {
+          "q": "ReLU(−3.2)",
+          "answer": 0.0,
+          "tol": 0,
+          "method": "max(0, z)."
+        },
+        {
+          "q": "Output of W = [[2, 1]], b = [1] on x = (3, 4)",
+          "answer": 11.0,
+          "tol": 0,
+          "method": "6 + 4 + 1."
+        },
+        {
+          "q": "Shape rows of W for 10 inputs → 5 outputs",
+          "answer": 5.0,
+          "tol": 0,
+          "method": "Outputs × inputs."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Without nonlinearities, a deep network is...",
+          "options": [
+            "equivalent to one linear layer",
+            "more powerful"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "W for 10 inputs and 5 outputs has shape...",
+          "options": [
+            "5 × 10",
+            "10 × 5"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Batch forward pass",
+      "goal": "```\n[[0.5, 1.0], [0.0, 0.0], [0.0, 1.5], [2.0, 2.0]]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m350.layers"
+      ],
+      "steps": [
+        {
+          "goal": "A batch of 4 inputs through one layer",
+          "why": "",
+          "hint": "",
+          "line": "X = [[1, 0], [0, 1], [1, 1], [2, -1]]\nW = [[0.5, -1.0], [1.5, 0.5]]\nb = [0.0, -0.5]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "X\\s+=\\s+\\[\\[1,\\s+0\\],\\s+\\[0,\\s+1\\],\\s+\\[1,\\s+1\\],\\s+\\[2,\\s+\\-1\\]\\]",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "ReLU outputs for the whole batch",
+          "why": "",
+          "hint": "",
+          "line": "Y = [[max(0.0, sum(w * x for w, x in zip(row, xi)) + bb) for row, bb in zip(W, b)] for xi in X]\nprint(Y)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[[0.5, 1.0], [0.0, 0.0], [0.0, 1.5], [2.0, 2.0]]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Parameter count",
+      "prompt": "Print the parameter count of a network with layer sizes 100 → 50 → 50 → 1.",
+      "requirements": [
+        "Prints `7651`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "layers = [100, 50, 50, 1]\nprint(sum(a * b + b for a, b in zip(layers, layers[1:])))\n",
+      "uses": [
+        "m350.layers"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `7651`",
+          "expect": "7651"
+        }
+      ],
+      "hints": [
+        "Weights plus biases for each layer."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why do networks need nonlinear activations?",
+      "back": "Stacked linear layers collapse into a single linear map."
+    }
+  ]
+}

@@ -1,0 +1,215 @@
+{
+  "id": "m350-m02-l01",
+  "course": "math350",
+  "module": "m350-m02",
+  "title": "Loss functions",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m350.loss"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Measuring wrongness",
+      "body": "Training minimises a **loss**:\n\n- **Mean squared error** (regression): mean of (y − ŷ)². Punishes big errors heavily.\n- **Mean absolute error**: mean |y − ŷ|. Robust to outliers.\n- **Cross-entropy** (classification): −log p(correct class). Confidently wrong answers cost a lot.\n\nThe loss defines what \"good\" means. Choose it to match what matters in the application."
+    },
+    {
+      "type": "read",
+      "title": "MSE vs MAE with an outlier",
+      "lines": [
+        {
+          "code": "y = [3.0, 4.0, 5.0, 6.0]",
+          "explain": ""
+        },
+        {
+          "code": "pred = [2.8, 4.1, 5.2, 16.0]",
+          "explain": "one terrible prediction"
+        },
+        {
+          "code": "mse = sum((a - b) ** 2 for a, b in zip(y, pred)) / 4",
+          "explain": ""
+        },
+        {
+          "code": "mae = sum(abs(a - b) for a, b in zip(y, pred)) / 4",
+          "explain": ""
+        },
+        {
+          "code": "print(round(mse, 4), round(mae, 4))",
+          "explain": ""
+        }
+      ],
+      "output": "25.0225 2.625"
+    },
+    {
+      "type": "teach",
+      "title": "Cross-entropy intuition",
+      "body": "Predict the true class with probability 0.9: loss 0.105. With 0.5: 0.693. With 0.01: 4.6. The loss grows without bound as confidence in the wrong answer rises."
+    },
+    {
+      "type": "read",
+      "title": "Cross-entropy of predictions",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "for p in (0.99, 0.9, 0.5, 0.1, 0.01):",
+          "explain": ""
+        },
+        {
+          "code": "    print(p, round(-math.log(p), 4))",
+          "explain": ""
+        }
+      ],
+      "output": "0.99 0.0101\n0.9 0.1054\n0.5 0.6931\n0.1 2.3026\n0.01 4.6052"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "MSE of errors 1, −1, 2, 0",
+          "answer": 1.5,
+          "tol": 0,
+          "method": "(1 + 1 + 4 + 0)/4."
+        },
+        {
+          "q": "MAE of errors 1, −1, 2, 0",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "4/4."
+        },
+        {
+          "q": "Cross-entropy (four decimals) when the true class gets p = 0.5",
+          "answer": 0.6931471806,
+          "tol": 0.0001,
+          "method": "−log 0.5."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which loss is more robust to outliers?",
+          "options": [
+            "MAE",
+            "MSE"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Cross-entropy punishes most...",
+          "options": [
+            "confident wrong predictions",
+            "uncertain predictions"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Loss surface",
+      "goal": "```\n(0.0243, 1.99)\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m350.loss"
+      ],
+      "steps": [
+        {
+          "goal": "MSE of y = wx for data from y = 2x, over a grid of w",
+          "why": "",
+          "hint": "",
+          "line": "xs = [1, 2, 3, 4]\nys = [2.1, 3.9, 6.2, 7.8]\nloss = lambda w: sum((y - w * x) ** 2 for x, y in zip(xs, ys)) / len(xs)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "xs\\s+=\\s+\\[1,\\s+2,\\s+3,\\s+4\\]",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Best w on the grid",
+          "why": "",
+          "hint": "",
+          "line": "print(min((round(loss(w / 100), 4), w / 100) for w in range(100, 300)))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "(0.0243, 1.99)"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Binary cross-entropy",
+      "prompt": "Labels [1, 0, 1], predicted probabilities [0.8, 0.3, 0.6]. Print the mean binary cross-entropy rounded to 4 decimals.",
+      "requirements": [
+        "Prints `0.3635`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\ny, p = [1, 0, 1], [0.8, 0.3, 0.6]\nprint(round(-sum(t * math.log(q) + (1 - t) * math.log(1 - q) for t, q in zip(y, p)) / 3, 4))\n",
+      "uses": [
+        "m350.loss"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.3635`",
+          "expect": "0.3635"
+        }
+      ],
+      "hints": [
+        "−[y log p + (1 − y) log(1 − p)]."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "MSE vs cross-entropy?",
+      "back": "MSE for regression; cross-entropy for classification, harshly penalising confident mistakes."
+    }
+  ]
+}

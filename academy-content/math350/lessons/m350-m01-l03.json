@@ -1,0 +1,263 @@
+{
+  "id": "m350-m01-l03",
+  "course": "math350",
+  "module": "m350-m01",
+  "title": "Softmax and numerical stability",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m350.softmax"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Scores to probabilities",
+      "body": "softmax(z)ᵢ = e^{zᵢ}/Σⱼe^{zⱼ}: positive, sums to 1, preserves order.\n\nNaively, e^{1000} overflows. **Subtract the max first**: softmax(z) = softmax(z − max z), mathematically identical and numerically safe.\n\n**Temperature**: softmax(z/T). Low T → sharper (near argmax); high T → flatter (more random sampling in text generation)."
+    },
+    {
+      "type": "read",
+      "title": "Naive vs stable softmax",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "def naive(z):",
+          "explain": ""
+        },
+        {
+          "code": "    e = [math.exp(v) for v in z]",
+          "explain": ""
+        },
+        {
+          "code": "    return [v / sum(e) for v in e]",
+          "explain": ""
+        },
+        {
+          "code": "def stable(z):",
+          "explain": ""
+        },
+        {
+          "code": "    m = max(z)",
+          "explain": ""
+        },
+        {
+          "code": "    e = [math.exp(v - m) for v in z]",
+          "explain": ""
+        },
+        {
+          "code": "    return [v / sum(e) for v in e]",
+          "explain": ""
+        },
+        {
+          "code": "z = [1000.0, 1001.0, 1002.0]",
+          "explain": ""
+        },
+        {
+          "code": "try:",
+          "explain": ""
+        },
+        {
+          "code": "    print(naive(z))",
+          "explain": ""
+        },
+        {
+          "code": "except OverflowError as err:",
+          "explain": ""
+        },
+        {
+          "code": "    print(\"overflow:\", err)",
+          "explain": ""
+        },
+        {
+          "code": "print([round(p, 4) for p in stable(z)])",
+          "explain": ""
+        }
+      ],
+      "output": "overflow: math range error\n[0.09, 0.2447, 0.6652]"
+    },
+    {
+      "type": "teach",
+      "title": "Log-sum-exp",
+      "body": "log Σ e^{zᵢ} = m + log Σ e^{zᵢ − m}. Used everywhere probabilities get multiplied: computing in log space avoids underflow when multiplying thousands of small probabilities."
+    },
+    {
+      "type": "read",
+      "title": "Temperature",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "z = [2.0, 1.0, 0.1]",
+          "explain": ""
+        },
+        {
+          "code": "for T in (0.5, 1.0, 5.0):",
+          "explain": ""
+        },
+        {
+          "code": "    m = max(v / T for v in z)",
+          "explain": ""
+        },
+        {
+          "code": "    e = [math.exp(v / T - m) for v in z]",
+          "explain": ""
+        },
+        {
+          "code": "    print(T, [round(x / sum(e), 3) for x in e])",
+          "explain": ""
+        }
+      ],
+      "output": "0.5 [0.864, 0.117, 0.019]\n1.0 [0.659, 0.242, 0.099]\n5.0 [0.4, 0.327, 0.273]"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "softmax of (0, 0): first entry",
+          "answer": 0.5,
+          "tol": 0,
+          "method": "Equal scores."
+        },
+        {
+          "q": "softmax (four decimals) of (2, 0): first entry",
+          "answer": 0.880797078,
+          "tol": 0.0001,
+          "method": "e²/(e² + 1)."
+        },
+        {
+          "q": "log-sum-exp (four decimals) of (1000, 1000)",
+          "answer": 1000.6931471806,
+          "tol": 0.0001,
+          "method": "m + log 2."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Why subtract the max in softmax?",
+          "options": [
+            "To avoid overflow; the result is unchanged",
+            "To change the probabilities"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Lower temperature makes the distribution...",
+          "options": [
+            "sharper",
+            "flatter"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Log-space probabilities",
+      "goal": "```\n0.0 -9210.34\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m350.softmax"
+      ],
+      "steps": [
+        {
+          "goal": "Multiplying 2000 small probabilities underflows",
+          "why": "",
+          "hint": "",
+          "line": "import math\nps = [0.01] * 2000\nprod = 1.0\nfor p in ps:\n    prod *= p",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "The log-probability is fine",
+          "why": "",
+          "hint": "",
+          "line": "print(prod, round(sum(math.log(p) for p in ps), 3))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "0.0 -9210.34"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Stable softmax",
+      "prompt": "Print the stable softmax of [3, 1, 0.2] rounded to 4 decimals.",
+      "requirements": [
+        "Prints `[0.836, 0.1131, 0.0508]`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nz = [3, 1, 0.2]\nm = max(z)\ne = [math.exp(v - m) for v in z]\nprint([round(v / sum(e), 4) for v in e])\n",
+      "uses": [
+        "m350.softmax"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `[0.836, 0.1131, 0.0508]`",
+          "expect": "[0.836, 0.1131, 0.0508]"
+        }
+      ],
+      "hints": [
+        "Subtract the max first."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Stable softmax trick?",
+      "back": "Subtract the maximum score before exponentiating; the probabilities are unchanged."
+    }
+  ]
+}

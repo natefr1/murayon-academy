@@ -1,0 +1,243 @@
+{
+  "id": "m350-m03-l03",
+  "course": "math350",
+  "module": "m350-m03",
+  "title": "Gradient checking",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m350.grad-check"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Trust, but verify",
+      "body": "Hand-written gradients are easy to get wrong. Compare with a numerical estimate:\n\n∂L/∂θ ≈ (L(θ + h) − L(θ − h))/(2h), h ≈ 10⁻⁵.\n\nRelative error |a − n|/max(|a|, |n|) below ~10⁻⁷ is good; above ~10⁻³ means a bug. Check on a few random parameters, with double precision."
+    },
+    {
+      "type": "read",
+      "title": "Checking a gradient",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "L = lambda w: math.log(1 + math.exp(-3 * w)) + 0.1 * w * w",
+          "explain": ""
+        },
+        {
+          "code": "dL = lambda w: -3 / (1 + math.exp(3 * w)) + 0.2 * w",
+          "explain": ""
+        },
+        {
+          "code": "w, h = 0.7, 1e-5",
+          "explain": ""
+        },
+        {
+          "code": "num = (L(w + h) - L(w - h)) / (2 * h)",
+          "explain": ""
+        },
+        {
+          "code": "print(f\"{abs(dL(w) - num) / max(abs(dL(w)), abs(num)):.1e}\")",
+          "explain": ""
+        }
+      ],
+      "output": "1.8e-10"
+    },
+    {
+      "type": "teach",
+      "title": "Useful matrix derivatives",
+      "body": "- ∂(aᵀx)/∂x = a\n- ∂(xᵀAx)/∂x = (A + Aᵀ)x (= 2Ax for symmetric A)\n- ∂‖Ax − b‖²/∂x = 2Aᵀ(Ax − b): the least-squares gradient\n\nCheck each numerically once and you'll trust them forever."
+    },
+    {
+      "type": "read",
+      "title": "Least-squares gradient check",
+      "lines": [
+        {
+          "code": "A = [[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]]",
+          "explain": ""
+        },
+        {
+          "code": "b = [1.0, 0.0, 2.0]",
+          "explain": ""
+        },
+        {
+          "code": "x = [0.3, -0.2]",
+          "explain": ""
+        },
+        {
+          "code": "f = lambda x: sum((sum(A[i][j] * x[j] for j in range(2)) - b[i]) ** 2 for i in range(3))",
+          "explain": ""
+        },
+        {
+          "code": "r = [sum(A[i][j] * x[j] for j in range(2)) - b[i] for i in range(3)]",
+          "explain": ""
+        },
+        {
+          "code": "grad = [2 * sum(A[i][j] * r[i] for i in range(3)) for j in range(2)]",
+          "explain": ""
+        },
+        {
+          "code": "h = 1e-6",
+          "explain": ""
+        },
+        {
+          "code": "num = [(f([x[k] + (h if k == j else 0) for k in range(2)]) - f([x[k] - (h if k == j else 0) for k in range(2)])) / (2 * h) for j in range(2)]",
+          "explain": ""
+        },
+        {
+          "code": "print([round(g, 6) for g in grad], [round(n, 6) for n in num])",
+          "explain": ""
+        }
+      ],
+      "output": "[-18.6, -24.0] [-18.6, -24.0]"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Numerical derivative of w² at 3 with h = 0.001",
+          "answer": 6.0,
+          "tol": 1e-06,
+          "method": "Central difference, exact for quadratics."
+        },
+        {
+          "q": "∂(aᵀx)/∂x₁ for a = (4, −1)",
+          "answer": 4.0,
+          "tol": 0,
+          "method": "Gradient is a."
+        },
+        {
+          "q": "∂(xᵀAx)/∂x₁ for A = I (2×2) at x = (3, 1)",
+          "answer": 6.0,
+          "tol": 0,
+          "method": "2Ax."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "A relative error of 10⁻² in a gradient check means...",
+          "options": [
+            "a likely bug",
+            "everything is fine"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Gradient checks should use...",
+          "options": [
+            "double precision and central differences",
+            "single precision"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Check the XOR network",
+      "goal": "```\n-0.4875026 -0.4875026\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m350.grad-check"
+      ],
+      "steps": [
+        {
+          "goal": "Loss of a tiny network as a function of one weight",
+          "why": "",
+          "hint": "",
+          "line": "import math\nW = [0.4, -0.7]\nx, y = (1.0, 0.5), 1.0\ndef loss(w0):\n    z = w0 * x[0] + W[1] * x[1]\n    p = 1 / (1 + math.exp(-z))\n    return -math.log(p)\nanalytic = lambda w0: (1 / (1 + math.exp(-(w0 * x[0] + W[1] * x[1]))) - y) * x[0]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Analytic vs numerical gradient",
+          "why": "",
+          "hint": "",
+          "line": "h = 1e-5\nnum = (loss(W[0] + h) - loss(W[0] - h)) / (2 * h)\nprint(round(analytic(W[0]), 8), round(num, 8))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "-0.4875026 -0.4875026"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Relative error",
+      "prompt": "Analytic gradient 0.31415, numerical 0.31416. Print the relative error in `.1e` format.",
+      "requirements": [
+        "Prints `3.2e-05`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "a, n = 0.31415, 0.31416\nprint(f\"{abs(a - n) / max(abs(a), abs(n)):.1e}\")\n",
+      "uses": [
+        "m350.grad-check"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `3.2e-05`",
+          "expect": "3.2e-05"
+        }
+      ],
+      "hints": [
+        "|a − n|/max."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you check a gradient?",
+      "back": "Compare it with a central-difference numerical estimate at a few points; relative error should be tiny."
+    }
+  ]
+}

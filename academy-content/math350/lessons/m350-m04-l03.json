@@ -1,0 +1,225 @@
+{
+  "id": "m350-m04-l03",
+  "course": "math350",
+  "module": "m350-m04",
+  "title": "Evaluation metrics",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m350.metrics"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Beyond accuracy",
+      "body": "Confusion matrix: TP, FP, TN, FN.\n\n- **Precision** TP/(TP + FP): of the alarms, how many were real?\n- **Recall** TP/(TP + FN): of the real cases, how many were caught?\n- **F1**: harmonic mean of the two\n\nOn imbalanced data (1% fraud), a model that always says \"no fraud\" is 99% accurate and useless. Choose the threshold for the costs of each error type."
+    },
+    {
+      "type": "read",
+      "title": "Accuracy can lie",
+      "lines": [
+        {
+          "code": "TP, FP, FN, TN = 0, 0, 10, 990",
+          "explain": "always predicts negative"
+        },
+        {
+          "code": "print((TP + TN) / 1000, TP / max(TP + FN, 1))",
+          "explain": ""
+        },
+        {
+          "code": "TP, FP, FN, TN = 8, 40, 2, 950",
+          "explain": ""
+        },
+        {
+          "code": "prec, rec = TP / (TP + FP), TP / (TP + FN)",
+          "explain": ""
+        },
+        {
+          "code": "print(round((TP + TN) / 1000, 3), round(prec, 3), rec, round(2 * prec * rec / (prec + rec), 3))",
+          "explain": ""
+        }
+      ],
+      "output": "0.99 0.0\n0.958 0.167 0.8 0.276"
+    },
+    {
+      "type": "teach",
+      "title": "Thresholds and ROC",
+      "body": "Raising the threshold trades recall for precision. The ROC curve plots true-positive rate vs false-positive rate over all thresholds; its area (AUC) is the probability a random positive scores above a random negative."
+    },
+    {
+      "type": "read",
+      "title": "AUC by counting pairs",
+      "lines": [
+        {
+          "code": "pos = [0.9, 0.8, 0.75, 0.6, 0.4]",
+          "explain": ""
+        },
+        {
+          "code": "neg = [0.7, 0.5, 0.3, 0.2, 0.1, 0.05]",
+          "explain": ""
+        },
+        {
+          "code": "pairs = sum(1.0 if p > n else 0.5 if p == n else 0.0 for p in pos for n in neg)",
+          "explain": ""
+        },
+        {
+          "code": "print(round(pairs / (len(pos) * len(neg)), 4))",
+          "explain": ""
+        }
+      ],
+      "output": "0.9"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Precision: TP = 8, FP = 40",
+          "answer": 0.1666666667,
+          "tol": 0.0001,
+          "method": "TP/(TP + FP)."
+        },
+        {
+          "q": "Recall: TP = 8, FN = 2",
+          "answer": 0.8,
+          "tol": 0,
+          "method": "TP/(TP + FN)."
+        },
+        {
+          "q": "F1 (four decimals) for precision 0.5, recall 0.8",
+          "answer": 0.6153846154,
+          "tol": 0.0001,
+          "method": "2PR/(P + R)."
+        },
+        {
+          "q": "AUC of a random classifier",
+          "answer": 0.5,
+          "tol": 0,
+          "method": "Coin flip ordering."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "On heavily imbalanced data, accuracy is...",
+          "options": [
+            "misleading",
+            "the best metric"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Missing real cases is measured by...",
+          "options": [
+            "recall",
+            "precision"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Threshold sweep",
+      "goal": "```\n0.8 0.667 0.4\n0.6 0.667 0.8\n0.35 0.5 0.8\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m350.metrics"
+      ],
+      "steps": [
+        {
+          "goal": "Scores and labels from a classifier",
+          "why": "",
+          "hint": "",
+          "line": "scores = [0.95, 0.9, 0.85, 0.7, 0.65, 0.6, 0.5, 0.4, 0.3, 0.2]\nlabels = [1, 1, 0, 1, 0, 1, 0, 0, 1, 0]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "scores\\s+=\\s+\\[0\\.95,\\s+0\\.9,\\s+0\\.85,\\s+0\\.7,\\s+0\\.65,\\s+0\\.6,\\s+0\\.5,\\s+0\\.4,\\s+0\\.3,\\s+0\\.2\\]",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Precision and recall at three thresholds",
+          "why": "",
+          "hint": "",
+          "line": "for t in (0.8, 0.6, 0.35):\n    tp = sum(1 for s, l in zip(scores, labels) if s >= t and l)\n    fp = sum(1 for s, l in zip(scores, labels) if s >= t and not l)\n    fn = sum(1 for s, l in zip(scores, labels) if s < t and l)\n    print(t, round(tp / (tp + fp), 3), round(tp / (tp + fn), 3))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "0.8 0.667 0.4\n0.6 0.667 0.8\n0.35 0.5 0.8"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Confusion matrix",
+      "prompt": "TP = 45, FP = 5, FN = 15, TN = 935. Print accuracy, precision and recall rounded to 4 decimals.",
+      "requirements": [
+        "Prints `0.98 0.9 0.75`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "tp, fp, fn, tn = 45, 5, 15, 935\nprint(round((tp + tn) / 1000, 4), round(tp / (tp + fp), 4), round(tp / (tp + fn), 4))\n",
+      "uses": [
+        "m350.metrics"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.98 0.9 0.75`",
+          "expect": "0.98 0.9 0.75"
+        }
+      ],
+      "hints": [
+        "Standard definitions."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Precision vs recall?",
+      "back": "Precision: how many flagged cases are real. Recall: how many real cases are flagged."
+    }
+  ]
+}

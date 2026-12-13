@@ -1,0 +1,243 @@
+{
+  "id": "m350-m02-l02",
+  "course": "math350",
+  "module": "m350-m02",
+  "title": "Gradient descent",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m350.gd"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Walking downhill",
+      "body": "θ ← θ − η∇L(θ). The learning rate η is the step size.\n\n- Too small: painfully slow\n- Too large: overshoots, oscillates or diverges\n- On a quadratic bowl with curvature λ, stable only if η < 2/λ_max\n\nPlot (or print) the loss every few steps: a loss that increases means η is too big."
+    },
+    {
+      "type": "read",
+      "title": "Learning rates on a quadratic",
+      "lines": [
+        {
+          "code": "def run(eta, steps=50):",
+          "explain": ""
+        },
+        {
+          "code": "    w = 5.0",
+          "explain": ""
+        },
+        {
+          "code": "    for _ in range(steps):",
+          "explain": ""
+        },
+        {
+          "code": "        w -= eta * 2 * (w - 1)",
+          "explain": "L = (w − 1)², curvature 2"
+        },
+        {
+          "code": "    return w",
+          "explain": ""
+        },
+        {
+          "code": "for eta in (0.01, 0.1, 0.9, 1.1):",
+          "explain": ""
+        },
+        {
+          "code": "    print(eta, round(run(eta), 4))",
+          "explain": ""
+        }
+      ],
+      "output": "0.01 2.4567\n0.1 1.0001\n0.9 1.0001\n1.1 36402.7526"
+    },
+    {
+      "type": "teach",
+      "title": "Fitting a model by descent",
+      "body": "Linear regression by gradient descent: ∂L/∂w = (2/n)Σ(ŷ − y)x, ∂L/∂b = (2/n)Σ(ŷ − y). It reaches the same answer as the normal equations, and the same loop trains models with millions of parameters."
+    },
+    {
+      "type": "read",
+      "title": "Regression by gradient descent",
+      "lines": [
+        {
+          "code": "xs = [1, 2, 3, 4, 5]",
+          "explain": ""
+        },
+        {
+          "code": "ys = [3.1, 4.9, 7.2, 8.8, 11.1]",
+          "explain": ""
+        },
+        {
+          "code": "w, b, eta = 0.0, 0.0, 0.02",
+          "explain": ""
+        },
+        {
+          "code": "for _ in range(5000):",
+          "explain": ""
+        },
+        {
+          "code": "    gw = sum(2 * (w * x + b - y) * x for x, y in zip(xs, ys)) / 5",
+          "explain": ""
+        },
+        {
+          "code": "    gb = sum(2 * (w * x + b - y) for x, y in zip(xs, ys)) / 5",
+          "explain": ""
+        },
+        {
+          "code": "    w, b = w - eta * gw, b - eta * gb",
+          "explain": ""
+        },
+        {
+          "code": "print(round(w, 4), round(b, 4))",
+          "explain": ""
+        }
+      ],
+      "output": "1.99 1.05"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "One step from w = 5 on L = (w − 1)² with η = 0.1",
+          "answer": 4.2,
+          "tol": 0,
+          "method": "w − η·2(w − 1)."
+        },
+        {
+          "q": "Max stable η for curvature 2",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "2/λ."
+        },
+        {
+          "q": "Gradient of (w − 1)² at w = 3",
+          "answer": 4.0,
+          "tol": 0,
+          "method": "2(w − 1)."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "A loss that grows during training suggests...",
+          "options": [
+            "the learning rate is too large",
+            "the model is finished"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Gradient descent steps...",
+          "options": [
+            "against the gradient",
+            "along the gradient"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Learning-rate finder",
+      "goal": "```\n0.01 1.2667530967603243e-05\n0.1 7.746749634260384e-80\n0.3 1.244854670664241e-19\n0.33 0.052763839817164454\n0.34 7652.249373287259\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m350.gd"
+      ],
+      "steps": [
+        {
+          "goal": "Final loss after 100 steps for a range of η on L = 3w²",
+          "why": "",
+          "hint": "",
+          "line": "def final(eta):\n    w = 1.0\n    for _ in range(100):\n        w -= eta * 6 * w\n        if abs(w) > 1e6:\n            return float(\"inf\")\n    return 3 * w * w",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "def\\s+final\\(eta\\):",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Which rates converge?",
+          "why": "",
+          "hint": "",
+          "line": "for eta in (0.01, 0.1, 0.3, 0.33, 0.34):\n    print(eta, final(eta))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "0.01 1.2667530967603243e-05\n0.1 7.746749634260384e-80\n0.3 1.244854670664241e-19\n0.33 0.052763839817164454\n0.34 7652.249373287259"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Descent steps",
+      "prompt": "Minimise L(w) = (w − 4)² + 1 from w = 0 with η = 0.25 for 6 steps. Print w rounded to 6 decimals.",
+      "requirements": [
+        "Prints `3.9375`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "w = 0.0\nfor _ in range(6):\n    w -= 0.25 * 2 * (w - 4)\nprint(round(w, 6))\n",
+      "uses": [
+        "m350.gd"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `3.9375`",
+          "expect": "3.9375"
+        }
+      ],
+      "hints": [
+        "Each step halves the distance to 4."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Gradient descent update?",
+      "back": "θ ← θ − η∇L(θ), with learning rate η small enough to be stable."
+    }
+  ]
+}

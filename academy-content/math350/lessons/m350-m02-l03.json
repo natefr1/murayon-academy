@@ -1,0 +1,287 @@
+{
+  "id": "m350-m02-l03",
+  "course": "math350",
+  "module": "m350-m02",
+  "title": "SGD and momentum",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m350.sgd"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Mini-batches",
+      "body": "Full-data gradients are expensive. **Stochastic gradient descent** estimates the gradient from a small random batch: noisy but cheap, and the noise can help escape poor regions.\n\nAn **epoch** is one pass through the data.\n\n**Momentum** v ← βv − η∇L; θ ← θ + v smooths the noise and speeds progress along consistent directions. **Adam** adds per-parameter step scaling; it's the common default."
+    },
+    {
+      "type": "read",
+      "title": "SGD on a regression",
+      "lines": [
+        {
+          "code": "import random",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(2)",
+          "explain": ""
+        },
+        {
+          "code": "data = [(x, 3 * x + 2 + random.gauss(0, 1)) for x in [random.uniform(0, 5) for _ in range(500)]]",
+          "explain": ""
+        },
+        {
+          "code": "w, b, eta = 0.0, 0.0, 0.01",
+          "explain": ""
+        },
+        {
+          "code": "for epoch in range(20):",
+          "explain": ""
+        },
+        {
+          "code": "    random.shuffle(data)",
+          "explain": ""
+        },
+        {
+          "code": "    for i in range(0, 500, 20):",
+          "explain": ""
+        },
+        {
+          "code": "        batch = data[i:i + 20]",
+          "explain": ""
+        },
+        {
+          "code": "        gw = sum(2 * (w * x + b - y) * x for x, y in batch) / len(batch)",
+          "explain": ""
+        },
+        {
+          "code": "        gb = sum(2 * (w * x + b - y) for x, y in batch) / len(batch)",
+          "explain": ""
+        },
+        {
+          "code": "        w, b = w - eta * gw, b - eta * gb",
+          "explain": ""
+        },
+        {
+          "code": "print(round(w, 2), round(b, 2))",
+          "explain": ""
+        }
+      ],
+      "output": "3.02 1.91"
+    },
+    {
+      "type": "teach",
+      "title": "Adam in a few lines",
+      "body": "m ← β₁m + (1 − β₁)g, v ← β₂v + (1 − β₂)g², with bias correction, then θ ← θ − η m̂/(√v̂ + ε). Typical β₁ = 0.9, β₂ = 0.999."
+    },
+    {
+      "type": "read",
+      "title": "Adam on an ill-conditioned bowl",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "x, y = 5.0, 5.0",
+          "explain": ""
+        },
+        {
+          "code": "m = [0.0, 0.0]",
+          "explain": ""
+        },
+        {
+          "code": "v = [0.0, 0.0]",
+          "explain": ""
+        },
+        {
+          "code": "b1, b2, eta = 0.9, 0.999, 0.1",
+          "explain": ""
+        },
+        {
+          "code": "for t in range(1, 301):",
+          "explain": ""
+        },
+        {
+          "code": "    g = [2 * x, 200 * y]",
+          "explain": "L = x² + 100y²"
+        },
+        {
+          "code": "    m = [b1 * mi + (1 - b1) * gi for mi, gi in zip(m, g)]",
+          "explain": ""
+        },
+        {
+          "code": "    v = [b2 * vi + (1 - b2) * gi * gi for vi, gi in zip(v, g)]",
+          "explain": ""
+        },
+        {
+          "code": "    mh = [mi / (1 - b1 ** t) for mi in m]",
+          "explain": ""
+        },
+        {
+          "code": "    vh = [vi / (1 - b2 ** t) for vi in v]",
+          "explain": ""
+        },
+        {
+          "code": "    x -= eta * mh[0] / (math.sqrt(vh[0]) + 1e-8)",
+          "explain": ""
+        },
+        {
+          "code": "    y -= eta * mh[1] / (math.sqrt(vh[1]) + 1e-8)",
+          "explain": ""
+        },
+        {
+          "code": "print(round(x, 4), round(y, 4))",
+          "explain": ""
+        }
+      ],
+      "output": "-0.0 -0.0"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Batches per epoch: 500 samples, batch size 20",
+          "answer": 25.0,
+          "tol": 0,
+          "method": "500/20."
+        },
+        {
+          "q": "Momentum velocity: β = 0.9, v = 2, gradient 1, η = 0.1",
+          "answer": 1.7,
+          "tol": 0,
+          "method": "0.9·2 − 0.1·1."
+        },
+        {
+          "q": "Adam bias correction factor 1/(1 − 0.9¹) at step 1",
+          "answer": 10.0,
+          "tol": 0,
+          "method": "1/0.1."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "SGD gradients are...",
+          "options": [
+            "noisy estimates from mini-batches",
+            "exact"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Momentum helps by...",
+          "options": [
+            "averaging gradient directions over steps",
+            "increasing the batch size"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Momentum vs plain",
+      "goal": "```\n1e-08 0.0\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m350.sgd"
+      ],
+      "steps": [
+        {
+          "goal": "Ill-conditioned bowl L = x² + 25y²",
+          "why": "",
+          "hint": "",
+          "line": "def run(beta, eta=0.035, steps=150):\n    x, y, vx, vy = 5.0, 1.0, 0.0, 0.0\n    for _ in range(steps):\n        vx = beta * vx - eta * 2 * x\n        vy = beta * vy - eta * 50 * y\n        x, y = x + vx, y + vy\n    return round(x * x + 25 * y * y, 8)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "def\\s+run\\(beta,\\s+eta=0\\.035,\\s+steps=150\\):",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Final loss without and with momentum",
+          "why": "",
+          "hint": "",
+          "line": "print(run(0.0), run(0.8))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "1e-08 0.0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Epoch count",
+      "prompt": "A dataset of 60,000 images with batch size 128 is trained for 10 epochs. Print the number of update steps (batches rounded up per epoch).",
+      "requirements": [
+        "Prints `4690`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nprint(math.ceil(60000 / 128) * 10)\n",
+      "uses": [
+        "m350.sgd"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `4690`",
+          "expect": "4690"
+        }
+      ],
+      "hints": [
+        "Steps per epoch × epochs."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is SGD?",
+      "back": "Gradient descent using gradients estimated on small random batches."
+    }
+  ]
+}

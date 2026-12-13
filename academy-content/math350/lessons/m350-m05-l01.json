@@ -1,0 +1,261 @@
+{
+  "id": "m350-m05-l01",
+  "course": "math350",
+  "module": "m350-m05",
+  "title": "Logistic regression",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m350.logistic"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "A linear classifier with probabilities",
+      "body": "p(y = 1 | x) = σ(w·x + b), σ(z) = 1/(1 + e^{−z}). The decision boundary w·x + b = 0 is a line (plane).\n\nTrain by minimising cross-entropy; the gradient is beautifully simple: (p − y)x.\n\nCoefficients are interpretable: each unit of xⱼ multiplies the odds by e^{wⱼ}."
+    },
+    {
+      "type": "read",
+      "title": "Training on a separable problem",
+      "lines": [
+        {
+          "code": "import math, random",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(4)",
+          "explain": ""
+        },
+        {
+          "code": "data = [((random.gauss(2, 1), random.gauss(2, 1)), 1) for _ in range(100)] + [((random.gauss(-2, 1), random.gauss(-2, 1)), 0) for _ in range(100)]",
+          "explain": ""
+        },
+        {
+          "code": "w, b = [0.0, 0.0], 0.0",
+          "explain": ""
+        },
+        {
+          "code": "sig = lambda z: 1 / (1 + math.exp(-z))",
+          "explain": ""
+        },
+        {
+          "code": "for _ in range(200):",
+          "explain": ""
+        },
+        {
+          "code": "    gw, gb = [0.0, 0.0], 0.0",
+          "explain": ""
+        },
+        {
+          "code": "    for (x1, x2), y in data:",
+          "explain": ""
+        },
+        {
+          "code": "        d = sig(w[0] * x1 + w[1] * x2 + b) - y",
+          "explain": ""
+        },
+        {
+          "code": "        gw = [gw[0] + d * x1, gw[1] + d * x2]",
+          "explain": ""
+        },
+        {
+          "code": "        gb += d",
+          "explain": ""
+        },
+        {
+          "code": "    w = [w[0] - 0.05 * gw[0] / 200, w[1] - 0.05 * gw[1] / 200]",
+          "explain": ""
+        },
+        {
+          "code": "    b -= 0.05 * gb / 200",
+          "explain": ""
+        },
+        {
+          "code": "acc = sum((sig(w[0] * x1 + w[1] * x2 + b) > 0.5) == y for (x1, x2), y in data) / 200",
+          "explain": ""
+        },
+        {
+          "code": "print([round(v, 3) for v in w], round(b, 3), acc)",
+          "explain": ""
+        }
+      ],
+      "output": "[1.169, 1.073] -0.086 0.995"
+    },
+    {
+      "type": "teach",
+      "title": "Odds",
+      "body": "Odds = p/(1 − p). log-odds = w·x + b, linear in x. A coefficient of 0.7 means each unit increase multiplies the odds by e^{0.7} ≈ 2."
+    },
+    {
+      "type": "read",
+      "title": "Odds ratios",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "for w in (0.1, 0.7, -0.5):",
+          "explain": ""
+        },
+        {
+          "code": "    print(w, round(math.exp(w), 3))",
+          "explain": ""
+        }
+      ],
+      "output": "0.1 1.105\n0.7 2.014\n-0.5 0.607"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "σ(0)",
+          "answer": 0.5,
+          "tol": 0,
+          "method": "1/(1 + 1)."
+        },
+        {
+          "q": "σ(2) (four decimals)",
+          "answer": 0.880797078,
+          "tol": 0.0001,
+          "method": "1/(1 + e⁻²)."
+        },
+        {
+          "q": "Odds ratio (three decimals) for coefficient 0.7",
+          "answer": 2.0137527075,
+          "tol": 0.0005,
+          "method": "e^w."
+        },
+        {
+          "q": "Gradient term (p − y) for p = 0.3, y = 1",
+          "answer": -0.7,
+          "tol": 0,
+          "method": "p − y."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "The logistic decision boundary is...",
+          "options": [
+            "linear",
+            "always circular"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Logistic regression is trained by minimising...",
+          "options": [
+            "cross-entropy",
+            "accuracy directly"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Pass/fail predictor",
+      "goal": "```\n1.424 -4.63 0.144 0.744\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m350.logistic"
+      ],
+      "steps": [
+        {
+          "goal": "Hours studied vs passed",
+          "why": "",
+          "hint": "",
+          "line": "import math\nhours = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6]\npassed = [0, 0, 0, 0, 1, 0, 1, 0, 1, 1, 1, 1]\nsig = lambda z: 1 / (1 + math.exp(-z))\nw, b = 0.0, 0.0",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Fit, then P(pass) at 2 and 4 hours",
+          "why": "",
+          "hint": "",
+          "line": "for _ in range(20000):\n    gw = sum((sig(w * h + b) - y) * h for h, y in zip(hours, passed)) / 12\n    gb = sum(sig(w * h + b) - y for h, y in zip(hours, passed)) / 12\n    w, b = w - 0.1 * gw, b - 0.1 * gb\nprint(round(w, 3), round(b, 3), round(sig(w * 2 + b), 3), round(sig(w * 4 + b), 3))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "1.424 -4.63 0.144 0.744"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Decision boundary",
+      "prompt": "A model has w = (2, −1), b = 0.5. Print the predicted probability for x = (1, 3), rounded to 4 decimals.",
+      "requirements": [
+        "Prints `0.3775`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nz = 2 * 1 - 1 * 3 + 0.5\nprint(round(1 / (1 + math.exp(-z)), 4))\n",
+      "uses": [
+        "m350.logistic"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.3775`",
+          "expect": "0.3775"
+        }
+      ],
+      "hints": [
+        "σ(w·x + b)."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Logistic regression gradient?",
+      "back": "(p − y)x: prediction minus label, times the input."
+    }
+  ]
+}

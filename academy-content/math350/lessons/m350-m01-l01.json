@@ -1,0 +1,237 @@
+{
+  "id": "m350-m01-l01",
+  "course": "math350",
+  "module": "m350-m01",
+  "title": "Embeddings and similarity",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m350.embeddings"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Meaning as vectors",
+      "body": "Models represent words, images and users as vectors (**embeddings**) so that similar things are close.\n\n**Cosine similarity** cos θ = a·b/(|a||b|) compares direction, ignoring length: 1 same direction, 0 unrelated, −1 opposite.\n\nSearch engines and recommendation systems retrieve the nearest embeddings to a query."
+    },
+    {
+      "type": "read",
+      "title": "Nearest neighbours by cosine similarity",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "emb = {\"motor\": [0.9, 0.1, 0.3], \"engine\": [0.85, 0.15, 0.35], \"banana\": [0.05, 0.9, 0.1], \"gear\": [0.7, 0.05, 0.6]}",
+          "explain": ""
+        },
+        {
+          "code": "cos = lambda a, b: sum(x * y for x, y in zip(a, b)) / (math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b)))",
+          "explain": ""
+        },
+        {
+          "code": "q = emb[\"motor\"]",
+          "explain": ""
+        },
+        {
+          "code": "print(sorted(((round(cos(q, v), 4), k) for k, v in emb.items() if k != \"motor\"), reverse=True))",
+          "explain": ""
+        }
+      ],
+      "output": "[(0.9961, 'engine'), (0.9253, 'gear'), (0.1907, 'banana')]"
+    },
+    {
+      "type": "teach",
+      "title": "Distances and normalisation",
+      "body": "Euclidean distance depends on length; cosine doesn't. Normalising vectors to unit length makes the dot product equal the cosine and turns nearest-neighbour search into maximum dot product.\n\nIn high dimensions random vectors are almost orthogonal: cosine near 0 is the \"unrelated\" baseline."
+    },
+    {
+      "type": "read",
+      "title": "Random high-dimensional vectors are nearly orthogonal",
+      "lines": [
+        {
+          "code": "import random, math",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(1)",
+          "explain": ""
+        },
+        {
+          "code": "for d in (3, 100, 1000):",
+          "explain": ""
+        },
+        {
+          "code": "    a = [random.gauss(0, 1) for _ in range(d)]",
+          "explain": ""
+        },
+        {
+          "code": "    b = [random.gauss(0, 1) for _ in range(d)]",
+          "explain": ""
+        },
+        {
+          "code": "    c = sum(x * y for x, y in zip(a, b)) / math.sqrt(sum(x * x for x in a) * sum(y * y for y in b))",
+          "explain": ""
+        },
+        {
+          "code": "    print(d, round(c, 3))",
+          "explain": ""
+        }
+      ],
+      "output": "3 -0.992\n100 -0.163\n1000 -0.022"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Cosine similarity of (1, 0) and (0, 1)",
+          "answer": 0.0,
+          "tol": 0,
+          "method": "Perpendicular."
+        },
+        {
+          "q": "Cosine similarity of (1, 2) and (2, 4)",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "Same direction."
+        },
+        {
+          "q": "Cosine (four decimals) of (3, 4) and (4, 3)",
+          "answer": 0.96,
+          "tol": 0.0001,
+          "method": "24/25."
+        },
+        {
+          "q": "Length of (0.6, 0.8)",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "Unit vector."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Cosine similarity ignores...",
+          "options": [
+            "vector length",
+            "direction"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "For unit vectors, the dot product equals...",
+          "options": [
+            "the cosine similarity",
+            "the distance"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Tiny semantic search",
+      "goal": "```\n[(0.707, 'torque wrench for bolts'), (0.408, 'bolt torque specs')]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m350.embeddings"
+      ],
+      "steps": [
+        {
+          "goal": "Bag-of-words vectors for short documents",
+          "why": "",
+          "hint": "",
+          "line": "import math\ndocs = [\"torque wrench for bolts\", \"engine oil change\", \"bolt torque specs\", \"banana bread recipe\"]\nvocab = sorted({w for d in docs for w in d.split()})\nvec = lambda text: [text.split().count(w) for w in vocab]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Rank documents for the query \"torque bolts\"",
+          "why": "",
+          "hint": "",
+          "line": "cos = lambda a, b: sum(x * y for x, y in zip(a, b)) / (math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b)) or 1)\nq = vec(\"torque bolts\")\nprint(sorted(((round(cos(q, vec(d)), 3), d) for d in docs), reverse=True)[:2])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[(0.707, 'torque wrench for bolts'), (0.408, 'bolt torque specs')]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Normalise",
+      "prompt": "Print (3, 4, 12) normalised to unit length as a list of fractions rounded to 4 decimals.",
+      "requirements": [
+        "Prints `[0.2308, 0.3077, 0.9231]`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nv = [3, 4, 12]\nn = math.sqrt(sum(x * x for x in v))\nprint([round(x / n, 4) for x in v])\n",
+      "uses": [
+        "m350.embeddings"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `[0.2308, 0.3077, 0.9231]`",
+          "expect": "[0.2308, 0.3077, 0.9231]"
+        }
+      ],
+      "hints": [
+        "Length 13."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Cosine similarity?",
+      "back": "a·b/(|a||b|): how aligned two vectors are, regardless of length."
+    }
+  ]
+}

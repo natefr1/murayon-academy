@@ -1,0 +1,237 @@
+{
+  "id": "m350-m03-l01",
+  "course": "math350",
+  "module": "m350-m03",
+  "title": "Computational graphs",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m350.comp-graph"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Breaking a computation into steps",
+      "body": "Any model is a graph of simple operations: add, multiply, exp, ReLU. Each node knows its local derivative.\n\nf = (x + y)·z with x = 2, y = 3, z = 4: q = x + y = 5, f = qz = 20.\n\nDerivatives flow backward by the chain rule: ∂f/∂z = q = 5, ∂f/∂q = z = 4, ∂f/∂x = ∂f/∂q · ∂q/∂x = 4."
+    },
+    {
+      "type": "read",
+      "title": "Forward and backward by hand",
+      "lines": [
+        {
+          "code": "x, y, z = 2.0, 3.0, 4.0",
+          "explain": ""
+        },
+        {
+          "code": "q = x + y",
+          "explain": ""
+        },
+        {
+          "code": "f = q * z",
+          "explain": ""
+        },
+        {
+          "code": "df_dq, df_dz = z, q",
+          "explain": ""
+        },
+        {
+          "code": "df_dx, df_dy = df_dq * 1, df_dq * 1",
+          "explain": ""
+        },
+        {
+          "code": "print(f, df_dx, df_dy, df_dz)",
+          "explain": ""
+        }
+      ],
+      "output": "20.0 4.0 4.0 5.0"
+    },
+    {
+      "type": "teach",
+      "title": "Fan-out adds gradients",
+      "body": "If a value feeds several places, its gradient is the **sum** of the gradients from each use. f = x·x: two uses, each contributes x, total 2x."
+    },
+    {
+      "type": "read",
+      "title": "A sigmoid neuron graph",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "w, x, b = 0.5, 2.0, -0.3",
+          "explain": ""
+        },
+        {
+          "code": "z = w * x + b",
+          "explain": ""
+        },
+        {
+          "code": "s = 1 / (1 + math.exp(-z))",
+          "explain": ""
+        },
+        {
+          "code": "ds_dz = s * (1 - s)",
+          "explain": "sigmoid derivative"
+        },
+        {
+          "code": "print(round(s, 6), round(ds_dz * x, 6), round(ds_dz * w, 6), round(ds_dz, 6))",
+          "explain": "ds/dw, ds/dx, ds/db"
+        }
+      ],
+      "output": "0.668188 0.443426 0.110856 0.221713"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "∂f/∂x for f = (x + y)z at z = 4",
+          "answer": 4.0,
+          "tol": 0,
+          "method": "z."
+        },
+        {
+          "q": "∂f/∂z for f = (x + y)z at x = 2, y = 3",
+          "answer": 5.0,
+          "tol": 0,
+          "method": "x + y."
+        },
+        {
+          "q": "Derivative of sigmoid (four decimals) at z = 0",
+          "answer": 0.25,
+          "tol": 0.0001,
+          "method": "s(1 − s) = 0.25."
+        },
+        {
+          "q": "d/dx of x·x at x = 3 (two uses summed)",
+          "answer": 6.0,
+          "tol": 0,
+          "method": "3 + 3."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "When a value is used twice, its gradient...",
+          "options": [
+            "is the sum of both contributions",
+            "is the larger one"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Gradients in a graph flow...",
+          "options": [
+            "backward from the output",
+            "forward from the inputs"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Tiny autodiff",
+      "goal": "```\n24.0 8.0 4.0 5.0\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m350.comp-graph"
+      ],
+      "steps": [
+        {
+          "goal": "A scalar value that records how it was made",
+          "why": "",
+          "hint": "",
+          "line": "class V:\n    def __init__(self, v, parents=()):\n        self.v, self.g, self.parents = v, 0.0, parents\n    def __add__(self, o):\n        return V(self.v + o.v, ((self, 1.0), (o, 1.0)))\n    def __mul__(self, o):\n        return V(self.v * o.v, ((self, o.v), (o, self.v)))\n    def backward(self, g=1.0):\n        self.g += g\n        for p, local in self.parents:\n            p.backward(g * local)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "class\\s+V:",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Gradients of f = (x + y)·z + x·x",
+          "why": "",
+          "hint": "",
+          "line": "x, y, z = V(2.0), V(3.0), V(4.0)\nf = (x + y) * z + x * x\nf.backward()\nprint(f.v, x.g, y.g, z.g)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "24.0 8.0 4.0 5.0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Chain by hand",
+      "prompt": "f = (a·b + c)² with a = 1, b = 2, c = 3. Print f and ∂f/∂a.",
+      "requirements": [
+        "Prints `25 20`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "a, b, c = 1, 2, 3\nu = a * b + c\nprint(u * u, 2 * u * b)\n",
+      "uses": [
+        "m350.comp-graph"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `25 20`",
+          "expect": "25 20"
+        }
+      ],
+      "hints": [
+        "∂f/∂a = 2u·b."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is a computational graph?",
+      "back": "A model broken into simple operations whose local derivatives combine by the chain rule."
+    }
+  ]
+}

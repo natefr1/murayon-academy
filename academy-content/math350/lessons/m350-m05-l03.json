@@ -1,0 +1,259 @@
+{
+  "id": "m350-m05-l03",
+  "course": "math350",
+  "module": "m350-m05",
+  "title": "Attention",
+  "minutes": 22,
+  "lang": "python",
+  "teaches": [
+    "m350.attention"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Looking up by similarity",
+      "body": "Attention lets each position gather information from others, weighted by relevance:\n\nAttention(Q, K, V) = softmax(QKᵀ/√d) V.\n\n- Queries Q ask \"what am I looking for?\"\n- Keys K say \"what do I contain?\"\n- Values V are what gets passed along\n\nScaling by √d keeps dot products from growing with dimension and saturating the softmax. Stacks of attention layers are the core of transformer language models."
+    },
+    {
+      "type": "read",
+      "title": "Single-query attention",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "q = [1.0, 0.0]",
+          "explain": ""
+        },
+        {
+          "code": "K = [[1.0, 0.0], [0.0, 1.0], [0.7, 0.7]]",
+          "explain": ""
+        },
+        {
+          "code": "V = [[10.0], [20.0], [30.0]]",
+          "explain": ""
+        },
+        {
+          "code": "d = 2",
+          "explain": ""
+        },
+        {
+          "code": "scores = [sum(a * b for a, b in zip(q, k)) / math.sqrt(d) for k in K]",
+          "explain": ""
+        },
+        {
+          "code": "m = max(scores)",
+          "explain": ""
+        },
+        {
+          "code": "w = [math.exp(s - m) for s in scores]",
+          "explain": ""
+        },
+        {
+          "code": "w = [x / sum(w) for x in w]",
+          "explain": ""
+        },
+        {
+          "code": "print([round(x, 4) for x in w], round(sum(wi * v[0] for wi, v in zip(w, V)), 4))",
+          "explain": ""
+        }
+      ],
+      "output": "[0.4344, 0.2142, 0.3514] 19.1696"
+    },
+    {
+      "type": "teach",
+      "title": "Self-attention and masking",
+      "body": "In **self-attention**, Q, K and V all come from the same sequence (through learned matrices). For text generation, a **causal mask** stops a position from looking at later positions: future scores are set to −∞ before the softmax.\n\nCost grows with the square of the sequence length: why long contexts are expensive."
+    },
+    {
+      "type": "read",
+      "title": "Causal mask",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "scores = [[0.5, 0.1, 0.9], [0.2, 0.8, 0.4], [0.3, 0.3, 0.6]]",
+          "explain": ""
+        },
+        {
+          "code": "out = []",
+          "explain": ""
+        },
+        {
+          "code": "for i, row in enumerate(scores):",
+          "explain": ""
+        },
+        {
+          "code": "    masked = [s if j <= i else -math.inf for j, s in enumerate(row)]",
+          "explain": ""
+        },
+        {
+          "code": "    m = max(masked)",
+          "explain": ""
+        },
+        {
+          "code": "    e = [math.exp(s - m) if s != -math.inf else 0.0 for s in masked]",
+          "explain": ""
+        },
+        {
+          "code": "    out.append([round(v / sum(e), 3) for v in e])",
+          "explain": ""
+        },
+        {
+          "code": "print(out)",
+          "explain": ""
+        }
+      ],
+      "output": "[[1.0, 0.0, 0.0], [0.354, 0.646, 0.0], [0.299, 0.299, 0.403]]"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Attention scale factor (four decimals) for d = 64",
+          "answer": 8.0,
+          "tol": 0.0001,
+          "method": "√64."
+        },
+        {
+          "q": "Score pairs for a 1000-token sequence (millions)",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "1000²."
+        },
+        {
+          "q": "Weight on the only visible token at position 0 under a causal mask",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "Softmax of one score."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Attention weights come from...",
+          "options": [
+            "softmax of query-key similarities",
+            "random choice"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "A causal mask prevents...",
+          "options": [
+            "looking at future positions",
+            "looking at the past"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Self-attention layer",
+      "goal": "```\n[[0.6572, 1.662], [0.5989, 1.6044], [0.6251, 1.8177]]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m350.attention"
+      ],
+      "steps": [
+        {
+          "goal": "Three tokens with 2-d embeddings and projection matrices",
+          "why": "",
+          "hint": "",
+          "line": "import math\nX = [[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]]\nWq = [[1.0, 0.5], [0.0, 1.0]]\nWk = [[0.5, 0.0], [1.0, 1.0]]\nWv = [[1.0, 0.0], [0.0, 2.0]]\nproj = lambda x, W: [sum(x[i] * W[i][j] for i in range(2)) for j in range(2)]\nQ = [proj(x, Wq) for x in X]\nK = [proj(x, Wk) for x in X]\nV = [proj(x, Wv) for x in X]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Attention output for every token",
+          "why": "",
+          "hint": "",
+          "line": "out = []\nfor q in Q:\n    s = [sum(a * b for a, b in zip(q, k)) / math.sqrt(2) for k in K]\n    m = max(s)\n    w = [math.exp(v - m) for v in s]\n    w = [v / sum(w) for v in w]\n    out.append([round(sum(w[t] * V[t][j] for t in range(3)), 4) for j in range(2)])\nprint(out)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[[0.6572, 1.662], [0.5989, 1.6044], [0.6251, 1.8177]]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Weights",
+      "prompt": "Scores [2.0, 0.0, 1.0] for three keys. Print the attention weights (softmax) rounded to 4 decimals.",
+      "requirements": [
+        "Prints `[0.6652, 0.09, 0.2447]`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\ns = [2.0, 0.0, 1.0]\ne = [math.exp(v - 2.0) for v in s]\nprint([round(v / sum(e), 4) for v in e])\n",
+      "uses": [
+        "m350.attention"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `[0.6652, 0.09, 0.2447]`",
+          "expect": "[0.6652, 0.09, 0.2447]"
+        }
+      ],
+      "hints": [
+        "Stable softmax."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Attention formula?",
+      "back": "softmax(QKᵀ/√d)V: a weighted average of values, weighted by query-key similarity."
+    }
+  ]
+}

@@ -1,0 +1,215 @@
+{
+  "id": "m350-m04-l02",
+  "course": "math350",
+  "module": "m350-m04",
+  "title": "Cross-entropy and KL divergence",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m350.kl"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Comparing distributions",
+      "body": "**Cross-entropy** H(p, q) = −Σ pᵢ log qᵢ: average bits when the truth is p but you code using q.\n\n**KL divergence** D(p‖q) = H(p, q) − H(p) = Σ pᵢ log(pᵢ/qᵢ) ≥ 0, zero only if p = q. Not symmetric.\n\nTraining a classifier with cross-entropy loss = minimising KL from the true labels to the model's predictions."
+    },
+    {
+      "type": "read",
+      "title": "KL is not symmetric",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "KL = lambda p, q: sum(a * math.log(a / b) for a, b in zip(p, q) if a > 0)",
+          "explain": ""
+        },
+        {
+          "code": "p, q = [0.8, 0.2], [0.5, 0.5]",
+          "explain": ""
+        },
+        {
+          "code": "print(round(KL(p, q), 5), round(KL(q, p), 5))",
+          "explain": ""
+        }
+      ],
+      "output": "0.19274 0.22314"
+    },
+    {
+      "type": "teach",
+      "title": "Perplexity",
+      "body": "Language models report **perplexity** = e^{cross-entropy} (natural log): the effective number of equally likely choices per token. Lower is better; a perplexity of 10 means the model is about as uncertain as choosing among 10 options."
+    },
+    {
+      "type": "read",
+      "title": "Perplexity from token probabilities",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "probs = [0.4, 0.1, 0.25, 0.05, 0.3]",
+          "explain": "probability the model gave each actual next token"
+        },
+        {
+          "code": "ce = -sum(math.log(p) for p in probs) / len(probs)",
+          "explain": ""
+        },
+        {
+          "code": "print(round(ce, 4), round(math.exp(ce), 3))",
+          "explain": ""
+        }
+      ],
+      "output": "1.761 5.818"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "KL (five decimals, nats) of (0.8, 0.2) from (0.5, 0.5)",
+          "answer": 0.192744757,
+          "tol": 1e-05,
+          "method": "Σ p log(p/q)."
+        },
+        {
+          "q": "KL of a distribution from itself",
+          "answer": 0.0,
+          "tol": 0,
+          "method": "p = q."
+        },
+        {
+          "q": "Perplexity of a model giving every token p = 0.1",
+          "answer": 10.0,
+          "tol": 0,
+          "method": "e^{−log 0.1}."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "KL divergence is...",
+          "options": [
+            "non-negative and not symmetric",
+            "a true distance"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Lower perplexity means...",
+          "options": [
+            "better predictions",
+            "more randomness"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Bigram perplexity",
+      "goal": "```\n3.127 15\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m350.kl"
+      ],
+      "steps": [
+        {
+          "goal": "Character bigram model with add-one smoothing",
+          "why": "",
+          "hint": "",
+          "line": "import math\nfrom collections import Counter\ntrain = \"the motor turns the gear and the gear turns the wheel \" * 5\ntest = \"the gear turns the motor \"\nalpha = sorted(set(train + test))\npairs = Counter(zip(train, train[1:]))\nfirst = Counter(train[:-1])\nprob = lambda a, b: (pairs[(a, b)] + 1) / (first[a] + len(alpha))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Perplexity on the test text",
+          "why": "",
+          "hint": "",
+          "line": "ce = -sum(math.log(prob(a, b)) for a, b in zip(test, test[1:])) / (len(test) - 1)\nprint(round(math.exp(ce), 3), len(alpha))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "3.127 15"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Cross-entropy",
+      "prompt": "True distribution p = [1, 0, 0] (one-hot), model q = [0.7, 0.2, 0.1]. Print the cross-entropy in nats rounded to 4 decimals.",
+      "requirements": [
+        "Prints `0.3567`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nprint(round(-math.log(0.7), 4))\n",
+      "uses": [
+        "m350.kl"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.3567`",
+          "expect": "0.3567"
+        }
+      ],
+      "hints": [
+        "Only the true class term survives."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Cross-entropy loss and KL?",
+      "back": "Minimising cross-entropy against fixed true labels is the same as minimising KL divergence to them."
+    }
+  ]
+}

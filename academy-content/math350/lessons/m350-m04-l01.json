@@ -1,0 +1,219 @@
+{
+  "id": "m350-m04-l01",
+  "course": "math350",
+  "module": "m350-m04",
+  "title": "Entropy",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m350.entropy"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Measuring uncertainty",
+      "body": "**Entropy** H(p) = −Σ pᵢ log₂ pᵢ (bits): the average surprise, or the minimum average bits per symbol to encode outcomes.\n\n- Fair coin: 1 bit\n- Certain outcome: 0 bits\n- Uniform over n outcomes: log₂ n bits (the maximum)\n\nCompression works by giving frequent symbols short codes."
+    },
+    {
+      "type": "read",
+      "title": "Entropy of a few distributions",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "H = lambda ps: -sum(p * math.log2(p) for p in ps if p > 0)",
+          "explain": ""
+        },
+        {
+          "code": "print(H([0.5, 0.5]), round(H([0.9, 0.1]), 4), H([0.25] * 4), H([1.0]))",
+          "explain": ""
+        }
+      ],
+      "output": "1.0 0.469 2.0 -0.0"
+    },
+    {
+      "type": "teach",
+      "title": "Entropy of text",
+      "body": "Letter frequencies in English give ~4.1 bits per letter; using context (previous letters) cuts it to ~1–1.5 bits. That gap is exactly what language models exploit."
+    },
+    {
+      "type": "read",
+      "title": "Character entropy of a sentence",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "from collections import Counter",
+          "explain": ""
+        },
+        {
+          "code": "text = \"the quick brown fox jumps over the lazy dog the end\"",
+          "explain": ""
+        },
+        {
+          "code": "c = Counter(text)",
+          "explain": ""
+        },
+        {
+          "code": "n = len(text)",
+          "explain": ""
+        },
+        {
+          "code": "print(round(-sum(v / n * math.log2(v / n) for v in c.values()), 4), round(math.log2(len(c)), 4))",
+          "explain": ""
+        }
+      ],
+      "output": "4.2932 4.7549"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Entropy (bits) of a fair coin",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "−2·½ log₂ ½."
+        },
+        {
+          "q": "Entropy (bits) of a fair 8-sided die",
+          "answer": 3.0,
+          "tol": 0,
+          "method": "log₂ 8."
+        },
+        {
+          "q": "Entropy (bits, four decimals) of (0.9, 0.1)",
+          "answer": 0.4689955936,
+          "tol": 0.0001,
+          "method": "Sum −p log p."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Entropy is maximised by...",
+          "options": [
+            "the uniform distribution",
+            "a certain outcome"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Entropy measures...",
+          "options": [
+            "average uncertainty (surprise)",
+            "the variance"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Huffman code lengths",
+      "goal": "```\n{'a': 3, 'e': 1, 'o': 4, 't': 2, 'z': 4} 2.15 2.104\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m350.entropy"
+      ],
+      "steps": [
+        {
+          "goal": "Build a Huffman tree with a heap",
+          "why": "",
+          "hint": "",
+          "line": "import heapq\nfreq = {\"e\": 40, \"t\": 25, \"a\": 15, \"o\": 10, \"z\": 10}\nheap = [(f, i, {s: 0}) for i, (s, f) in enumerate(freq.items())]\nheapq.heapify(heap)\ncount = len(heap)\nwhile len(heap) > 1:\n    f1, _, d1 = heapq.heappop(heap)\n    f2, _, d2 = heapq.heappop(heap)\n    merged = {s: l + 1 for s, l in {**d1, **d2}.items()}\n    heapq.heappush(heap, (f1 + f2, count, merged))\n    count += 1\nlengths = heap[0][2]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+heapq",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Average code length vs entropy",
+          "why": "",
+          "hint": "",
+          "line": "import math\ntotal = sum(freq.values())\navg = sum(freq[s] * lengths[s] for s in freq) / total\nH = -sum(f / total * math.log2(f / total) for f in freq.values())\nprint(dict(sorted(lengths.items())), round(avg, 3), round(H, 3))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "{'a': 3, 'e': 1, 'o': 4, 't': 2, 'z': 4} 2.15 2.104"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Password entropy",
+      "prompt": "A password of 12 characters chosen uniformly from 62 symbols. Print its entropy in bits, rounded to 2 decimals.",
+      "requirements": [
+        "Prints `71.45`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nprint(round(12 * math.log2(62), 2))\n",
+      "uses": [
+        "m350.entropy"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `71.45`",
+          "expect": "71.45"
+        }
+      ],
+      "hints": [
+        "n log₂ |alphabet|."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Entropy?",
+      "back": "H = −Σ p log₂ p: average surprise in bits, maximal for uniform distributions."
+    }
+  ]
+}

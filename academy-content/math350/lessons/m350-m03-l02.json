@@ -1,0 +1,231 @@
+{
+  "id": "m350-m03-l02",
+  "course": "math350",
+  "module": "m350-m03",
+  "title": "Backpropagation",
+  "minutes": 22,
+  "lang": "python",
+  "teaches": [
+    "m350.backprop"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "The chain rule, organised",
+      "body": "For a network: forward pass computes and stores every intermediate value; backward pass applies the chain rule from the loss back to every weight, reusing stored values.\n\nFor a dense layer z = Wx + b, with upstream gradient δ = ∂L/∂z:\n- ∂L/∂W = δ xᵀ\n- ∂L/∂b = δ\n- ∂L/∂x = Wᵀ δ (passed to the previous layer)\n\nCost of the backward pass ≈ 2× the forward pass, regardless of the number of parameters."
+    },
+    {
+      "type": "read",
+      "title": "One neuron learning OR",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "data = [((0, 0), 0), ((0, 1), 1), ((1, 0), 1), ((1, 1), 1)]",
+          "explain": ""
+        },
+        {
+          "code": "w, b, eta = [0.0, 0.0], 0.0, 1.0",
+          "explain": ""
+        },
+        {
+          "code": "sig = lambda z: 1 / (1 + math.exp(-z))",
+          "explain": ""
+        },
+        {
+          "code": "for _ in range(2000):",
+          "explain": ""
+        },
+        {
+          "code": "    for (x1, x2), y in data:",
+          "explain": ""
+        },
+        {
+          "code": "        p = sig(w[0] * x1 + w[1] * x2 + b)",
+          "explain": ""
+        },
+        {
+          "code": "        d = p - y",
+          "explain": "dL/dz for sigmoid + cross-entropy"
+        },
+        {
+          "code": "        w = [w[0] - eta * d * x1, w[1] - eta * d * x2]",
+          "explain": ""
+        },
+        {
+          "code": "        b -= eta * d",
+          "explain": ""
+        },
+        {
+          "code": "print([round(sig(w[0] * a + w[1] * c + b), 3) for (a, c), _ in data])",
+          "explain": ""
+        }
+      ],
+      "output": "[0.003, 0.999, 0.999, 1.0]"
+    },
+    {
+      "type": "teach",
+      "title": "Vanishing and exploding gradients",
+      "body": "Backprop multiplies many local derivatives. Sigmoid derivatives ≤ 0.25, so through 20 layers gradients can shrink like 0.25²⁰. ReLU, careful initialisation, normalisation layers and residual connections keep them healthy."
+    },
+    {
+      "type": "read",
+      "title": "Gradient through many sigmoid layers",
+      "lines": [
+        {
+          "code": "print([f\"{0.25 ** n:.1e}\" for n in (1, 5, 10, 20)])",
+          "explain": ""
+        }
+      ],
+      "output": "['2.5e-01', '9.8e-04', '9.5e-07', '9.1e-13']"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "∂L/∂b of a layer when δ = 0.3",
+          "answer": 0.3,
+          "tol": 0,
+          "method": "∂L/∂b = δ."
+        },
+        {
+          "q": "∂L/∂w for δ = 0.3 and input x = 2",
+          "answer": 0.6,
+          "tol": 0,
+          "method": "δ·x."
+        },
+        {
+          "q": "Sigmoid+cross-entropy gradient dL/dz for p = 0.8, y = 1",
+          "answer": -0.2,
+          "tol": 0,
+          "method": "p − y."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "∂L/∂x passed to the previous layer is...",
+          "options": [
+            "Wᵀδ",
+            "Wδ"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Vanishing gradients come from...",
+          "options": [
+            "multiplying many small derivatives",
+            "large learning rates"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Two-layer network learns XOR",
+      "goal": "```\n[0, 1, 1, 0]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m350.backprop"
+      ],
+      "steps": [
+        {
+          "goal": "Setup: 2 inputs, 4 tanh hidden units, sigmoid output",
+          "why": "",
+          "hint": "",
+          "line": "import math, random\nrandom.seed(3)\nX = [(0, 0), (0, 1), (1, 0), (1, 1)]\nY = [0, 1, 1, 0]\nW1 = [[random.uniform(-1, 1) for _ in range(2)] for _ in range(4)]\nb1 = [0.0] * 4\nW2 = [random.uniform(-1, 1) for _ in range(4)]\nb2 = 0.0\nsig = lambda z: 1 / (1 + math.exp(-z))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math,\\s+random",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Train with backpropagation and show predictions",
+          "why": "",
+          "hint": "",
+          "line": "eta = 0.5\nfor _ in range(5000):\n    for x, y in zip(X, Y):\n        h = [math.tanh(sum(w * xi for w, xi in zip(W1[j], x)) + b1[j]) for j in range(4)]\n        p = sig(sum(W2[j] * h[j] for j in range(4)) + b2)\n        d2 = p - y\n        d1 = [d2 * W2[j] * (1 - h[j] ** 2) for j in range(4)]\n        W2 = [W2[j] - eta * d2 * h[j] for j in range(4)]\n        b2 -= eta * d2\n        W1 = [[W1[j][i] - eta * d1[j] * x[i] for i in range(2)] for j in range(4)]\n        b1 = [b1[j] - eta * d1[j] for j in range(4)]\nprint([round(sig(sum(W2[j] * math.tanh(sum(w * xi for w, xi in zip(W1[j], x)) + b1[j]) for j in range(4)) + b2)) for x in X])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[0, 1, 1, 0]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Single update",
+      "prompt": "A linear neuron ŷ = wx with w = 0.5, x = 2, target 3, loss (ŷ − y)². Print the gradient dL/dw and the new w after one step with η = 0.1.",
+      "requirements": [
+        "Prints `-8.0 1.3`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "w, x, y = 0.5, 2, 3\ng = 2 * (w * x - y) * x\nprint(g, w - 0.1 * g)\n",
+      "uses": [
+        "m350.backprop"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `-8.0 1.3`",
+          "expect": "-8.0 1.3"
+        }
+      ],
+      "hints": [
+        "dL/dw = 2(ŷ − y)x."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Backpropagation?",
+      "back": "Applying the chain rule backward through the network, reusing forward-pass values, to get every weight’s gradient."
+    }
+  ]
+}
