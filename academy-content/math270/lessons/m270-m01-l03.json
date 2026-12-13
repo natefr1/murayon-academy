@@ -1,0 +1,223 @@
+{
+  "id": "m270-m01-l03",
+  "course": "math270",
+  "module": "m270-m01",
+  "title": "Sampling distributions",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m270.sampling-dist"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Estimates vary",
+      "body": "A sample mean is itself random: another sample gives another value. Its distribution (the **sampling distribution**) has standard deviation\n\n**standard error** SE = σ/√n\n\nand is approximately normal for moderate n (CLT). For a proportion: SE = √(p(1 − p)/n).\n\nEvery estimate deserves its SE."
+    },
+    {
+      "type": "read",
+      "title": "Seeing the sampling distribution",
+      "lines": [
+        {
+          "code": "import random, statistics as st",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(5)",
+          "explain": ""
+        },
+        {
+          "code": "pop = [random.expovariate(1 / 30) for _ in range(100000)]",
+          "explain": "skewed, mean 30"
+        },
+        {
+          "code": "means = [st.mean(random.sample(pop, 50)) for _ in range(3000)]",
+          "explain": ""
+        },
+        {
+          "code": "print(round(st.mean(means), 2), round(st.stdev(means), 3), round(st.pstdev(pop) / 50 ** 0.5, 3))",
+          "explain": ""
+        }
+      ],
+      "output": "29.9 4.307 4.258"
+    },
+    {
+      "type": "teach",
+      "title": "The bootstrap",
+      "body": "No formula for the SE of a median or a ratio? **Bootstrap**: resample your data with replacement many times, recompute the statistic each time, and use the spread of those values."
+    },
+    {
+      "type": "read",
+      "title": "Bootstrap SE of a median",
+      "lines": [
+        {
+          "code": "import random, statistics as st",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(6)",
+          "explain": ""
+        },
+        {
+          "code": "data = [12, 15, 9, 22, 18, 14, 30, 11, 16, 13, 19, 25]",
+          "explain": ""
+        },
+        {
+          "code": "boots = [st.median(random.choices(data, k=len(data))) for _ in range(5000)]",
+          "explain": ""
+        },
+        {
+          "code": "print(st.median(data), round(st.stdev(boots), 3))",
+          "explain": ""
+        }
+      ],
+      "output": "15.5 2.045"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "SE of a mean: σ = 30, n = 100",
+          "answer": 3.0,
+          "tol": 0,
+          "method": "σ/√n."
+        },
+        {
+          "q": "SE (four decimals) of a proportion p = 0.4, n = 600",
+          "answer": 0.02,
+          "tol": 0.0001,
+          "method": "√(p(1 − p)/n)."
+        },
+        {
+          "q": "n to halve an SE that is 4 at n = 25",
+          "answer": 100.0,
+          "tol": 0,
+          "method": "4× the sample."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Standard error measures...",
+          "options": [
+            "how much an estimate varies between samples",
+            "the spread of the data"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Bootstrap resamples...",
+          "options": [
+            "the data with replacement",
+            "a new population"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Bootstrap a ratio",
+      "goal": "```\n7.177 0.042\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m270.sampling-dist"
+      ],
+      "steps": [
+        {
+          "goal": "Fuel used and distance for 10 trips",
+          "why": "",
+          "hint": "",
+          "line": "import random, statistics as st\nrandom.seed(7)\nfuel = [5.1, 4.8, 6.0, 5.5, 4.9, 5.7, 6.2, 5.0, 5.3, 5.9]\nkm = [70, 66, 85, 74, 69, 80, 88, 71, 72, 83]\nratio = lambda idx: sum(fuel[i] for i in idx) / sum(km[i] for i in idx) * 100",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+random,\\s+statistics\\s+as\\s+st",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Litres per 100 km and its bootstrap SE",
+          "why": "",
+          "hint": "",
+          "line": "est = ratio(range(10))\nboots = [ratio(random.choices(range(10), k=10)) for _ in range(5000)]\nprint(round(est, 3), round(st.stdev(boots), 3))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "7.177 0.042"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Proportion SE",
+      "prompt": "In a sample of 400 parts, 36 are defective. Print the proportion and its SE, rounded to 4 decimals.",
+      "requirements": [
+        "Prints `0.09 0.0143`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\np = 36 / 400\nprint(round(p, 4), round(math.sqrt(p * (1 - p) / 400), 4))\n",
+      "uses": [
+        "m270.sampling-dist"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.09 0.0143`",
+          "expect": "0.09 0.0143"
+        }
+      ],
+      "hints": [
+        "√(p(1 − p)/n)."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Standard error?",
+      "back": "The standard deviation of an estimate across samples; for a mean σ/√n."
+    }
+  ]
+}

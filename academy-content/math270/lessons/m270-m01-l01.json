@@ -1,0 +1,221 @@
+{
+  "id": "m270-m01-l01",
+  "course": "math270",
+  "module": "m270-m01",
+  "title": "Descriptive statistics",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "m270.descriptive"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Summarising data",
+      "body": "- Centre: **mean** (sensitive to outliers), **median** (robust)\n- Spread: **standard deviation**, **IQR** (Q3 − Q1, robust)\n- Shape: skew (long tail one side), outliers\n\nIncome, house prices and response times are skewed: report the median. Sample standard deviation divides by n − 1 (Bessel's correction)."
+    },
+    {
+      "type": "read",
+      "title": "Mean vs median with an outlier",
+      "lines": [
+        {
+          "code": "import statistics as st",
+          "explain": ""
+        },
+        {
+          "code": "times = [120, 135, 128, 140, 131, 125, 2400]",
+          "explain": "ms, one stalled request"
+        },
+        {
+          "code": "print(round(st.mean(times), 1), st.median(times), round(st.stdev(times), 1))",
+          "explain": ""
+        }
+      ],
+      "output": "454.1 131 858.1"
+    },
+    {
+      "type": "teach",
+      "title": "Percentiles",
+      "body": "The p-th percentile has p% of the data below it. Service-level targets use high percentiles (p95, p99) because averages hide the slow cases users actually notice."
+    },
+    {
+      "type": "read",
+      "title": "Latency percentiles",
+      "lines": [
+        {
+          "code": "import random",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(1)",
+          "explain": ""
+        },
+        {
+          "code": "lat = sorted(random.lognormvariate(4.8, 0.5) for _ in range(10000))",
+          "explain": ""
+        },
+        {
+          "code": "pct = lambda p: lat[int(p / 100 * (len(lat) - 1))]",
+          "explain": ""
+        },
+        {
+          "code": "print(round(sum(lat) / len(lat), 1), round(pct(50), 1), round(pct(95), 1), round(pct(99), 1))",
+          "explain": ""
+        }
+      ],
+      "output": "136.4 121.2 273.9 378.0"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Median of 3, 9, 4, 7, 100",
+          "answer": 7.0,
+          "tol": 0,
+          "method": "Sort: 3, 4, 7, 9, 100."
+        },
+        {
+          "q": "Mean of 3, 9, 4, 7, 100",
+          "answer": 24.6,
+          "tol": 0,
+          "method": "123/5."
+        },
+        {
+          "q": "IQR when Q1 = 12 and Q3 = 30",
+          "answer": 18.0,
+          "tol": 0,
+          "method": "Q3 − Q1."
+        },
+        {
+          "q": "Sample variance of 2, 4, 6",
+          "answer": 4.0,
+          "tol": 0,
+          "method": "Σ(x − 4)²/(n − 1) = 8/2."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "For skewed data, the better centre is...",
+          "options": [
+            "the median",
+            "the mean"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why report p99 latency?",
+          "options": [
+            "Averages hide the slow tail",
+            "It is always smaller"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Summary function",
+      "goal": "```\n(24.97, 24.99, 25.0, 25.02, 25.12)\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m270.descriptive"
+      ],
+      "steps": [
+        {
+          "goal": "Five-number summary",
+          "why": "",
+          "hint": "",
+          "line": "def summary(xs):\n    s = sorted(xs)\n    q = lambda p: s[round(p * (len(s) - 1))]\n    return s[0], q(0.25), q(0.5), q(0.75), s[-1]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "def\\s+summary\\(xs\\):",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Summarise measured shaft diameters (mm)",
+          "why": "",
+          "hint": "",
+          "line": "d = [24.98, 25.01, 25.00, 24.99, 25.03, 25.02, 24.97, 25.00, 25.01, 25.12]\nprint(summary(d))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "(24.97, 24.99, 25.0, 25.02, 25.12)"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Outlier rule",
+      "prompt": "Using Q1 = 24.99, Q3 = 25.01 (IQR rule: beyond 1.5·IQR), print the upper fence rounded to 2 decimals.",
+      "requirements": [
+        "Prints `25.04`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(round(25.01 + 1.5 * (25.01 - 24.99), 2))\n",
+      "uses": [
+        "m270.descriptive"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `25.04`",
+          "expect": "25.04"
+        }
+      ],
+      "hints": [
+        "Q3 + 1.5·IQR."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Mean vs median?",
+      "back": "The mean is pulled by outliers; the median is robust and better for skewed data."
+    }
+  ]
+}

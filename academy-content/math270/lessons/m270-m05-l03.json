@@ -1,0 +1,219 @@
+{
+  "id": "m270-m05-l03",
+  "course": "math270",
+  "module": "m270-m05",
+  "title": "How statistics mislead",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m270.misleading"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "A sceptic’s checklist",
+      "body": "- **Base rates** ignored (a \"3× risk\" of something with 1-in-a-million odds)\n- **Relative vs absolute** risk: 50% reduction from 2% to 1% is 1 percentage point\n- **Cherry-picked** time windows or subgroups\n- **p-hacking**: trying analyses until one is significant\n- **Regression to the mean**: extreme results tend to be followed by more ordinary ones, so \"improvement after intervention\" may be automatic\n- Averages hiding distributions, survivorship, small samples\n\nAsk: compared to what? How many were tested? What's the uncertainty?"
+    },
+    {
+      "type": "read",
+      "title": "Relative vs absolute risk",
+      "lines": [
+        {
+          "code": "before, after = 0.02, 0.01",
+          "explain": ""
+        },
+        {
+          "code": "print(f\"relative reduction {(before - after) / before:.0%}\", f\"absolute {before - after:.1%}\", f\"number needed to treat {1 / (before - after):.0f}\")",
+          "explain": ""
+        }
+      ],
+      "output": "relative reduction 50% absolute 1.0% number needed to treat 100"
+    },
+    {
+      "type": "teach",
+      "title": "Regression to the mean",
+      "body": "Pick the worst 10% of performers this month and they'll look better next month even with no intervention: part of their bad score was bad luck."
+    },
+    {
+      "type": "read",
+      "title": "Improvement from nothing",
+      "lines": [
+        {
+          "code": "import random",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(22)",
+          "explain": ""
+        },
+        {
+          "code": "skill = [random.gauss(50, 5) for _ in range(5000)]",
+          "explain": ""
+        },
+        {
+          "code": "m1 = [s + random.gauss(0, 10) for s in skill]",
+          "explain": ""
+        },
+        {
+          "code": "m2 = [s + random.gauss(0, 10) for s in skill]",
+          "explain": ""
+        },
+        {
+          "code": "worst = sorted(range(5000), key=lambda i: m1[i])[:500]",
+          "explain": ""
+        },
+        {
+          "code": "print(round(sum(m1[i] for i in worst) / 500, 2), round(sum(m2[i] for i in worst) / 500, 2))",
+          "explain": ""
+        }
+      ],
+      "output": "30.28 45.74"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Absolute risk reduction (percentage points) from 4% to 3%",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "4 − 3."
+        },
+        {
+          "q": "Relative risk reduction (%) from 4% to 3%",
+          "answer": 25.0,
+          "tol": 0,
+          "method": "1/4."
+        },
+        {
+          "q": "Number needed to treat for a 4% → 3% change",
+          "answer": 100.0,
+          "tol": 0,
+          "method": "1/0.01."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "A \"50% risk reduction\" headline should prompt you to ask...",
+          "options": [
+            "the absolute risks",
+            "nothing"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Extreme scores followed by ordinary ones may be...",
+          "options": [
+            "regression to the mean",
+            "proof the intervention worked"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "p-hacking simulator",
+      "goal": "```\n[5, 19]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m270.misleading"
+      ],
+      "steps": [
+        {
+          "goal": "Test 20 random \"factors\" against pure noise outcomes",
+          "why": "",
+          "hint": "",
+          "line": "import random, statistics as st, math\nrandom.seed(23)\ny = [random.gauss(0, 1) for _ in range(60)]\nfactors = [[random.gauss(0, 1) for _ in range(60)] for _ in range(20)]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+random,\\s+statistics\\s+as\\s+st,\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Correlations that look \"significant\" (|r| > 0.254, p < 0.05 at n = 60)",
+          "why": "",
+          "hint": "",
+          "line": "hits = [i for i, f in enumerate(factors) if abs(st.correlation(f, y)) > 0.254]\nprint(hits)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[5, 19]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Risk ratio",
+      "prompt": "A risk rises from 1 in 1,000,000 to 3 in 1,000,000. Print the relative risk and the absolute increase per million.",
+      "requirements": [
+        "Prints `3.0 2`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(3 / 1, 3 - 1)\n",
+      "uses": [
+        "m270.misleading"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `3.0 2`",
+          "expect": "3.0 2"
+        }
+      ],
+      "hints": [
+        "Ratio and difference."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Three questions for any statistic?",
+      "back": "Compared to what? How many things were tested? What is the uncertainty?"
+    }
+  ]
+}

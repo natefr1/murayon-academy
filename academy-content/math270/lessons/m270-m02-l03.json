@@ -1,0 +1,269 @@
+{
+  "id": "m270-m02-l03",
+  "course": "math270",
+  "module": "m270-m02",
+  "title": "Effect size, power and multiple testing",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m270.effect-size"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Significant is not the same as important",
+      "body": "With huge samples, trivial differences become \"significant\". Report the **effect size** (difference in means, or Cohen's d = difference/σ) and its CI.\n\n**Power**: probability of detecting a real effect. Small samples have low power: true effects get missed and the ones that pass are exaggerated.\n\n**Multiple testing**: run 20 tests on noise at α = 0.05 and expect one false positive. Correct (Bonferroni: α/m) or pre-register hypotheses."
+    },
+    {
+      "type": "read",
+      "title": "Twenty tests on pure noise",
+      "lines": [
+        {
+          "code": "import random, statistics as st, math",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(10)",
+          "explain": ""
+        },
+        {
+          "code": "false_pos = 0",
+          "explain": ""
+        },
+        {
+          "code": "for _ in range(20):",
+          "explain": ""
+        },
+        {
+          "code": "    a = [random.gauss(0, 1) for _ in range(30)]",
+          "explain": ""
+        },
+        {
+          "code": "    b = [random.gauss(0, 1) for _ in range(30)]",
+          "explain": ""
+        },
+        {
+          "code": "    t = (st.mean(a) - st.mean(b)) / math.sqrt(st.variance(a) / 30 + st.variance(b) / 30)",
+          "explain": ""
+        },
+        {
+          "code": "    false_pos += abs(t) > 2.0",
+          "explain": ""
+        },
+        {
+          "code": "print(false_pos)",
+          "explain": ""
+        }
+      ],
+      "output": "1"
+    },
+    {
+      "type": "teach",
+      "title": "Planning sample size",
+      "body": "For a two-group comparison with 80% power at α = 0.05: n per group ≈ 16/d². Detecting d = 0.2 (small) needs ~400 per group; d = 0.8 (large) ~25."
+    },
+    {
+      "type": "read",
+      "title": "Power by simulation",
+      "lines": [
+        {
+          "code": "import random, statistics as st, math",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(11)",
+          "explain": ""
+        },
+        {
+          "code": "def power(d, n, trials=1000):",
+          "explain": ""
+        },
+        {
+          "code": "    hits = 0",
+          "explain": ""
+        },
+        {
+          "code": "    for _ in range(trials):",
+          "explain": ""
+        },
+        {
+          "code": "        a = [random.gauss(0, 1) for _ in range(n)]",
+          "explain": ""
+        },
+        {
+          "code": "        b = [random.gauss(d, 1) for _ in range(n)]",
+          "explain": ""
+        },
+        {
+          "code": "        t = (st.mean(b) - st.mean(a)) / math.sqrt(st.variance(a) / n + st.variance(b) / n)",
+          "explain": ""
+        },
+        {
+          "code": "        hits += t > 1.96 or t < -1.96",
+          "explain": ""
+        },
+        {
+          "code": "    return hits / trials",
+          "explain": ""
+        },
+        {
+          "code": "print(power(0.5, 20), power(0.5, 64))",
+          "explain": ""
+        }
+      ],
+      "output": "0.35 0.798"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Cohen's d: means differ by 3, σ = 6",
+          "answer": 0.5,
+          "tol": 0,
+          "method": "3/6."
+        },
+        {
+          "q": "Bonferroni α for 10 tests at 0.05",
+          "answer": 0.005,
+          "tol": 0,
+          "method": "α/m."
+        },
+        {
+          "q": "n per group for d = 0.5 at 80% power (16/d²)",
+          "answer": 64.0,
+          "tol": 0,
+          "method": "16/0.25."
+        },
+        {
+          "q": "Expected false positives in 40 null tests at α = 0.05",
+          "answer": 2.0,
+          "tol": 0,
+          "method": "40 × 0.05."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "With a very large sample, a tiny effect can be...",
+          "options": [
+            "statistically significant but unimportant",
+            "never significant"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Low-power studies tend to...",
+          "options": [
+            "miss real effects and exaggerate the ones they find",
+            "be more reliable"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Bonferroni in practice",
+      "goal": "```\n[0, 1, 2, 4, 5, 7] [0, 5]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m270.effect-size"
+      ],
+      "steps": [
+        {
+          "goal": "p-values from 8 sensor comparisons",
+          "why": "",
+          "hint": "",
+          "line": "ps = [0.003, 0.04, 0.012, 0.2, 0.049, 0.0004, 0.6, 0.03]\nalpha = 0.05",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "ps\\s+=\\s+\\[0\\.003,\\s+0\\.04,\\s+0\\.012,\\s+0\\.2,\\s+0\\.049,\\s+0\\.0004,\\s+0\\.6,\\s+0\\.03\\]",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Which survive uncorrected vs Bonferroni?",
+          "why": "",
+          "hint": "",
+          "line": "print([i for i, p in enumerate(ps) if p < alpha], [i for i, p in enumerate(ps) if p < alpha / len(ps)])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[0, 1, 2, 4, 5, 7] [0, 5]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Sample size",
+      "prompt": "Print the per-group sample size for detecting d = 0.3 with the 16/d² rule, rounded up.",
+      "requirements": [
+        "Prints `178`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nprint(math.ceil(16 / 0.3 ** 2))\n",
+      "uses": [
+        "m270.effect-size"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `178`",
+          "expect": "178"
+        }
+      ],
+      "hints": [
+        "16/0.09."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why correct for multiple tests?",
+      "back": "Each test at α = 0.05 has a 5% false-positive rate, so many tests produce false discoveries."
+    }
+  ]
+}

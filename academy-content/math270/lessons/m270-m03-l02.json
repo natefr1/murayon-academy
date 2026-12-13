@@ -1,0 +1,279 @@
+{
+  "id": "m270-m03-l02",
+  "course": "math270",
+  "module": "m270-m03",
+  "title": "Multiple regression",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m270.multiple-reg"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Several predictors",
+      "body": "y = b₀ + b₁x₁ + b₂x₂ + … solved by least squares (the normal equations from MATH240).\n\nEach coefficient is the effect of its variable **holding the others fixed**. Leaving out a variable that affects both x and y biases the coefficient (omitted-variable bias).\n\nCategorical predictors enter as 0/1 dummy variables."
+    },
+    {
+      "type": "read",
+      "title": "House price with two predictors",
+      "lines": [
+        {
+          "code": "data = [(120, 3, 250), (150, 3, 300), (180, 4, 360), (100, 2, 200), (200, 4, 395), (130, 3, 265)]",
+          "explain": "m², rooms, k$"
+        },
+        {
+          "code": "X = [[1, s, r] for s, r, _ in data]",
+          "explain": ""
+        },
+        {
+          "code": "y = [p for _, _, p in data]",
+          "explain": ""
+        },
+        {
+          "code": "XtX = [[sum(X[k][i] * X[k][j] for k in range(6)) for j in range(3)] for i in range(3)]",
+          "explain": ""
+        },
+        {
+          "code": "Xty = [sum(X[k][i] * y[k] for k in range(6)) for i in range(3)]",
+          "explain": ""
+        },
+        {
+          "code": "M = [XtX[i] + [Xty[i]] for i in range(3)]",
+          "explain": ""
+        },
+        {
+          "code": "for c in range(3):",
+          "explain": ""
+        },
+        {
+          "code": "    for r in range(3):",
+          "explain": ""
+        },
+        {
+          "code": "        if r != c:",
+          "explain": ""
+        },
+        {
+          "code": "            f = M[r][c] / M[c][c]",
+          "explain": ""
+        },
+        {
+          "code": "            M[r] = [M[r][k] - f * M[c][k] for k in range(4)]",
+          "explain": ""
+        },
+        {
+          "code": "print([round(M[i][3] / M[i][i], 3) for i in range(3)])",
+          "explain": ""
+        }
+      ],
+      "output": "[8.288, 1.647, 14.247]"
+    },
+    {
+      "type": "teach",
+      "title": "Collinearity",
+      "body": "When predictors are strongly correlated (floor area and number of rooms), coefficients become unstable: small data changes swing them wildly, even though predictions stay fine.\n\nCheck correlations between predictors; consider dropping or combining them."
+    },
+    {
+      "type": "read",
+      "title": "Omitted-variable bias",
+      "lines": [
+        {
+          "code": "import random",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(12)",
+          "explain": ""
+        },
+        {
+          "code": "rows = []",
+          "explain": ""
+        },
+        {
+          "code": "for _ in range(2000):",
+          "explain": ""
+        },
+        {
+          "code": "    skill = random.gauss(0, 1)",
+          "explain": ""
+        },
+        {
+          "code": "    hours = 5 + 2 * skill + random.gauss(0, 1)",
+          "explain": "skilled people also practise more"
+        },
+        {
+          "code": "    score = 50 + 3 * hours + 10 * skill + random.gauss(0, 3)",
+          "explain": ""
+        },
+        {
+          "code": "    rows.append((hours, score))",
+          "explain": ""
+        },
+        {
+          "code": "mh = sum(h for h, _ in rows) / len(rows)",
+          "explain": ""
+        },
+        {
+          "code": "ms = sum(s for _, s in rows) / len(rows)",
+          "explain": ""
+        },
+        {
+          "code": "b = sum((h - mh) * (s - ms) for h, s in rows) / sum((h - mh) ** 2 for h, _ in rows)",
+          "explain": ""
+        },
+        {
+          "code": "print(round(b, 2))",
+          "explain": "true effect of an hour is 3"
+        }
+      ],
+      "output": "7.01"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Prediction: b = (10, 1.8, 5), area 150, rooms 3",
+          "answer": 295.0,
+          "tol": 0,
+          "method": "10 + 270 + 15."
+        },
+        {
+          "q": "Dummy coding: categories needed for 4 groups",
+          "answer": 3.0,
+          "tol": 0,
+          "method": "One baseline."
+        },
+        {
+          "q": "True effect of an extra practice hour in the simulation",
+          "answer": 3.0,
+          "tol": 0,
+          "method": "The coefficient in the generating model."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "A multiple-regression coefficient is the effect...",
+          "options": [
+            "holding the other predictors fixed",
+            "ignoring the others"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Strongly correlated predictors make coefficients...",
+          "options": [
+            "unstable",
+            "more precise"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Fixing omitted-variable bias",
+      "goal": "```\n[49.92, 3.0, 10.07]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m270.multiple-reg"
+      ],
+      "steps": [
+        {
+          "goal": "Regenerate the data with skill observed",
+          "why": "",
+          "hint": "",
+          "line": "import random\nrandom.seed(12)\nrows = []\nfor _ in range(2000):\n    skill = random.gauss(0, 1)\n    hours = 5 + 2 * skill + random.gauss(0, 1)\n    rows.append((1.0, hours, skill, 50 + 3 * hours + 10 * skill + random.gauss(0, 3)))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+random",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Regress score on hours and skill together",
+          "why": "",
+          "hint": "",
+          "line": "X = [r[:3] for r in rows]\ny = [r[3] for r in rows]\nA = [[sum(x[i] * x[j] for x in X) for j in range(3)] for i in range(3)]\nb = [sum(x[i] * t for x, t in zip(X, y)) for i in range(3)]\nM = [A[i] + [b[i]] for i in range(3)]\nfor c in range(3):\n    for r in range(3):\n        if r != c:\n            f = M[r][c] / M[c][c]\n            M[r] = [M[r][k] - f * M[c][k] for k in range(4)]\nprint([round(M[i][3] / M[i][i], 2) for i in range(3)])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[49.92, 3.0, 10.07]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Dummy variable",
+      "prompt": "A model: cost = 120 + 0.8·km + 35·(is_truck). Print the cost of a 200 km truck trip.",
+      "requirements": [
+        "Prints `315.0`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(120 + 0.8 * 200 + 35 * 1)\n",
+      "uses": [
+        "m270.multiple-reg"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `315.0`",
+          "expect": "315.0"
+        }
+      ],
+      "hints": [
+        "Dummy = 1 for trucks."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Omitted-variable bias?",
+      "back": "Leaving out a variable that affects both a predictor and the outcome distorts that predictor’s coefficient."
+    }
+  ]
+}

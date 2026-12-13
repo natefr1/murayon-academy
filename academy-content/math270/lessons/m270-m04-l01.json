@@ -1,0 +1,259 @@
+{
+  "id": "m270-m04-l01",
+  "course": "math270",
+  "module": "m270-m04",
+  "title": "Bayesian estimation",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m270.bayesian"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Beliefs as distributions",
+      "body": "Start with a **prior** over the unknown, multiply by the **likelihood** of the data, normalise: the **posterior**.\n\nBeta-binomial: prior Beta(a, b) for a success rate, observe k successes in n trials → posterior Beta(a + k, b + n − k). Posterior mean (a + k)/(a + b + n).\n\nBayesian intervals do mean \"95% probability the value is in here\" (given the model and prior)."
+    },
+    {
+      "type": "read",
+      "title": "Updating a defect rate",
+      "lines": [
+        {
+          "code": "a, b = 1, 1",
+          "explain": "uniform prior"
+        },
+        {
+          "code": "for k, n in [(2, 50), (1, 50), (4, 100)]:",
+          "explain": ""
+        },
+        {
+          "code": "    a, b = a + k, b + n - k",
+          "explain": ""
+        },
+        {
+          "code": "    print(a, b, round(a / (a + b), 4))",
+          "explain": ""
+        }
+      ],
+      "output": "3 49 0.0577\n4 98 0.0392\n8 194 0.0396"
+    },
+    {
+      "type": "teach",
+      "title": "Grid approximation",
+      "body": "For any model, evaluate prior × likelihood on a grid of parameter values and normalise. Simple, transparent, and fine in one or two dimensions."
+    },
+    {
+      "type": "read",
+      "title": "Posterior on a grid",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "grid = [i / 1000 for i in range(1, 1000)]",
+          "explain": ""
+        },
+        {
+          "code": "k, n = 7, 120",
+          "explain": ""
+        },
+        {
+          "code": "post = [p ** k * (1 - p) ** (n - k) for p in grid]",
+          "explain": ""
+        },
+        {
+          "code": "z = sum(post)",
+          "explain": ""
+        },
+        {
+          "code": "post = [v / z for v in post]",
+          "explain": ""
+        },
+        {
+          "code": "mean = sum(p * w for p, w in zip(grid, post))",
+          "explain": ""
+        },
+        {
+          "code": "cdf, lo, hi = 0.0, None, None",
+          "explain": ""
+        },
+        {
+          "code": "for p, w in zip(grid, post):",
+          "explain": ""
+        },
+        {
+          "code": "    cdf += w",
+          "explain": ""
+        },
+        {
+          "code": "    if lo is None and cdf >= 0.025:",
+          "explain": ""
+        },
+        {
+          "code": "        lo = p",
+          "explain": ""
+        },
+        {
+          "code": "    if hi is None and cdf >= 0.975:",
+          "explain": ""
+        },
+        {
+          "code": "        hi = p",
+          "explain": ""
+        },
+        {
+          "code": "print(round(mean, 4), lo, hi)",
+          "explain": ""
+        }
+      ],
+      "output": "0.0656 0.029 0.116"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Posterior mean with Beta(1, 1) prior, 3 successes in 10 (four decimals)",
+          "answer": 0.3333333333,
+          "tol": 0.0001,
+          "method": "(1 + 3)/(2 + 10)."
+        },
+        {
+          "q": "Posterior a after Beta(2, 8) prior and 5 successes in 20",
+          "answer": 7.0,
+          "tol": 0,
+          "method": "a + k."
+        },
+        {
+          "q": "Posterior b in the same update",
+          "answer": 23.0,
+          "tol": 0,
+          "method": "b + n − k."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Posterior ∝",
+          "options": [
+            "prior × likelihood",
+            "prior + likelihood"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "With lots of data, the prior matters...",
+          "options": [
+            "less",
+            "more"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "A/B test the Bayesian way",
+      "goal": "```\n0.928\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m270.bayesian"
+      ],
+      "steps": [
+        {
+          "goal": "Posteriors for two conversion rates (uniform priors)",
+          "why": "",
+          "hint": "",
+          "line": "import random\nrandom.seed(16)\nA = (1 + 48, 1 + 952)\nB = (1 + 63, 1 + 937)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+random",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Probability B beats A by sampling the posteriors",
+          "why": "",
+          "hint": "",
+          "line": "N = 100000\nwins = sum(1 for _ in range(N) if random.betavariate(*B) > random.betavariate(*A))\nprint(round(wins / N, 3))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "0.928"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Posterior mean",
+      "prompt": "Prior Beta(2, 2); observe 9 successes out of 12. Print the posterior mean rounded to 4 decimals.",
+      "requirements": [
+        "Prints `0.6875`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(round((2 + 9) / (4 + 12), 4))\n",
+      "uses": [
+        "m270.bayesian"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.6875`",
+          "expect": "0.6875"
+        }
+      ],
+      "hints": [
+        "(a + k)/(a + b + n)."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Bayesian updating?",
+      "back": "Posterior ∝ prior × likelihood; the posterior becomes the next prior."
+    }
+  ]
+}

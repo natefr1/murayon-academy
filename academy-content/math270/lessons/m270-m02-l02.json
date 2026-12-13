@@ -1,0 +1,251 @@
+{
+  "id": "m270-m02-l02",
+  "course": "math270",
+  "module": "m270-m02",
+  "title": "Hypothesis tests",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m270.hypothesis"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Could it be chance?",
+      "body": "1. Null hypothesis H₀: no effect\n2. Test statistic, e.g. t = (x̄ − μ₀)/(s/√n)\n3. **p-value**: probability of a result at least this extreme **if H₀ were true**\n4. Small p (< α, often 0.05): evidence against H₀\n\nA p-value is **not** the probability H₀ is true, and \"not significant\" does not mean \"no effect\"."
+    },
+    {
+      "type": "read",
+      "title": "A one-sample t-test",
+      "lines": [
+        {
+          "code": "import statistics as st, math",
+          "explain": ""
+        },
+        {
+          "code": "data = [10.4, 10.6, 10.1, 10.8, 10.5, 10.3, 10.7, 10.2]",
+          "explain": "spec mean 10.0"
+        },
+        {
+          "code": "n, m, s = len(data), st.mean(data), st.stdev(data)",
+          "explain": ""
+        },
+        {
+          "code": "t = (m - 10.0) / (s / math.sqrt(n))",
+          "explain": ""
+        },
+        {
+          "code": "print(round(m, 4), round(t, 3))",
+          "explain": "far beyond ~2.36 (df 7)"
+        }
+      ],
+      "output": "10.45 5.196"
+    },
+    {
+      "type": "teach",
+      "title": "Permutation tests",
+      "body": "A test needing no distribution assumptions: shuffle the group labels many times and see how often the shuffled difference is as big as the real one. That fraction is the p-value."
+    },
+    {
+      "type": "read",
+      "title": "Permutation test for two designs",
+      "lines": [
+        {
+          "code": "import random",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(9)",
+          "explain": ""
+        },
+        {
+          "code": "a = [31, 28, 35, 33, 30, 29, 34]",
+          "explain": ""
+        },
+        {
+          "code": "b = [36, 38, 33, 40, 37, 35, 39]",
+          "explain": ""
+        },
+        {
+          "code": "obs = sum(b) / 7 - sum(a) / 7",
+          "explain": ""
+        },
+        {
+          "code": "pooled = a + b",
+          "explain": ""
+        },
+        {
+          "code": "count = 0",
+          "explain": ""
+        },
+        {
+          "code": "for _ in range(20000):",
+          "explain": ""
+        },
+        {
+          "code": "    random.shuffle(pooled)",
+          "explain": ""
+        },
+        {
+          "code": "    if sum(pooled[7:]) / 7 - sum(pooled[:7]) / 7 >= obs:",
+          "explain": ""
+        },
+        {
+          "code": "        count += 1",
+          "explain": ""
+        },
+        {
+          "code": "print(round(obs, 3), count / 20000)",
+          "explain": ""
+        }
+      ],
+      "output": "5.429 0.0018"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "t (three decimals): mean 10.45, s = 0.2449, n = 8, μ₀ = 10",
+          "answer": 5.1971915318,
+          "tol": 0.001,
+          "method": "(x̄ − μ₀)/(s/√n)."
+        },
+        {
+          "q": "z-test statistic: x̄ = 52, μ₀ = 50, σ = 8, n = 64",
+          "answer": 2.0,
+          "tol": 0,
+          "method": "2/(8/8)."
+        },
+        {
+          "q": "Two-sided p (four decimals) for z = 2",
+          "answer": 0.0455002639,
+          "tol": 0.0001,
+          "method": "2(1 − Φ(2))."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "A p-value is the probability of...",
+          "options": [
+            "data this extreme if H₀ were true",
+            "H₀ being true"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "\"Not significant\" means...",
+          "options": [
+            "not enough evidence to reject H₀",
+            "no effect exists"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Two-sample t-test",
+      "goal": "```\n4.02\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m270.hypothesis"
+      ],
+      "steps": [
+        {
+          "goal": "Welch's t for two groups",
+          "why": "",
+          "hint": "",
+          "line": "import statistics as st, math\na = [31, 28, 35, 33, 30, 29, 34]\nb = [36, 38, 33, 40, 37, 35, 39]\nse = math.sqrt(st.variance(a) / len(a) + st.variance(b) / len(b))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+statistics\\s+as\\s+st,\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "t statistic",
+          "why": "",
+          "hint": "",
+          "line": "print(round((st.mean(b) - st.mean(a)) / se, 3))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "4.02"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Coin test",
+      "prompt": "A coin gives 62 heads in 100 flips. Print the z statistic (p₀ = 0.5) and the two-sided p-value, rounded to 4 decimals.",
+      "requirements": [
+        "Prints `2.4 0.0164`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nz = (0.62 - 0.5) / math.sqrt(0.25 / 100)\nprint(round(z, 4), round(1 - math.erf(z / math.sqrt(2)), 4))\n",
+      "uses": [
+        "m270.hypothesis"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `2.4 0.0164`",
+          "expect": "2.4 0.0164"
+        }
+      ],
+      "hints": [
+        "SE under H₀ is √(0.25/100)."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "p-value?",
+      "back": "The probability, assuming H₀ is true, of a result at least as extreme as the one observed."
+    }
+  ]
+}

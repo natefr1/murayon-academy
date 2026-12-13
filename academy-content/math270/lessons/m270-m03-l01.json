@@ -1,0 +1,255 @@
+{
+  "id": "m270-m03-l01",
+  "course": "math270",
+  "module": "m270-m03",
+  "title": "Simple linear regression",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m270.regression"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Fitting a line",
+      "body": "y = a + bx by least squares: b = Σ(x − x̄)(y − ȳ)/Σ(x − x̄)², a = ȳ − bx̄.\n\n- R² = fraction of variance explained\n- Residual plots reveal curvature, funnels (changing spread), outliers\n- The slope has a standard error and CI too\n\nRegression describes association; it does not by itself prove causation."
+    },
+    {
+      "type": "read",
+      "title": "Fit and R²",
+      "lines": [
+        {
+          "code": "xs = [1, 2, 3, 4, 5, 6, 7, 8]",
+          "explain": ""
+        },
+        {
+          "code": "ys = [2.3, 4.1, 6.4, 7.9, 10.2, 11.8, 14.1, 16.2]",
+          "explain": ""
+        },
+        {
+          "code": "n = len(xs)",
+          "explain": ""
+        },
+        {
+          "code": "mx, my = sum(xs) / n, sum(ys) / n",
+          "explain": ""
+        },
+        {
+          "code": "b = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sum((x - mx) ** 2 for x in xs)",
+          "explain": ""
+        },
+        {
+          "code": "a = my - b * mx",
+          "explain": ""
+        },
+        {
+          "code": "ss_res = sum((y - a - b * x) ** 2 for x, y in zip(xs, ys))",
+          "explain": ""
+        },
+        {
+          "code": "ss_tot = sum((y - my) ** 2 for y in ys)",
+          "explain": ""
+        },
+        {
+          "code": "print(round(a, 4), round(b, 4), round(1 - ss_res / ss_tot, 5))",
+          "explain": ""
+        }
+      ],
+      "output": "0.2429 1.9738 0.9985"
+    },
+    {
+      "type": "teach",
+      "title": "Anscombe's lesson",
+      "body": "Four very different data sets can share the same mean, variance, correlation and regression line. Always **plot** (or at least inspect residuals) before trusting a fit."
+    },
+    {
+      "type": "read",
+      "title": "Same line, different story",
+      "lines": [
+        {
+          "code": "x = [10, 8, 13, 9, 11, 14, 6, 4, 12, 7, 5]",
+          "explain": ""
+        },
+        {
+          "code": "y1 = [8.04, 6.95, 7.58, 8.81, 8.33, 9.96, 7.24, 4.26, 10.84, 4.82, 5.68]",
+          "explain": ""
+        },
+        {
+          "code": "y2 = [9.14, 8.14, 8.74, 8.77, 9.26, 8.10, 6.13, 3.10, 9.13, 7.26, 4.74]",
+          "explain": ""
+        },
+        {
+          "code": "def fit(xs, ys):",
+          "explain": ""
+        },
+        {
+          "code": "    n = len(xs)",
+          "explain": ""
+        },
+        {
+          "code": "    mx, my = sum(xs) / n, sum(ys) / n",
+          "explain": ""
+        },
+        {
+          "code": "    b = sum((p - mx) * (q - my) for p, q in zip(xs, ys)) / sum((p - mx) ** 2 for p in xs)",
+          "explain": ""
+        },
+        {
+          "code": "    return round(my - b * mx, 2), round(b, 3)",
+          "explain": ""
+        },
+        {
+          "code": "print(fit(x, y1), fit(x, y2))",
+          "explain": "y2 is a perfect curve, not a line"
+        }
+      ],
+      "output": "(3.0, 0.5) (3.0, 0.5)"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Slope through (0, 1), (2, 5), (4, 9)",
+          "answer": 2.0,
+          "tol": 0,
+          "method": "Exact line."
+        },
+        {
+          "q": "Intercept of that line",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "a = ȳ − bx̄ = 5 − 4."
+        },
+        {
+          "q": "R² for a perfect linear fit",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "No residual."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Two data sets with the same regression line...",
+          "options": [
+            "can look completely different",
+            "must look alike"
+          ],
+          "answer": 0,
+          "why": "Anscombe."
+        },
+        {
+          "q": "Regression alone shows...",
+          "options": [
+            "association",
+            "causation"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Slope uncertainty",
+      "goal": "```\n1.9738 1.8973 2.0503\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m270.regression"
+      ],
+      "steps": [
+        {
+          "goal": "Fit and residual standard error",
+          "why": "",
+          "hint": "",
+          "line": "import math\nxs = [1, 2, 3, 4, 5, 6, 7, 8]\nys = [2.3, 4.1, 6.4, 7.9, 10.2, 11.8, 14.1, 16.2]\nn = len(xs)\nmx, my = sum(xs) / n, sum(ys) / n\nsxx = sum((x - mx) ** 2 for x in xs)\nb = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sxx\na = my - b * mx\ns = math.sqrt(sum((y - a - b * x) ** 2 for x, y in zip(xs, ys)) / (n - 2))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "95% CI for the slope (t* = 2.447 for 6 df)",
+          "why": "",
+          "hint": "",
+          "line": "se = s / math.sqrt(sxx)\nprint(round(b, 4), round(b - 2.447 * se, 4), round(b + 2.447 * se, 4))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "1.9738 1.8973 2.0503"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Prediction",
+      "prompt": "Using a = 0.2 and b = 1.98, print the predicted y at x = 10.",
+      "requirements": [
+        "Prints `20.0`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(round(0.2 + 1.98 * 10, 2))\n",
+      "uses": [
+        "m270.regression"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `20.0`",
+          "expect": "20.0"
+        }
+      ],
+      "hints": [
+        "a + bx."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why plot before fitting?",
+      "back": "Very different data can share the same summary statistics and line (Anscombe)."
+    }
+  ]
+}

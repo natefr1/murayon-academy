@@ -1,0 +1,225 @@
+{
+  "id": "m270-m01-l02",
+  "course": "math270",
+  "module": "m270-m01",
+  "title": "Sampling and bias",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m270.sampling"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Who you measure decides what you learn",
+      "body": "A **sample** stands in for a population. Random sampling makes it representative on average.\n\nCommon biases:\n- **Selection**: who gets in (online polls, volunteers)\n- **Survivorship**: only seeing survivors (successful startups, returning planes)\n- **Non-response**: who answers differs from who doesn't\n- **Measurement**: leading questions, miscalibrated instruments\n\nA huge biased sample is worse than a small random one: more data doesn't fix bias."
+    },
+    {
+      "type": "read",
+      "title": "Survivorship in funds",
+      "lines": [
+        {
+          "code": "import random",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(2)",
+          "explain": ""
+        },
+        {
+          "code": "funds = [random.gauss(0.0, 0.15) for _ in range(1000)]",
+          "explain": "true average return 0"
+        },
+        {
+          "code": "survivors = [r for r in funds if r > -0.1]",
+          "explain": "closed funds disappear from the database"
+        },
+        {
+          "code": "print(round(sum(funds) / len(funds), 4), round(sum(survivors) / len(survivors), 4))",
+          "explain": ""
+        }
+      ],
+      "output": "-0.0031 0.0639"
+    },
+    {
+      "type": "teach",
+      "title": "Stratified sampling",
+      "body": "Split the population into groups (strata) and sample each in proportion. It guarantees representation and usually reduces variance. Quality control samples from each production shift, not just the day shift."
+    },
+    {
+      "type": "read",
+      "title": "Random vs stratified estimates",
+      "lines": [
+        {
+          "code": "import random, statistics as st",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(3)",
+          "explain": ""
+        },
+        {
+          "code": "shifts = {\"day\": [random.gauss(10, 1) for _ in range(600)], \"night\": [random.gauss(14, 1) for _ in range(400)]}",
+          "explain": ""
+        },
+        {
+          "code": "everyone = shifts[\"day\"] + shifts[\"night\"]",
+          "explain": ""
+        },
+        {
+          "code": "rand_est = [st.mean(random.sample(everyone, 20)) for _ in range(2000)]",
+          "explain": ""
+        },
+        {
+          "code": "strat_est = [0.6 * st.mean(random.sample(shifts[\"day\"], 12)) + 0.4 * st.mean(random.sample(shifts[\"night\"], 8)) for _ in range(2000)]",
+          "explain": ""
+        },
+        {
+          "code": "print(round(st.stdev(rand_est), 3), round(st.stdev(strat_est), 3))",
+          "explain": ""
+        }
+      ],
+      "output": "0.502 0.223"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Night share of a 20-item stratified sample (60/40 split)",
+          "answer": 8.0,
+          "tol": 0,
+          "method": "0.4 × 20."
+        },
+        {
+          "q": "True mean of the shift population (day 10 ×600, night 14 ×400)",
+          "answer": 11.6,
+          "tol": 0,
+          "method": "(6000 + 5600)/1000."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Does a larger biased sample fix the bias?",
+          "options": [
+            "No",
+            "Yes"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Survivorship bias comes from...",
+          "options": [
+            "seeing only the cases that lasted",
+            "random noise"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Polling simulation",
+      "goal": "```\n0.55 0.69 1511\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m270.sampling"
+      ],
+      "steps": [
+        {
+          "goal": "A population where 52% support a policy; supporters are twice as likely to answer",
+          "why": "",
+          "hint": "",
+          "line": "import random\nrandom.seed(4)\npop = [1] * 5200 + [0] * 4800",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+random",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Unbiased random sample vs voluntary responses",
+          "why": "",
+          "hint": "",
+          "line": "rand = random.sample(pop, 500)\nvol = [p for p in pop if random.random() < (0.2 if p else 0.1)]\nprint(round(sum(rand) / len(rand), 3), round(sum(vol) / len(vol), 3), len(vol))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "0.55 0.69 1511"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Reweighting",
+      "prompt": "A survey got 70% responses from group A (mean 8) and 30% from group B (mean 4), but the population is 50/50. Print the reweighted mean.",
+      "requirements": [
+        "Prints `6.0`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(0.5 * 8 + 0.5 * 4)\n",
+      "uses": [
+        "m270.sampling"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `6.0`",
+          "expect": "6.0"
+        }
+      ],
+      "hints": [
+        "Weight by population shares."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why random sampling?",
+      "back": "It makes the sample representative on average, avoiding selection bias."
+    }
+  ]
+}

@@ -1,0 +1,243 @@
+{
+  "id": "m270-m05-l01",
+  "course": "math270",
+  "module": "m270-m05",
+  "title": "Time series",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m270.time-series"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Data in time order",
+      "body": "Time series have **trend**, **seasonality** (repeating cycles) and **noise**, and neighbouring points are correlated (autocorrelation), so ordinary independence assumptions fail.\n\nTools: moving averages (smoothing), differencing (removing trend), seasonal averages, exponential smoothing: s_t = αy_t + (1 − α)s_{t−1}."
+    },
+    {
+      "type": "read",
+      "title": "Moving average and exponential smoothing",
+      "lines": [
+        {
+          "code": "import random, math",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(19)",
+          "explain": ""
+        },
+        {
+          "code": "y = [20 + 0.3 * t + 5 * math.sin(2 * math.pi * t / 12) + random.gauss(0, 2) for t in range(48)]",
+          "explain": ""
+        },
+        {
+          "code": "ma = [sum(y[t - 11:t + 1]) / 12 for t in range(11, 48)]",
+          "explain": "12-month average removes seasonality"
+        },
+        {
+          "code": "s, a = y[0], 0.3",
+          "explain": ""
+        },
+        {
+          "code": "for v in y:",
+          "explain": ""
+        },
+        {
+          "code": "    s = a * v + (1 - a) * s",
+          "explain": ""
+        },
+        {
+          "code": "print(round(ma[0], 2), round(ma[-1], 2), round(s, 2))",
+          "explain": ""
+        }
+      ],
+      "output": "21.19 32.11 31.3"
+    },
+    {
+      "type": "teach",
+      "title": "Autocorrelation",
+      "body": "Correlation of a series with itself shifted by k steps. Strong lag-12 autocorrelation in monthly data means yearly seasonality. Residuals of a good model should have no autocorrelation left."
+    },
+    {
+      "type": "read",
+      "title": "Finding the seasonal period",
+      "lines": [
+        {
+          "code": "import random, math",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(20)",
+          "explain": ""
+        },
+        {
+          "code": "y = [5 * math.sin(2 * math.pi * t / 12) + random.gauss(0, 1) for t in range(120)]",
+          "explain": ""
+        },
+        {
+          "code": "m = sum(y) / len(y)",
+          "explain": ""
+        },
+        {
+          "code": "var = sum((v - m) ** 2 for v in y)",
+          "explain": ""
+        },
+        {
+          "code": "acf = lambda k: sum((y[t] - m) * (y[t - k] - m) for t in range(k, len(y))) / var",
+          "explain": ""
+        },
+        {
+          "code": "print(max(range(2, 20), key=acf), round(acf(12), 3), round(acf(6), 3))",
+          "explain": ""
+        }
+      ],
+      "output": "12 0.855 -0.907"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Exponential smoothing: α = 0.3, previous 10, new value 20",
+          "answer": 13.0,
+          "tol": 0,
+          "method": "0.3·20 + 0.7·10."
+        },
+        {
+          "q": "Window length to remove monthly-data yearly seasonality",
+          "answer": 12.0,
+          "tol": 0,
+          "method": "One full cycle."
+        },
+        {
+          "q": "Differenced series of 3, 5, 9, 15: last difference",
+          "answer": 6.0,
+          "tol": 0,
+          "method": "15 − 9."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Time-series data usually violate...",
+          "options": [
+            "independence",
+            "having a mean"
+          ],
+          "answer": 0,
+          "why": "Neighbours are correlated."
+        },
+        {
+          "q": "A strong lag-7 autocorrelation in daily data suggests...",
+          "options": [
+            "weekly seasonality",
+            "no pattern"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Forecast with trend and season",
+      "goal": "```\n[224.8, 234.2, 239.8] [220.0, 229.5, 237.0]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m270.time-series"
+      ],
+      "steps": [
+        {
+          "goal": "Synthetic monthly sales",
+          "why": "",
+          "hint": "",
+          "line": "import random, math\nrandom.seed(21)\ny = [100 + 2 * t + 15 * math.sin(2 * math.pi * t / 12) + random.gauss(0, 4) for t in range(60)]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+random,\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Seasonal-naive with trend: last year’s same month + 12 months of trend",
+          "why": "",
+          "hint": "",
+          "line": "trend = (sum(y[-12:]) - sum(y[-24:-12])) / 12 / 12\nforecast = [y[-12 + m] + 12 * trend for m in range(3)]\nactual = [100 + 2 * t + 15 * math.sin(2 * math.pi * t / 12) for t in range(60, 63)]\nprint([round(f, 1) for f in forecast], [round(a, 1) for a in actual])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[224.8, 234.2, 239.8] [220.0, 229.5, 237.0]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Moving average",
+      "prompt": "Print the 3-point moving averages of [10, 12, 14, 13, 17, 20] as a list rounded to 2 decimals.",
+      "requirements": [
+        "Prints `[12.0, 13.0, 14.67, 16.67]`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "y = [10, 12, 14, 13, 17, 20]\nprint([round(sum(y[i:i + 3]) / 3, 2) for i in range(len(y) - 2)])\n",
+      "uses": [
+        "m270.time-series"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `[12.0, 13.0, 14.67, 16.67]`",
+          "expect": "[12.0, 13.0, 14.67, 16.67]"
+        }
+      ],
+      "hints": [
+        "Average each window of three."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Parts of a time series?",
+      "back": "Trend, seasonality and noise, with autocorrelation between neighbouring points."
+    }
+  ]
+}

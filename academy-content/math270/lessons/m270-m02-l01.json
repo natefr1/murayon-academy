@@ -1,0 +1,235 @@
+{
+  "id": "m270-m02-l01",
+  "course": "math270",
+  "module": "m270-m02",
+  "title": "Confidence intervals",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m270.ci"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "A range, not a point",
+      "body": "95% CI for a mean: x̄ ± t* · s/√n (t* ≈ 1.96 for large n; larger for small n, from the t distribution).\n\nInterpretation: the **procedure** captures the true value in 95% of repeated samples. It is not \"95% probability the true value is in this particular interval\" (that's a Bayesian statement).\n\nWider interval = more uncertainty. Width shrinks like 1/√n."
+    },
+    {
+      "type": "read",
+      "title": "A CI for a mean",
+      "lines": [
+        {
+          "code": "import statistics as st, math",
+          "explain": ""
+        },
+        {
+          "code": "data = [9.8, 10.2, 10.1, 9.7, 10.4, 10.0, 9.9, 10.3, 10.1, 9.6, 10.2, 10.0]",
+          "explain": ""
+        },
+        {
+          "code": "m, s, n = st.mean(data), st.stdev(data), len(data)",
+          "explain": ""
+        },
+        {
+          "code": "t = 2.201",
+          "explain": "t* for 11 degrees of freedom, 95%"
+        },
+        {
+          "code": "print(round(m, 3), round(m - t * s / math.sqrt(n), 3), round(m + t * s / math.sqrt(n), 3))",
+          "explain": ""
+        }
+      ],
+      "output": "10.025 9.871 10.179"
+    },
+    {
+      "type": "teach",
+      "title": "Coverage by simulation",
+      "body": "Check the meaning directly: draw many samples from a known population, build an interval from each, count how often they contain the truth."
+    },
+    {
+      "type": "read",
+      "title": "Coverage check",
+      "lines": [
+        {
+          "code": "import random, statistics as st, math",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(8)",
+          "explain": ""
+        },
+        {
+          "code": "hits = 0",
+          "explain": ""
+        },
+        {
+          "code": "for _ in range(4000):",
+          "explain": ""
+        },
+        {
+          "code": "    xs = [random.gauss(50, 10) for _ in range(40)]",
+          "explain": ""
+        },
+        {
+          "code": "    m, s = st.mean(xs), st.stdev(xs)",
+          "explain": ""
+        },
+        {
+          "code": "    hits += abs(m - 50) < 2.023 * s / math.sqrt(40)",
+          "explain": ""
+        },
+        {
+          "code": "print(hits / 4000)",
+          "explain": ""
+        }
+      ],
+      "output": "0.94925"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "95% half-width (large n): s = 10, n = 100",
+          "answer": 1.96,
+          "tol": 0,
+          "method": "1.96·10/10."
+        },
+        {
+          "q": "Factor the CI width shrinks when n quadruples",
+          "answer": 0.5,
+          "tol": 0,
+          "method": "1/√4."
+        },
+        {
+          "q": "95% CI lower bound: mean 50, SE 2 (large n, two decimals)",
+          "answer": 46.08,
+          "tol": 0.005,
+          "method": "50 − 1.96·2."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "A 95% CI means...",
+          "options": [
+            "the method captures the truth 95% of the time",
+            "the truth is 95% likely to be in this interval"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Small samples use t* that is...",
+          "options": [
+            "larger than 1.96",
+            "smaller than 1.96"
+          ],
+          "answer": 0,
+          "why": "Extra uncertainty from estimating σ."
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "CI for a proportion",
+      "goal": "```\n(0.0206, 0.1622) (-0.0, 0.1135)\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m270.ci"
+      ],
+      "steps": [
+        {
+          "goal": "Wilson interval, better than the simple one for small samples",
+          "why": "",
+          "hint": "",
+          "line": "import math\ndef wilson(k, n, z=1.96):\n    p = k / n\n    d = 1 + z * z / n\n    c = (p + z * z / (2 * n)) / d\n    h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d\n    return round(c - h, 4), round(c + h, 4)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "3 failures in 50 tests, and 0 in 30",
+          "why": "",
+          "hint": "",
+          "line": "print(wilson(3, 50), wilson(0, 30))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "(0.0206, 0.1622) (-0.0, 0.1135)"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Margin of error",
+      "prompt": "A poll of 1000 finds 52%. Print the 95% margin of error in percentage points (1.96·√(p(1 − p)/n)·100), rounded to 2 decimals.",
+      "requirements": [
+        "Prints `3.1`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nprint(round(1.96 * math.sqrt(0.52 * 0.48 / 1000) * 100, 2))\n",
+      "uses": [
+        "m270.ci"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `3.1`",
+          "expect": "3.1"
+        }
+      ],
+      "hints": [
+        "Normal approximation."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does 95% confidence mean?",
+      "back": "The interval-building procedure captures the true value in 95% of repeated samples."
+    }
+  ]
+}

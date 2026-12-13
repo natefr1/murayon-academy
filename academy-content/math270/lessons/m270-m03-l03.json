@@ -1,0 +1,327 @@
+{
+  "id": "m270-m03-l03",
+  "course": "math270",
+  "module": "m270-m03",
+  "title": "Validation and overfitting",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m270.overfitting"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Fitting noise",
+      "body": "A flexible model can fit training data perfectly and predict badly: it has memorised the noise.\n\nGuard against it:\n- **Hold-out** test data never used for fitting or choosing\n- **Cross-validation**: rotate which fold is held out\n- Prefer simpler models unless the complex one clearly predicts better\n- Regularisation: penalise large coefficients"
+    },
+    {
+      "type": "read",
+      "title": "Training vs test error by polynomial degree",
+      "lines": [
+        {
+          "code": "import random",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(13)",
+          "explain": ""
+        },
+        {
+          "code": "f = lambda x: 2 * x + 1",
+          "explain": ""
+        },
+        {
+          "code": "train = [(x / 10, f(x / 10) + random.gauss(0, 0.3)) for x in range(0, 20, 2)]",
+          "explain": ""
+        },
+        {
+          "code": "test = [(x / 10, f(x / 10) + random.gauss(0, 0.3)) for x in range(1, 20, 2)]",
+          "explain": ""
+        },
+        {
+          "code": "def fit(pts, deg):",
+          "explain": ""
+        },
+        {
+          "code": "    X = [[x ** k for k in range(deg + 1)] for x, _ in pts]",
+          "explain": ""
+        },
+        {
+          "code": "    A = [[sum(r[i] * r[j] for r in X) for j in range(deg + 1)] for i in range(deg + 1)]",
+          "explain": ""
+        },
+        {
+          "code": "    b = [sum(r[i] * y for r, (_, y) in zip(X, pts)) for i in range(deg + 1)]",
+          "explain": ""
+        },
+        {
+          "code": "    M = [A[i] + [b[i]] for i in range(deg + 1)]",
+          "explain": ""
+        },
+        {
+          "code": "    n = deg + 1",
+          "explain": ""
+        },
+        {
+          "code": "    for c in range(n):",
+          "explain": ""
+        },
+        {
+          "code": "        p = max(range(c, n), key=lambda r: abs(M[r][c]))",
+          "explain": ""
+        },
+        {
+          "code": "        M[c], M[p] = M[p], M[c]",
+          "explain": ""
+        },
+        {
+          "code": "        for r in range(n):",
+          "explain": ""
+        },
+        {
+          "code": "            if r != c:",
+          "explain": ""
+        },
+        {
+          "code": "                q = M[r][c] / M[c][c]",
+          "explain": ""
+        },
+        {
+          "code": "                M[r] = [M[r][k] - q * M[c][k] for k in range(n + 1)]",
+          "explain": ""
+        },
+        {
+          "code": "    return [M[i][n] / M[i][i] for i in range(n)]",
+          "explain": ""
+        },
+        {
+          "code": "mse = lambda c, pts: sum((y - sum(ci * x ** k for k, ci in enumerate(c))) ** 2 for x, y in pts) / len(pts)",
+          "explain": ""
+        },
+        {
+          "code": "for deg in (1, 3, 8):",
+          "explain": ""
+        },
+        {
+          "code": "    c = fit(train, deg)",
+          "explain": ""
+        },
+        {
+          "code": "    print(deg, round(mse(c, train), 4), round(mse(c, test), 4))",
+          "explain": ""
+        }
+      ],
+      "output": "1 0.0666 0.0749\n3 0.0523 0.1364\n8 0.001 1.4152"
+    },
+    {
+      "type": "teach",
+      "title": "Leakage",
+      "body": "If information from the test set sneaks into training (normalising with the full data's mean, choosing features after looking at all results), test scores become optimistic lies. In time series, always validate on **later** data than you trained on."
+    },
+    {
+      "type": "read",
+      "title": "k-fold cross-validation",
+      "lines": [
+        {
+          "code": "import random",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(14)",
+          "explain": ""
+        },
+        {
+          "code": "data = [(x, 3 * x + random.gauss(0, 1)) for x in [random.uniform(0, 10) for _ in range(50)]]",
+          "explain": ""
+        },
+        {
+          "code": "k, errs = 5, []",
+          "explain": ""
+        },
+        {
+          "code": "for i in range(k):",
+          "explain": ""
+        },
+        {
+          "code": "    test = data[i::k]",
+          "explain": ""
+        },
+        {
+          "code": "    train = [d for j, d in enumerate(data) if j % k != i]",
+          "explain": ""
+        },
+        {
+          "code": "    mx = sum(x for x, _ in train) / len(train)",
+          "explain": ""
+        },
+        {
+          "code": "    my = sum(y for _, y in train) / len(train)",
+          "explain": ""
+        },
+        {
+          "code": "    b = sum((x - mx) * (y - my) for x, y in train) / sum((x - mx) ** 2 for x, _ in train)",
+          "explain": ""
+        },
+        {
+          "code": "    a = my - b * mx",
+          "explain": ""
+        },
+        {
+          "code": "    errs.append(sum((y - a - b * x) ** 2 for x, y in test) / len(test))",
+          "explain": ""
+        },
+        {
+          "code": "print([round(e, 3) for e in errs], round(sum(errs) / k, 3))",
+          "explain": ""
+        }
+      ],
+      "output": "[0.275, 1.309, 0.706, 0.623, 0.257] 0.634"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Folds held out once each in 10-fold CV",
+          "answer": 10.0,
+          "tol": 0,
+          "method": "Each fold is a test set once."
+        },
+        {
+          "q": "Training points per fold in 5-fold CV of 50 points",
+          "answer": 40.0,
+          "tol": 0,
+          "method": "4/5 of the data."
+        },
+        {
+          "q": "Noise variance the best possible test MSE approaches (σ = 0.3, four decimals)",
+          "answer": 0.09,
+          "tol": 0.0001,
+          "method": "σ²."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Overfitting shows up as...",
+          "options": [
+            "low training error, high test error",
+            "high training error"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "For time series, validate on...",
+          "options": [
+            "later data than training",
+            "random earlier points"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Ridge regularisation",
+      "goal": "```\n0.0 1.7947\n0.01 0.4527\n0.1 0.3595\n1.0 0.3389\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m270.overfitting"
+      ],
+      "steps": [
+        {
+          "goal": "Fit a degree-6 polynomial with a penalty λ on the coefficients",
+          "why": "",
+          "hint": "",
+          "line": "import random\nrandom.seed(15)\npts = [(x / 10, 2 * (x / 10) + 1 + random.gauss(0, 0.3)) for x in range(0, 20, 2)]\ntest = [(x / 10, 2 * (x / 10) + 1 + random.gauss(0, 0.3)) for x in range(1, 20, 2)]\ndef ridge(lam, deg=6):\n    n = deg + 1\n    X = [[x ** k for k in range(n)] for x, _ in pts]\n    A = [[sum(r[i] * r[j] for r in X) + (lam if i == j and i > 0 else 0) for j in range(n)] for i in range(n)]\n    b = [sum(r[i] * y for r, (_, y) in zip(X, pts)) for i in range(n)]\n    M = [A[i] + [b[i]] for i in range(n)]\n    for c in range(n):\n        p = max(range(c, n), key=lambda r: abs(M[r][c]))\n        M[c], M[p] = M[p], M[c]\n        for r in range(n):\n            if r != c:\n                q = M[r][c] / M[c][c]\n                M[r] = [M[r][k] - q * M[c][k] for k in range(n + 1)]\n    return [M[i][n] / M[i][i] for i in range(n)]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+random",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Test error for several penalties",
+          "why": "",
+          "hint": "",
+          "line": "mse = lambda c: sum((y - sum(ci * x ** k for k, ci in enumerate(c))) ** 2 for x, y in test) / len(test)\nfor lam in (0.0, 0.01, 0.1, 1.0):\n    print(lam, round(mse(ridge(lam)), 4))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "0.0 1.7947\n0.01 0.4527\n0.1 0.3595\n1.0 0.3389"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Hold-out split",
+      "prompt": "Split 200 rows 80/20 in time order. Print the index ranges for training and test as `0-159 160-199`.",
+      "requirements": [
+        "Prints `0-159 160-199`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "n = 200\ncut = int(n * 0.8)\nprint(f\"0-{cut - 1} {cut}-{n - 1}\")\n",
+      "uses": [
+        "m270.overfitting"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0-159 160-199`",
+          "expect": "0-159 160-199"
+        }
+      ],
+      "hints": [
+        "Later data for testing."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you detect overfitting?",
+      "back": "Compare error on held-out data: good training error with poor test error means overfitting."
+    }
+  ]
+}

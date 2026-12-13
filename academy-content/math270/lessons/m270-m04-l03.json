@@ -1,0 +1,227 @@
+{
+  "id": "m270-m04-l03",
+  "course": "math270",
+  "module": "m270-m04",
+  "title": "Correlation and causation",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m270.causation"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Why correlation can mislead",
+      "body": "X and Y can be correlated because:\n\n- X causes Y\n- Y causes X (reverse causation)\n- Z causes both (**confounding**): ice-cream sales and drownings both rise with summer heat\n- Selection: only certain cases are observed\n- Chance, especially when many variables are searched\n\nRandomised experiments break confounding. Without them, reason carefully: timing, dose-response, mechanism, controlling for known confounders."
+    },
+    {
+      "type": "read",
+      "title": "A confounder at work",
+      "lines": [
+        {
+          "code": "import random, statistics as st",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(18)",
+          "explain": ""
+        },
+        {
+          "code": "heat = [random.uniform(10, 35) for _ in range(365)]",
+          "explain": ""
+        },
+        {
+          "code": "ice = [2 * h + random.gauss(0, 5) for h in heat]",
+          "explain": ""
+        },
+        {
+          "code": "swims = [0.5 * h + random.gauss(0, 3) for h in heat]",
+          "explain": ""
+        },
+        {
+          "code": "print(round(st.correlation(ice, swims), 3))",
+          "explain": ""
+        }
+      ],
+      "output": "0.73"
+    },
+    {
+      "type": "teach",
+      "title": "Simpson's paradox",
+      "body": "A trend in every subgroup can reverse when the groups are combined, because the groups differ in size and baseline. Always ask which comparison answers your question."
+    },
+    {
+      "type": "read",
+      "title": "Two treatments, two severity groups",
+      "lines": [
+        {
+          "code": "data = {\"mild\": {\"A\": (81, 87), \"B\": (234, 270)}, \"severe\": {\"A\": (192, 263), \"B\": (55, 80)}}",
+          "explain": ""
+        },
+        {
+          "code": "for g, d in data.items():",
+          "explain": ""
+        },
+        {
+          "code": "    print(g, {t: round(s / n, 3) for t, (s, n) in d.items()})",
+          "explain": ""
+        },
+        {
+          "code": "tot = {t: (sum(data[g][t][0] for g in data), sum(data[g][t][1] for g in data)) for t in \"AB\"}",
+          "explain": ""
+        },
+        {
+          "code": "print(\"all\", {t: round(s / n, 3) for t, (s, n) in tot.items()})",
+          "explain": ""
+        }
+      ],
+      "output": "mild {'A': 0.931, 'B': 0.867}\nsevere {'A': 0.73, 'B': 0.688}\nall {'A': 0.78, 'B': 0.826}"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Success rate of A in the mild group (three decimals)",
+          "answer": 0.9310344828,
+          "tol": 0.0005,
+          "method": "81/87."
+        },
+        {
+          "q": "Overall success rate of B (three decimals)",
+          "answer": 0.8257142857,
+          "tol": 0.0005,
+          "method": "(234 + 55)/350."
+        },
+        {
+          "q": "Overall success rate of A (three decimals)",
+          "answer": 0.78,
+          "tol": 0.0005,
+          "method": "(81 + 192)/350."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "A confounder is...",
+          "options": [
+            "a variable that influences both X and Y",
+            "a measurement error"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "In Simpson's paradox, A wins in every group but...",
+          "options": [
+            "loses overall",
+            "wins by more overall"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Adjusting for a confounder",
+      "goal": "```\n[-0.377, 0.007, 0.493]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m270.causation"
+      ],
+      "steps": [
+        {
+          "goal": "Regenerate the ice-cream data and regress swims on ice cream and heat",
+          "why": "",
+          "hint": "",
+          "line": "import random\nrandom.seed(18)\nrows = []\nfor _ in range(365):\n    h = random.uniform(10, 35)\n    rows.append((1.0, 2 * h + random.gauss(0, 5), h, 0.5 * h + random.gauss(0, 3)))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+random",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Ice-cream coefficient once heat is included (≈ 0)",
+          "why": "",
+          "hint": "",
+          "line": "X = [r[:3] for r in rows]\ny = [r[3] for r in rows]\nA = [[sum(x[i] * x[j] for x in X) for j in range(3)] for i in range(3)]\nb = [sum(x[i] * t for x, t in zip(X, y)) for i in range(3)]\nM = [A[i] + [b[i]] for i in range(3)]\nfor c in range(3):\n    for r in range(3):\n        if r != c:\n            f = M[r][c] / M[c][c]\n            M[r] = [M[r][k] - f * M[c][k] for k in range(4)]\nprint([round(M[i][3] / M[i][i], 3) for i in range(3)])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[-0.377, 0.007, 0.493]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Simpson check",
+      "prompt": "Print True if treatment A has a higher success rate than B in both groups of the data above but a lower one overall.",
+      "requirements": [
+        "Prints `True`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "mild = 81 / 87 > 234 / 270\nsevere = 192 / 263 > 55 / 80\noverall = 273 / 350 < 289 / 350\nprint(mild and severe and overall)\n",
+      "uses": [
+        "m270.causation"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `True`",
+          "expect": "True"
+        }
+      ],
+      "hints": [
+        "Compare each rate."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why is correlation not causation?",
+      "back": "Confounders, reverse causation, selection and chance can all produce correlation without a causal link."
+    }
+  ]
+}
