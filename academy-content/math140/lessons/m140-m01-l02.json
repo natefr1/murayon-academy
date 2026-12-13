@@ -1,0 +1,213 @@
+{
+  "id": "m140-m01-l02",
+  "course": "math140",
+  "module": "m140-m01",
+  "title": "Rational functions",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m140.rational-fn"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Asymptotes and holes",
+      "body": "A rational function f(x) = p(x)/q(x) is undefined where q(x) = 0.\n\n- If p doesn't also vanish there: a **vertical asymptote** (the function shoots to ±∞)\n- If both vanish: a **hole** (cancel the common factor)\n- As x → ±∞: compare degrees. Equal degrees → horizontal asymptote at the ratio of leading coefficients; top lower → y = 0\n\nf(x) = (2x + 1)/(x − 3): vertical asymptote x = 3, horizontal asymptote y = 2."
+    },
+    {
+      "type": "read",
+      "title": "Approaching the asymptotes",
+      "lines": [
+        {
+          "code": "f = lambda x: (2*x + 1) / (x - 3)",
+          "explain": ""
+        },
+        {
+          "code": "print([round(f(x), 2) for x in (2.9, 2.99, 3.01, 3.1)])",
+          "explain": "blows up near x = 3"
+        },
+        {
+          "code": "print([round(f(x), 4) for x in (1e3, 1e6)])",
+          "explain": "settles toward 2"
+        }
+      ],
+      "output": "[-68.0, -698.0, 702.0, 72.0]\n[2.007, 2.0]"
+    },
+    {
+      "type": "teach",
+      "title": "Rational functions in engineering",
+      "body": "Rational functions model **diminishing returns** and **saturation**: average cost (F + vx)/x, lens equations, the Michaelis-Menten rate Vx/(K + x), and transfer functions in control.\n\nThe asymptote is usually the physical limit: the cost floor, the maximum rate."
+    },
+    {
+      "type": "read",
+      "title": "A saturating rate",
+      "lines": [
+        {
+          "code": "V, K = 120.0, 4.0",
+          "explain": "maximum rate and half-saturation constant"
+        },
+        {
+          "code": "rate = lambda x: V * x / (K + x)",
+          "explain": ""
+        },
+        {
+          "code": "print([round(rate(x), 1) for x in (1, 4, 16, 400)])",
+          "explain": "half of V at x = K, then approaching V"
+        }
+      ],
+      "output": "[24.0, 60.0, 96.0, 118.8]"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Vertical asymptote of (2x + 1)/(x − 3): x = ?",
+          "answer": 3.0,
+          "tol": 0,
+          "method": "Denominator zero, numerator not."
+        },
+        {
+          "q": "Horizontal asymptote of (6x² + 1)/(3x² − 5): y = ?",
+          "answer": 2.0,
+          "tol": 0,
+          "method": "Equal degrees: 6/3."
+        },
+        {
+          "q": "Horizontal asymptote of 5x/(x² + 1): y = ?",
+          "answer": 0.0,
+          "tol": 0,
+          "method": "Lower degree on top."
+        },
+        {
+          "q": "Rate V·x/(K + x) with V = 120, K = 4 at x = 4",
+          "answer": 60.0,
+          "tol": 0,
+          "method": "Half the maximum at x = K."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "(x² − 4)/(x − 2) at x = 2 has...",
+          "options": [
+            "a hole",
+            "a vertical asymptote"
+          ],
+          "answer": 0,
+          "why": "The factor cancels."
+        },
+        {
+          "q": "Equal degrees top and bottom give a horizontal asymptote at...",
+          "options": [
+            "the ratio of leading coefficients",
+            "y = 0"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Asymptote finder",
+      "goal": "```\n[2, 1] [1, -3] 2.0\n[5, 0] [1, 0, 1] 0.0\n[1, 0, 0] [1, 1] None\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m140.rational-fn"
+      ],
+      "steps": [
+        {
+          "goal": "Leading-coefficient comparison",
+          "why": "",
+          "hint": "",
+          "line": "def horizontal(p, q):\n    if len(p) < len(q):\n        return 0.0\n    if len(p) == len(q):\n        return p[0] / q[0]\n    return None",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "def\\s+horizontal\\(p,\\s+q\\):",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Report the horizontal asymptote for three functions",
+          "why": "",
+          "hint": "",
+          "line": "for p, q in [([2, 1], [1, -3]), ([5, 0], [1, 0, 1]), ([1, 0, 0], [1, 1])]:\n    print(p, q, horizontal(p, q))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[2, 1] [1, -3] 2.0\n[5, 0] [1, 0, 1] 0.0\n[1, 0, 0] [1, 1] None"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Average cost floor",
+      "prompt": "Average cost is (5000 + 12x)/x. Print the value at x = 1,000,000 rounded to 3 decimals (it approaches the asymptote 12).",
+      "requirements": [
+        "Prints `12.005`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "x = 1_000_000\nprint(round((5000 + 12 * x) / x, 3))\n",
+      "uses": [
+        "m140.rational-fn"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `12.005`",
+          "expect": "12.005"
+        }
+      ],
+      "hints": [
+        "Large x."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Holes vs vertical asymptotes?",
+      "back": "A common factor that cancels gives a hole; a remaining zero of the denominator gives an asymptote."
+    }
+  ]
+}

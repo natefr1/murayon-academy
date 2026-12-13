@@ -94,5 +94,49 @@ def run():
     write_course()
 
 
-for f in (pyout, pread, pwalks, passign, P, drill):
+_N = [0]
+
+
+def M(module_id, concepts):
+    """Start a module: sets the module id and registers its concepts."""
+    MOD[0] = module_id
+    _N[0] = 0
+    CONCEPTS.update(concepts)
+
+
+def R(title, code, predict=None):
+    """A read-along from a code block. A trailing `  ## note` on a line becomes that line's explanation.
+    predict = (line_index, question, options, answer_index, why)."""
+    lines = []
+    for i, raw in enumerate(d(code).split('\n')):
+        c, _, ex = raw.partition('  ## ')
+        pr = predict[1:] if predict and predict[0] == i else None
+        lines.append(line(c.rstrip(), ex.strip(), pr))
+    return pread(title, lines)
+
+
+def L(title, minutes, teaches, pairs, drills, quizzes, walk, assign, card, uses=None):
+    """A complete lesson in the standard shape.
+    pairs:   [(teach_title, teach_text, read_title, read_code[, predict]), ...]
+    drills:  [P(...), ...] or []
+    quizzes: [(question, options, answer, why), ...]
+    walk:    (title, [(goal, code), ...])
+    assign:  (title, prompt, solution, hint): the requirement is the program's actual output
+    card:    (front, back)"""
+    _N[0] += 1
+    steps = []
+    for pr in pairs:
+        steps += [teach(pr[0], pr[1]), R(pr[2], pr[3], pr[4] if len(pr) > 4 else None)]
+    if drills:
+        steps.append(drill('Practice', drills))
+    steps.append(quiz(*quizzes))
+    steps.append(typealong(walk[0], '```\n```', uses or teaches, pwalks('', [(g, '', c, '') for g, c in walk[1]])))
+    at, ap, asol, ah = assign
+    o = pyout(d(asol))
+    req = f'Prints `{o}`' if o and '\n' not in o and len(o) <= 70 and '`' not in o else 'Prints the expected output'
+    steps.append(passign(at, ap, req, d(asol), teaches, [ah]))
+    lesson(_N[0], title, minutes, teaches, steps, [card])
+
+
+for f in (pyout, pread, pwalks, passign, P, drill, M, R, L):
     setattr(v2lib, f.__name__, f)

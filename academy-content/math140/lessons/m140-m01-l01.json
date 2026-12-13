@@ -1,0 +1,230 @@
+{
+  "id": "m140-m01-l01",
+  "course": "math140",
+  "module": "m140-m01",
+  "title": "Polynomial division",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m140.poly-div"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Dividing polynomials",
+      "body": "Polynomial long division works like numeric long division: divide the leading terms, multiply back, subtract, repeat.\n\n(x³ − 2x² − 5x + 6) ÷ (x − 1) = x² − x − 6, remainder 0.\n\n**Remainder theorem**: dividing p(x) by (x − a) leaves remainder p(a). So p(1) = 0 means (x − 1) is a **factor**. This is how you find roots of cubics: test candidates, then divide to get a quadratic you can solve."
+    },
+    {
+      "type": "read",
+      "title": "Division as coefficient arithmetic",
+      "lines": [
+        {
+          "code": "p = [1, -2, -5, 6]",
+          "explain": "x³ − 2x² − 5x + 6, highest power first"
+        },
+        {
+          "code": "a = 1",
+          "explain": "divide by (x − 1)"
+        },
+        {
+          "code": "out = [p[0]]",
+          "explain": ""
+        },
+        {
+          "code": "for c in p[1:]: out.append(c + a * out[-1])",
+          "explain": "synthetic division: bring down, multiply, add"
+        },
+        {
+          "code": "print(out[:-1], \"remainder\", out[-1])",
+          "explain": "",
+          "predict": {
+            "question": "What is the remainder?",
+            "options": [
+              "0",
+              "6"
+            ],
+            "answer": 0,
+            "why": "p(1) = 1 − 2 − 5 + 6 = 0."
+          }
+        }
+      ],
+      "output": "[1, -1, -6] remainder 0"
+    },
+    {
+      "type": "teach",
+      "title": "Using the remainder theorem",
+      "body": "Candidates for integer roots divide the constant term (rational root theorem: ±factors of 6 here).\n\nTest each with p(a); every zero gives a factor. Once you have one factor of a cubic, division leaves a quadratic, and the quadratic formula finishes the job.\n\nIn code, evaluating p(a) is Horner's method: the same loop as synthetic division."
+    },
+    {
+      "type": "read",
+      "title": "Finding all roots of a cubic",
+      "lines": [
+        {
+          "code": "p = lambda x: x**3 - 2*x**2 - 5*x + 6",
+          "explain": ""
+        },
+        {
+          "code": "cands = [d for d in range(-6, 7) if d != 0 and 6 % d == 0]",
+          "explain": "divisors of the constant term"
+        },
+        {
+          "code": "print([a for a in cands if p(a) == 0])",
+          "explain": ""
+        }
+      ],
+      "output": "[-2, 1, 3]"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Remainder of (x³ − 2x² − 5x + 6) ÷ (x − 3)",
+          "answer": 0.0,
+          "tol": 0,
+          "method": "p(3) = 27 − 18 − 15 + 6."
+        },
+        {
+          "q": "Remainder of (2x³ + x − 4) ÷ (x + 2)",
+          "answer": -22.0,
+          "tol": 0,
+          "method": "p(−2) = −16 − 2 − 4."
+        },
+        {
+          "q": "Largest root of x³ − 2x² − 5x + 6",
+          "answer": 3.0,
+          "tol": 0,
+          "method": "Roots −2, 1, 3."
+        },
+        {
+          "q": "(x² + 5x + 6) ÷ (x + 2): the constant term of the quotient",
+          "answer": 3.0,
+          "tol": 0,
+          "method": "x² + 5x + 6 = (x + 2)(x + 3)."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Dividing p(x) by (x − a) leaves remainder...",
+          "options": [
+            "p(a)",
+            "p(0)"
+          ],
+          "answer": 0,
+          "why": "The remainder theorem."
+        },
+        {
+          "q": "p(4) = 0 means...",
+          "options": [
+            "(x − 4) is a factor",
+            "(x + 4) is a factor"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Synthetic division function",
+      "goal": "```\n([1, -5, 6], 0)\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m140.poly-div"
+      ],
+      "steps": [
+        {
+          "goal": "Divide coefficients by (x − a)",
+          "why": "",
+          "hint": "",
+          "line": "def synth(p, a):\n    out = [p[0]]\n    for c in p[1:]:\n        out.append(c + a * out[-1])\n    return out[:-1], out[-1]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "def\\s+synth\\(p,\\s+a\\):",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Divide x³ − 6x² + 11x − 6 by (x − 1)",
+          "why": "",
+          "hint": "",
+          "line": "print(synth([1, -6, 11, -6], 1))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "([1, -5, 6], 0)"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Factor check",
+      "prompt": "Print the list of integers a in range(-10, 11) for which (x − a) divides x³ − 7x + 6 (p(a) == 0).",
+      "requirements": [
+        "Prints `[-3, 1, 2]`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print([a for a in range(-10, 11) if a**3 - 7*a + 6 == 0])\n",
+      "uses": [
+        "m140.poly-div"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `[-3, 1, 2]`",
+          "expect": "[-3, 1, 2]"
+        }
+      ],
+      "hints": [
+        "Evaluate the polynomial at each candidate."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Remainder theorem?",
+      "back": "p(x) ÷ (x − a) leaves remainder p(a); a zero remainder means a factor."
+    }
+  ]
+}

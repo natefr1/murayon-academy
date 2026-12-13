@@ -362,7 +362,7 @@ impl Bundle {
                 }
             }
         }
-        const ORDER: &[&str] = &["math100", "math110", "math120", "math130", "math140", "math150", "math160", "math200", "math210", "math220", "math230", "math240", "math250", "math260", "math270", "math300", "math310", "foundations", "python", "bash", "sql", "html", "css", "javascript", "typescript", "cpp", "c", "rust", "java", "swift", "lua", "svl", "cs", "debugging", "interview"];
+        const ORDER: &[&str] = &["math100", "math110", "math120", "math130", "math140", "math150", "math160", "math200", "math210", "math220", "math230", "math240", "math250", "math260", "math270", "math300", "math310", "math320", "math330", "math340", "math350", "phy100", "phy200", "phy210", "phy220", "phy230", "foundations", "python", "bash", "sql", "html", "css", "javascript", "typescript", "cpp", "c", "rust", "java", "swift", "lua", "svl", "cs", "debugging", "interview"];
         b.courses.sort_by_key(|c| ORDER.iter().position(|x| *x == c.id).unwrap_or(99));
         Ok(b)
     }

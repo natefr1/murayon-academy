@@ -1,0 +1,229 @@
+{
+  "id": "m210-m03-l01",
+  "course": "math210",
+  "module": "m210-m03",
+  "title": "The chain rule",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m210.chain"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Derivatives of composites",
+      "body": "For y = f(g(x)): **dy/dx = f′(g(x)) · g′(x)**. Outer derivative (inner left alone) times inner derivative.\n\nd/dx (3x² + 1)⁵ = 5(3x² + 1)⁴ · 6x.\n\nIn Leibniz form with u = g(x): dy/dx = dy/du · du/dx. Rates multiply along a chain: if a gear turns 3× as fast as the shaft and the shaft 2× as fast as the motor, the gear turns 6× as fast as the motor."
+    },
+    {
+      "type": "read",
+      "title": "Checking the chain rule",
+      "lines": [
+        {
+          "code": "f = lambda x: (3 * x * x + 1) ** 5",
+          "explain": ""
+        },
+        {
+          "code": "rule = lambda x: 5 * (3 * x * x + 1) ** 4 * 6 * x",
+          "explain": ""
+        },
+        {
+          "code": "h = 1e-7",
+          "explain": ""
+        },
+        {
+          "code": "print(rule(1), round((f(1 + h) - f(1 - h)) / (2 * h), 2))",
+          "explain": ""
+        }
+      ],
+      "output": "7680 7680.0"
+    },
+    {
+      "type": "teach",
+      "title": "Chains of three",
+      "body": "Apply it repeatedly, outside in: d/dx sin(√(x² + 1)) = cos(√(x² + 1)) · 1/(2√(x² + 1)) · 2x.\n\nThe chain rule is backpropagation: neural networks compute derivatives through long chains of compositions (MATH350)."
+    },
+    {
+      "type": "read",
+      "title": "A three-link chain",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "f = lambda x: math.sin(math.sqrt(x * x + 1))",
+          "explain": ""
+        },
+        {
+          "code": "u = lambda x: math.sqrt(x * x + 1)",
+          "explain": ""
+        },
+        {
+          "code": "rule = lambda x: math.cos(u(x)) * (1 / (2 * u(x))) * 2 * x",
+          "explain": ""
+        },
+        {
+          "code": "h = 1e-6",
+          "explain": ""
+        },
+        {
+          "code": "print(round(rule(1.5), 6), round((f(1.5 + h) - f(1.5 - h)) / (2 * h), 6))",
+          "explain": ""
+        }
+      ],
+      "output": "-0.191292 -0.191292"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "d/dx (3x² + 1)⁵ at x = 1",
+          "answer": 7680.0,
+          "tol": 0,
+          "method": "5·4⁴·6."
+        },
+        {
+          "q": "d/dx (2x + 1)³ at x = 0",
+          "answer": 6.0,
+          "tol": 0,
+          "method": "3(1)²·2."
+        },
+        {
+          "q": "d/dx √(x² + 9) at x = 4",
+          "answer": 0.8,
+          "tol": 0,
+          "method": "x/√(x² + 9)."
+        },
+        {
+          "q": "If dy/du = 3 and du/dx = 4, dy/dx",
+          "answer": 12.0,
+          "tol": 0,
+          "method": "Rates multiply."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Chain rule for f(g(x))?",
+          "options": [
+            "f′(g(x))·g′(x)",
+            "f′(x)·g′(x)"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Which field depends on the chain rule at scale?",
+          "options": [
+            "Neural-network training",
+            "Sorting algorithms"
+          ],
+          "answer": 0,
+          "why": "Backpropagation."
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Composite derivative",
+      "goal": "```\n324\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m210.chain"
+      ],
+      "steps": [
+        {
+          "goal": "Derivative of f(g(x)) from f′ and g′",
+          "why": "",
+          "hint": "",
+          "line": "def chain(fp, g, gp):\n    return lambda x: fp(g(x)) * gp(x)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "def\\s+chain\\(fp,\\s+g,\\s+gp\\):",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "d/dx (x³ + 2)⁴ at x = 1",
+          "why": "",
+          "hint": "",
+          "line": "dh = chain(lambda u: 4 * u ** 3, lambda x: x ** 3 + 2, lambda x: 3 * x * x)\nprint(dh(1))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "324"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Chain at a point",
+      "prompt": "Print the derivative of (5x − 2)⁴ at x = 1 (exact, integer).",
+      "requirements": [
+        "Prints `540`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(4 * (5 * 1 - 2) ** 3 * 5)\n",
+      "uses": [
+        "m210.chain"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `540`",
+          "expect": "540"
+        }
+      ],
+      "hints": [
+        "4(5x − 2)³ · 5."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Chain rule in Leibniz notation?",
+      "back": "dy/dx = dy/du · du/dx."
+    }
+  ]
+}

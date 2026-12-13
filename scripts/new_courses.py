@@ -1,0 +1,168 @@
+"""Creates course.json and generator stubs for the remaining mathematics and physics courses.
+Existing course.json files are left alone except for metadata, so lesson lists are kept.
+Run: python3 scripts/new_courses.py
+"""
+import json, os
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+
+COURSES = [
+    # id, code, title, short, major, hours, summary, prefix, modules, capstone
+    ('math140', 'MATH140', 'Algebra II', 'Algebra II', 'math', 40,
+     'Polynomial division, rational and radical equations, complex numbers, exponentials and logarithms, inverse and composite functions, transformations, sequences and series, nonlinear systems and parametric equations.',
+     'm140', [('Polynomial and rational equations', 'Division, rational functions, radical equations'), ('Complex numbers', 'Arithmetic, complex roots, magnitude and argument'),
+              ('Exponentials and logarithms', 'Growth, decay, log laws and solving exponential equations'), ('Functions', 'Inverses, composition, transformations, parametric equations'),
+              ('Sequences, series and systems', 'Arithmetic and geometric progressions, series, nonlinear systems')],
+     'Model a real growth-and-decay system, solve it by hand with logarithms, and verify it numerically.'),
+    ('math150', 'MATH150', 'Geometry and Spatial Reasoning', 'Geometry', 'math', 40,
+     'Angles, triangles, congruence and similarity, proofs, circles and polygons, area and volume, coordinate and three-dimensional geometry, transformations, projections and technical drawing.',
+     'm150', [('Lines, angles and triangles', 'Angle facts, congruence, similarity and proof'), ('Circles and polygons', 'Circle facts, arcs, polygon angles and area'),
+              ('Three dimensions', 'Surface area, volume and 3D coordinates'), ('Transformations', 'Translations, rotations, reflections, scaling and composition'),
+              ('Projection and visualization', 'Orthographic and perspective projection, cross-sections')],
+     'Build a small 3D projection program that draws a part from its coordinates in three orthographic views.'),
+    ('math160', 'MATH160', 'Trigonometry', 'Trigonometry', 'math', 35,
+     'Radians, the unit circle, exact values, graphs, identities and why they hold, inverse functions, the laws of sines and cosines, vector components, periodic and harmonic motion, waves and phase.',
+     'm160', [('Angles and ratios', 'Radians, right-triangle ratios, exact values'), ('The unit circle', 'Reference angles, graphs, inverse functions'),
+              ('Identities', 'Pythagorean, sum and double-angle identities'), ('Triangles and vectors', 'Laws of sines and cosines, vector components'),
+              ('Waves and oscillation', 'Amplitude, frequency, phase and superposition')],
+     'Build a navigation solver that finds position from bearings and distances, verified by hand.'),
+    ('math200', 'MATH200', 'Precalculus', 'Precalculus', 'math', 35,
+     'Function behaviour, domain and range, polynomial and rational behaviour, exponential and logarithmic models, piecewise functions, polar and parametric curves, series and the binomial theorem, and a first look at limits and rates of change.',
+     'm200', [('Function behaviour', 'Domain, range, end behaviour and asymptotes'), ('Models', 'Exponential, logarithmic and piecewise models'),
+              ('Polar and parametric', 'Polar coordinates and curves, parametric motion'), ('Sequences, series and the binomial theorem', 'Sigma notation, convergence, expansions'),
+              ('Rates and limits', 'Average and instantaneous rate, limits by experiment')],
+     'Fit and compare models for a real data set, then defend which one to trust and where it breaks.'),
+    ('math210', 'MATH210', 'Calculus I', 'Calculus I', 'math', 50,
+     'Limits and continuity, the derivative from first principles, differentiation rules, the chain rule, implicit differentiation, related rates, linear approximation, optimization, curve sketching, antiderivatives, Riemann sums and the Fundamental Theorem of Calculus.',
+     'm210', [('Limits', 'Intuitive and formal limits, continuity, limits at infinity'), ('The derivative', 'Difference quotients, the power rule, product and quotient rules'),
+              ('More derivatives', 'Chain rule, exponential, logarithmic and trigonometric derivatives, implicit differentiation'),
+              ('Applications of derivatives', 'Related rates, linear approximation, optimization and curve sketching'), ('Integrals', 'Antiderivatives, Riemann sums and the Fundamental Theorem')],
+     'Write a motion simulator and verify its velocity and position against derivatives and integrals you compute by hand.'),
+    ('math220', 'MATH220', 'Calculus II', 'Calculus II', 'math', 50,
+     'Integration techniques (substitution, parts, partial fractions, trigonometric methods), improper and numerical integrals, areas, volumes, arc length and work, sequences and series, convergence tests, power, Taylor and Maclaurin series, and parametric and polar calculus.',
+     'm220', [('Integration techniques', 'Substitution, integration by parts, partial fractions'), ('More integrals', 'Trigonometric integrals, improper integrals, numerical integration'),
+              ('Applications of integrals', 'Areas, volumes, arc length and work'), ('Series', 'Sequences, series and convergence tests'),
+              ('Taylor series', 'Power series, Taylor and Maclaurin series, error, parametric and polar calculus')],
+     'Implement your own function library from Taylor series, with proven error bounds, and compare it to the standard library.'),
+    ('math230', 'MATH230', 'Multivariable Calculus', 'Multivariable', 'math', 50,
+     'Functions of several variables, partial derivatives, gradients and directional derivatives, multivariable optimization and Lagrange multipliers, double and triple integrals, Jacobians, vector fields, line and surface integrals, divergence, curl and the theorems of Green, Stokes and Gauss.',
+     'm230', [('Functions of several variables', 'Surfaces, partial derivatives, gradients'), ('Optimization', 'Critical points, Lagrange multipliers, gradient descent'),
+              ('Multiple integrals', 'Double and triple integrals, polar coordinates, Jacobians'), ('Vector fields', 'Fields, line integrals, conservative fields'),
+              ('The big theorems', 'Divergence and curl, Green, Stokes and the divergence theorem')],
+     'Simulate a 2D flow field and verify circulation and flux numerically against Green\'s theorem.'),
+    ('math240', 'MATH240', 'Linear Algebra', 'Linear algebra', 'math', 50,
+     'Vectors, dot and cross products, projections, matrices as transformations, Gaussian elimination, inverses, determinants, vector spaces, basis and dimension, independence, eigenvalues and eigenvectors, diagonalization, orthogonality, least squares and the singular value decomposition.',
+     'm240', [('Vectors and matrices', 'Dot and cross products, projections, matrices as transformations'), ('Systems and determinants', 'Elimination, inverses, determinants'),
+              ('Vector spaces', 'Span, independence, basis, dimension, linear maps'), ('Eigenvalues', 'Eigenvectors, diagonalization, Markov chains and power iteration'),
+              ('Orthogonality and decompositions', 'Gram-Schmidt, least squares, SVD')],
+     'Build a 2D/3D graphics transformation engine and an image-compression demo with the SVD.'),
+    ('math250', 'MATH250', 'Discrete Mathematics and Logic', 'Discrete math', 'math', 40,
+     'Propositional and predicate logic, proof techniques, sets, relations and functions, induction and recurrences, combinatorics, graph theory and trees, Boolean algebra, modular arithmetic and finite-state machines, all tied to programming and computing.',
+     'm250', [('Logic and proof', 'Propositional and predicate logic, direct proof and contradiction'), ('Sets, relations and functions', 'Set algebra, relations, functions, cardinality'),
+              ('Induction and recurrences', 'Induction, strong induction, solving recurrences'), ('Combinatorics and graphs', 'Counting, graphs, trees and traversal'),
+              ('Boolean algebra, modular arithmetic and automata', 'Gates and simplification, congruences, finite-state machines')],
+     'Implement a tiny proof checker or a state-machine-based lexer, with proofs of its key properties.'),
+    ('math260', 'MATH260', 'Probability', 'Probability', 'math', 45,
+     'Sample spaces, conditional probability and Bayes\' theorem, random variables, expectation and variance, binomial, Poisson, uniform, exponential and normal distributions, joint distributions and covariance, the law of large numbers, the central limit theorem, Monte Carlo simulation and Markov chains.',
+     'm260', [('Foundations', 'Sample spaces, conditional probability, Bayes'), ('Random variables', 'Expectation, variance, binomial and Poisson'),
+              ('Continuous distributions', 'Uniform, exponential, normal, joint distributions and covariance'), ('Limit theorems and simulation', 'Law of large numbers, central limit theorem, Monte Carlo'),
+              ('Markov chains', 'Transition matrices, stationary distributions, random walks')],
+     'Build a Monte Carlo risk simulator and check every simulated result against an exact calculation.'),
+    ('math270', 'MATH270', 'Statistics and Data Analysis', 'Statistics', 'math', 45,
+     'Descriptive statistics, sampling and bias, estimation, confidence intervals, hypothesis tests and effect sizes, simple and multiple regression, validation and overfitting, Bayesian reasoning, experimental design, time series, honest visualization and how statistics mislead.',
+     'm270', [('Describing and sampling', 'Descriptive statistics, sampling, bias, sampling distributions'), ('Estimation and testing', 'Confidence intervals, hypothesis tests, effect sizes'),
+              ('Regression', 'Simple and multiple regression, validation, overfitting'), ('Inference and design', 'Bayesian reasoning, experiments, correlation and causation'),
+              ('Time series and honest reporting', 'Time series, visualization, misleading statistics')],
+     'Analyse a real data set end to end and write a report a sceptical reviewer can reproduce.'),
+    ('math300', 'MATH300', 'Differential Equations', 'Diff. equations', 'math', 50,
+     'First-order equations (separable and linear), initial value problems, equilibria and stability, second-order equations, oscillation, damping and resonance, systems, Laplace transforms, numerical solutions and an introduction to partial differential equations.',
+     'm300', [('First-order equations', 'Slope fields, separable and linear equations'), ('Modelling and stability', 'Euler\'s method, equilibria, stability, real models'),
+              ('Second-order equations', 'Homogeneous solutions, damping, forcing and resonance'), ('Systems and Laplace transforms', 'Systems of ODEs, Laplace transforms'),
+              ('Partial differential equations', 'Heat and wave equations, numerical PDEs')],
+     'Simulate a mechanical oscillator and an RLC circuit, and match the simulation to analytical solutions.'),
+    ('math310', 'MATH310', 'Numerical Methods', 'Numerical methods', 'math', 45,
+     'Floating-point arithmetic and error, stability, bisection, Newton and secant methods, interpolation, numerical differentiation and integration, Euler and Runge-Kutta methods, numerical linear algebra, iterative solvers, conditioning and optimization algorithms, each compared with exact answers.',
+     'm310', [('Floating point and error', 'Representation, rounding, cancellation, propagation'), ('Root finding', 'Bisection, Newton, secant and convergence rates'),
+              ('Interpolation, differentiation and integration', 'Polynomial interpolation, finite differences, quadrature'),
+              ('Solving ODEs numerically', 'Euler, Runge-Kutta, step size and stability'), ('Numerical linear algebra and optimization', 'LU, iterative solvers, conditioning, gradient methods')],
+     'Write a small numerical library (roots, quadrature, ODEs, linear solves) with tests against analytical results.'),
+    ('math320', 'MATH320', 'Optimization and Operations Research', 'Optimization', 'math', 40,
+     'Objective functions and constraints, linear programming, integer programming, knapsack and scheduling, gradient methods, constrained and multi-objective optimization, dynamic programming, heuristics, sensitivity analysis and trade-off evaluation.',
+     'm320', [('Formulation and linear programming', 'Objectives, constraints, feasible regions, the simplex idea'), ('Integer and combinatorial problems', 'Integer programs, knapsack, scheduling'),
+              ('Nonlinear optimization', 'Gradient methods, constraints and penalties'), ('Heuristics and multiple objectives', 'Greedy, local search, annealing, Pareto fronts'),
+              ('Decisions under change', 'Sensitivity analysis, dynamic optimization, trade-offs')],
+     'Build a scheduling engine for a small workshop and justify its optimality or its approximation gap.'),
+    ('math330', 'MATH330', 'Engineering Mathematics', 'Eng. math', 'math', 45,
+     'Dimensional analysis, error propagation, complex exponentials and phasors, transfer functions, Fourier series and transforms, Laplace methods for control, first- and second-order systems, coordinate transformations, tensors and numerical modelling of physical systems.',
+     'm330', [('Dimensions and uncertainty', 'Dimensional analysis, error propagation, approximation'), ('Complex methods', 'Complex exponentials, phasors, impedance'),
+              ('Fourier analysis', 'Fourier series, the discrete Fourier transform, spectra'), ('Systems and control', 'Laplace methods, first- and second-order response, feedback'),
+              ('Fields and tensors', 'Coordinate transformations, tensors, numerical models')],
+     'Build an audio filter: design it in the frequency domain, implement it, and verify its response.'),
+    ('math340', 'MATH340', 'Financial and Quantitative Mathematics', 'Quant math', 'math', 45,
+     'Time value of money, returns and log returns, volatility, risk-adjusted performance, drawdown, expected value and position sizing, portfolio mathematics, probability of ruin, option payoffs and pricing, the Greeks, stochastic processes, Monte Carlo, backtesting and its pitfalls. All examples are educational simulations.',
+     'm340', [('Time value of money', 'Compound interest, present value, annuities, NPV'), ('Returns and risk', 'Log returns, volatility, Sharpe ratio, drawdown'),
+              ('Sizing and portfolios', 'Expected value, the Kelly criterion, covariance, ruin'), ('Options', 'Payoffs, binomial pricing, Black-Scholes, Greeks'),
+              ('Stochastic models and backtesting', 'Random walks, Monte Carlo, backtesting, overfitting')],
+     'Build a reproducible research notebook that backtests a simple rule honestly, including costs and out-of-sample testing.'),
+    ('math350', 'MATH350', 'Mathematics for Artificial Intelligence', 'Math for AI', 'math', 45,
+     'Vectors and embeddings, matrices as layers, numerical stability, loss functions, gradient descent and its variants, the chain rule and backpropagation, matrix derivatives, entropy and cross-entropy, evaluation, attention and building small models from scratch.',
+     'm350', [('Linear algebra for models', 'Embeddings, similarity, layers as matrices, stable softmax'), ('Optimization', 'Loss functions, gradient descent, momentum'),
+              ('Backpropagation', 'Computational graphs, backprop by hand, matrix calculus'), ('Information and evaluation', 'Entropy, cross-entropy, KL divergence, metrics'),
+              ('Models from scratch', 'Logistic regression, a small neural network, attention')],
+     'Train a small neural network written from scratch, with gradients verified numerically.'),
+    ('phy100', 'PHY100', 'Classical Mechanics', 'Mechanics', 'physics', 50,
+     'Position, velocity and acceleration, Newton\'s laws, forces and friction, momentum and impulse, work, energy and power, rotation, torque and angular momentum, oscillation and equilibrium, with every model simulated and checked.',
+     'p100', [('Kinematics', 'Motion in one and two dimensions, projectiles'), ('Newton\'s laws', 'Forces, friction, free-body diagrams'),
+              ('Energy and momentum', 'Work, energy, power, collisions'), ('Rotation', 'Angular motion, torque, moment of inertia, angular momentum'),
+              ('Equilibrium and oscillation', 'Statics, springs, pendulums and numerical simulation')],
+     'Build a 2D physics simulation of projectiles, collisions and springs whose energy you can audit.'),
+    ('phy200', 'PHY200', 'Electricity and Magnetism', 'E&M', 'physics', 50,
+     'Charge, electric fields and potential, current, resistance and power, Ohm\'s and Kirchhoff\'s laws, capacitance and inductance, magnetic fields and forces, induction, motors and generators, AC circuits and circuit modelling.',
+     'p200', [('Charge and fields', 'Coulomb\'s law, electric field, potential'), ('Circuits', 'Ohm\'s law, power, Kirchhoff, capacitors'),
+              ('Magnetism and induction', 'Magnetic force, fields from currents, Faraday\'s law'), ('Machines', 'Inductors, motors, generators, transformers'),
+              ('AC and circuit modelling', 'RMS, impedance, resonance, simulation')],
+     'Write a circuit simulator for resistor networks and RC/RL transients, verified against hand analysis.'),
+    ('phy210', 'PHY210', 'Thermodynamics', 'Thermo', 'physics', 40,
+     'Temperature, heat and internal energy, the first law, conduction, convection and radiation, gases and their processes, entropy and the second law, heat engines, refrigeration, cycles, cooling systems and energy conversion.',
+     'p210', [('Heat and energy', 'Temperature, heat capacity, latent heat, the first law'), ('Heat transfer', 'Conduction, convection, radiation'),
+              ('Gases', 'Ideal gas law, processes and work, kinetic theory'), ('The second law', 'Entropy, engines, Carnot limit, refrigerators'),
+              ('Thermal systems', 'Cycles, cooling design, energy conversion chains')],
+     'Model the cooling of a heat-generating device and size a cooling system with documented assumptions.'),
+    ('phy220', 'PHY220', 'Fluid Mechanics', 'Fluids', 'physics', 40,
+     'Pressure, density and buoyancy, continuity and Bernoulli\'s equation with its assumptions, viscosity, Reynolds number, laminar and turbulent flow, pipe losses, drag and lift, and the fundamentals of computational fluid dynamics.',
+     'p220', [('Fluid statics', 'Pressure, hydrostatics, buoyancy'), ('Flow', 'Continuity, Bernoulli, Venturi and Pitot'),
+              ('Viscous flow', 'Viscosity, Reynolds number, pipe flow and losses'), ('Drag and lift', 'Drag equation, terminal velocity, lift'),
+              ('Computational fluid dynamics', 'Finite differences, advection and diffusion, stability')],
+     'Build a 1D CFD solver and validate it against an analytical diffusion solution.'),
+    ('phy230', 'PHY230', 'Waves, Acoustics and Optics', 'Waves & optics', 'physics', 40,
+     'Wave behaviour, frequency, wavelength and amplitude, interference and resonance, sound, intensity and decibels, the Doppler effect, reflection and refraction, lenses and optical systems, diffraction and signal propagation.',
+     'p230', [('Waves', 'Wave speed, superposition, standing waves'), ('Sound', 'Intensity, decibels, Doppler, harmonics'),
+              ('Light and refraction', 'Reflection, Snell\'s law, total internal reflection'), ('Lenses and optical systems', 'Thin lenses, magnification, diffraction limits'),
+              ('Signals', 'Attenuation, sampling, aliasing, spectra')],
+     'Build a signal-analysis tool that measures frequency content and models how a signal degrades along a path.'),
+]
+
+for cid, code, title, short, major, hours, summary, prefix, mods, capstone in COURSES:
+    d = os.path.join(ROOT, 'academy-content', cid)
+    os.makedirs(os.path.join(d, 'lessons'), exist_ok=True)
+    cf = os.path.join(d, 'course.json')
+    old = json.load(open(cf)) if os.path.exists(cf) else {}
+    lessons = {m['id']: m.get('lessons', []) for m in old.get('modules', [])}
+    c = {'id': cid, 'code': code, 'title': title, 'short': short, 'track': major, 'major': major, 'lang': 'python', 'hours': hours, 'summary': summary,
+         'modules': [{'id': f'{prefix}-m{i + 1:02d}', 'title': t, 'summary': s, 'lessons': lessons.get(f'{prefix}-m{i + 1:02d}', [])} for i, (t, s) in enumerate(mods)],
+         'capstone': capstone,
+         'note': 'Practice steps are done without a calculator. Labs use Python (standard library only), which you can install from Settings → Toolchains.',
+         'version': old.get('version', 1)}
+    json.dump(c, open(cf, 'w'), indent=2, ensure_ascii=False)
+    gen = os.path.join(ROOT, 'authoring', f'v2_{cid}.py')
+    if not os.path.exists(gen):
+        open(gen, 'w').write(f'''"""{code} {title}. Run: python3 authoring/v2_{cid}.py"""
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pymath import *  # noqa: F401,F403
+
+setup('{cid}', '{prefix}c')
+run()
+''')
+    os.makedirs(os.path.join(ROOT, 'authoring', f'{prefix}c'), exist_ok=True)
+print(len(COURSES), 'courses')

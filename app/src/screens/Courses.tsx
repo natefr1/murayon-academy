@@ -7,14 +7,14 @@ import { courseStats } from './Home';
 const MAJORS: [string, string, string][] = [
     ['software', 'Software engineering', 'Every MK1 language, computer science, debugging and interviews.'],
     ['math', 'Mathematics', 'From arithmetic reconstruction and mental mathematics up through calculus, linear algebra, probability and numerical methods. Practice is done without a calculator; labs are Python.'],
-    ['physics', 'Physics', 'Mechanics, energy, electricity and magnetism, thermodynamics.'],
+    ['physics', 'Physics', 'Mechanics, electricity and magnetism, thermodynamics, fluids, waves and optics, every model simulated in Python.'],
     ['chemistry', 'Chemistry', 'Atoms, bonding, reactions, stoichiometry and lab thinking.'],
     ['chemical', 'Chemical engineering', 'Mass and energy balances, transport, reactors and process design.'],
     ['mechanical', 'Mechanical engineering', 'Statics, dynamics, materials, machine design and CAD thinking.'],
 ];
 
 const TRACKS: [string, string][] = [
-    ['foundations', 'Start here'], ['math', 'Mathematics sequence'], ['language', 'Languages'], ['cs', 'Computer science'], ['debugging', 'Debugging'], ['interview', 'Interviews']
+    ['foundations', 'Start here'], ['math', 'Mathematics sequence'], ['physics', 'Physics sequence'], ['language', 'Languages'], ['cs', 'Computer science'], ['debugging', 'Debugging'], ['interview', 'Interviews']
 ];
 
 export function CoursesScreen({ ctx }: { ctx: Ctx }) {

@@ -169,7 +169,7 @@ function Today({ ctx, hours, focus }: { ctx: Ctx; hours: number; focus: Course[]
                     <button key={b.label} className='row today-row' disabled={!b.route} onClick={() => b.route && ctx.go(b.route)}>
                         <span className='num'>{b.minutes} min</span>
                         <span className='row-name'>{b.label}</span>
-                        <span className='muted small clamp'>{b.what}</span>
+                        <span className='muted small grow'>{b.what}</span>
                     </button>
                 ))}
             </div>
@@ -204,7 +204,7 @@ function Readiness({ ctx }: { ctx: Ctx }) {
                     <span className='row-name'>{name}</span>
                     <Bar pct={p} />
                     <span className='num'>{p}%</span>
-                    <span className='muted small clamp'>{basis}</span>
+                    <span className='muted small grow'>{basis}</span>
                 </div>
             ))}
         </div>

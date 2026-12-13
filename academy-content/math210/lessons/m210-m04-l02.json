@@ -1,0 +1,226 @@
+{
+  "id": "m210-m04-l02",
+  "course": "math210",
+  "module": "m210-m04",
+  "title": "Linear approximation and Newton's method",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m210.linear-approx"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "The tangent as an estimate",
+      "body": "Near a: f(x) ≈ f(a) + f′(a)(x − a).\n\n√4.1 ≈ √4 + (1/(2√4))(0.1) = 2 + 0.025 = **2.025** (true: 2.02485).\n\nEngineers do this constantly: small-angle approximation sin θ ≈ θ, linearised models of nonlinear systems, error propagation."
+    },
+    {
+      "type": "read",
+      "title": "Linear estimate vs truth",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "est = 2 + 0.1 / (2 * 2)",
+          "explain": ""
+        },
+        {
+          "code": "print(est, round(math.sqrt(4.1), 6), round(abs(est - math.sqrt(4.1)), 6))",
+          "explain": ""
+        }
+      ],
+      "output": "2.025 2.024846 0.000154"
+    },
+    {
+      "type": "teach",
+      "title": "Newton's method",
+      "body": "To solve f(x) = 0: follow the tangent to where it hits zero, and repeat.\n\nxₙ₊₁ = xₙ − f(xₙ)/f′(xₙ)\n\nIt converges very fast near a simple root (the number of correct digits roughly doubles each step), but can fail from a bad start or where f′ ≈ 0."
+    },
+    {
+      "type": "read",
+      "title": "Newton for √2",
+      "lines": [
+        {
+          "code": "x = 1.0",
+          "explain": ""
+        },
+        {
+          "code": "for _ in range(5):",
+          "explain": ""
+        },
+        {
+          "code": "    x = x - (x * x - 2) / (2 * x)",
+          "explain": "f = x² − 2, f′ = 2x"
+        },
+        {
+          "code": "    print(repr(x))",
+          "explain": "",
+          "predict": {
+            "question": "How fast do correct digits grow?",
+            "options": [
+              "Roughly double each step",
+              "One more per step"
+            ],
+            "answer": 0,
+            "why": "Quadratic convergence."
+          }
+        }
+      ],
+      "output": "1.5\n1.4166666666666667\n1.4142156862745099\n1.4142135623746899\n1.4142135623730951"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Linear estimate of √4.1",
+          "answer": 2.025,
+          "tol": 0,
+          "method": "2 + 0.1/4."
+        },
+        {
+          "q": "Linear estimate of (1.02)¹⁰ using f(x) = x¹⁰ at 1",
+          "answer": 1.2,
+          "tol": 0,
+          "method": "1 + 10·0.02."
+        },
+        {
+          "q": "One Newton step for x² − 2 from x₀ = 1",
+          "answer": 1.5,
+          "tol": 0,
+          "method": "1 − (−1)/2."
+        },
+        {
+          "q": "sin(0.05) by the small-angle approximation",
+          "answer": 0.05,
+          "tol": 0,
+          "method": "sin θ ≈ θ."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Linear approximation uses...",
+          "options": [
+            "the tangent line",
+            "the secant line"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Newton's method can fail when...",
+          "options": [
+            "f′(x) is near zero",
+            "f is a polynomial"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Newton solver",
+      "goal": "```\n(2.0945514815423265, 5)\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m210.linear-approx"
+      ],
+      "steps": [
+        {
+          "goal": "Newton with a stopping tolerance",
+          "why": "",
+          "hint": "",
+          "line": "def newton(f, fp, x, tol=1e-12):\n    for i in range(50):\n        step = f(x) / fp(x)\n        x -= step\n        if abs(step) < tol:\n            return x, i + 1\n    return x, 50",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "def\\s+newton\\(f,\\s+fp,\\s+x,\\s+tol=1e\\-12\\):",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Solve x³ − 2x − 5 = 0 from 2",
+          "why": "",
+          "hint": "",
+          "line": "print(newton(lambda x: x ** 3 - 2 * x - 5, lambda x: 3 * x * x - 2, 2.0))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "(2.0945514815423265, 5)"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Cube root by Newton",
+      "prompt": "Use Newton on f(x) = x³ − 10 from x = 2 for 6 steps; print x rounded to 10 decimals.",
+      "requirements": [
+        "Prints `2.15443469`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "x = 2.0\nfor _ in range(6):\n    x -= (x ** 3 - 10) / (3 * x * x)\nprint(round(x, 10))\n",
+      "uses": [
+        "m210.linear-approx"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `2.15443469`",
+          "expect": "2.15443469"
+        }
+      ],
+      "hints": [
+        "x − (x³ − 10)/(3x²)."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Newton's update?",
+      "back": "xₙ₊₁ = xₙ − f(xₙ)/f′(xₙ)."
+    }
+  ]
+}

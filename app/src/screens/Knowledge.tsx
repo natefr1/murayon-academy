@@ -44,7 +44,7 @@ export function Knowledge({ ctx }: { ctx: Ctx }) {
                                     return (
                                         <button key={c.id} className={`row ${sel === c.id ? 'sel' : ''}`} onClick={() => setSel(c.id)}>
                                             <span className='row-name'>{c.name}</span>
-                                            <span className='muted small clamp'>{c.supports.slice(0, 4).join(' · ')}</span>
+                                            <span className='muted small grow'>{c.supports.join(' · ')}</span>
                                             {st.status === 'demonstrated' && <Pill kind='ok'>Demonstrated</Pill>}
                                             {st.status === 'partial' && <Pill kind='accent'>{st.covered} of {st.sources.length}</Pill>}
                                             {st.status === 'none' && <Pill>Not yet</Pill>}

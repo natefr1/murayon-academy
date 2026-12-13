@@ -1,0 +1,215 @@
+{
+  "id": "m140-m04-l02",
+  "course": "math140",
+  "module": "m140-m04",
+  "title": "Composite functions",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "m140.compose"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Functions in a pipeline",
+      "body": "(f ∘ g)(x) = f(g(x)): apply g first, then f. Order matters: f(g(x)) ≠ g(f(x)) in general.\n\nf(x) = x², g(x) = x + 3: f(g(2)) = 25, g(f(2)) = 7.\n\nComposition is how real systems chain: sensor → amplifier → converter, or a data pipeline of transforms."
+    },
+    {
+      "type": "read",
+      "title": "Order matters",
+      "lines": [
+        {
+          "code": "f = lambda x: x ** 2",
+          "explain": ""
+        },
+        {
+          "code": "g = lambda x: x + 3",
+          "explain": ""
+        },
+        {
+          "code": "compose = lambda f, g: (lambda x: f(g(x)))",
+          "explain": ""
+        },
+        {
+          "code": "print(compose(f, g)(2), compose(g, f)(2))",
+          "explain": ""
+        }
+      ],
+      "output": "25 7"
+    },
+    {
+      "type": "teach",
+      "title": "Decomposing",
+      "body": "Recognising a composite is the key to the chain rule in calculus: √(3x² + 1) is √u with u = 3x² + 1.\n\nPractise seeing \"outer\" and \"inner\" functions."
+    },
+    {
+      "type": "read",
+      "title": "Inner and outer",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "inner = lambda x: 3 * x ** 2 + 1",
+          "explain": ""
+        },
+        {
+          "code": "outer = math.sqrt",
+          "explain": ""
+        },
+        {
+          "code": "print(round(outer(inner(2)), 6), round(math.sqrt(3 * 4 + 1), 6))",
+          "explain": ""
+        }
+      ],
+      "output": "3.605551 3.605551"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "f(x) = x², g(x) = x + 3. f(g(2))",
+          "answer": 25.0,
+          "tol": 0,
+          "method": "(2 + 3)²."
+        },
+        {
+          "q": "Same f, g. g(f(2))",
+          "answer": 7.0,
+          "tol": 0,
+          "method": "2² + 3."
+        },
+        {
+          "q": "f(x) = 2x + 1. f(f(3))",
+          "answer": 15.0,
+          "tol": 0,
+          "method": "f(3) = 7, f(7) = 15."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "(f ∘ g)(x) means...",
+          "options": [
+            "f(g(x))",
+            "g(f(x))"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "In √(3x² + 1), the inner function is...",
+          "options": [
+            "3x² + 1",
+            "√x"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Pipeline builder",
+      "goal": "```\n[550.0, 2050.0, 4095]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m140.compose"
+      ],
+      "steps": [
+        {
+          "goal": "Compose a list of functions, applied left to right",
+          "why": "",
+          "hint": "",
+          "line": "from functools import reduce\n\ndef pipeline(*fs):\n    return lambda x: reduce(lambda acc, f: f(acc), fs, x)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "from\\s+functools\\s+import\\s+reduce",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Sensor → gain → offset → clamp",
+          "why": "",
+          "hint": "",
+          "line": "signal = pipeline(lambda v: v * 1000, lambda v: v + 50, lambda v: min(v, 4095))\nprint([signal(v) for v in (0.5, 2.0, 5.0)])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[550.0, 2050.0, 4095]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Composite value",
+      "prompt": "With f(x) = 3x − 1 and g(x) = x², print f(g(4)) and g(f(4)) on one line.",
+      "requirements": [
+        "Prints `47 121`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "f = lambda x: 3 * x - 1\ng = lambda x: x * x\nprint(f(g(4)), g(f(4)))\n",
+      "uses": [
+        "m140.compose"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `47 121`",
+          "expect": "47 121"
+        }
+      ],
+      "hints": [
+        "Apply the inner one first."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Is composition commutative?",
+      "back": "No: f(g(x)) and g(f(x)) usually differ."
+    }
+  ]
+}
