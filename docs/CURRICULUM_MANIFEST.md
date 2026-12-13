@@ -12,27 +12,27 @@ A course is **validated** when `content-check` runs every read-along, walkthroug
 | Pre-Algebra | MATH120 | 15 | 5/5 | 15 | 15 | validated |
 | Algebra I | MATH130 | 21 | 7/7 | 21 | 21 | validated |
 | Algebra II | MATH140 | 15 | 5/5 | 15 | 15 | validated |
-| Geometry and Spatial Reasoning | MATH150 | 0 | 0/5 | 0 | 0 | syllabus only |
-| Trigonometry | MATH160 | 0 | 0/5 | 0 | 0 | syllabus only |
-| Precalculus | MATH200 | 0 | 0/5 | 0 | 0 | syllabus only |
+| Geometry and Spatial Reasoning | MATH150 | 15 | 5/5 | 15 | 15 | validated |
+| Trigonometry | MATH160 | 15 | 5/5 | 15 | 15 | validated |
+| Precalculus | MATH200 | 15 | 5/5 | 15 | 15 | validated |
 | Calculus I | MATH210 | 15 | 5/5 | 15 | 15 | validated |
 | Calculus II | MATH220 | 15 | 5/5 | 15 | 15 | validated |
-| Multivariable Calculus | MATH230 | 0 | 0/5 | 0 | 0 | syllabus only |
-| Linear Algebra | MATH240 | 0 | 0/5 | 0 | 0 | syllabus only |
-| Discrete Mathematics and Logic | MATH250 | 0 | 0/5 | 0 | 0 | syllabus only |
-| Probability | MATH260 | 0 | 0/5 | 0 | 0 | syllabus only |
-| Statistics and Data Analysis | MATH270 | 0 | 0/5 | 0 | 0 | syllabus only |
-| Differential Equations | MATH300 | 0 | 0/5 | 0 | 0 | syllabus only |
-| Numerical Methods | MATH310 | 0 | 0/5 | 0 | 0 | syllabus only |
-| Optimization and Operations Research | MATH320 | 0 | 0/5 | 0 | 0 | syllabus only |
-| Engineering Mathematics | MATH330 | 0 | 0/5 | 0 | 0 | syllabus only |
-| Financial and Quantitative Mathematics | MATH340 | 0 | 0/5 | 0 | 0 | syllabus only |
-| Mathematics for Artificial Intelligence | MATH350 | 0 | 0/5 | 0 | 0 | syllabus only |
-| Classical Mechanics | PHY100 | 0 | 0/5 | 0 | 0 | syllabus only |
-| Electricity and Magnetism | PHY200 | 0 | 0/5 | 0 | 0 | syllabus only |
-| Thermodynamics | PHY210 | 0 | 0/5 | 0 | 0 | syllabus only |
-| Fluid Mechanics | PHY220 | 0 | 0/5 | 0 | 0 | syllabus only |
-| Waves, Acoustics and Optics | PHY230 | 0 | 0/5 | 0 | 0 | syllabus only |
+| Multivariable Calculus | MATH230 | 15 | 5/5 | 15 | 15 | validated |
+| Linear Algebra | MATH240 | 15 | 5/5 | 15 | 15 | validated |
+| Discrete Mathematics and Logic | MATH250 | 15 | 5/5 | 15 | 15 | validated |
+| Probability | MATH260 | 15 | 5/5 | 15 | 15 | validated |
+| Statistics and Data Analysis | MATH270 | 15 | 5/5 | 15 | 15 | validated |
+| Differential Equations | MATH300 | 15 | 5/5 | 15 | 15 | validated |
+| Numerical Methods | MATH310 | 15 | 5/5 | 15 | 15 | validated |
+| Optimization and Operations Research | MATH320 | 15 | 5/5 | 15 | 15 | validated |
+| Engineering Mathematics | MATH330 | 15 | 5/5 | 15 | 15 | validated |
+| Financial and Quantitative Mathematics | MATH340 | 15 | 5/5 | 15 | 15 | validated |
+| Mathematics for Artificial Intelligence | MATH350 | 15 | 5/5 | 15 | 15 | validated |
+| Classical Mechanics | PHY100 | 15 | 5/5 | 15 | 15 | validated |
+| Electricity and Magnetism | PHY200 | 15 | 5/5 | 15 | 15 | validated |
+| Thermodynamics | PHY210 | 15 | 5/5 | 15 | 15 | validated |
+| Fluid Mechanics | PHY220 | 15 | 5/5 | 15 | 15 | validated |
+| Waves, Acoustics and Optics | PHY230 | 15 | 5/5 | 15 | 15 | validated |
 | Bash — Linux and Infrastructure Automation | MA-BASH100–400 | 39 | 13/13 | 0 | 39 | validated |
 | C — Low-Level Computer Engineering | MA-C100–600 | 60 | 20/20 | 0 | 60 | validated |
 | C++ — High-Performance Software Engineering | MA-CPP100–600 | 76 | 22/22 | 0 | 76 | validated |
@@ -112,4 +112,4 @@ A course is **validated** when `content-check` runs every read-along, walkthroug
 
 ## Competency graph
 
-41 universal competencies; 41 are mapped to lesson concepts. Validated for unknown references and cycles by content-check.
+89 universal competencies; 89 are mapped to lesson concepts. Validated for unknown references and cycles by content-check.

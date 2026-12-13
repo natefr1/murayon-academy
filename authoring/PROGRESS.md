@@ -33,12 +33,18 @@ and module files in `authoring/<short>/mNN.py`, included in name order. Verify: 
 - Swift (`v2_swift.py`, `swift/`): [x] WRITTEN: M01-M18 (54 lessons). Modules 10-18 teach SwiftUI/Apple code in MAC-marked teach steps and run labs on the model layer (plain Swift + Foundation). Verified by CI: the GitHub ubuntu runner has swiftc and runs every Swift check (the authoring box does not). Linux needs `-lm` for rounded()/squareRoot(); the runner adds it.
 - MATH100 (`v2_math100.py`, `m100c/`): [x] COMPLETE: M01-M08 (24 lessons, 24 drills). Shared helpers in `pymath.py` (P/drill compute answers in Python).
 - MATH110 (`m110c/`, 18 lessons), MATH120 (`m120c/`, 15), MATH130 (`m130c/`, 21): [x] COMPLETE. Equation drills use `eq=` so a wrong answer fails generation.
-- Certifications and pathway: `scripts/make_mastery.py` writes certifications.json and pathway.json.
+- MATH140-MATH350 and PHY100-PHY230 (17 maths + 5 physics courses, 15 lessons each): [x] COMPLETE. One file per course,
+  `authoring/<prefix>c/mall.py` (prefixes m140, m150, m160, m200, m210…m350, p100…p230), written with the compact builder in
+  `pymath.py`: M(module, concepts), L(title, minutes, teaches, pairs, drills, quizzes, walk, assign, card). Course metadata
+  (titles, module names, capstones) lives in `scripts/new_courses.py`; competencies in `scripts/competencies_advanced.py`.
+  P() refuses a drill without a method hint. Print only things with a stable order (no sets of strings).
+- Certifications and pathway: `scripts/make_mastery.py` writes certifications.json (32) and pathway.json; every maths and physics
+  course is now placed in a phase.
 - SVL: BLOCKED. Needs the SVL 0.8.7 language guide + CLI (the Drive workbooks are design decisions, not the shipped 0.8.7 syntax). Don't invent syntax.
 - Priority order (Nathan's MK1 list first): JavaScript, TypeScript, C++, Java, Rust, C, Bash, Lua, Swift, SVL, SQL, HTML, CSS, then CS, Debugging, Interviews, Foundations
 
-## Majors (after coding MK1)
-Math (needs numeric-answer + mental-math drill steps), Physics, Chemistry, Chemical eng., Mechanical eng.
+## Majors
+Mathematics and physics: complete. Next: engineering (ENG100-ENG220), then chemistry, chemical and mechanical engineering.
 
 ## Shipping
 Batch releases (several modules per version bump) to save Actions minutes. To commit content without releasing,
