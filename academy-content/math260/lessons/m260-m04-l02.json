@@ -1,0 +1,233 @@
+{
+  "id": "m260-m04-l02",
+  "course": "math260",
+  "module": "m260-m04",
+  "title": "The central limit theorem",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m260.clt"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Sums become normal",
+      "body": "The sum (or average) of many independent variables with finite variance is approximately **normal**, whatever their own distribution.\n\nMean of n samples ~ N(μ, σ²/n).\n\nThis is why normal distributions are everywhere, and why confidence intervals (MATH270) work."
+    },
+    {
+      "type": "read",
+      "title": "Averages of uniform numbers",
+      "lines": [
+        {
+          "code": "import random, math",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(12)",
+          "explain": ""
+        },
+        {
+          "code": "avgs = [sum(random.random() for _ in range(12)) - 6 for _ in range(100000)]",
+          "explain": "variance 1"
+        },
+        {
+          "code": "print([round(sum(1 for a in avgs if abs(a) < k) / len(avgs), 4) for k in (1, 2, 3)])",
+          "explain": ""
+        }
+      ],
+      "output": "[0.6791, 0.9566, 0.9981]"
+    },
+    {
+      "type": "teach",
+      "title": "Normal approximations",
+      "body": "Binomial(n, p) ≈ N(np, np(1 − p)) when np and n(1 − p) are both ≳ 10.\n\nThe CLT fails for heavy-tailed distributions (infinite variance): sums of Cauchy variables never settle. Financial returns are heavier-tailed than normal, so normal-based risk estimates understate crashes."
+    },
+    {
+      "type": "read",
+      "title": "Binomial vs normal",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "from math import comb",
+          "explain": ""
+        },
+        {
+          "code": "n, p = 100, 0.5",
+          "explain": ""
+        },
+        {
+          "code": "exact = sum(comb(n, k) * p ** n for k in range(61))",
+          "explain": ""
+        },
+        {
+          "code": "Phi = lambda z: 0.5 * (1 + math.erf(z / math.sqrt(2)))",
+          "explain": ""
+        },
+        {
+          "code": "approx = Phi((60.5 - 50) / 5)",
+          "explain": "continuity correction"
+        },
+        {
+          "code": "print(round(exact, 5), round(approx, 5))",
+          "explain": ""
+        }
+      ],
+      "output": "0.9824 0.98214"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "σ of the mean of 36 samples with σ = 12",
+          "answer": 2.0,
+          "tol": 0,
+          "method": "σ/√n."
+        },
+        {
+          "q": "Normal mean for Binomial(100, 0.5)",
+          "answer": 50.0,
+          "tol": 0,
+          "method": "np."
+        },
+        {
+          "q": "Normal σ for Binomial(100, 0.5)",
+          "answer": 5.0,
+          "tol": 0,
+          "method": "√(np(1 − p))."
+        },
+        {
+          "q": "z (two decimals) for 60.5 in that approximation",
+          "answer": 2.1,
+          "tol": 0.005,
+          "method": "(60.5 − 50)/5."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "The CLT needs...",
+          "options": [
+            "independent samples with finite variance",
+            "normal inputs"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Heavy-tailed returns make normal-based risk...",
+          "options": [
+            "underestimate extremes",
+            "overestimate them"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "CLT in action",
+      "goal": "```\n1 1.9\n5 1.0\n30 0.4\n100 0.2\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m260.clt"
+      ],
+      "steps": [
+        {
+          "goal": "Averages of a very skewed distribution (exponential)",
+          "why": "",
+          "hint": "",
+          "line": "import random, math\nrandom.seed(13)\ndef skew(xs):\n    m = sum(xs) / len(xs)\n    v = sum((x - m) ** 2 for x in xs) / len(xs)\n    return sum((x - m) ** 3 for x in xs) / len(xs) / v ** 1.5",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+random,\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Skewness falls as the averaging size grows (normal = 0)",
+          "why": "",
+          "hint": "",
+          "line": "for n in (1, 5, 30, 100):\n    avgs = [sum(random.expovariate(1) for _ in range(n)) / n for _ in range(5000)]\n    print(n, round(skew(avgs), 1))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "1 1.9\n5 1.0\n30 0.4\n100 0.2"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Sum of rolls",
+      "prompt": "Using the CLT, print the approximate probability that the sum of 100 dice exceeds 380 (mean 350, σ = √(100·35/12)), rounded to 4 decimals.",
+      "requirements": [
+        "Prints `0.0371`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nmu, s = 350, math.sqrt(100 * 35 / 12)\nz = (380.5 - mu) / s\nprint(round(0.5 * (1 - math.erf(z / math.sqrt(2))), 4))\n",
+      "uses": [
+        "m260.clt"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.0371`",
+          "expect": "0.0371"
+        }
+      ],
+      "hints": [
+        "Continuity correction at 380.5."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Central limit theorem?",
+      "back": "Sums/averages of many independent finite-variance variables are approximately normal."
+    }
+  ]
+}

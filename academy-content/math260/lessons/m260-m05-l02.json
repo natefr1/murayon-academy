@@ -1,0 +1,223 @@
+{
+  "id": "m260-m05-l02",
+  "course": "math260",
+  "module": "m260-m05",
+  "title": "Stationary distributions and absorption",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m260.stationary"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "The long run",
+      "body": "A **stationary distribution** π satisfies π = πP: the chain's long-run share of time in each state.\n\nFor the machine: π_up·0.1 = π_down·0.6 → π = (6/7, 1/7): up 85.7% of the time (availability).\n\n**Absorbing** states can't be left (finished, failed). Questions: probability of ending in each, expected steps until absorption."
+    },
+    {
+      "type": "read",
+      "title": "Solving π = πP for two states",
+      "lines": [
+        {
+          "code": "from fractions import Fraction as F",
+          "explain": ""
+        },
+        {
+          "code": "a, b = F(1, 10), F(6, 10)",
+          "explain": "up→down, down→up"
+        },
+        {
+          "code": "print(b / (a + b), a / (a + b))",
+          "explain": ""
+        }
+      ],
+      "output": "6/7 1/7"
+    },
+    {
+      "type": "teach",
+      "title": "Gambler's ruin",
+      "body": "Start with $k, bet $1 at a time with win probability p, stop at $0 or $N.\n\nFair game (p = ½): P(reach N) = k/N. Slightly unfair games ruin you with near certainty over long play: the house edge compounds."
+    },
+    {
+      "type": "read",
+      "title": "Ruin probabilities",
+      "lines": [
+        {
+          "code": "def p_win(k, N, p):",
+          "explain": ""
+        },
+        {
+          "code": "    if p == 0.5:",
+          "explain": ""
+        },
+        {
+          "code": "        return k / N",
+          "explain": ""
+        },
+        {
+          "code": "    r = (1 - p) / p",
+          "explain": ""
+        },
+        {
+          "code": "    return (1 - r ** k) / (1 - r ** N)",
+          "explain": ""
+        },
+        {
+          "code": "for p in (0.5, 0.49, 0.47):",
+          "explain": ""
+        },
+        {
+          "code": "    print(p, round(p_win(50, 100, p), 4))",
+          "explain": ""
+        }
+      ],
+      "output": "0.5 0.5\n0.49 0.1192\n0.47 0.0025"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Long-run up fraction (four decimals): up→down 0.1, down→up 0.6",
+          "answer": 0.8571428571,
+          "tol": 0.0001,
+          "method": "0.6/(0.1 + 0.6)."
+        },
+        {
+          "q": "Fair-game P(reach $100 from $25)",
+          "answer": 0.25,
+          "tol": 0,
+          "method": "k/N."
+        },
+        {
+          "q": "Stationary share of state 0 for P = [[0.7, 0.3], [0.2, 0.8]]",
+          "answer": 0.4,
+          "tol": 0,
+          "method": "0.2/(0.3 + 0.2)."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "A stationary distribution satisfies...",
+          "options": [
+            "π = πP",
+            "πP = 0"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "A slightly unfair game played long enough...",
+          "options": [
+            "ruins the player almost surely",
+            "evens out"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Expected steps to finish",
+      "goal": "```\n5.713 5.714\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m260.stationary"
+      ],
+      "steps": [
+        {
+          "goal": "A 4-stage process; each step advances with probability 0.7, else repeats",
+          "why": "",
+          "hint": "",
+          "line": "import random\nrandom.seed(18)\ndef steps():\n    s, n = 0, 0\n    while s < 4:\n        n += 1\n        if random.random() < 0.7:\n            s += 1\n    return n",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+random",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Simulated mean vs exact 4/0.7",
+          "why": "",
+          "hint": "",
+          "line": "N = 100000\nprint(round(sum(steps() for _ in range(N)) / N, 3), round(4 / 0.7, 3))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "5.713 5.714"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Availability",
+      "prompt": "A server fails with probability 0.02 per hour and is repaired with probability 0.5 per hour. Print its long-run availability rounded to 5 decimals.",
+      "requirements": [
+        "Prints `0.96154`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(round(0.5 / (0.02 + 0.5), 5))\n",
+      "uses": [
+        "m260.stationary"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.96154`",
+          "expect": "0.96154"
+        }
+      ],
+      "hints": [
+        "Two-state stationary distribution."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Stationary distribution?",
+      "back": "A distribution π with π = πP: the long-run fraction of time spent in each state."
+    }
+  ]
+}

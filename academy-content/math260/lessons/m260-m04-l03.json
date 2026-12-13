@@ -1,0 +1,263 @@
+{
+  "id": "m260-m04-l03",
+  "course": "math260",
+  "module": "m260-m04",
+  "title": "Monte Carlo simulation",
+  "minutes": 22,
+  "lang": "python",
+  "teaches": [
+    "m260.monte-carlo"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Answering questions by sampling",
+      "body": "When a probability or expected value is too complicated to compute exactly, simulate the system many times and count.\n\n1. Model each uncertain input with a distribution\n2. Run the system with random draws, N times\n3. Report the estimate **with its uncertainty**: ± 1.96 × (sample σ)/√N for 95%\n\nAlways check the simulator on a case with a known answer."
+    },
+    {
+      "type": "read",
+      "title": "Project completion risk",
+      "lines": [
+        {
+          "code": "import random",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(14)",
+          "explain": ""
+        },
+        {
+          "code": "def project():",
+          "explain": ""
+        },
+        {
+          "code": "    design = random.triangular(8, 20, 10)",
+          "explain": ""
+        },
+        {
+          "code": "    build = random.triangular(15, 40, 20)",
+          "explain": ""
+        },
+        {
+          "code": "    test = random.triangular(4, 12, 6)",
+          "explain": ""
+        },
+        {
+          "code": "    return design + build + test",
+          "explain": ""
+        },
+        {
+          "code": "runs = sorted(project() for _ in range(100000))",
+          "explain": ""
+        },
+        {
+          "code": "print(round(sum(runs) / len(runs), 2), round(runs[int(0.9 * len(runs))], 2), round(sum(1 for r in runs if r > 45) / len(runs), 4))",
+          "explain": ""
+        }
+      ],
+      "output": "44.97 53.57 0.4663"
+    },
+    {
+      "type": "teach",
+      "title": "Variance reduction",
+      "body": "Monte Carlo error ~1/√N: 100× the work for 10× accuracy. Tricks reduce variance: antithetic pairs (use u and 1 − u), stratification, control variates.\n\nUse a fixed seed so results are reproducible."
+    },
+    {
+      "type": "read",
+      "title": "Antithetic sampling",
+      "lines": [
+        {
+          "code": "import random, math",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(15)",
+          "explain": ""
+        },
+        {
+          "code": "f = lambda u: math.exp(u)",
+          "explain": "∫₀¹ eᵘ du = e − 1"
+        },
+        {
+          "code": "N = 10000",
+          "explain": ""
+        },
+        {
+          "code": "plain = [f(random.random()) for _ in range(N)]",
+          "explain": ""
+        },
+        {
+          "code": "anti = []",
+          "explain": ""
+        },
+        {
+          "code": "for _ in range(N // 2):",
+          "explain": ""
+        },
+        {
+          "code": "    u = random.random()",
+          "explain": ""
+        },
+        {
+          "code": "    anti.append((f(u) + f(1 - u)) / 2)",
+          "explain": ""
+        },
+        {
+          "code": "sd = lambda xs: math.sqrt(sum((x - sum(xs) / len(xs)) ** 2 for x in xs) / len(xs))",
+          "explain": ""
+        },
+        {
+          "code": "print(round(sd(plain) / math.sqrt(N), 5), round(sd(anti) / math.sqrt(N // 2), 5))",
+          "explain": ""
+        }
+      ],
+      "output": "0.00493 0.00089"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "95% half-width: σ = 2, N = 10,000 (four decimals)",
+          "answer": 0.0392,
+          "tol": 0.0001,
+          "method": "1.96σ/√N."
+        },
+        {
+          "q": "Factor of more runs for 10× better accuracy",
+          "answer": 100.0,
+          "tol": 0,
+          "method": "√100 = 10."
+        },
+        {
+          "q": "π estimate from 7854 of 10,000 points inside a quarter circle (four decimals)",
+          "answer": 3.1416,
+          "tol": 0.0001,
+          "method": "4 × fraction."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Monte Carlo results should be reported...",
+          "options": [
+            "with an uncertainty",
+            "as exact values"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "A fixed random seed makes results...",
+          "options": [
+            "reproducible",
+            "more accurate"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Stress test with uncertainty",
+      "goal": "```\n0.00139 0.00016 0.00135\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m260.monte-carlo"
+      ],
+      "steps": [
+        {
+          "goal": "A beam fails if load exceeds strength; both uncertain",
+          "why": "",
+          "hint": "",
+          "line": "import random, math\nrandom.seed(16)\nN = 200000\nfails = sum(1 for _ in range(N) if random.gauss(50, 8) > random.gauss(80, 6))\np = fails / N",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+random,\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Failure probability with a 95% interval vs exact (margin ~ N(30, 10²))",
+          "why": "",
+          "hint": "",
+          "line": "half = 1.96 * math.sqrt(p * (1 - p) / N)\nexact = 0.5 * (1 - math.erf(3 / math.sqrt(2)))\nprint(round(p, 5), round(half, 5), round(exact, 5))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "0.00139 0.00016 0.00135"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Estimate π",
+      "prompt": "With random.seed(1), throw 1,000,000 points in the unit square and print 4 × (fraction inside the quarter circle), rounded to 3 decimals.",
+      "requirements": [
+        "Prints `3.141`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import random\nrandom.seed(1)\nN = 1000000\nprint(round(4 * sum(1 for _ in range(N) if random.random() ** 2 + random.random() ** 2 < 1) / N, 3))\n",
+      "uses": [
+        "m260.monte-carlo"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `3.141`",
+          "expect": "3.141"
+        }
+      ],
+      "hints": [
+        "Area ratio π/4."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Monte Carlo method?",
+      "back": "Estimate a quantity by simulating random scenarios many times; error shrinks like 1/√N."
+    }
+  ]
+}

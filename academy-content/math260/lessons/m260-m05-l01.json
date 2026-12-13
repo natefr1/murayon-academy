@@ -1,0 +1,259 @@
+{
+  "id": "m260-m05-l01",
+  "course": "math260",
+  "module": "m260-m05",
+  "title": "Markov chains",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m260.markov"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Memoryless transitions",
+      "body": "A **Markov chain** moves between states; the next state depends only on the current one, with transition probabilities Pᵢⱼ (rows sum to 1 in this course's convention).\n\nDistribution after n steps: πₙ = π₀Pⁿ.\n\nModels: machine up/down states, customer loyalty, weather, board games, text generation, queue lengths."
+    },
+    {
+      "type": "read",
+      "title": "Machine states",
+      "lines": [
+        {
+          "code": "P = [[0.9, 0.1], [0.6, 0.4]]",
+          "explain": "up→up, up→down; down→up, down→down"
+        },
+        {
+          "code": "pi = [1.0, 0.0]",
+          "explain": ""
+        },
+        {
+          "code": "for n in range(1, 6):",
+          "explain": ""
+        },
+        {
+          "code": "    pi = [pi[0] * P[0][0] + pi[1] * P[1][0], pi[0] * P[0][1] + pi[1] * P[1][1]]",
+          "explain": ""
+        },
+        {
+          "code": "    print(n, [round(v, 4) for v in pi])",
+          "explain": ""
+        }
+      ],
+      "output": "1 [0.9, 0.1]\n2 [0.87, 0.13]\n3 [0.861, 0.139]\n4 [0.8583, 0.1417]\n5 [0.8575, 0.1425]"
+    },
+    {
+      "type": "teach",
+      "title": "Simulating a chain",
+      "body": "Simulate by drawing the next state from the current row's probabilities. Long runs reproduce the matrix calculation, and simulations handle complications (time-varying rates, costs per state) easily."
+    },
+    {
+      "type": "read",
+      "title": "Simulated time up",
+      "lines": [
+        {
+          "code": "import random",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(17)",
+          "explain": ""
+        },
+        {
+          "code": "P = {\"up\": [(\"up\", 0.9), (\"down\", 0.1)], \"down\": [(\"up\", 0.6), (\"down\", 0.4)]}",
+          "explain": ""
+        },
+        {
+          "code": "s, up = \"up\", 0",
+          "explain": ""
+        },
+        {
+          "code": "N = 200000",
+          "explain": ""
+        },
+        {
+          "code": "for _ in range(N):",
+          "explain": ""
+        },
+        {
+          "code": "    u, acc = random.random(), 0.0",
+          "explain": ""
+        },
+        {
+          "code": "    for nxt, p in P[s]:",
+          "explain": ""
+        },
+        {
+          "code": "        acc += p",
+          "explain": ""
+        },
+        {
+          "code": "        if u < acc:",
+          "explain": ""
+        },
+        {
+          "code": "            s = nxt",
+          "explain": ""
+        },
+        {
+          "code": "            break",
+          "explain": ""
+        },
+        {
+          "code": "    up += s == \"up\"",
+          "explain": ""
+        },
+        {
+          "code": "print(round(up / N, 4))",
+          "explain": ""
+        }
+      ],
+      "output": "0.8579"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "P(up after 1 step | up now)",
+          "answer": 0.9,
+          "tol": 0,
+          "method": "Row entry."
+        },
+        {
+          "q": "P(up after 2 steps | up now)",
+          "answer": 0.87,
+          "tol": 0,
+          "method": "0.9·0.9 + 0.1·0.6."
+        },
+        {
+          "q": "Rows of a transition matrix sum to...",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "Probabilities of the next state."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "The Markov property says the future depends on...",
+          "options": [
+            "only the current state",
+            "the full history"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "After n steps the distribution is...",
+          "options": [
+            "π₀Pⁿ",
+            "π₀ + nP"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Text chain",
+      "goal": "```\nthe shaft and the gear turns the gear\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m260.markov"
+      ],
+      "steps": [
+        {
+          "goal": "Word transitions from a tiny corpus",
+          "why": "",
+          "hint": "",
+          "line": "import random\nrandom.seed(3)\nwords = \"the motor turns the shaft and the shaft turns the gear and the gear turns the wheel\".split()\nnext_words = {}\nfor a, b in zip(words, words[1:]):\n    next_words.setdefault(a, []).append(b)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+random",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Generate 8 words starting from \"the\"",
+          "why": "",
+          "hint": "",
+          "line": "w, out = \"the\", [\"the\"]\nfor _ in range(7):\n    w = random.choice(next_words.get(w, words))\n    out.append(w)\nprint(\" \".join(out))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "the shaft and the gear turns the gear"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Two-step probability",
+      "prompt": "With P = [[0.7, 0.3], [0.2, 0.8]], print P(state 1 after 2 steps | state 0 now).",
+      "requirements": [
+        "Prints `0.45`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(round(0.7 * 0.3 + 0.3 * 0.8, 10))\n",
+      "uses": [
+        "m260.markov"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.45`",
+          "expect": "0.45"
+        }
+      ],
+      "hints": [
+        "Sum over the middle state."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Markov chain?",
+      "back": "A process where the next state depends only on the current state, via a transition matrix."
+    }
+  ]
+}

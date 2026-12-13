@@ -1,0 +1,225 @@
+{
+  "id": "m260-m02-l02",
+  "course": "math260",
+  "module": "m260-m02",
+  "title": "Variance and standard deviation",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m260.variance"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "How spread out",
+      "body": "Var(X) = E[(X − μ)²] = E[X²] − μ². Standard deviation σ = √Var, in the same units as X.\n\n- Var(aX + b) = a²Var(X)\n- For **independent** X, Y: Var(X + Y) = Var(X) + Var(Y)\n\nAveraging n independent measurements divides the standard deviation by √n: why repeated measurements help, slowly."
+    },
+    {
+      "type": "read",
+      "title": "Variance of a die",
+      "lines": [
+        {
+          "code": "xs = range(1, 7)",
+          "explain": ""
+        },
+        {
+          "code": "mu = sum(xs) / 6",
+          "explain": ""
+        },
+        {
+          "code": "var = sum((x - mu) ** 2 for x in xs) / 6",
+          "explain": ""
+        },
+        {
+          "code": "print(mu, round(var, 4), round(var ** 0.5, 4))",
+          "explain": ""
+        }
+      ],
+      "output": "3.5 2.9167 1.7078"
+    },
+    {
+      "type": "teach",
+      "title": "Stacking tolerances",
+      "body": "Five parts each 20 ± 0.1 mm (σ = 0.1) stacked: worst case ±0.5, but the statistical σ is 0.1√5 ≈ 0.224. Engineers use both: worst case for safety, statistics for cost."
+    },
+    {
+      "type": "read",
+      "title": "Tolerance stack-up",
+      "lines": [
+        {
+          "code": "import math, random",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(5)",
+          "explain": ""
+        },
+        {
+          "code": "sims = [sum(random.gauss(20, 0.1) for _ in range(5)) for _ in range(100000)]",
+          "explain": ""
+        },
+        {
+          "code": "m = sum(sims) / len(sims)",
+          "explain": ""
+        },
+        {
+          "code": "print(round(math.sqrt(sum((s - m) ** 2 for s in sims) / len(sims)), 4), round(0.1 * math.sqrt(5), 4))",
+          "explain": ""
+        }
+      ],
+      "output": "0.2227 0.2236"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Variance (four decimals) of a fair die",
+          "answer": 2.9166666667,
+          "tol": 0.0001,
+          "method": "E[X²] − μ²."
+        },
+        {
+          "q": "Var(3X) if Var(X) = 2",
+          "answer": 18.0,
+          "tol": 0,
+          "method": "a²Var."
+        },
+        {
+          "q": "σ of an average of 25 measurements each with σ = 5",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "σ/√n."
+        },
+        {
+          "q": "σ (four decimals) of 5 stacked parts with σ = 0.1",
+          "answer": 0.2236067977,
+          "tol": 0.0001,
+          "method": "√5 · 0.1."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Var(X + Y) = Var X + Var Y requires...",
+          "options": [
+            "independence (uncorrelated)",
+            "nothing"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Averaging n measurements reduces σ by...",
+          "options": [
+            "√n",
+            "n"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Measurement averaging",
+      "goal": "```\n1 2.013 2.0\n4 1.006 1.0\n16 0.501 0.5\n64 0.248 0.25\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m260.variance"
+      ],
+      "steps": [
+        {
+          "goal": "Noisy readings with σ = 2 around 50",
+          "why": "",
+          "hint": "",
+          "line": "import random, math\nrandom.seed(6)\nread = lambda: random.gauss(50, 2)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+random,\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Spread of averages of n readings",
+          "why": "",
+          "hint": "",
+          "line": "for n in (1, 4, 16, 64):\n    avgs = [sum(read() for _ in range(n)) / n for _ in range(4000)]\n    m = sum(avgs) / len(avgs)\n    print(n, round(math.sqrt(sum((a - m) ** 2 for a in avgs) / len(avgs)), 3), round(2 / math.sqrt(n), 3))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "1 2.013 2.0\n4 1.006 1.0\n16 0.501 0.5\n64 0.248 0.25"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Portfolio of two",
+      "prompt": "Two independent returns with σ = 20% each, held 50/50. Print the portfolio σ in % (√(0.25·400 + 0.25·400)), rounded to 4 decimals.",
+      "requirements": [
+        "Prints `14.1421`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nprint(round(math.sqrt(0.25 * 400 + 0.25 * 400), 4))\n",
+      "uses": [
+        "m260.variance"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `14.1421`",
+          "expect": "14.1421"
+        }
+      ],
+      "hints": [
+        "Var(aX + bY) with independence."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Variance of a sum of independent variables?",
+      "back": "The sum of their variances."
+    }
+  ]
+}

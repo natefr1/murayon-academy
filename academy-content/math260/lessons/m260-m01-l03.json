@@ -1,0 +1,219 @@
+{
+  "id": "m260-m01-l03",
+  "course": "math260",
+  "module": "m260-m01",
+  "title": "Bayes' theorem",
+  "minutes": 22,
+  "lang": "python",
+  "teaches": [
+    "m260.bayes"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Reversing the condition",
+      "body": "P(A | B) = P(B | A)P(A)/P(B), with P(B) = P(B | A)P(A) + P(B | not A)P(not A).\n\nClassic trap: a test 99% accurate for a disease affecting 1 in 1000 people. A positive result means only about **9%** chance of disease: false positives from the 999 healthy people outnumber true positives.\n\nAlways start from the **base rate** (prior)."
+    },
+    {
+      "type": "read",
+      "title": "The rare-disease test",
+      "lines": [
+        {
+          "code": "prior, sens, spec = 0.001, 0.99, 0.99",
+          "explain": ""
+        },
+        {
+          "code": "p_pos = sens * prior + (1 - spec) * (1 - prior)",
+          "explain": ""
+        },
+        {
+          "code": "print(round(sens * prior / p_pos, 4))",
+          "explain": ""
+        }
+      ],
+      "output": "0.0902"
+    },
+    {
+      "type": "teach",
+      "title": "Updating repeatedly",
+      "body": "Today's posterior is tomorrow's prior. A second independent positive test raises the probability sharply.\n\nSpam filters, fault diagnosis, sensor fusion and medical decisions all chain Bayes updates."
+    },
+    {
+      "type": "read",
+      "title": "Two positive tests",
+      "lines": [
+        {
+          "code": "def update(prior, sens=0.99, spec=0.99):",
+          "explain": ""
+        },
+        {
+          "code": "    return sens * prior / (sens * prior + (1 - spec) * (1 - prior))",
+          "explain": ""
+        },
+        {
+          "code": "p = 0.001",
+          "explain": ""
+        },
+        {
+          "code": "for k in range(3):",
+          "explain": ""
+        },
+        {
+          "code": "    p = update(p)",
+          "explain": ""
+        },
+        {
+          "code": "    print(k + 1, round(p, 4))",
+          "explain": ""
+        }
+      ],
+      "output": "1 0.0902\n2 0.9075\n3 0.999"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "P(disease | positive) (four decimals): prior 0.001, sensitivity and specificity 0.99",
+          "answer": 0.0901639344,
+          "tol": 0.0001,
+          "method": "Bayes' rule."
+        },
+        {
+          "q": "P(positive) (five decimals) in that test",
+          "answer": 0.01098,
+          "tol": 1e-05,
+          "method": "Total probability."
+        },
+        {
+          "q": "Posterior (four decimals) after two positives",
+          "answer": 0.9075368917,
+          "tol": 0.001,
+          "method": "Use 0.0902 as the new prior."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "The most common Bayes mistake is ignoring...",
+          "options": [
+            "the base rate",
+            "the sensitivity"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "After an update, the posterior becomes...",
+          "options": [
+            "the next prior",
+            "irrelevant"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Fault diagnosis",
+      "goal": "```\nsensor fault 0.5448\noverheating 0.23\nnothing wrong 0.2252\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m260.bayes"
+      ],
+      "steps": [
+        {
+          "goal": "Three possible causes of an alarm with priors and likelihoods",
+          "why": "",
+          "hint": "",
+          "line": "causes = {\"sensor fault\": (0.05, 0.9), \"overheating\": (0.02, 0.95), \"nothing wrong\": (0.93, 0.02)}  # (prior, P(alarm | cause))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "causes\\s+=\\s+\\{\"sensor\\s+fault\":\\s+\\(0\\.05,\\s+0\\.9\\),\\s+\"overheating\":\\s+\\(0\\.02,\\s+0\\.95\\),\\s+\"nothing\\s+wrong\":\\s+\\(0\\.93,\\s+0\\.02\\)\\}\\s+\\s+\\#\\s+\\(prior,\\s+P\\(alarm\\s+\\|\\s+cause\\)\\)",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Posterior for each cause given the alarm",
+          "why": "",
+          "hint": "",
+          "line": "total = sum(p * l for p, l in causes.values())\nfor name, (p, l) in causes.items():\n    print(name, round(p * l / total, 4))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "sensor fault 0.5448\noverheating 0.23\nnothing wrong 0.2252"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Quality inspection",
+      "prompt": "2% of parts are bad. The inspector flags 95% of bad parts and 3% of good ones. Print P(bad | flagged), rounded to 4 decimals.",
+      "requirements": [
+        "Prints `0.3926`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(round(0.95 * 0.02 / (0.95 * 0.02 + 0.03 * 0.98), 4))\n",
+      "uses": [
+        "m260.bayes"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.3926`",
+          "expect": "0.3926"
+        }
+      ],
+      "hints": [
+        "Prior 0.02."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Bayes' theorem?",
+      "back": "P(A | B) = P(B | A)P(A)/P(B): update the prior with the likelihood of the evidence."
+    }
+  ]
+}

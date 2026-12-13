@@ -1,0 +1,225 @@
+{
+  "id": "m260-m01-l01",
+  "course": "math260",
+  "module": "m260-m01",
+  "title": "Sample spaces and counting",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m260.sample-space"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Probability as counting",
+      "body": "With equally likely outcomes, P(A) = (outcomes in A)/(total outcomes).\n\nCounting tools:\n- Multiplication rule: k₁ × k₂ × … choices\n- Permutations (order matters): n!/(n − k)!\n- Combinations (order doesn't): C(n, k) = n!/(k!(n − k)!)\n\nP(not A) = 1 − P(A). \"At least one\" problems are almost always easier through the complement."
+    },
+    {
+      "type": "read",
+      "title": "Two dice",
+      "lines": [
+        {
+          "code": "from itertools import product",
+          "explain": ""
+        },
+        {
+          "code": "outcomes = list(product(range(1, 7), repeat=2))",
+          "explain": ""
+        },
+        {
+          "code": "print(len(outcomes), sum(1 for a, b in outcomes if a + b == 7) / 36)",
+          "explain": ""
+        }
+      ],
+      "output": "36 0.16666666666666666"
+    },
+    {
+      "type": "teach",
+      "title": "The birthday problem",
+      "body": "P(some two of n people share a birthday) = 1 − (365 × 364 × … × (365 − n + 1))/365ⁿ.\n\nWith 23 people it passes 50%. Intuition fails because there are C(23, 2) = 253 pairs.\n\nSame maths: hash collisions in computing."
+    },
+    {
+      "type": "read",
+      "title": "Birthday probabilities",
+      "lines": [
+        {
+          "code": "def p_share(n):",
+          "explain": ""
+        },
+        {
+          "code": "    p = 1.0",
+          "explain": ""
+        },
+        {
+          "code": "    for k in range(n):",
+          "explain": ""
+        },
+        {
+          "code": "        p *= (365 - k) / 365",
+          "explain": ""
+        },
+        {
+          "code": "    return 1 - p",
+          "explain": ""
+        },
+        {
+          "code": "print([(n, round(p_share(n), 4)) for n in (10, 23, 50)])",
+          "explain": ""
+        }
+      ],
+      "output": "[(10, 0.1169), (23, 0.5073), (50, 0.9704)]"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "P(sum of two dice is 7)",
+          "answer": 0.1666666667,
+          "tol": 0.0001,
+          "method": "6 of 36."
+        },
+        {
+          "q": "C(10, 3)",
+          "answer": 120.0,
+          "tol": 0,
+          "method": "10·9·8/6."
+        },
+        {
+          "q": "P(at least one six in 4 rolls) (four decimals)",
+          "answer": 0.5177469136,
+          "tol": 0.0001,
+          "method": "Complement."
+        },
+        {
+          "q": "Ways to order 5 books",
+          "answer": 120.0,
+          "tol": 0,
+          "method": "5!."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "\"At least one\" problems are easiest via...",
+          "options": [
+            "the complement",
+            "listing all cases"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Combinations count...",
+          "options": [
+            "selections where order does not matter",
+            "ordered arrangements"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Card simulator",
+      "goal": "```\n0.496 0.4929\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m260.sample-space"
+      ],
+      "steps": [
+        {
+          "goal": "Deal 5-card hands at random",
+          "why": "",
+          "hint": "",
+          "line": "import random, itertools\nrandom.seed(1)\ndeck = [(r, s) for r in range(13) for s in range(4)]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+random,\\s+itertools",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Estimate P(at least one pair) vs exact",
+          "why": "",
+          "hint": "",
+          "line": "from math import comb\nN = 50000\nhits = sum(1 for _ in range(N) if len({r for r, _ in random.sample(deck, 5)}) < 5)\nexact = 1 - comb(13, 5) * 4 ** 5 / comb(52, 5)\nprint(round(hits / N, 3), round(exact, 4))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "0.496 0.4929"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Lottery odds",
+      "prompt": "Print the number of ways to choose 6 numbers from 49, and the probability of matching all six in scientific format `.3e`.",
+      "requirements": [
+        "Prints `13983816 7.151e-08`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "from math import comb\nn = comb(49, 6)\nprint(n, f\"{1 / n:.3e}\")\n",
+      "uses": [
+        "m260.sample-space"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `13983816 7.151e-08`",
+          "expect": "13983816 7.151e-08"
+        }
+      ],
+      "hints": [
+        "C(49, 6)."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "C(n, k)?",
+      "back": "n!/(k!(n − k)!): the number of ways to choose k items from n when order does not matter."
+    }
+  ]
+}

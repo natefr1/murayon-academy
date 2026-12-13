@@ -1,0 +1,219 @@
+{
+  "id": "m260-m03-l02",
+  "course": "math260",
+  "module": "m260-m03",
+  "title": "The normal distribution",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m260.normal"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "The bell curve",
+      "body": "N(μ, σ²): symmetric, density (1/(σ√(2π)))e^{−(x−μ)²/(2σ²)}.\n\n**68–95–99.7 rule**: within 1, 2, 3 standard deviations.\n\nStandardise: z = (x − μ)/σ, then use the standard normal CDF Φ(z) = ½(1 + erf(z/√2)).\n\nMeasurement errors and sums of many small effects are approximately normal (central limit theorem, next module)."
+    },
+    {
+      "type": "read",
+      "title": "Normal probabilities",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "Phi = lambda z: 0.5 * (1 + math.erf(z / math.sqrt(2)))",
+          "explain": ""
+        },
+        {
+          "code": "print([round(Phi(k) - Phi(-k), 4) for k in (1, 2, 3)])",
+          "explain": ""
+        }
+      ],
+      "output": "[0.6827, 0.9545, 0.9973]"
+    },
+    {
+      "type": "teach",
+      "title": "Process capability",
+      "body": "Shafts machined with μ = 25.00 mm, σ = 0.02 mm, spec 25.00 ± 0.05: z = 2.5 on each side, so about 1.2% out of spec.\n\nSix Sigma means the spec limits are 6σ from the mean: a few defects per million."
+    },
+    {
+      "type": "read",
+      "title": "Fraction out of spec",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "Phi = lambda z: 0.5 * (1 + math.erf(z / math.sqrt(2)))",
+          "explain": ""
+        },
+        {
+          "code": "mu, sigma, lo, hi = 25.0, 0.02, 24.95, 25.05",
+          "explain": ""
+        },
+        {
+          "code": "print(round((Phi((lo - mu) / sigma) + 1 - Phi((hi - mu) / sigma)) * 100, 3))",
+          "explain": ""
+        }
+      ],
+      "output": "1.242"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "z-score of 85 when μ = 70, σ = 10",
+          "answer": 1.5,
+          "tol": 0,
+          "method": "(x − μ)/σ."
+        },
+        {
+          "q": "% within ±2σ (one decimal)",
+          "answer": 95.4499736104,
+          "tol": 0.05,
+          "unit": "%",
+          "method": "≈ 95.4."
+        },
+        {
+          "q": "P(Z < 0) for standard normal",
+          "answer": 0.5,
+          "tol": 0,
+          "method": "Symmetry."
+        },
+        {
+          "q": "% out of spec (three decimals) at ±2.5σ",
+          "answer": 1.2419330652,
+          "tol": 0.0005,
+          "unit": "%",
+          "method": "2 × tail."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "About what % lies within 1σ?",
+          "options": [
+            "68%",
+            "95%"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Standardising means...",
+          "options": [
+            "z = (x − μ)/σ",
+            "dividing by μ"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Normal sampler",
+      "goal": "```\n[0.6815, 0.9554, 0.9973]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m260.normal"
+      ],
+      "steps": [
+        {
+          "goal": "Box-Muller: two uniforms to a normal",
+          "why": "",
+          "hint": "",
+          "line": "import math, random\nrandom.seed(6)\ndef normal():\n    u1, u2 = 1 - random.random(), random.random()\n    return math.sqrt(-2 * math.log(u1)) * math.cos(2 * math.pi * u2)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math,\\s+random",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Check the 68–95–99.7 rule",
+          "why": "",
+          "hint": "",
+          "line": "zs = [normal() for _ in range(200000)]\nprint([round(sum(1 for z in zs if abs(z) < k) / len(zs), 4) for k in (1, 2, 3)])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[0.6815, 0.9554, 0.9973]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Heights",
+      "prompt": "Heights are N(175, 7²) cm. Print the fraction taller than 190 cm, rounded to 4 decimals.",
+      "requirements": [
+        "Prints `0.0161`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nz = (190 - 175) / 7\nprint(round(0.5 * (1 - math.erf(z / math.sqrt(2))), 4))\n",
+      "uses": [
+        "m260.normal"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.0161`",
+          "expect": "0.0161"
+        }
+      ],
+      "hints": [
+        "1 − Φ(z)."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "68–95–99.7 rule?",
+      "back": "About 68%, 95%, 99.7% of a normal distribution lies within 1, 2, 3 standard deviations."
+    }
+  ]
+}

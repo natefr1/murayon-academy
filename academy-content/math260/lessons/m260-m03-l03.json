@@ -1,0 +1,239 @@
+{
+  "id": "m260-m03-l03",
+  "course": "math260",
+  "module": "m260-m03",
+  "title": "Joint distributions and covariance",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m260.joint"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Variables together",
+      "body": "**Covariance** Cov(X, Y) = E[(X − μ_X)(Y − μ_Y)]: positive when they move together.\n\n**Correlation** ρ = Cov/(σ_Xσ_Y) ∈ [−1, 1]: strength of the **linear** relationship. ρ = 0 doesn't mean independent (Y = X² has ρ = 0 with symmetric X).\n\nVar(X + Y) = Var X + Var Y + 2Cov(X, Y): diversification works when correlation is low."
+    },
+    {
+      "type": "read",
+      "title": "Correlation of two series",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "xs = [1, 2, 3, 4, 5, 6]",
+          "explain": ""
+        },
+        {
+          "code": "ys = [2.1, 3.9, 6.2, 7.8, 10.1, 12.2]",
+          "explain": ""
+        },
+        {
+          "code": "mx, my = sum(xs) / 6, sum(ys) / 6",
+          "explain": ""
+        },
+        {
+          "code": "cov = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / 6",
+          "explain": ""
+        },
+        {
+          "code": "sx = math.sqrt(sum((x - mx) ** 2 for x in xs) / 6)",
+          "explain": ""
+        },
+        {
+          "code": "sy = math.sqrt(sum((y - my) ** 2 for y in ys) / 6)",
+          "explain": ""
+        },
+        {
+          "code": "print(round(cov, 4), round(cov / (sx * sy), 5))",
+          "explain": ""
+        }
+      ],
+      "output": "5.8917 0.9991"
+    },
+    {
+      "type": "teach",
+      "title": "Zero correlation, not independent",
+      "body": "X uniform on [−1, 1], Y = X². Y is completely determined by X, yet Cov(X, Y) = E[X³] = 0. Correlation measures only straight-line dependence."
+    },
+    {
+      "type": "read",
+      "title": "A perfect but nonlinear dependence",
+      "lines": [
+        {
+          "code": "import random",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(7)",
+          "explain": ""
+        },
+        {
+          "code": "xs = [random.uniform(-1, 1) for _ in range(100000)]",
+          "explain": ""
+        },
+        {
+          "code": "ys = [x * x for x in xs]",
+          "explain": ""
+        },
+        {
+          "code": "mx, my = sum(xs) / len(xs), sum(ys) / len(ys)",
+          "explain": ""
+        },
+        {
+          "code": "print(round(sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / len(xs), 4))",
+          "explain": ""
+        }
+      ],
+      "output": "-0.0006"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Var(X + Y): Var X = 4, Var Y = 9, Cov = 3",
+          "answer": 19.0,
+          "tol": 0,
+          "method": "4 + 9 + 2·3."
+        },
+        {
+          "q": "Correlation if Cov = 6, σ_X = 2, σ_Y = 5",
+          "answer": 0.6,
+          "tol": 0,
+          "method": "6/10."
+        },
+        {
+          "q": "Var(X − Y): Var X = 4, Var Y = 9, Cov = 3",
+          "answer": 7.0,
+          "tol": 0,
+          "method": "4 + 9 − 6."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "ρ = 0 means...",
+          "options": [
+            "no linear relationship",
+            "independent"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Diversification helps most when correlation is...",
+          "options": [
+            "low or negative",
+            "close to 1"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Correlated noise",
+      "goal": "```\n0.802\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m260.joint"
+      ],
+      "steps": [
+        {
+          "goal": "Make Y = 0.8X + 0.6Z with independent standard normals X, Z",
+          "why": "",
+          "hint": "",
+          "line": "import random, math\nrandom.seed(8)\npairs = []\nfor _ in range(100000):\n    x, z = random.gauss(0, 1), random.gauss(0, 1)\n    pairs.append((x, 0.8 * x + 0.6 * z))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+random,\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Measured correlation (theory 0.8)",
+          "why": "",
+          "hint": "",
+          "line": "n = len(pairs)\nmx = sum(p[0] for p in pairs) / n\nmy = sum(p[1] for p in pairs) / n\ncov = sum((a - mx) * (b - my) for a, b in pairs) / n\nsx = math.sqrt(sum((a - mx) ** 2 for a, _ in pairs) / n)\nsy = math.sqrt(sum((b - my) ** 2 for _, b in pairs) / n)\nprint(round(cov / (sx * sy), 3))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "0.802"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Portfolio variance",
+      "prompt": "Two assets with σ = 0.2 and 0.3 and correlation −0.5, weights 0.5 each. Print the portfolio σ rounded to 4 decimals.",
+      "requirements": [
+        "Prints `0.1323`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nv = 0.25 * 0.04 + 0.25 * 0.09 + 2 * 0.25 * (-0.5) * 0.2 * 0.3\nprint(round(math.sqrt(v), 4))\n",
+      "uses": [
+        "m260.joint"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.1323`",
+          "expect": "0.1323"
+        }
+      ],
+      "hints": [
+        "w₁²σ₁² + w₂²σ₂² + 2w₁w₂ρσ₁σ₂."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Correlation?",
+      "back": "ρ = Cov(X, Y)/(σ_Xσ_Y): the strength of the linear relationship, between −1 and 1."
+    }
+  ]
+}

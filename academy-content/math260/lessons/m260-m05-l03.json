@@ -1,0 +1,223 @@
+{
+  "id": "m260-m05-l03",
+  "course": "math260",
+  "module": "m260-m05",
+  "title": "Random walks",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m260.random-walk"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Steps of ±1",
+      "body": "A simple random walk adds independent ±1 steps. After n steps: mean 0, standard deviation √n. Distance from the start grows like √n, not n.\n\nRandom walks model diffusion, stock prices (in log form), polymer shapes and search algorithms. In 1D and 2D a walk returns to the start with probability 1; in 3D it may wander off forever."
+    },
+    {
+      "type": "read",
+      "title": "Spread grows like √n",
+      "lines": [
+        {
+          "code": "import random, math",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(19)",
+          "explain": ""
+        },
+        {
+          "code": "for n in (100, 400, 1600):",
+          "explain": ""
+        },
+        {
+          "code": "    ends = [sum(random.choice((-1, 1)) for _ in range(n)) for _ in range(2000)]",
+          "explain": ""
+        },
+        {
+          "code": "    print(n, round(math.sqrt(sum(e * e for e in ends) / len(ends)), 2), round(math.sqrt(n), 2))",
+          "explain": ""
+        }
+      ],
+      "output": "100 9.89 10.0\n400 19.84 20.0\n1600 41.43 40.0"
+    },
+    {
+      "type": "teach",
+      "title": "From walks to Brownian motion",
+      "body": "Shrink the steps and speed them up: the walk becomes **Brownian motion**, the basis of diffusion (PHY210), and with drift and volatility, the geometric Brownian motion used in option pricing (MATH340)."
+    },
+    {
+      "type": "read",
+      "title": "A biased walk drifts",
+      "lines": [
+        {
+          "code": "import random",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(20)",
+          "explain": ""
+        },
+        {
+          "code": "p, n = 0.52, 10000",
+          "explain": ""
+        },
+        {
+          "code": "x = sum(1 if random.random() < p else -1 for _ in range(n))",
+          "explain": ""
+        },
+        {
+          "code": "print(x, round(n * (2 * p - 1)))",
+          "explain": "drift n(2p − 1)"
+        }
+      ],
+      "output": "290 400"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Standard deviation of a 400-step ±1 walk",
+          "answer": 20.0,
+          "tol": 0,
+          "method": "√400."
+        },
+        {
+          "q": "Expected position after 10,000 steps with p = 0.52 (up)",
+          "answer": 400.0,
+          "tol": 0,
+          "method": "n(2p − 1)."
+        },
+        {
+          "q": "Steps needed for typical distance 50",
+          "answer": 2500.0,
+          "tol": 0,
+          "method": "√n = 50."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Typical distance after n random steps grows like...",
+          "options": [
+            "√n",
+            "n"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "A 3D random walk...",
+          "options": [
+            "may never return",
+            "always returns"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "First-passage time",
+      "goal": "```\n214\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m260.random-walk"
+      ],
+      "steps": [
+        {
+          "goal": "Steps until a walk first reaches +10 (capped at 100,000)",
+          "why": "",
+          "hint": "",
+          "line": "import random\nrandom.seed(21)\ndef first_passage(target=10, cap=100000):\n    x, n = 0, 0\n    while x < target and n < cap:\n        x += random.choice((-1, 1))\n        n += 1\n    return n",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+random",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Median over 2000 walks (the mean is infinite!)",
+          "why": "",
+          "hint": "",
+          "line": "times = sorted(first_passage() for _ in range(2000))\nprint(times[1000])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "214"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Return probability",
+      "prompt": "Simulate 5000 walks of 1000 steps (random.seed(2)) and print the fraction that revisit 0 at least once after starting there, rounded to 2 decimals.",
+      "requirements": [
+        "Prints `0.98`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import random\nrandom.seed(2)\nhits = 0\nfor _ in range(5000):\n    x = 0\n    for _ in range(1000):\n        x += random.choice((-1, 1))\n        if x == 0:\n            hits += 1\n            break\nprint(round(hits / 5000, 2))\n",
+      "uses": [
+        "m260.random-walk"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.98`",
+          "expect": "0.98"
+        }
+      ],
+      "hints": [
+        "In 1D it approaches 1 with more steps."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Random walk spread?",
+      "back": "After n steps the typical distance is √n; with bias it drifts by n(2p − 1)."
+    }
+  ]
+}

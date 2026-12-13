@@ -1,0 +1,221 @@
+{
+  "id": "m260-m02-l03",
+  "course": "math260",
+  "module": "m260-m02",
+  "title": "Binomial and Poisson",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m260.binom-poisson"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Counting successes",
+      "body": "**Binomial**: n independent trials, success probability p. P(X = k) = C(n, k)pᵏ(1 − p)ⁿ⁻ᵏ. Mean np, variance np(1 − p).\n\n**Poisson**: counts of rare events in a fixed time or space with rate λ. P(X = k) = e^{−λ}λᵏ/k!. Mean and variance both λ.\n\nPoisson approximates binomial when n is large and p small (λ = np): defects, arrivals, radioactive decays, server requests per second."
+    },
+    {
+      "type": "read",
+      "title": "Defects in a batch",
+      "lines": [
+        {
+          "code": "from math import comb, exp, factorial",
+          "explain": ""
+        },
+        {
+          "code": "n, p = 500, 0.004",
+          "explain": ""
+        },
+        {
+          "code": "lam = n * p",
+          "explain": ""
+        },
+        {
+          "code": "for k in range(5):",
+          "explain": ""
+        },
+        {
+          "code": "    print(k, round(comb(n, k) * p ** k * (1 - p) ** (n - k), 4), round(exp(-lam) * lam ** k / factorial(k), 4))",
+          "explain": ""
+        }
+      ],
+      "output": "0 0.1348 0.1353\n1 0.2707 0.2707\n2 0.2712 0.2707\n3 0.1808 0.1804\n4 0.0902 0.0902"
+    },
+    {
+      "type": "teach",
+      "title": "Capacity planning",
+      "body": "A help desk gets 4 calls per hour on average. P(more than 8 in an hour) = 1 − Σ_{k≤8} Poisson(4). Size staff for the tail, not the mean."
+    },
+    {
+      "type": "read",
+      "title": "Tail probability",
+      "lines": [
+        {
+          "code": "from math import exp, factorial",
+          "explain": ""
+        },
+        {
+          "code": "lam = 4",
+          "explain": ""
+        },
+        {
+          "code": "print(round(1 - sum(exp(-lam) * lam ** k / factorial(k) for k in range(9)), 5))",
+          "explain": ""
+        }
+      ],
+      "output": "0.02136"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "P(exactly 2 heads in 4 fair flips)",
+          "answer": 0.375,
+          "tol": 0,
+          "method": "C(4, 2)/16."
+        },
+        {
+          "q": "Mean of Binomial(500, 0.004)",
+          "answer": 2.0,
+          "tol": 0,
+          "method": "np."
+        },
+        {
+          "q": "P(0 events) (four decimals) for Poisson λ = 2",
+          "answer": 0.1353352832,
+          "tol": 0.0001,
+          "method": "e^{−λ}."
+        },
+        {
+          "q": "Variance of Poisson with λ = 7",
+          "answer": 7.0,
+          "tol": 0,
+          "method": "Equals the mean."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Poisson fits...",
+          "options": [
+            "counts of rare events at a rate",
+            "continuous measurements"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Binomial variance is...",
+          "options": [
+            "np(1 − p)",
+            "np"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Queue simulator",
+      "goal": "```\n0.0213 0.0214\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m260.binom-poisson"
+      ],
+      "steps": [
+        {
+          "goal": "Simulate Poisson arrivals by exponential gaps",
+          "why": "",
+          "hint": "",
+          "line": "import random\nrandom.seed(8)\ndef arrivals_in_hour(rate=4):\n    t, n = random.expovariate(rate), 0\n    while t < 1:\n        n += 1\n        t += random.expovariate(rate)\n    return n",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+random",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Simulated P(more than 8 calls) vs exact",
+          "why": "",
+          "hint": "",
+          "line": "from math import exp, factorial\nN = 100000\nsim = sum(1 for _ in range(N) if arrivals_in_hour() > 8) / N\nexact = 1 - sum(exp(-4) * 4 ** k / factorial(k) for k in range(9))\nprint(round(sim, 4), round(exact, 4))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "0.0213 0.0214"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Quality sampling",
+      "prompt": "A batch has 5% defects. You test 20 parts. Print P(at most 1 defective), rounded to 4 decimals.",
+      "requirements": [
+        "Prints `0.7358`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "from math import comb\nprint(round(sum(comb(20, k) * 0.05 ** k * 0.95 ** (20 - k) for k in range(2)), 4))\n",
+      "uses": [
+        "m260.binom-poisson"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.7358`",
+          "expect": "0.7358"
+        }
+      ],
+      "hints": [
+        "P(0) + P(1)."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Binomial vs Poisson?",
+      "back": "Binomial counts successes in n trials; Poisson counts rare events at rate λ (the large-n, small-p limit)."
+    }
+  ]
+}

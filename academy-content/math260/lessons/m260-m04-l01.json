@@ -1,0 +1,251 @@
+{
+  "id": "m260-m04-l01",
+  "course": "math260",
+  "module": "m260-m04",
+  "title": "The law of large numbers",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "m260.lln"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Averages settle",
+      "body": "The average of n independent samples converges to the expected value as n grows. The error shrinks like σ/√n.\n\nIt is why casinos and insurers can plan: individual outcomes are random, totals are predictable.\n\nIt does **not** mean outcomes \"even out\" in the short run: after ten heads, the next flip is still 50/50 (the gambler's fallacy)."
+    },
+    {
+      "type": "read",
+      "title": "Running average of die rolls",
+      "lines": [
+        {
+          "code": "import random",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(9)",
+          "explain": ""
+        },
+        {
+          "code": "total = 0",
+          "explain": ""
+        },
+        {
+          "code": "for n in range(1, 100001):",
+          "explain": ""
+        },
+        {
+          "code": "    total += random.randint(1, 6)",
+          "explain": ""
+        },
+        {
+          "code": "    if n in (10, 100, 1000, 10000, 100000):",
+          "explain": ""
+        },
+        {
+          "code": "        print(n, round(total / n, 4))",
+          "explain": ""
+        }
+      ],
+      "output": "10 3.4\n100 3.28\n1000 3.434\n10000 3.4765\n100000 3.5059"
+    },
+    {
+      "type": "teach",
+      "title": "The gambler's fallacy",
+      "body": "Streaks don't create pressure to reverse. The law works by **swamping** early deviations with many later samples, not by correcting them."
+    },
+    {
+      "type": "read",
+      "title": "After a streak",
+      "lines": [
+        {
+          "code": "import random",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(10)",
+          "explain": ""
+        },
+        {
+          "code": "after, count, streak = 0, 0, 0",
+          "explain": ""
+        },
+        {
+          "code": "for _ in range(500000):",
+          "explain": ""
+        },
+        {
+          "code": "    h = random.random() < 0.5",
+          "explain": ""
+        },
+        {
+          "code": "    if streak >= 5:",
+          "explain": ""
+        },
+        {
+          "code": "        count += 1",
+          "explain": ""
+        },
+        {
+          "code": "        after += h",
+          "explain": ""
+        },
+        {
+          "code": "    streak = streak + 1 if h else 0",
+          "explain": ""
+        },
+        {
+          "code": "print(round(after / count, 4))",
+          "explain": "still about 0.5"
+        }
+      ],
+      "output": "0.4963"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Std. error of the mean (four decimals) of 100 die rolls (σ ≈ 1.7078)",
+          "answer": 0.17078,
+          "tol": 0.0001,
+          "method": "σ/√n."
+        },
+        {
+          "q": "Factor more samples to halve the error",
+          "answer": 4.0,
+          "tol": 0,
+          "method": "√4 = 2."
+        },
+        {
+          "q": "P(heads) after 10 heads in a row with a fair coin",
+          "answer": 0.5,
+          "tol": 0,
+          "method": "Independent."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "The law of large numbers says...",
+          "options": [
+            "averages converge to the expected value",
+            "streaks reverse"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Error of an average shrinks like...",
+          "options": [
+            "1/√n",
+            "1/n"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Insurance pool",
+      "goal": "```\n100 200.0\n10000 201.0\n1000000 197.95\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m260.lln"
+      ],
+      "steps": [
+        {
+          "goal": "Claims: 2% chance of $10,000 per policy",
+          "why": "",
+          "hint": "",
+          "line": "import random, math\nrandom.seed(11)\nclaim = lambda: 10000 if random.random() < 0.02 else 0",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+random,\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Average cost per policy for pools of different sizes",
+          "why": "",
+          "hint": "",
+          "line": "for n in (100, 10000, 1000000):\n    print(n, round(sum(claim() for _ in range(n)) / n, 2))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "100 200.0\n10000 201.0\n1000000 197.95"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Samples needed",
+      "prompt": "A measurement has σ = 4. Print how many samples make the standard error 0.1 (n = (σ/0.1)²).",
+      "requirements": [
+        "Prints `1600`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(round((4 / 0.1) ** 2))\n",
+      "uses": [
+        "m260.lln"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `1600`",
+          "expect": "1600"
+        }
+      ],
+      "hints": [
+        "Solve σ/√n = 0.1."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Gambler's fallacy?",
+      "back": "Believing past outcomes change future independent ones; averages settle by swamping, not by correcting."
+    }
+  ]
+}

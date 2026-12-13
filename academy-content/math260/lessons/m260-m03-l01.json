@@ -1,0 +1,229 @@
+{
+  "id": "m260-m03-l01",
+  "course": "math260",
+  "module": "m260-m03",
+  "title": "Continuous distributions",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m260.continuous"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Densities",
+      "body": "For a continuous X, probabilities are areas under the **density** f: P(a < X < b) = ∫ₐᵇ f(x) dx. Any single point has probability 0.\n\n- Uniform on [a, b]: f = 1/(b − a), mean (a + b)/2\n- **Exponential** with rate λ: f = λe^{−λx}, mean 1/λ. Waiting times between Poisson events; lifetimes with no wear-out (\"memoryless\")."
+    },
+    {
+      "type": "read",
+      "title": "Exponential waiting times",
+      "lines": [
+        {
+          "code": "import math, random",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(3)",
+          "explain": ""
+        },
+        {
+          "code": "lam = 0.5",
+          "explain": ""
+        },
+        {
+          "code": "waits = [random.expovariate(lam) for _ in range(100000)]",
+          "explain": ""
+        },
+        {
+          "code": "print(round(sum(waits) / len(waits), 3), round(sum(1 for w in waits if w > 4) / len(waits), 4), round(math.exp(-lam * 4), 4))",
+          "explain": ""
+        }
+      ],
+      "output": "1.987 0.1339 0.1353"
+    },
+    {
+      "type": "teach",
+      "title": "The CDF",
+      "body": "F(x) = P(X ≤ x). For the exponential, F(x) = 1 − e^{−λx}. Inverting the CDF turns uniform random numbers into any distribution (inverse transform sampling): x = −ln(1 − u)/λ."
+    },
+    {
+      "type": "read",
+      "title": "Inverse transform sampling",
+      "lines": [
+        {
+          "code": "import math, random",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(4)",
+          "explain": ""
+        },
+        {
+          "code": "lam = 2.0",
+          "explain": ""
+        },
+        {
+          "code": "xs = [-math.log(1 - random.random()) / lam for _ in range(100000)]",
+          "explain": ""
+        },
+        {
+          "code": "print(round(sum(xs) / len(xs), 4), 1 / lam)",
+          "explain": ""
+        }
+      ],
+      "output": "0.5005 0.5"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Mean of an exponential with λ = 0.5",
+          "answer": 2.0,
+          "tol": 0,
+          "method": "1/λ."
+        },
+        {
+          "q": "P(X > 4) (four decimals) for exponential λ = 0.5",
+          "answer": 0.1353352832,
+          "tol": 0.0001,
+          "method": "e^{−λx}."
+        },
+        {
+          "q": "Mean of uniform on [2, 10]",
+          "answer": 6.0,
+          "tol": 0,
+          "method": "(a + b)/2."
+        },
+        {
+          "q": "P(X < 3) for uniform on [0, 12]",
+          "answer": 0.25,
+          "tol": 0,
+          "method": "3/12."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "For a continuous variable, P(X = exactly 2) is...",
+          "options": [
+            "0",
+            "f(2)"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Exponential lifetimes are...",
+          "options": [
+            "memoryless",
+            "always increasing in risk"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Component life test",
+      "goal": "```\n0.605 0.604\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m260.continuous"
+      ],
+      "steps": [
+        {
+          "goal": "Simulate lifetimes with mean 1000 h",
+          "why": "",
+          "hint": "",
+          "line": "import random\nrandom.seed(5)\nlives = [random.expovariate(1 / 1000) for _ in range(100000)]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+random",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Memorylessness: P(survive 500 more | survived 1000) vs P(survive 500)",
+          "why": "",
+          "hint": "",
+          "line": "old = [l for l in lives if l > 1000]\nprint(round(sum(1 for l in old if l > 1500) / len(old), 3), round(sum(1 for l in lives if l > 500) / len(lives), 3))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "0.605 0.604"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Median lifetime",
+      "prompt": "For an exponential with mean 1000 h, print the median (ln 2 × mean), rounded to 2 decimals.",
+      "requirements": [
+        "Prints `693.15`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nprint(round(math.log(2) * 1000, 2))\n",
+      "uses": [
+        "m260.continuous"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `693.15`",
+          "expect": "693.15"
+        }
+      ],
+      "hints": [
+        "Solve 1 − e^{−λx} = ½."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do densities give probabilities?",
+      "back": "As areas: P(a < X < b) = ∫ₐᵇ f(x) dx."
+    }
+  ]
+}

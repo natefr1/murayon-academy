@@ -1,0 +1,209 @@
+{
+  "id": "m260-m01-l02",
+  "course": "math260",
+  "module": "m260-m01",
+  "title": "Conditional probability",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m260.conditional"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Updating on information",
+      "body": "P(A | B) = P(A and B)/P(B): the probability of A among outcomes where B happened.\n\n**Independent** events: P(A and B) = P(A)P(B), equivalently P(A | B) = P(A). Coin flips are independent; drawing cards without replacement is not.\n\nMultiplication rule: P(A and B) = P(A)P(B | A)."
+    },
+    {
+      "type": "read",
+      "title": "Drawing without replacement",
+      "lines": [
+        {
+          "code": "from fractions import Fraction as F",
+          "explain": ""
+        },
+        {
+          "code": "p_two_aces = F(4, 52) * F(3, 51)",
+          "explain": ""
+        },
+        {
+          "code": "print(p_two_aces, float(p_two_aces))",
+          "explain": ""
+        }
+      ],
+      "output": "1/221 0.004524886877828055"
+    },
+    {
+      "type": "teach",
+      "title": "System reliability",
+      "body": "Components in **series** all must work: P = p₁p₂…; in **parallel** (redundancy) the system fails only if all fail: P = 1 − (1 − p₁)(1 − p₂)…\n\nAssuming independence matters: two pumps sharing one power supply are not independent."
+    },
+    {
+      "type": "read",
+      "title": "Redundancy pays",
+      "lines": [
+        {
+          "code": "p = 0.95",
+          "explain": ""
+        },
+        {
+          "code": "print(round(p ** 3, 4), round(1 - (1 - p) ** 2, 4), round((1 - (1 - p) ** 2) ** 3, 4))",
+          "explain": "3 in series, a pair, 3 redundant pairs in series"
+        }
+      ],
+      "output": "0.8574 0.9975 0.9925"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "P(two aces without replacement) (five decimals)",
+          "answer": 0.0045248869,
+          "tol": 1e-05,
+          "method": "(4/52)(3/51)."
+        },
+        {
+          "q": "Series reliability of three 0.95 parts (four decimals)",
+          "answer": 0.857375,
+          "tol": 0.0001,
+          "method": "Multiply."
+        },
+        {
+          "q": "Parallel reliability of two 0.95 parts",
+          "answer": 0.9975,
+          "tol": 0,
+          "method": "1 − 0.05²."
+        },
+        {
+          "q": "P(A | B) if P(A and B) = 0.12 and P(B) = 0.3",
+          "answer": 0.4,
+          "tol": 0,
+          "method": "Divide."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Independence means...",
+          "options": [
+            "P(A | B) = P(A)",
+            "P(A and B) = 0"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Redundant parts in parallel...",
+          "options": [
+            "raise reliability",
+            "lower reliability"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Reliability simulator",
+      "goal": "```\n0.9655 0.9653\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m260.conditional"
+      ],
+      "steps": [
+        {
+          "goal": "Monte Carlo of a system: (A or B) and C",
+          "why": "",
+          "hint": "",
+          "line": "import random\nrandom.seed(2)\npA, pB, pC = 0.9, 0.85, 0.98\nN = 200000\nok = sum(1 for _ in range(N) if (random.random() < pA or random.random() < pB) and random.random() < pC)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+random",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Simulated vs exact",
+          "why": "",
+          "hint": "",
+          "line": "print(round(ok / N, 4), round((1 - (1 - pA) * (1 - pB)) * pC, 4))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "0.9655 0.9653"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Table probability",
+      "prompt": "Of 200 parts, 30 are from line A, and 6 of those are defective. Print P(defective | line A).",
+      "requirements": [
+        "Prints `0.2`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(6 / 30)\n",
+      "uses": [
+        "m260.conditional"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.2`",
+          "expect": "0.2"
+        }
+      ],
+      "hints": [
+        "Restrict to line A."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Conditional probability?",
+      "back": "P(A | B) = P(A and B)/P(B): probability of A once B is known."
+    }
+  ]
+}
