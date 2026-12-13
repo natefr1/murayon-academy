@@ -1,0 +1,235 @@
+{
+  "id": "m240-m04-l03",
+  "course": "math240",
+  "module": "m240-m04",
+  "title": "Markov chains and power iteration",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m240.power-iter"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Repeated multiplication finds the dominant eigenvector",
+      "body": "Multiply any starting vector by A again and again (normalising each time): it lines up with the eigenvector of the **largest |λ|**. That's **power iteration**.\n\nConvergence rate depends on |λ₂/λ₁|: the bigger the gap, the faster."
+    },
+    {
+      "type": "read",
+      "title": "Power iteration",
+      "lines": [
+        {
+          "code": "A = [[2, 1], [1, 3]]",
+          "explain": ""
+        },
+        {
+          "code": "v = [1.0, 0.0]",
+          "explain": ""
+        },
+        {
+          "code": "for _ in range(50):",
+          "explain": ""
+        },
+        {
+          "code": "    w = [A[0][0] * v[0] + A[0][1] * v[1], A[1][0] * v[0] + A[1][1] * v[1]]",
+          "explain": ""
+        },
+        {
+          "code": "    n = max(abs(x) for x in w)",
+          "explain": ""
+        },
+        {
+          "code": "    v = [x / n for x in w]",
+          "explain": ""
+        },
+        {
+          "code": "lam = (A[1][0] * v[0] + A[1][1] * v[1]) / v[1]",
+          "explain": ""
+        },
+        {
+          "code": "print([round(x, 6) for x in v], round(lam, 6))",
+          "explain": "λ = (5 + √5)/2"
+        }
+      ],
+      "output": "[0.618034, 1.0] 3.618034"
+    },
+    {
+      "type": "teach",
+      "title": "Markov chains",
+      "body": "A Markov chain moves between states with fixed probabilities: a column-stochastic matrix (columns sum to 1). The long-run distribution is the eigenvector with λ = 1.\n\nWeather: sunny → sunny 0.8, sunny → rainy 0.2; rainy → sunny 0.4, rainy → rainy 0.6. Long run: 2/3 sunny.\n\nPageRank is the same idea over the web's link graph."
+    },
+    {
+      "type": "read",
+      "title": "Long-run weather",
+      "lines": [
+        {
+          "code": "P = [[0.8, 0.4], [0.2, 0.6]]",
+          "explain": "columns: from sunny, from rainy"
+        },
+        {
+          "code": "x = [1.0, 0.0]",
+          "explain": ""
+        },
+        {
+          "code": "for _ in range(100):",
+          "explain": ""
+        },
+        {
+          "code": "    x = [P[0][0] * x[0] + P[0][1] * x[1], P[1][0] * x[0] + P[1][1] * x[1]]",
+          "explain": ""
+        },
+        {
+          "code": "print([round(v, 6) for v in x])",
+          "explain": ""
+        }
+      ],
+      "output": "[0.666667, 0.333333]"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Long-run sunny share in the weather chain",
+          "answer": 0.6666666667,
+          "tol": 0.0001,
+          "method": "Solve π = Pπ."
+        },
+        {
+          "q": "Dominant eigenvalue of [[2, 1], [1, 3]] (six decimals)",
+          "answer": 3.6180339887,
+          "tol": 1e-06,
+          "method": "Power iteration."
+        },
+        {
+          "q": "Columns of a stochastic matrix sum to...",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "Probabilities out of each state total 1."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Power iteration converges to the eigenvector of...",
+          "options": [
+            "the largest |λ|",
+            "the smallest |λ|"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "A Markov chain's long-run distribution has eigenvalue...",
+          "options": [
+            "1",
+            "0"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Tiny PageRank",
+      "goal": "```\n[0.3725, 0.1958, 0.3941, 0.0375]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m240.power-iter"
+      ],
+      "steps": [
+        {
+          "goal": "Links among 4 pages and the damped matrix",
+          "why": "",
+          "hint": "",
+          "line": "links = {0: [1, 2], 1: [2], 2: [0], 3: [2]}\nn, d = 4, 0.85\nr = [1 / n] * n",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "links\\s+=\\s+\\{0:\\s+\\[1,\\s+2\\],\\s+1:\\s+\\[2\\],\\s+2:\\s+\\[0\\],\\s+3:\\s+\\[2\\]\\}",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Iterate to the ranking",
+          "why": "",
+          "hint": "",
+          "line": "for _ in range(100):\n    new = [(1 - d) / n] * n\n    for src, outs in links.items():\n        for dst in outs:\n            new[dst] += d * r[src] / len(outs)\n    r = new\nprint([round(v, 4) for v in r])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[0.3725, 0.1958, 0.3941, 0.0375]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Customer churn",
+      "prompt": "Each month 90% of subscribers stay and 30% of non-subscribers join. Iterate 200 times from (0.5, 0.5) and print the long-run subscriber share rounded to 4 decimals.",
+      "requirements": [
+        "Prints `0.75`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "x = [0.5, 0.5]\nfor _ in range(200):\n    x = [0.9 * x[0] + 0.3 * x[1], 0.1 * x[0] + 0.7 * x[1]]\nprint(round(x[0], 4))\n",
+      "uses": [
+        "m240.power-iter"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.75`",
+          "expect": "0.75"
+        }
+      ],
+      "hints": [
+        "Columns: from subscriber, from non-subscriber."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Power iteration?",
+      "back": "Repeatedly multiply and normalise; the vector converges to the dominant eigenvector."
+    }
+  ]
+}

@@ -1,0 +1,218 @@
+{
+  "id": "p200-m04-l02",
+  "course": "phy200",
+  "module": "p200-m04",
+  "title": "Motors and generators",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "p200.motor-gen"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Two directions of one machine",
+      "body": "**Motor**: current in a coil in a magnetic field → torque (F = ILB on each side).\n\n**Generator**: turning a coil in a field → EMF (Faraday).\n\nA spinning motor also generates a **back-EMF** proportional to speed (ε = kω). That's why a stalled motor draws huge current, and why the current falls as it speeds up."
+    },
+    {
+      "type": "read",
+      "title": "DC motor current vs speed",
+      "lines": [
+        {
+          "code": "V, R, k = 12.0, 0.5, 0.02",
+          "explain": "supply, winding resistance, V per rad/s"
+        },
+        {
+          "code": "for w in (0, 200, 400, 550):",
+          "explain": ""
+        },
+        {
+          "code": "    I = (V - k * w) / R",
+          "explain": ""
+        },
+        {
+          "code": "    print(w, round(I, 2), round(k * I, 4))",
+          "explain": "current and torque (τ = kI)"
+        }
+      ],
+      "output": "0 24.0 0.48\n200 16.0 0.32\n400 8.0 0.16\n550 2.0 0.04"
+    },
+    {
+      "type": "teach",
+      "title": "Efficiency of a motor",
+      "body": "Electrical power in = VI. Mechanical out = τω. Losses: I²R in the windings, friction, iron losses.\n\nDC motor maximum power occurs at half the no-load speed; maximum efficiency at a higher speed."
+    },
+    {
+      "type": "read",
+      "title": "Motor efficiency curve",
+      "lines": [
+        {
+          "code": "V, R, k = 12.0, 0.5, 0.02",
+          "explain": ""
+        },
+        {
+          "code": "for w in (100, 300, 450, 550):",
+          "explain": ""
+        },
+        {
+          "code": "    I = (V - k * w) / R",
+          "explain": ""
+        },
+        {
+          "code": "    print(w, round(k * I * w / (V * I), 3))",
+          "explain": "friction ignored"
+        }
+      ],
+      "output": "100 0.167\n300 0.5\n450 0.75\n550 0.917"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Stall current: 12 V, 0.5 Ω",
+          "answer": 24.0,
+          "tol": 0,
+          "unit": "A",
+          "method": "V/R with no back-EMF."
+        },
+        {
+          "q": "No-load speed when k = 0.02 V·s/rad at 12 V",
+          "answer": 600.0,
+          "tol": 0,
+          "unit": "rad/s",
+          "method": "V/k."
+        },
+        {
+          "q": "Torque at 10 A with k = 0.02",
+          "answer": 0.2,
+          "tol": 0,
+          "unit": "N·m",
+          "method": "τ = kI."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Back-EMF grows with...",
+          "options": [
+            "speed",
+            "load"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "A stalled motor draws...",
+          "options": [
+            "maximum current",
+            "no current"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Motor spin-up",
+      "goal": "```\n592.59 0.3698\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "p200.motor-gen"
+      ],
+      "steps": [
+        {
+          "goal": "Motor with inertia J driving a load",
+          "why": "",
+          "hint": "",
+          "line": "V, R, k, J, b = 12.0, 0.5, 0.02, 1e-4, 1e-5\nw, t, dt = 0.0, 0.0, 1e-5",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "V,\\s+R,\\s+k,\\s+J,\\s+b\\s+=\\s+12\\.0,\\s+0\\.5,\\s+0\\.02,\\s+1e\\-4,\\s+1e\\-5",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Time to reach 95% of steady speed",
+          "why": "",
+          "hint": "",
+          "line": "w_ss = V * k / (k * k + R * b)\nwhile w < 0.95 * w_ss:\n    I = (V - k * w) / R\n    w += (k * I - b * w) / J * dt\n    t += dt\nprint(round(w_ss, 2), round(t, 4))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "592.59 0.3698"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Mechanical power",
+      "prompt": "Print the mechanical power (W) of the motor at ω = 300 rad/s (V = 12, R = 0.5, k = 0.02): P = kIω.",
+      "requirements": [
+        "Prints `72.0`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "I = (12 - 0.02 * 300) / 0.5\nprint(round(0.02 * I * 300, 2))\n",
+      "uses": [
+        "p200.motor-gen"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `72.0`",
+          "expect": "72.0"
+        }
+      ],
+      "hints": [
+        "I = (V − kω)/R."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why does a motor draw less current as it speeds up?",
+      "back": "Back-EMF kω rises with speed, reducing the voltage driving current through the windings."
+    }
+  ]
+}

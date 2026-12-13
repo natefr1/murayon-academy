@@ -1,0 +1,231 @@
+{
+  "id": "p210-m03-l03",
+  "course": "phy210",
+  "module": "p210-m03",
+  "title": "Kinetic theory",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "p210.kinetic"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Molecules explain the gas law",
+      "body": "Pressure is molecules hitting walls. Average kinetic energy per molecule: ½m⟨v²⟩ = (3/2)k_BT, k_B = 1.381 × 10⁻²³ J/K.\n\nRMS speed v_rms = √(3RT/M) (M in kg/mol). Nitrogen at room temperature: ~515 m/s, faster than sound.\n\nLighter molecules move faster at the same temperature: why hydrogen and helium escape Earth's atmosphere."
+    },
+    {
+      "type": "read",
+      "title": "Molecular speeds",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "R, T = 8.314, 293.15",
+          "explain": ""
+        },
+        {
+          "code": "for gas, M in [(\"H2\", 0.002), (\"He\", 0.004), (\"N2\", 0.028), (\"CO2\", 0.044)]:",
+          "explain": ""
+        },
+        {
+          "code": "    print(gas, round(math.sqrt(3 * R * T / M)))",
+          "explain": ""
+        }
+      ],
+      "output": "H2 1912\nHe 1352\nN2 511\nCO2 408"
+    },
+    {
+      "type": "teach",
+      "title": "Simulating molecules",
+      "body": "A random walk of molecules reproduces diffusion: the spread grows like √t. That square root is why diffusion is fast over a cell but painfully slow across a room (which is why rooms mix by convection)."
+    },
+    {
+      "type": "read",
+      "title": "Random walk spread",
+      "lines": [
+        {
+          "code": "import random, math",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(4)",
+          "explain": ""
+        },
+        {
+          "code": "for steps in (100, 400, 1600):",
+          "explain": ""
+        },
+        {
+          "code": "    ds = []",
+          "explain": ""
+        },
+        {
+          "code": "    for _ in range(500):",
+          "explain": ""
+        },
+        {
+          "code": "        x = sum(random.choice((-1, 1)) for _ in range(steps))",
+          "explain": ""
+        },
+        {
+          "code": "        ds.append(x * x)",
+          "explain": ""
+        },
+        {
+          "code": "    print(steps, round(math.sqrt(sum(ds) / len(ds)), 1))",
+          "explain": "≈ √steps"
+        }
+      ],
+      "output": "100 9.9\n400 20.0\n1600 40.6"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "v_rms of N₂ at 293.15 K (m/s, nearest whole)",
+          "answer": 511.0,
+          "tol": 0,
+          "method": "√(3RT/M)."
+        },
+        {
+          "q": "Average KE per molecule (scientific: ×10⁻²¹ J, three decimals) at 300 K",
+          "answer": 6.2145,
+          "tol": 0.0005,
+          "method": "(3/2)k_BT."
+        },
+        {
+          "q": "Factor speed rises when kelvin temperature quadruples",
+          "answer": 2.0,
+          "tol": 0,
+          "method": "√4."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "At the same temperature, lighter molecules...",
+          "options": [
+            "move faster",
+            "move slower"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Diffusion distance grows like...",
+          "options": [
+            "√t",
+            "t"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Speed distribution sampler",
+      "goal": "```\n477 518 517\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "p210.kinetic"
+      ],
+      "steps": [
+        {
+          "goal": "Sample molecular velocities: each component normal with variance kT/m",
+          "why": "",
+          "hint": "",
+          "line": "import random, math\nrandom.seed(1)\nk, T, m = 1.381e-23, 300.0, 4.65e-26  # N2 molecule\ns = math.sqrt(k * T / m)\nspeeds = [math.sqrt(sum(random.gauss(0, s) ** 2 for _ in range(3))) for _ in range(20000)]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+random,\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Mean and RMS speed vs theory",
+          "why": "",
+          "hint": "",
+          "line": "print(round(sum(speeds) / len(speeds)), round(math.sqrt(sum(v * v for v in speeds) / len(speeds))), round(math.sqrt(3 * k * T / m)))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "477 518 517"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Helium speed",
+      "prompt": "Print the RMS speed of helium (M = 0.004 kg/mol) at 300 K, rounded to the nearest m/s.",
+      "requirements": [
+        "Prints `1368`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nprint(round(math.sqrt(3 * 8.314 * 300 / 0.004)))\n",
+      "uses": [
+        "p210.kinetic"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `1368`",
+          "expect": "1368"
+        }
+      ],
+      "hints": [
+        "√(3RT/M)."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is temperature in kinetic theory?",
+      "back": "A measure of average molecular kinetic energy: ½m⟨v²⟩ = (3/2)k_BT."
+    }
+  ]
+}

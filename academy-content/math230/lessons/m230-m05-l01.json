@@ -1,0 +1,245 @@
+{
+  "id": "m230-m05-l01",
+  "course": "math230",
+  "module": "m230-m05",
+  "title": "Divergence and curl",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m230.div-curl"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Sources and swirls",
+      "body": "For F = (P, Q, R):\n\n- **div F** = ∇·F = P_x + Q_y + R_z: net outflow per unit volume (sources positive, sinks negative)\n- **curl F** = ∇×F: local rotation; in 2D, the scalar Q_x − P_y\n\n(x, y) has divergence 2 (spreading out), curl 0. (−y, x) has divergence 0, curl 2 (pure rotation)."
+    },
+    {
+      "type": "read",
+      "title": "Divergence and curl numerically",
+      "lines": [
+        {
+          "code": "h = 1e-6",
+          "explain": ""
+        },
+        {
+          "code": "def div_curl(P, Q, x, y):",
+          "explain": ""
+        },
+        {
+          "code": "    div = (P(x + h, y) - P(x - h, y)) / (2 * h) + (Q(x, y + h) - Q(x, y - h)) / (2 * h)",
+          "explain": ""
+        },
+        {
+          "code": "    curl = (Q(x + h, y) - Q(x - h, y)) / (2 * h) - (P(x, y + h) - P(x, y - h)) / (2 * h)",
+          "explain": ""
+        },
+        {
+          "code": "    return round(div, 6), round(curl, 6)",
+          "explain": ""
+        },
+        {
+          "code": "print(div_curl(lambda x, y: x, lambda x, y: y, 0.5, 0.5))",
+          "explain": ""
+        },
+        {
+          "code": "print(div_curl(lambda x, y: -y, lambda x, y: x, 0.5, 0.5))",
+          "explain": ""
+        }
+      ],
+      "output": "(2.0, 0.0)\n(0.0, 2.0)"
+    },
+    {
+      "type": "teach",
+      "title": "In physics",
+      "body": "- Incompressible fluid: div v = 0\n- Gauss's law: div E = ρ/ε₀ (charges are sources of electric field)\n- No magnetic monopoles: div B = 0\n- Curl of a gradient is always 0; divergence of a curl is always 0\n\nMaxwell's equations are written entirely in divergence and curl."
+    },
+    {
+      "type": "read",
+      "title": "Curl of a gradient vanishes",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "phi = lambda x, y: math.sin(x) * y * y",
+          "explain": ""
+        },
+        {
+          "code": "h = 1e-4",
+          "explain": ""
+        },
+        {
+          "code": "P = lambda x, y: (phi(x + h, y) - phi(x - h, y)) / (2 * h)",
+          "explain": ""
+        },
+        {
+          "code": "Q = lambda x, y: (phi(x, y + h) - phi(x, y - h)) / (2 * h)",
+          "explain": ""
+        },
+        {
+          "code": "x, y = 0.8, 1.1",
+          "explain": ""
+        },
+        {
+          "code": "print(round((Q(x + h, y) - Q(x - h, y)) / (2 * h) - (P(x, y + h) - P(x, y - h)) / (2 * h), 5))",
+          "explain": ""
+        }
+      ],
+      "output": "0.0"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "div (x, y)",
+          "answer": 2.0,
+          "tol": 0,
+          "method": "1 + 1."
+        },
+        {
+          "q": "2D curl of (−y, x)",
+          "answer": 2.0,
+          "tol": 0,
+          "method": "1 − (−1)."
+        },
+        {
+          "q": "div (x², y², z²) at (1, 2, 3)",
+          "answer": 12.0,
+          "tol": 0,
+          "method": "2x + 2y + 2z."
+        },
+        {
+          "q": "Divergence of the velocity of an incompressible fluid",
+          "answer": 0.0,
+          "tol": 0,
+          "method": "No net outflow anywhere."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Positive divergence means...",
+          "options": [
+            "a source (net outflow)",
+            "rotation"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "curl(∇φ) is always...",
+          "options": [
+            "0",
+            "1"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Field analyser",
+      "goal": "```\n(0, 0) (0.0, 2.0)\n(1, 1) (4.0, 2.0)\n(2, -1) (2.0, 2.0)\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m230.div-curl"
+      ],
+      "steps": [
+        {
+          "goal": "Divergence and curl on a grid",
+          "why": "",
+          "hint": "",
+          "line": "h = 1e-6\nP = lambda x, y: x * x - y\nQ = lambda x, y: x + y * y\ndef dc(x, y):\n    d = (P(x + h, y) - P(x - h, y) + Q(x, y + h) - Q(x, y - h)) / (2 * h)\n    c = (Q(x + h, y) - Q(x - h, y) - P(x, y + h) + P(x, y - h)) / (2 * h)\n    return round(d, 4), round(c, 4)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "h\\s+=\\s+1e\\-6",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Print at three points",
+          "why": "",
+          "hint": "",
+          "line": "for p in [(0, 0), (1, 1), (2, -1)]:\n    print(p, dc(*p))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "(0, 0) (0.0, 2.0)\n(1, 1) (4.0, 2.0)\n(2, -1) (2.0, 2.0)"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Divergence",
+      "prompt": "Print div F at (1, 2) for F = (3x²y, xy²) (exact: 6xy + 2xy).",
+      "requirements": [
+        "Prints `16`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "x, y = 1, 2\nprint(6 * x * y + 2 * x * y)\n",
+      "uses": [
+        "m230.div-curl"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `16`",
+          "expect": "16"
+        }
+      ],
+      "hints": [
+        "P_x + Q_y."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Divergence vs curl?",
+      "back": "Divergence measures outflow (sources); curl measures rotation."
+    }
+  ]
+}

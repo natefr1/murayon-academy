@@ -1,0 +1,247 @@
+{
+  "id": "m240-m05-l02",
+  "course": "math240",
+  "module": "m240-m05",
+  "title": "Least squares with matrices",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m240.lstsq"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Overdetermined systems",
+      "body": "More equations than unknowns (data points vs parameters) usually has no exact solution. Find x minimising |Ax − b|².\n\nThe residual must be perpendicular to the column space: Aᵀ(Ax − b) = 0, the **normal equations**:\n\n**AᵀAx = Aᵀb**.\n\nFit any model linear in its parameters: lines, polynomials, sums of sines."
+    },
+    {
+      "type": "read",
+      "title": "Fitting a parabola",
+      "lines": [
+        {
+          "code": "xs = [0, 1, 2, 3, 4]",
+          "explain": ""
+        },
+        {
+          "code": "ys = [1.1, 1.9, 5.2, 9.8, 17.1]",
+          "explain": ""
+        },
+        {
+          "code": "A = [[1, x, x * x] for x in xs]",
+          "explain": ""
+        },
+        {
+          "code": "AtA = [[sum(A[k][i] * A[k][j] for k in range(5)) for j in range(3)] for i in range(3)]",
+          "explain": ""
+        },
+        {
+          "code": "Atb = [sum(A[k][i] * ys[k] for k in range(5)) for i in range(3)]",
+          "explain": ""
+        },
+        {
+          "code": "M = [AtA[i] + [Atb[i]] for i in range(3)]",
+          "explain": ""
+        },
+        {
+          "code": "for c in range(3):",
+          "explain": ""
+        },
+        {
+          "code": "    for r in range(c + 1, 3):",
+          "explain": ""
+        },
+        {
+          "code": "        f = M[r][c] / M[c][c]",
+          "explain": ""
+        },
+        {
+          "code": "        M[r] = [M[r][k] - f * M[c][k] for k in range(4)]",
+          "explain": ""
+        },
+        {
+          "code": "x = [0.0] * 3",
+          "explain": ""
+        },
+        {
+          "code": "for r in (2, 1, 0):",
+          "explain": ""
+        },
+        {
+          "code": "    x[r] = (M[r][3] - sum(M[r][k] * x[k] for k in range(r + 1, 3))) / M[r][r]",
+          "explain": ""
+        },
+        {
+          "code": "print([round(v, 4) for v in x])",
+          "explain": ""
+        }
+      ],
+      "output": "[1.0829, -0.0957, 1.0214]"
+    },
+    {
+      "type": "teach",
+      "title": "Conditioning",
+      "body": "AᵀA squares the condition number: nearly dependent columns make the normal equations unstable. Robust software uses QR or the SVD instead.\n\nCentring and scaling inputs (x − mean) helps a lot."
+    },
+    {
+      "type": "read",
+      "title": "Prediction from the fit",
+      "lines": [
+        {
+          "code": "c = [1.0829, -0.0957, 1.0214]",
+          "explain": "the fitted a, b, c from above, rounded"
+        },
+        {
+          "code": "print(round(c[0] + c[1] * 5 + c[2] * 25, 3))",
+          "explain": "extrapolating to x = 5: use with caution"
+        }
+      ],
+      "output": "26.139"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Normal equations: AᵀA for A = [[1, 0], [1, 1], [1, 2]], entry (1,2)",
+          "answer": 3.0,
+          "tol": 0,
+          "method": "Σx = 0 + 1 + 2."
+        },
+        {
+          "q": "Least-squares slope through (0, 0), (1, 1), (2, 3)",
+          "answer": 1.5,
+          "tol": 0,
+          "method": "m = (nΣxy − ΣxΣy)/(nΣx² − (Σx)²) = (21 − 12)/6."
+        },
+        {
+          "q": "Number of unknowns fitting a + bx + cx²",
+          "answer": 3.0,
+          "tol": 0,
+          "method": "a, b and c."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "The least-squares residual is perpendicular to...",
+          "options": [
+            "the column space of A",
+            "b"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "AᵀA can be unstable because...",
+          "options": [
+            "it squares the condition number",
+            "it is not square"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Sinusoid fit",
+      "goal": "```\n2.04 -0.98\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m240.lstsq"
+      ],
+      "steps": [
+        {
+          "goal": "Fit y = a·sin t + b·cos t to noisy samples",
+          "why": "",
+          "hint": "",
+          "line": "import math, random\nrandom.seed(3)\nts = [k * 0.2 for k in range(60)]\nys = [2.0 * math.sin(t) - 1.0 * math.cos(t) + random.gauss(0, 0.1) for t in ts]\nS = [math.sin(t) for t in ts]\nC = [math.cos(t) for t in ts]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math,\\s+random",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Solve the 2×2 normal equations",
+          "why": "",
+          "hint": "",
+          "line": "ss, sc, cc = sum(s * s for s in S), sum(s * c for s, c in zip(S, C)), sum(c * c for c in C)\nsy, cy = sum(s * y for s, y in zip(S, ys)), sum(c * y for c, y in zip(C, ys))\ndet = ss * cc - sc * sc\nprint(round((sy * cc - sc * cy) / det, 2), round((ss * cy - sc * sy) / det, 2))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "2.04 -0.98"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Line fit",
+      "prompt": "Fit y = a + bx to (1, 2), (2, 2.9), (3, 4.2), (4, 4.8) by least squares. Print a and b rounded to 3 decimals.",
+      "requirements": [
+        "Prints `1.05 0.97`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "xs, ys = [1, 2, 3, 4], [2, 2.9, 4.2, 4.8]\nn = 4\nsx, sy = sum(xs), sum(ys)\nsxy, sxx = sum(x * y for x, y in zip(xs, ys)), sum(x * x for x in xs)\nb = (n * sxy - sx * sy) / (n * sxx - sx * sx)\na = (sy - b * sx) / n\nprint(round(a, 3), round(b, 3))\n",
+      "uses": [
+        "m240.lstsq"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `1.05 0.97`",
+          "expect": "1.05 0.97"
+        }
+      ],
+      "hints": [
+        "Normal equations for a line."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Normal equations?",
+      "back": "AᵀAx = Aᵀb, the condition that the residual is perpendicular to the columns of A."
+    }
+  ]
+}

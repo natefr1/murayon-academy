@@ -1,0 +1,207 @@
+{
+  "id": "m240-m03-l01",
+  "course": "math240",
+  "module": "m240-m03",
+  "title": "Span and independence",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m240.span"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "What you can reach",
+      "body": "The **span** of vectors is everything you can build from linear combinations c₁v₁ + c₂v₂ + …\n\nVectors are **linearly independent** if none is a combination of the others: c₁v₁ + … + cₖvₖ = 0 only when all c = 0.\n\n(1, 0) and (2, 0) span only a line (dependent). (1, 0) and (1, 1) span the whole plane (independent)."
+    },
+    {
+      "type": "read",
+      "title": "Testing independence with a determinant",
+      "lines": [
+        {
+          "code": "sets = {\"dependent\": [(1, 2), (2, 4)], \"independent\": [(1, 2), (3, 1)]}",
+          "explain": ""
+        },
+        {
+          "code": "for name, (a, b) in sets.items():",
+          "explain": ""
+        },
+        {
+          "code": "    print(name, a[0] * b[1] - a[1] * b[0])",
+          "explain": ""
+        }
+      ],
+      "output": "dependent 0\nindependent -5"
+    },
+    {
+      "type": "teach",
+      "title": "Why it matters",
+      "body": "Dependent features in a data set mean redundant information (multicollinearity), unstable fits and wasted storage.\n\nThree vectors in 3D are independent iff their determinant is non-zero. More than n vectors in nD are always dependent."
+    },
+    {
+      "type": "read",
+      "title": "Detecting a redundant feature",
+      "lines": [
+        {
+          "code": "rows = [(1, 2, 3), (2, 1, 3), (5, 4, 9)]",
+          "explain": "third column = first + second"
+        },
+        {
+          "code": "a, b, c = zip(*rows)",
+          "explain": ""
+        },
+        {
+          "code": "print([a[i] + b[i] - c[i] for i in range(3)])",
+          "explain": "all zero: dependent columns"
+        }
+      ],
+      "output": "[0, 0, 0]"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "det of columns (1, 2), (3, 1)",
+          "answer": -5.0,
+          "tol": 0,
+          "method": "1 − 6."
+        },
+        {
+          "q": "Max number of independent vectors in ℝ³",
+          "answer": 3.0,
+          "tol": 0,
+          "method": "Dimension 3."
+        },
+        {
+          "q": "c making (1, 2) and (3, c) dependent",
+          "answer": 6.0,
+          "tol": 0,
+          "method": "1·c − 2·3 = 0."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "More than n vectors in ℝⁿ are...",
+          "options": [
+            "always dependent",
+            "always independent"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Span of (1, 0) and (2, 0)?",
+          "options": [
+            "A line",
+            "The plane"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Rank by elimination",
+      "goal": "```\n2 3 1\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m240.span"
+      ],
+      "steps": [
+        {
+          "goal": "Count pivots",
+          "why": "",
+          "hint": "",
+          "line": "def rank(A, eps=1e-10):\n    M = [list(map(float, r)) for r in A]\n    r = 0\n    for c in range(len(M[0])):\n        p = next((i for i in range(r, len(M)) if abs(M[i][c]) > eps), None)\n        if p is None:\n            continue\n        M[r], M[p] = M[p], M[r]\n        for i in range(r + 1, len(M)):\n            f = M[i][c] / M[r][c]\n            M[i] = [M[i][k] - f * M[r][k] for k in range(len(M[0]))]\n        r += 1\n    return r",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "def\\s+rank\\(A,\\s+eps=1e\\-10\\):",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Rank of three sets of vectors",
+          "why": "",
+          "hint": "",
+          "line": "print(rank([[1, 2, 3], [2, 1, 3], [5, 4, 9]]), rank([[1, 0, 0], [0, 1, 0], [0, 0, 1]]), rank([[1, 2], [2, 4], [3, 6]]))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "2 3 1"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Combination",
+      "prompt": "Find c₁, c₂ with c₁(1, 1) + c₂(1, −1) = (5, 1). Print them.",
+      "requirements": [
+        "Prints `3.0 2.0`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print((5 + 1) / 2, (5 - 1) / 2)\n",
+      "uses": [
+        "m240.span"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `3.0 2.0`",
+          "expect": "3.0 2.0"
+        }
+      ],
+      "hints": [
+        "c₁ + c₂ = 5, c₁ − c₂ = 1."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Linear independence?",
+      "back": "No vector is a combination of the others; c₁v₁ + … = 0 forces all c = 0."
+    }
+  ]
+}

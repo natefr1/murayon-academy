@@ -1,0 +1,220 @@
+{
+  "id": "p230-m02-l01",
+  "course": "phy230",
+  "module": "p230-m02",
+  "title": "Intensity and decibels",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "p230.intensity"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "A log scale for loudness",
+      "body": "Intensity I (W/m²) spans a huge range: hearing threshold 10⁻¹² W/m², pain ~1 W/m².\n\n**Sound level β = 10 log₁₀(I/I₀) dB**, I₀ = 10⁻¹² W/m².\n\n+3 dB doubles the power; +10 dB is 10× the power (and sounds roughly twice as loud). From a point source, I = P/(4πr²): doubling distance loses 6 dB."
+    },
+    {
+      "type": "read",
+      "title": "Levels of everyday sounds",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "for name, I in [(\"whisper\", 1e-10), (\"conversation\", 1e-6), (\"traffic\", 1e-4), (\"rock concert\", 1e-1)]:",
+          "explain": ""
+        },
+        {
+          "code": "    print(name, round(10 * math.log10(I / 1e-12)))",
+          "explain": ""
+        }
+      ],
+      "output": "whisper 20\nconversation 60\ntraffic 80\nrock concert 110"
+    },
+    {
+      "type": "teach",
+      "title": "Adding sources",
+      "body": "Uncorrelated sources add **intensities**, not decibels: two 80 dB machines make 83 dB, not 160 dB.\n\nHearing damage depends on level and duration: 85 dB for 8 h ≈ 88 dB for 4 h ≈ 91 dB for 2 h."
+    },
+    {
+      "type": "read",
+      "title": "Adding decibels properly",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "levels = [80, 80, 75]",
+          "explain": ""
+        },
+        {
+          "code": "total = 10 * math.log10(sum(10 ** (L / 10) for L in levels))",
+          "explain": ""
+        },
+        {
+          "code": "print(round(total, 2))",
+          "explain": ""
+        }
+      ],
+      "output": "83.65"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Level (dB) of 1e-6 W/m²",
+          "answer": 60.0,
+          "tol": 0,
+          "unit": "dB",
+          "method": "10 log(10⁶)."
+        },
+        {
+          "q": "Two equal 80 dB sources combined (two decimals)",
+          "answer": 83.0102999566,
+          "tol": 0.005,
+          "unit": "dB",
+          "method": "+3.01 dB."
+        },
+        {
+          "q": "Change (dB, two decimals) when distance doubles",
+          "answer": -6.0205999133,
+          "tol": 0.005,
+          "unit": "dB",
+          "method": "Inverse square."
+        },
+        {
+          "q": "Power ratio for +20 dB",
+          "answer": 100.0,
+          "tol": 0,
+          "method": "10²."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Two 80 dB sources make about...",
+          "options": [
+            "83 dB",
+            "160 dB"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Doubling distance from a point source loses...",
+          "options": [
+            "6 dB",
+            "3 dB"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Noise map",
+      "goal": "```\n1 89.0\n2 83.0\n4 77.0\n8 70.9\n16 64.9\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "p230.intensity"
+      ],
+      "steps": [
+        {
+          "goal": "Level at distance r from a source of power P",
+          "why": "",
+          "hint": "",
+          "line": "import math\nlevel = lambda P, r: 10 * math.log10(P / (4 * math.pi * r * r) / 1e-12)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "A 0.01 W source at several distances",
+          "why": "",
+          "hint": "",
+          "line": "for r in (1, 2, 4, 8, 16):\n    print(r, round(level(0.01, r), 1))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "1 89.0\n2 83.0\n4 77.0\n8 70.9\n16 64.9"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Safe exposure",
+      "prompt": "Allowed time halves for every 3 dB above 85 dB (8 h at 85 dB). Print the allowed hours at 97 dB.",
+      "requirements": [
+        "Prints `0.5`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(8 / 2 ** ((97 - 85) / 3))\n",
+      "uses": [
+        "p230.intensity"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.5`",
+          "expect": "0.5"
+        }
+      ],
+      "hints": [
+        "12 dB = four halvings."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Decibels?",
+      "back": "β = 10 log₁₀(I/I₀); +10 dB is 10× intensity, +3 dB doubles it."
+    }
+  ]
+}

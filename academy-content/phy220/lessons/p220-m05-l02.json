@@ -1,0 +1,247 @@
+{
+  "id": "p220-m05-l02",
+  "course": "phy220",
+  "module": "p220-m05",
+  "title": "Advection and diffusion",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "p220.adv-diff"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Two ways things spread",
+      "body": "- **Diffusion** ∂c/∂t = D ∂²c/∂x²: spreading from high to low concentration (heat in a solid, dye in still water)\n- **Advection** ∂c/∂t = −u ∂c/∂x: being carried along by the flow\n\nReal flows do both. The **Péclet number** Pe = uL/D says which dominates."
+    },
+    {
+      "type": "read",
+      "title": "Diffusing a spike",
+      "lines": [
+        {
+          "code": "n, D, dx, dt = 51, 1e-3, 0.02, 0.1",
+          "explain": ""
+        },
+        {
+          "code": "c = [0.0] * n",
+          "explain": ""
+        },
+        {
+          "code": "c[25] = 1.0 / dx",
+          "explain": ""
+        },
+        {
+          "code": "for _ in range(200):",
+          "explain": ""
+        },
+        {
+          "code": "    c = [0.0] + [c[i] + D * dt / dx ** 2 * (c[i + 1] - 2 * c[i] + c[i - 1]) for i in range(1, n - 1)] + [0.0]",
+          "explain": ""
+        },
+        {
+          "code": "print(round(sum(c) * dx, 6), round(max(c), 4))",
+          "explain": "total conserved, peak falling"
+        }
+      ],
+      "output": "0.975134 1.9935"
+    },
+    {
+      "type": "teach",
+      "title": "Validating against an exact solution",
+      "body": "A point release diffuses into a Gaussian with variance σ² = 2Dt. Compare the simulation's spread with √(2Dt): that's how you validate a solver before trusting it on problems without exact answers."
+    },
+    {
+      "type": "read",
+      "title": "Measured spread vs theory",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "n, D, dx, dt = 201, 1e-3, 0.01, 0.02",
+          "explain": ""
+        },
+        {
+          "code": "c = [0.0] * n",
+          "explain": ""
+        },
+        {
+          "code": "c[100] = 1.0 / dx",
+          "explain": ""
+        },
+        {
+          "code": "steps = 1000",
+          "explain": ""
+        },
+        {
+          "code": "for _ in range(steps):",
+          "explain": ""
+        },
+        {
+          "code": "    c = [0.0] + [c[i] + D * dt / dx ** 2 * (c[i + 1] - 2 * c[i] + c[i - 1]) for i in range(1, n - 1)] + [0.0]",
+          "explain": ""
+        },
+        {
+          "code": "xs = [(i - 100) * dx for i in range(n)]",
+          "explain": ""
+        },
+        {
+          "code": "var = sum(x * x * ci for x, ci in zip(xs, c)) * dx",
+          "explain": ""
+        },
+        {
+          "code": "print(round(math.sqrt(var), 4), round(math.sqrt(2 * D * steps * dt), 4))",
+          "explain": ""
+        }
+      ],
+      "output": "0.2 0.2"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Spread σ (four decimals) for D = 1e-3 after 20 s",
+          "answer": 0.2,
+          "tol": 0.0001,
+          "method": "√(2Dt)."
+        },
+        {
+          "q": "Péclet number: u = 0.1, L = 1, D = 1e-3",
+          "answer": 100.0,
+          "tol": 0,
+          "method": "uL/D."
+        },
+        {
+          "q": "Factor spread grows when time quadruples",
+          "answer": 2.0,
+          "tol": 0,
+          "method": "√t."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "High Péclet number means...",
+          "options": [
+            "advection dominates",
+            "diffusion dominates"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Validating a solver means...",
+          "options": [
+            "comparing with a known exact solution",
+            "running it longer"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Pollutant in a river",
+      "goal": "```\n11.4 0.359\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "p220.adv-diff"
+      ],
+      "steps": [
+        {
+          "goal": "Upwind advection plus diffusion",
+          "why": "",
+          "hint": "",
+          "line": "n, u, D, dx, dt = 200, 0.5, 0.01, 0.1, 0.05\nc = [0.0] * n\nfor i in range(10, 20):\n    c[i] = 1.0",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "n,\\s+u,\\s+D,\\s+dx,\\s+dt\\s+=\\s+200,\\s+0\\.5,\\s+0\\.01,\\s+0\\.1,\\s+0\\.05",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Where is the peak after 20 s?",
+          "why": "",
+          "hint": "",
+          "line": "for _ in range(400):\n    c = [0.0] + [c[i] - u * dt / dx * (c[i] - c[i - 1]) + D * dt / dx ** 2 * (c[i + 1] - 2 * c[i] + c[i - 1]) for i in range(1, n - 1)] + [0.0]\nk = max(range(n), key=lambda i: c[i])\nprint(round(k * dx, 1), round(c[k], 3))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "11.4 0.359"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Mass conservation",
+      "prompt": "Diffuse a unit spike (n = 31, D·dt/dx² = 0.25) for 100 steps with zero ends far away. Print the total (sum of c) rounded to 6 decimals.",
+      "requirements": [
+        "Prints `0.931837`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "n = 31\nc = [0.0] * n\nc[15] = 1.0\nfor _ in range(100):\n    c = [0.0] + [c[i] + 0.25 * (c[i + 1] - 2 * c[i] + c[i - 1]) for i in range(1, n - 1)] + [0.0]\nprint(round(sum(c), 6))\n",
+      "uses": [
+        "p220.adv-diff"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.931837`",
+          "expect": "0.931837"
+        }
+      ],
+      "hints": [
+        "Some may leak at the edges after many steps."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Advection vs diffusion?",
+      "back": "Advection carries a quantity with the flow; diffusion spreads it from high to low concentration."
+    }
+  ]
+}

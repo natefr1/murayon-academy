@@ -1,0 +1,248 @@
+{
+  "id": "p200-m02-l03",
+  "course": "phy200",
+  "module": "p200-m02",
+  "title": "RC circuits",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "p200.rc"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Charging and discharging",
+      "body": "A capacitor charging through a resistor: V_C(t) = V₀(1 − e^{−t/RC}). Discharging: V₀e^{−t/RC}.\n\n**Time constant** τ = RC. After τ: 63% charged; after 5τ: effectively full (99.3%).\n\nRC sets timer delays, debounces switches, and filters signals (an RC low-pass passes slow signals, blocks fast ones; cutoff f = 1/(2πRC))."
+    },
+    {
+      "type": "read",
+      "title": "Charging curve",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "R, C, V0 = 10_000, 100e-6, 5.0",
+          "explain": ""
+        },
+        {
+          "code": "tau = R * C",
+          "explain": ""
+        },
+        {
+          "code": "for k in range(6):",
+          "explain": ""
+        },
+        {
+          "code": "    print(k, round(V0 * (1 - math.exp(-k)), 4))",
+          "explain": "at t = k·τ"
+        }
+      ],
+      "output": "0 0.0\n1 3.1606\n2 4.3233\n3 4.7511\n4 4.9084\n5 4.9663"
+    },
+    {
+      "type": "teach",
+      "title": "Simulating the circuit",
+      "body": "The circuit equation is dV/dt = (V_in − V)/(RC). Stepping it numerically lets you feed any input: a square wave, a noisy sensor signal."
+    },
+    {
+      "type": "read",
+      "title": "Low-pass filtering a noisy signal",
+      "lines": [
+        {
+          "code": "import math, random",
+          "explain": ""
+        },
+        {
+          "code": "random.seed(2)",
+          "explain": ""
+        },
+        {
+          "code": "R, C, dt = 1000, 100e-6, 1e-4",
+          "explain": ""
+        },
+        {
+          "code": "v, out = 0.0, []",
+          "explain": ""
+        },
+        {
+          "code": "for k in range(3000):",
+          "explain": ""
+        },
+        {
+          "code": "    vin = 1.0 + random.gauss(0, 0.5)",
+          "explain": "noisy 1 V"
+        },
+        {
+          "code": "    v += (vin - v) / (R * C) * dt",
+          "explain": ""
+        },
+        {
+          "code": "    out.append(v)",
+          "explain": ""
+        },
+        {
+          "code": "print(round(sum(out[-1000:]) / 1000, 3), round(max(out[-1000:]) - min(out[-1000:]), 3))",
+          "explain": ""
+        }
+      ],
+      "output": "0.908 0.105"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "τ for 10 kΩ and 100 µF",
+          "answer": 1.0,
+          "tol": 0,
+          "unit": "s",
+          "method": "RC."
+        },
+        {
+          "q": "Fraction charged after one τ (four decimals)",
+          "answer": 0.6321205588,
+          "tol": 0.0001,
+          "method": "1 − e⁻¹."
+        },
+        {
+          "q": "Cutoff (Hz, two decimals) of RC = 1 kΩ, 100 nF",
+          "answer": 1591.549430919,
+          "tol": 0.005,
+          "unit": "Hz",
+          "method": "1/(2πRC)."
+        },
+        {
+          "q": "Voltage left (four decimals) after 2τ discharging from 10 V",
+          "answer": 1.3533528324,
+          "tol": 0.0001,
+          "unit": "V",
+          "method": "V₀e⁻²."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "After 5τ a capacitor is...",
+          "options": [
+            "about 99% charged",
+            "half charged"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "An RC low-pass filter blocks...",
+          "options": [
+            "fast signals",
+            "slow signals"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Timer design",
+      "goal": "```\n0.5163\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "p200.rc"
+      ],
+      "steps": [
+        {
+          "goal": "Time to reach a threshold while charging",
+          "why": "",
+          "hint": "",
+          "line": "import math\n\ndef time_to(frac, R, C):\n    return -R * C * math.log(1 - frac)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "A 555-style threshold at 2/3 of supply",
+          "why": "",
+          "hint": "",
+          "line": "print(round(time_to(2 / 3, 47_000, 10e-6), 4))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "0.5163"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Discharge time",
+      "prompt": "A 2200 µF capacitor discharges from 12 V through 1 kΩ. Print the time (s) to fall to 1 V, rounded to 3 decimals.",
+      "requirements": [
+        "Prints `5.467`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nprint(round(1000 * 2200e-6 * math.log(12 / 1), 3))\n",
+      "uses": [
+        "p200.rc"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `5.467`",
+          "expect": "5.467"
+        }
+      ],
+      "hints": [
+        "t = RC ln(V₀/V)."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Time constant?",
+      "back": "τ = RC: the time to reach 63% of the final value."
+    }
+  ]
+}

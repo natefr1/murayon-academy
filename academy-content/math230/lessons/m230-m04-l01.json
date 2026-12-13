@@ -1,0 +1,215 @@
+{
+  "id": "m230-m04-l01",
+  "course": "math230",
+  "module": "m230-m04",
+  "title": "Vector fields",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "m230.vector-field"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "An arrow at every point",
+      "body": "F(x, y) = (P(x, y), Q(x, y)) attaches a vector to each point: wind velocity, water flow, gravitational and electric force.\n\nF = (−y, x) circulates around the origin. F = (x, y) points straight outward. The gradient of a scalar field is a vector field."
+    },
+    {
+      "type": "read",
+      "title": "Sampling a rotating field",
+      "lines": [
+        {
+          "code": "F = lambda x, y: (-y, x)",
+          "explain": ""
+        },
+        {
+          "code": "for p in [(1, 0), (0, 1), (-1, 0), (0, -1)]:",
+          "explain": ""
+        },
+        {
+          "code": "    print(p, F(*p))",
+          "explain": ""
+        }
+      ],
+      "output": "(1, 0) (0, 1)\n(0, 1) (-1, 0)\n(-1, 0) (0, -1)\n(0, -1) (1, 0)"
+    },
+    {
+      "type": "teach",
+      "title": "Flow lines",
+      "body": "A **flow line** follows the arrows: dr/dt = F(r). Simulate by stepping: r ← r + F(r)Δt.\n\nSmall Euler steps drift off circles (energy creeps up). Better integrators fix that (MATH310)."
+    },
+    {
+      "type": "read",
+      "title": "Tracing a flow line",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "x, y, dt = 1.0, 0.0, 0.001",
+          "explain": ""
+        },
+        {
+          "code": "for _ in range(int(2 * math.pi / dt)):",
+          "explain": ""
+        },
+        {
+          "code": "    x, y = x - y * dt, y + x * dt",
+          "explain": ""
+        },
+        {
+          "code": "print(round(x, 4), round(y, 4), round(math.hypot(x, y), 4))",
+          "explain": "nearly back at the start, radius drifted"
+        }
+      ],
+      "output": "1.0031 -0.0002 1.0031"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "F = (−y, x). Magnitude at (3, 4)",
+          "answer": 5.0,
+          "tol": 0,
+          "method": "|(−4, 3)|."
+        },
+        {
+          "q": "F = (x, y). x-component at (2, −5)",
+          "answer": 2.0,
+          "tol": 0,
+          "method": "P(x, y) = x."
+        },
+        {
+          "q": "Gradient field of f = x² + y²: y-component at (1, 3)",
+          "answer": 6.0,
+          "tol": 0,
+          "method": "2y."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "The field (−y, x) describes...",
+          "options": [
+            "rotation about the origin",
+            "outward flow"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "A flow line satisfies...",
+          "options": [
+            "dr/dt = F(r)",
+            "F(r) = 0"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Better flow line",
+      "goal": "```\n1.0\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m230.vector-field"
+      ],
+      "steps": [
+        {
+          "goal": "Midpoint (RK2) step",
+          "why": "",
+          "hint": "",
+          "line": "def step(x, y, dt):\n    mx, my = x - y * dt / 2, y + x * dt / 2\n    return x - my * dt, y + mx * dt",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "def\\s+step\\(x,\\s+y,\\s+dt\\):",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "One lap and the radius drift",
+          "why": "",
+          "hint": "",
+          "line": "import math\nx, y = 1.0, 0.0\nfor _ in range(6283):\n    x, y = step(x, y, 0.001)\nprint(round(math.hypot(x, y), 6))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "1.0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Field at a point",
+      "prompt": "F(x, y) = (x² − y, xy). Print F(2, 3) as a tuple.",
+      "requirements": [
+        "Prints `(1, 6)`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print((2 ** 2 - 3, 2 * 3))\n",
+      "uses": [
+        "m230.vector-field"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `(1, 6)`",
+          "expect": "(1, 6)"
+        }
+      ],
+      "hints": [
+        "Plug in."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Vector field?",
+      "back": "A function giving a vector at every point, like velocity or force."
+    }
+  ]
+}

@@ -1,0 +1,241 @@
+{
+  "id": "p230-m05-l02",
+  "course": "phy230",
+  "module": "p230-m05",
+  "title": "Sampling and aliasing",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "p230.sampling"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Turning waves into numbers",
+      "body": "A digital system samples a signal at rate f_s. The **Nyquist-Shannon** theorem: you can reconstruct frequencies below f_s/2 (the Nyquist frequency).\n\nAnything above f_s/2 **aliases**: it appears as a false lower frequency |f − k f_s|. Wagon wheels spinning backwards on film are aliasing.\n\nCD audio samples at 44.1 kHz to capture up to 22.05 kHz, just above human hearing. An analogue **anti-aliasing filter** removes higher frequencies before sampling."
+    },
+    {
+      "type": "read",
+      "title": "An alias in action",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "fs = 1000.0",
+          "explain": ""
+        },
+        {
+          "code": "f_true = 900.0",
+          "explain": ""
+        },
+        {
+          "code": "alias = abs(f_true - round(f_true / fs) * fs)",
+          "explain": ""
+        },
+        {
+          "code": "samples_true = [round(math.cos(2 * math.pi * f_true * n / fs), 6) for n in range(6)]",
+          "explain": ""
+        },
+        {
+          "code": "samples_alias = [round(math.cos(2 * math.pi * alias * n / fs), 6) for n in range(6)]",
+          "explain": ""
+        },
+        {
+          "code": "print(alias, samples_true == samples_alias)",
+          "explain": ""
+        }
+      ],
+      "output": "100.0 True"
+    },
+    {
+      "type": "teach",
+      "title": "Choosing a sample rate",
+      "body": "Sample at least 2× the highest frequency of interest, in practice 2.5–10× so the anti-aliasing filter can roll off. Vibration monitoring of a 3000 rpm machine (50 Hz plus harmonics) might sample at 2–5 kHz."
+    },
+    {
+      "type": "read",
+      "title": "Aliased frequency calculator",
+      "lines": [
+        {
+          "code": "def alias(f, fs):",
+          "explain": ""
+        },
+        {
+          "code": "    f = f % fs",
+          "explain": ""
+        },
+        {
+          "code": "    return min(f, fs - f)",
+          "explain": ""
+        },
+        {
+          "code": "for f in (400, 600, 1100, 1900):",
+          "explain": ""
+        },
+        {
+          "code": "    print(f, alias(f, 1000))",
+          "explain": ""
+        }
+      ],
+      "output": "400 400\n600 400\n1100 100\n1900 100"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Nyquist frequency (kHz) for 44.1 kHz sampling",
+          "answer": 22.05,
+          "tol": 0,
+          "unit": "kHz",
+          "method": "f_s/2."
+        },
+        {
+          "q": "Apparent frequency (Hz) of 900 Hz sampled at 1000 Hz",
+          "answer": 100.0,
+          "tol": 0,
+          "unit": "Hz",
+          "method": "|900 − 1000|."
+        },
+        {
+          "q": "Apparent frequency (Hz) of 1100 Hz sampled at 1000 Hz",
+          "answer": 100.0,
+          "tol": 0,
+          "unit": "Hz",
+          "method": "1100 − 1000."
+        },
+        {
+          "q": "Minimum sample rate (Hz) to capture 3 kHz",
+          "answer": 6000.0,
+          "tol": 0,
+          "unit": "Hz",
+          "method": "2 × 3 kHz."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Frequencies above f_s/2...",
+          "options": [
+            "alias to lower frequencies",
+            "are captured fine"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "An anti-aliasing filter goes...",
+          "options": [
+            "before the sampler",
+            "after the sampler"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Aliasing demo",
+      "goal": "```\n299\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "p230.sampling"
+      ],
+      "steps": [
+        {
+          "goal": "Sample a 1300 Hz tone at 1000 Hz",
+          "why": "",
+          "hint": "",
+          "line": "import math\nfs, f = 1000.0, 1300.0\nx = [math.sin(2 * math.pi * f * n / fs) for n in range(1000)]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Estimate the apparent frequency by counting zero crossings",
+          "why": "",
+          "hint": "",
+          "line": "crossings = sum(1 for a, b in zip(x, x[1:]) if a < 0 <= b)\nprint(crossings)  # per second, since 1000 samples = 1 s",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "299"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Rotor aliasing",
+      "prompt": "A camera at 30 frames/s films a rotor turning 29 revolutions per second. Print the apparent rotation rate (rev/s) using f − round(f/fs)·fs.",
+      "requirements": [
+        "Prints `-1`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "f, fs = 29, 30\nprint(f - round(f / fs) * fs)\n",
+      "uses": [
+        "p230.sampling"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `-1`",
+          "expect": "-1"
+        }
+      ],
+      "hints": [
+        "Negative means it seems to turn backwards."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Nyquist theorem?",
+      "back": "Sampling at f_s captures frequencies below f_s/2; higher ones alias."
+    }
+  ]
+}

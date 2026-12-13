@@ -1,0 +1,238 @@
+{
+  "id": "p200-m02-l02",
+  "course": "phy200",
+  "module": "p200-m02",
+  "title": "Kirchhoff's laws",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "p200.kirchhoff"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Conservation in circuits",
+      "body": "- **Current law (KCL)**: current into a node = current out (charge is conserved)\n- **Voltage law (KVL)**: voltages around any closed loop sum to zero (energy is conserved)\n\nTogether they turn any resistor network into a linear system, solved with elimination (MATH240).\n\n**Voltage divider**: V_out = V_in · R₂/(R₁ + R₂). The basis of sensors, volume knobs and level shifting."
+    },
+    {
+      "type": "read",
+      "title": "Voltage divider",
+      "lines": [
+        {
+          "code": "Vin, R1 = 5.0, 10_000",
+          "explain": ""
+        },
+        {
+          "code": "for R2 in (1_000, 10_000, 47_000):",
+          "explain": ""
+        },
+        {
+          "code": "    print(R2, round(Vin * R2 / (R1 + R2), 4))",
+          "explain": ""
+        }
+      ],
+      "output": "1000 0.4545\n10000 2.5\n47000 4.1228"
+    },
+    {
+      "type": "teach",
+      "title": "Nodal analysis",
+      "body": "Pick a ground node. Write KCL at every other node with node voltages as unknowns: Σ(V_node − V_neighbour)/R = injected current. Solve.\n\nThis is exactly what circuit simulators (SPICE) do, at enormous scale."
+    },
+    {
+      "type": "read",
+      "title": "Two-node circuit",
+      "lines": [
+        {
+          "code": "## 12 V source through R1 = 2 to node A; A–B through R2 = 4; A to ground R3 = 6; B to ground R4 = 3",
+          "explain": ""
+        },
+        {
+          "code": "from fractions import Fraction as F",
+          "explain": ""
+        },
+        {
+          "code": "R1, R2, R3, R4, Vs = F(2), F(4), F(6), F(3), F(12)",
+          "explain": ""
+        },
+        {
+          "code": "## KCL at A: (A − Vs)/R1 + A/R3 + (A − B)/R2 = 0; at B: (B − A)/R2 + B/R4 = 0",
+          "explain": ""
+        },
+        {
+          "code": "a11, a12, b1 = 1 / R1 + 1 / R3 + 1 / R2, -1 / R2, Vs / R1",
+          "explain": ""
+        },
+        {
+          "code": "a21, a22, b2 = -1 / R2, 1 / R2 + 1 / R4, F(0)",
+          "explain": ""
+        },
+        {
+          "code": "det = a11 * a22 - a12 * a21",
+          "explain": ""
+        },
+        {
+          "code": "A = (b1 * a22 - a12 * b2) / det",
+          "explain": ""
+        },
+        {
+          "code": "B = (a11 * b2 - a21 * b1) / det",
+          "explain": ""
+        },
+        {
+          "code": "print(A, B, float(A), float(B))",
+          "explain": ""
+        }
+      ],
+      "output": "126/17 54/17 7.411764705882353 3.176470588235294"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Divider output: 5 V, R1 = 10 kΩ, R2 = 10 kΩ",
+          "answer": 2.5,
+          "tol": 0,
+          "unit": "V",
+          "method": "Half."
+        },
+        {
+          "q": "Divider output: 12 V, R1 = 2 kΩ, R2 = 1 kΩ",
+          "answer": 4.0,
+          "tol": 0,
+          "unit": "V",
+          "method": "12·1/3."
+        },
+        {
+          "q": "Currents into a node: 3 A, 2 A in; one wire out carries...",
+          "answer": 5.0,
+          "tol": 0,
+          "unit": "A",
+          "method": "KCL."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "KCL expresses conservation of...",
+          "options": [
+            "charge",
+            "energy"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "KVL expresses conservation of...",
+          "options": [
+            "energy",
+            "charge"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "General nodal solver",
+      "goal": "```\n[7.411765, 3.176471]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "p200.kirchhoff"
+      ],
+      "steps": [
+        {
+          "goal": "Build G·v = i from a resistor list (node 0 is ground)",
+          "why": "",
+          "hint": "",
+          "line": "def solve(n, resistors, sources):\n    G = [[0.0] * n for _ in range(n)]\n    i = [0.0] * n\n    for a, b, R in resistors:\n        for x, y in ((a, b), (b, a)):\n            if x:\n                G[x - 1][x - 1] += 1 / R\n                if y:\n                    G[x - 1][y - 1] -= 1 / R\n    for node, cur in sources:\n        i[node - 1] += cur\n    M = [G[r] + [i[r]] for r in range(n)]\n    for c in range(n):\n        for r in range(c + 1, n):\n            f = M[r][c] / M[c][c]\n            M[r] = [M[r][k] - f * M[c][k] for k in range(n + 1)]\n    v = [0.0] * n\n    for r in range(n - 1, -1, -1):\n        v[r] = (M[r][n] - sum(M[r][k] * v[k] for k in range(r + 1, n))) / M[r][r]\n    return v",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "def\\s+solve\\(n,\\s+resistors,\\s+sources\\):",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "The two-node circuit with the source as a Norton current 6 A into node 1 through 2 Ω",
+          "why": "",
+          "hint": "",
+          "line": "print([round(x, 6) for x in solve(2, [(1, 0, 2), (1, 2, 4), (1, 0, 6), (2, 0, 3)], [(1, 6)])])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[7.411765, 3.176471]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Sensor divider",
+      "prompt": "A thermistor reads 6.8 kΩ in a divider below a 10 kΩ resistor from 3.3 V. Print V_out rounded to 4 decimals.",
+      "requirements": [
+        "Prints `1.3357`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(round(3.3 * 6800 / (10000 + 6800), 4))\n",
+      "uses": [
+        "p200.kirchhoff"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `1.3357`",
+          "expect": "1.3357"
+        }
+      ],
+      "hints": [
+        "V_in·R₂/(R₁ + R₂)."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Kirchhoff's laws?",
+      "back": "KCL: currents into a node sum to zero. KVL: voltages around a loop sum to zero."
+    }
+  ]
+}

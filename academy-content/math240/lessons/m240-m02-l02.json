@@ -1,0 +1,237 @@
+{
+  "id": "m240-m02-l02",
+  "course": "math240",
+  "module": "m240-m02",
+  "title": "Matrix inverses",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m240.inverse"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Undoing a transformation",
+      "body": "A⁻¹ satisfies AA⁻¹ = A⁻¹A = I. Then Ax = b has solution x = A⁻¹b.\n\n2×2: [[a, b], [c, d]]⁻¹ = (1/(ad − bc)) [[d, −b], [−c, a]].\n\nExists only if det ≠ 0. In practice, solve Ax = b by elimination rather than forming A⁻¹: it is faster and more accurate."
+    },
+    {
+      "type": "read",
+      "title": "A 2×2 inverse",
+      "lines": [
+        {
+          "code": "from fractions import Fraction as F",
+          "explain": ""
+        },
+        {
+          "code": "a, b, c, d = F(4), F(7), F(2), F(6)",
+          "explain": ""
+        },
+        {
+          "code": "det = a * d - b * c",
+          "explain": ""
+        },
+        {
+          "code": "inv = [[d / det, -b / det], [-c / det, a / det]]",
+          "explain": ""
+        },
+        {
+          "code": "print(det, [[str(v) for v in row] for row in inv])",
+          "explain": ""
+        },
+        {
+          "code": "print(a * inv[0][0] + b * inv[1][0], a * inv[0][1] + b * inv[1][1])",
+          "explain": "first row of A·A⁻¹"
+        }
+      ],
+      "output": "10 [['3/5', '-7/10'], ['-1/5', '2/5']]\n1 0"
+    },
+    {
+      "type": "teach",
+      "title": "Inverses in practice",
+      "body": "Decoding: if a message was encoded by multiplying by A, decode with A⁻¹. Coordinate changes: converting from a robot's tool frame back to the world frame. Inverse of a rotation is its transpose."
+    },
+    {
+      "type": "read",
+      "title": "Rotation inverse is its transpose",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "t = 0.7",
+          "explain": ""
+        },
+        {
+          "code": "R = [[math.cos(t), -math.sin(t)], [math.sin(t), math.cos(t)]]",
+          "explain": ""
+        },
+        {
+          "code": "RT = [[R[0][0], R[1][0]], [R[0][1], R[1][1]]]",
+          "explain": ""
+        },
+        {
+          "code": "P = [[sum(R[i][k] * RT[k][j] for k in range(2)) for j in range(2)] for i in range(2)]",
+          "explain": ""
+        },
+        {
+          "code": "print([[round(v, 12) for v in row] for row in P])",
+          "explain": ""
+        }
+      ],
+      "output": "[[1.0, 0.0], [0.0, 1.0]]"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "det [[4, 7], [2, 6]]",
+          "answer": 10.0,
+          "tol": 0,
+          "method": "24 − 14."
+        },
+        {
+          "q": "(1,1) entry of [[4, 7], [2, 6]]⁻¹",
+          "answer": 0.6,
+          "tol": 0,
+          "method": "6/10."
+        },
+        {
+          "q": "Solve [[2, 1], [1, 1]]x = (5, 3): x₁",
+          "answer": 2.0,
+          "tol": 0,
+          "method": "Inverse [[1, −1], [−1, 2]]."
+        },
+        {
+          "q": "det of a rotation matrix",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "cos² + sin²."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "A⁻¹ exists iff...",
+          "options": [
+            "det A ≠ 0",
+            "A is symmetric"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Better way to solve Ax = b in practice?",
+          "options": [
+            "Elimination (factorisation)",
+            "Compute A⁻¹ explicitly"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Gauss-Jordan inverse",
+      "goal": "```\n[['1/5', '3/5', '-1/5'], ['-1/5', '2/5', '1/5'], ['3/5', '-6/5', '2/5']]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m240.inverse"
+      ],
+      "steps": [
+        {
+          "goal": "Invert by row-reducing [A | I]",
+          "why": "",
+          "hint": "",
+          "line": "from fractions import Fraction as F\n\ndef inverse(A):\n    n = len(A)\n    M = [[F(v) for v in row] + [F(int(i == j)) for j in range(n)] for i, row in enumerate(A)]\n    for c in range(n):\n        p = next(r for r in range(c, n) if M[r][c] != 0)\n        M[c], M[p] = M[p], M[c]\n        M[c] = [v / M[c][c] for v in M[c]]\n        for r in range(n):\n            if r != c:\n                M[r] = [M[r][k] - M[r][c] * M[c][k] for k in range(2 * n)]\n    return [row[n:] for row in M]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "from\\s+fractions\\s+import\\s+Fraction\\s+as\\s+F",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Invert a 3×3",
+          "why": "",
+          "hint": "",
+          "line": "print([[str(v) for v in row] for row in inverse([[2, 0, 1], [1, 1, 0], [0, 3, 1]])])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[['1/5', '3/5', '-1/5'], ['-1/5', '2/5', '1/5'], ['3/5', '-6/5', '2/5']]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Decode",
+      "prompt": "A message vector was encoded as y = Ax with A = [[1, 2], [3, 5]], giving y = (19, 47). Print x (as integers).",
+      "requirements": [
+        "Prints `-1 10`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "det = 1 * 5 - 2 * 3\ninv = [[5 / det, -2 / det], [-3 / det, 1 / det]]\ny = (19, 47)\nprint(round(inv[0][0] * y[0] + inv[0][1] * y[1]), round(inv[1][0] * y[0] + inv[1][1] * y[1]))\n",
+      "uses": [
+        "m240.inverse"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `-1 10`",
+          "expect": "-1 10"
+        }
+      ],
+      "hints": [
+        "Multiply by A⁻¹."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "2×2 inverse formula?",
+      "back": "(1/(ad − bc))[[d, −b], [−c, a]]."
+    }
+  ]
+}

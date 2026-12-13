@@ -1,0 +1,225 @@
+{
+  "id": "p220-m02-l03",
+  "course": "phy220",
+  "module": "p220-m02",
+  "title": "Venturi and Pitot measurement",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "p220.flow-measure"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Measuring flow with pressure",
+      "body": "**Venturi meter**: a narrowing; the pressure drop gives the speed: v₁ = √(2ΔP/(ρ((A₁/A₂)² − 1))).\n\n**Pitot tube**: faces into the flow; the stagnation pressure minus static pressure = ½ρv², so v = √(2ΔP/ρ). Aircraft airspeed indicators work this way."
+    },
+    {
+      "type": "read",
+      "title": "Pitot airspeed",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "rho = 1.225",
+          "explain": ""
+        },
+        {
+          "code": "for dP in (100, 600, 2400):",
+          "explain": ""
+        },
+        {
+          "code": "    v = math.sqrt(2 * dP / rho)",
+          "explain": ""
+        },
+        {
+          "code": "    print(dP, round(v, 2), round(v * 1.944, 1))",
+          "explain": "m/s and knots"
+        }
+      ],
+      "output": "100 12.78 24.8\n600 31.3 60.8\n2400 62.6 121.7"
+    },
+    {
+      "type": "teach",
+      "title": "Calibration",
+      "body": "Real meters lose a little to friction: a **discharge coefficient** C_d ≈ 0.95–0.99 multiplies the ideal flow. Engineers calibrate against a known flow.\n\nAt altitude, air density drops, so indicated airspeed differs from true airspeed."
+    },
+    {
+      "type": "read",
+      "title": "Venturi flow rate",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "rho, d1, d2, dP, Cd = 1000.0, 0.05, 0.025, 15_000.0, 0.97",
+          "explain": ""
+        },
+        {
+          "code": "A1, A2 = math.pi * d1 ** 2 / 4, math.pi * d2 ** 2 / 4",
+          "explain": ""
+        },
+        {
+          "code": "v1 = math.sqrt(2 * dP / (rho * ((A1 / A2) ** 2 - 1)))",
+          "explain": ""
+        },
+        {
+          "code": "print(round(Cd * A1 * v1 * 1000, 3))",
+          "explain": "L/s"
+        }
+      ],
+      "output": "2.693"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Pitot speed (m/s, two decimals) for ΔP = 600 Pa in air (1.225)",
+          "answer": 31.2984318574,
+          "tol": 0.005,
+          "unit": "m/s",
+          "method": "√(2ΔP/ρ)."
+        },
+        {
+          "q": "Area ratio A₁/A₂ when diameter halves",
+          "answer": 4.0,
+          "tol": 0,
+          "method": "(d₁/d₂)²."
+        },
+        {
+          "q": "Venturi inlet speed (m/s, three decimals): water, ΔP = 15 kPa, area ratio 4",
+          "answer": 1.4142135624,
+          "tol": 0.0005,
+          "unit": "m/s",
+          "method": "√(2ΔP/(ρ(r² − 1)))."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "A Pitot tube measures...",
+          "options": [
+            "stagnation minus static pressure",
+            "temperature"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Why the discharge coefficient?",
+          "options": [
+            "Real losses reduce flow slightly",
+            "Units"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Flow logger",
+      "goal": "```\n41.52\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "p220.flow-measure"
+      ],
+      "steps": [
+        {
+          "goal": "Convert a series of Venturi readings to flow",
+          "why": "",
+          "hint": "",
+          "line": "import math\nA1, A2, rho, Cd = math.pi * 0.05 ** 2 / 4, math.pi * 0.025 ** 2 / 4, 1000.0, 0.97\nflow = lambda dP: Cd * A1 * math.sqrt(2 * dP / (rho * ((A1 / A2) ** 2 - 1)))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Readings over a day (Pa) to total volume (m³), one reading per hour",
+          "why": "",
+          "hint": "",
+          "line": "readings = [5000, 8000, 15000, 12000, 6000, 3000]\nprint(round(sum(flow(p) * 3600 for p in readings), 2))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "41.52"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "True airspeed",
+      "prompt": "At 3000 m, air density is 0.909 kg/m³. A Pitot reads ΔP = 2000 Pa. Print the true airspeed (m/s), rounded to 2 decimals.",
+      "requirements": [
+        "Prints `66.34`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nprint(round(math.sqrt(2 * 2000 / 0.909), 2))\n",
+      "uses": [
+        "p220.flow-measure"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `66.34`",
+          "expect": "66.34"
+        }
+      ],
+      "hints": [
+        "Use the local density."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How does a Pitot tube measure speed?",
+      "back": "Stagnation minus static pressure equals ½ρv², so v = √(2ΔP/ρ)."
+    }
+  ]
+}

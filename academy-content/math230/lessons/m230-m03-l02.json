@@ -1,0 +1,227 @@
+{
+  "id": "m230-m03-l02",
+  "course": "math230",
+  "module": "m230-m03",
+  "title": "Polar coordinates and Jacobians",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m230.polar-int"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Circles want polar coordinates",
+      "body": "x = r cos θ, y = r sin θ. The area element is **dA = r dr dθ** (the polar rectangle has width r dθ).\n\n∬_{disc} e^{−(x² + y²)} dA = ∫₀^{2π} ∫₀^∞ e^{−r²} r dr dθ = **π**.\n\nThat's how ∫ e^{−x²} dx = √π is proved: the normal distribution's constant comes from here."
+    },
+    {
+      "type": "read",
+      "title": "Gaussian integral check",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "n = 200_000",
+          "explain": ""
+        },
+        {
+          "code": "dx = 20 / n",
+          "explain": ""
+        },
+        {
+          "code": "print(round(sum(math.exp(-((-10 + (i + 0.5) * dx) ** 2)) for i in range(n)) * dx, 8), round(math.sqrt(math.pi), 8))",
+          "explain": ""
+        }
+      ],
+      "output": "1.77245385 1.77245385"
+    },
+    {
+      "type": "teach",
+      "title": "The Jacobian in general",
+      "body": "Any change of variables (u, v) → (x, y) scales area by |det J|, where J is the matrix of partials ∂(x, y)/∂(u, v).\n\nPolar: det J = r. Spherical (ρ, φ, θ): ρ² sin φ.\n\nThe Jacobian is also how probability densities transform and how robot arms map joint speeds to hand speeds."
+    },
+    {
+      "type": "read",
+      "title": "Polar Jacobian numerically",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "r, t, h = 2.0, 0.7, 1e-6",
+          "explain": ""
+        },
+        {
+          "code": "x = lambda r, t: r * math.cos(t)",
+          "explain": ""
+        },
+        {
+          "code": "y = lambda r, t: r * math.sin(t)",
+          "explain": ""
+        },
+        {
+          "code": "J = [[(x(r + h, t) - x(r - h, t)) / (2 * h), (x(r, t + h) - x(r, t - h)) / (2 * h)],",
+          "explain": ""
+        },
+        {
+          "code": "     [(y(r + h, t) - y(r - h, t)) / (2 * h), (y(r, t + h) - y(r, t - h)) / (2 * h)]]",
+          "explain": ""
+        },
+        {
+          "code": "print(round(J[0][0] * J[1][1] - J[0][1] * J[1][0], 6))",
+          "explain": "equals r"
+        }
+      ],
+      "output": "2.0"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Area of a disc of radius 3 via ∫₀^{2π}∫₀³ r dr dθ (four decimals)",
+          "answer": 28.2743338823,
+          "tol": 0.0001,
+          "method": "2π·9/2."
+        },
+        {
+          "q": "∬ over the unit disc of (x² + y²) dA (four decimals)",
+          "answer": 1.5707963268,
+          "tol": 0.0001,
+          "method": "∫∫ r³ dr dθ = 2π/4."
+        },
+        {
+          "q": "Jacobian determinant for polar at r = 5",
+          "answer": 5.0,
+          "tol": 0,
+          "method": "det J = r."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "dA in polar coordinates?",
+          "options": [
+            "r dr dθ",
+            "dr dθ"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "∫ e^{−x²} dx over all reals equals...",
+          "options": [
+            "√π",
+            "π"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Polar integrator",
+      "goal": "```\n16.756 16.755\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m230.polar-int"
+      ],
+      "steps": [
+        {
+          "goal": "Integrate f(r, θ) r over a disc",
+          "why": "",
+          "hint": "",
+          "line": "import math\n\ndef polar_int(f, R, n=400):\n    dr, dt = R / n, 2 * math.pi / n\n    return sum(f((i + 0.5) * dr, (j + 0.5) * dt) * (i + 0.5) * dr for i in range(n) for j in range(n)) * dr * dt",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Volume of a hemisphere of radius 2 (should be 16π/3)",
+          "why": "",
+          "hint": "",
+          "line": "print(round(polar_int(lambda r, t: math.sqrt(max(4 - r * r, 0)), 2), 3), round(16 * math.pi / 3, 3))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "16.756 16.755"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Annulus area",
+      "prompt": "Print the area of the ring 1 ≤ r ≤ 3 as ∫₀^{2π} ∫₁³ r dr dθ, rounded to 4 decimals.",
+      "requirements": [
+        "Prints `25.1327`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nprint(round(2 * math.pi * (9 - 1) / 2, 4))\n",
+      "uses": [
+        "m230.polar-int"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `25.1327`",
+          "expect": "25.1327"
+        }
+      ],
+      "hints": [
+        "2π·(9 − 1)/2 = 8π."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why the extra r in polar integrals?",
+      "back": "A polar cell has sides dr and r dθ, so its area is r dr dθ (the Jacobian)."
+    }
+  ]
+}

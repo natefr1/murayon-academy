@@ -1,0 +1,229 @@
+{
+  "id": "p210-m05-l03",
+  "course": "phy210",
+  "module": "p210-m05",
+  "title": "Energy conversion chains",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "p210.energy-chain"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Following energy from source to use",
+      "body": "Every system is a chain of conversions, each with an efficiency, and losses end up as heat.\n\nPetrol car: chemical → heat (engine ~30%) → mechanical → wheels (drivetrain ~90%).\n\nBattery EV: grid → charger (~90%) → battery (~95%) → motor/inverter (~90%) → wheels.\n\nOverall efficiency is the product. Find the weakest link: it dominates."
+    },
+    {
+      "type": "read",
+      "title": "Well-to-wheel comparison",
+      "lines": [
+        {
+          "code": "chains = {",
+          "explain": ""
+        },
+        {
+          "code": "    \"petrol car\": [0.85, 0.30, 0.90],",
+          "explain": ""
+        },
+        {
+          "code": "    \"electric car, gas-fired grid\": [0.55, 0.92, 0.90, 0.95, 0.88],",
+          "explain": ""
+        },
+        {
+          "code": "}",
+          "explain": ""
+        },
+        {
+          "code": "for name, effs in chains.items():",
+          "explain": ""
+        },
+        {
+          "code": "    total = 1.0",
+          "explain": ""
+        },
+        {
+          "code": "    for e in effs:",
+          "explain": ""
+        },
+        {
+          "code": "        total *= e",
+          "explain": ""
+        },
+        {
+          "code": "    print(name, round(total, 3))",
+          "explain": ""
+        }
+      ],
+      "output": "petrol car 0.23\nelectric car, gas-fired grid 0.381"
+    },
+    {
+      "type": "teach",
+      "title": "Order-of-magnitude reasoning",
+      "body": "Useful anchors: a person ~100 W at rest; 1 L petrol ≈ 9.7 kWh; a home ~1 kW average; sunlight ~1 kW/m² at noon; a car at highway speed ~15–20 kW.\n\nEstimate first, then compute. If the answer is 1000× off from your estimate, find out why before trusting either."
+    },
+    {
+      "type": "read",
+      "title": "Solar panel output",
+      "lines": [
+        {
+          "code": "area, irradiance, eta, sun_hours = 1.7, 1000.0, 0.21, 5.0",
+          "explain": ""
+        },
+        {
+          "code": "print(round(area * irradiance * eta * sun_hours / 1000, 3))",
+          "explain": "kWh per day"
+        }
+      ],
+      "output": "1.785"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Overall efficiency of 0.85 × 0.30 × 0.90 (four decimals)",
+          "answer": 0.2295,
+          "tol": 0.0001,
+          "method": "Multiply."
+        },
+        {
+          "q": "Energy in 40 L of petrol (kWh)",
+          "answer": 388.0,
+          "tol": 0,
+          "unit": "kWh",
+          "method": "40 × 9.7."
+        },
+        {
+          "q": "Daily output (kWh, three decimals) of a 1.7 m², 21% panel with 5 sun-hours",
+          "answer": 1.785,
+          "tol": 0.0005,
+          "unit": "kWh",
+          "method": "A·η·hours."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "In a chain of conversions, overall efficiency is...",
+          "options": [
+            "the product",
+            "the average"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Where does lost energy end up?",
+          "options": [
+            "As heat",
+            "It disappears"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Energy audit",
+      "goal": "```\n{'lathe': 6.6000000000000005, 'lights': 3.6, 'compressor': 3.0, 'heater': 12.0} heater 25.2\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "p210.energy-chain"
+      ],
+      "steps": [
+        {
+          "goal": "A small workshop’s daily loads",
+          "why": "",
+          "hint": "",
+          "line": "loads = {\"lathe\": (2.2, 3), \"lights\": (0.4, 9), \"compressor\": (1.5, 2), \"heater\": (3.0, 4)}  # kW, hours",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "loads\\s+=\\s+\\{\"lathe\":\\s+\\(2\\.2,\\s+3\\),\\s+\"lights\":\\s+\\(0\\.4,\\s+9\\),\\s+\"compressor\":\\s+\\(1\\.5,\\s+2\\),\\s+\"heater\":\\s+\\(3\\.0,\\s+4\\)\\}\\s+\\s+\\#\\s+kW,\\s+hours",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Daily kWh per load and the largest share",
+          "why": "",
+          "hint": "",
+          "line": "kwh = {k: p * h for k, (p, h) in loads.items()}\nprint(kwh, max(kwh, key=kwh.get), round(sum(kwh.values()), 2))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "{'lathe': 6.6000000000000005, 'lights': 3.6, 'compressor': 3.0, 'heater': 12.0} heater 25.2"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Battery run time",
+      "prompt": "A 75 kWh battery (95% usable, 90% drivetrain) powers a car needing 16 kW at highway speed. Print the hours of driving, rounded to 3 decimals.",
+      "requirements": [
+        "Prints `4.008`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(round(75 * 0.95 * 0.9 / 16, 3))\n",
+      "uses": [
+        "p210.energy-chain"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `4.008`",
+          "expect": "4.008"
+        }
+      ],
+      "hints": [
+        "Usable energy to the wheels / power."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How do you find the weakest link?",
+      "back": "Multiply the stage efficiencies and look for the smallest factor; it dominates the total."
+    }
+  ]
+}

@@ -1,0 +1,259 @@
+{
+  "id": "m240-m05-l01",
+  "course": "math240",
+  "module": "m240-m05",
+  "title": "Orthogonality and Gram-Schmidt",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m240.gram-schmidt"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Orthonormal bases",
+      "body": "Vectors that are mutually perpendicular and of length 1 form an **orthonormal** basis. Coordinates are then just dot products: cᵢ = v·qᵢ. No system to solve.\n\n**Gram-Schmidt**: take vectors one at a time, subtract their projections onto the previous ones, normalise.\n\nMatrix Q with orthonormal columns: QᵀQ = I, and Q preserves lengths and angles."
+    },
+    {
+      "type": "read",
+      "title": "Gram-Schmidt in 3D",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "def gs(vs):",
+          "explain": ""
+        },
+        {
+          "code": "    qs = []",
+          "explain": ""
+        },
+        {
+          "code": "    for v in vs:",
+          "explain": ""
+        },
+        {
+          "code": "        w = list(v)",
+          "explain": ""
+        },
+        {
+          "code": "        for q in qs:",
+          "explain": ""
+        },
+        {
+          "code": "            d = sum(a * b for a, b in zip(v, q))",
+          "explain": ""
+        },
+        {
+          "code": "            w = [wi - d * qi for wi, qi in zip(w, q)]",
+          "explain": ""
+        },
+        {
+          "code": "        n = math.sqrt(sum(x * x for x in w))",
+          "explain": ""
+        },
+        {
+          "code": "        qs.append([x / n for x in w])",
+          "explain": ""
+        },
+        {
+          "code": "    return qs",
+          "explain": ""
+        },
+        {
+          "code": "Q = gs([[1, 1, 0], [1, 0, 1], [0, 1, 1]])",
+          "explain": ""
+        },
+        {
+          "code": "print([[round(sum(a * b for a, b in zip(p, q)), 10) for q in Q] for p in Q])",
+          "explain": "identity"
+        }
+      ],
+      "output": "[[1.0, 0.0, 0.0], [0.0, 1.0, -0.0], [0.0, -0.0, 1.0]]"
+    },
+    {
+      "type": "teach",
+      "title": "QR",
+      "body": "Gram-Schmidt factors A = QR (Q orthonormal, R upper triangular). QR is how least-squares problems and eigenvalues are computed robustly.\n\nNumerically, use \"modified\" Gram-Schmidt (subtract projections from the running w) or Householder reflections: classical Gram-Schmidt loses orthogonality in floating point."
+    },
+    {
+      "type": "read",
+      "title": "Coordinates by dot products",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "q1 = [1 / math.sqrt(2), 1 / math.sqrt(2)]",
+          "explain": ""
+        },
+        {
+          "code": "q2 = [1 / math.sqrt(2), -1 / math.sqrt(2)]",
+          "explain": ""
+        },
+        {
+          "code": "v = [5, 1]",
+          "explain": ""
+        },
+        {
+          "code": "c1, c2 = sum(a * b for a, b in zip(v, q1)), sum(a * b for a, b in zip(v, q2))",
+          "explain": ""
+        },
+        {
+          "code": "print(round(c1, 6), round(c2, 6), [round(c1 * q1[i] + c2 * q2[i], 10) for i in range(2)])",
+          "explain": ""
+        }
+      ],
+      "output": "4.242641 2.828427 [5.0, 1.0]"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "(1, 1, 0)·(1, −1, 0)",
+          "answer": 0.0,
+          "tol": 0,
+          "method": "Orthogonal."
+        },
+        {
+          "q": "Length of (1/√2, 1/√2) (four decimals)",
+          "answer": 1.0,
+          "tol": 0.0001,
+          "method": "Unit vector."
+        },
+        {
+          "q": "QᵀQ for orthonormal Q: entry (1,1)",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "Identity."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "In an orthonormal basis, coordinates are...",
+          "options": [
+            "dot products",
+            "found by elimination"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Gram-Schmidt subtracts...",
+          "options": [
+            "projections onto earlier vectors",
+            "the mean"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Modified Gram-Schmidt",
+      "goal": "```\nTrue\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m240.gram-schmidt"
+      ],
+      "steps": [
+        {
+          "goal": "Subtract from the running vector",
+          "why": "",
+          "hint": "",
+          "line": "import math\n\ndef mgs(vs):\n    qs = []\n    for v in vs:\n        w = list(map(float, v))\n        for q in qs:\n            d = sum(a * b for a, b in zip(w, q))\n            w = [wi - d * qi for wi, qi in zip(w, q)]\n        n = math.sqrt(sum(x * x for x in w))\n        qs.append([x / n for x in w])\n    return qs",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Orthogonality error on nearly parallel vectors",
+          "why": "",
+          "hint": "",
+          "line": "Q = mgs([[1, 1e-8, 0], [1, 0, 1e-8], [1, 0, 0]])\nprint(max(abs(sum(a * b for a, b in zip(Q[i], Q[j]))) for i in range(3) for j in range(i)) < 1e-6)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "True"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Orthogonal component",
+      "prompt": "Remove from v = (2, 3, 4) its projection onto u = (1, 0, 1). Print the remaining vector.",
+      "requirements": [
+        "Prints `[-1.0, 3.0, 1.0]`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "v, u = [2, 3, 4], [1, 0, 1]\nk = sum(a * b for a, b in zip(v, u)) / sum(a * a for a in u)\nprint([v[i] - k * u[i] for i in range(3)])\n",
+      "uses": [
+        "m240.gram-schmidt"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `[-1.0, 3.0, 1.0]`",
+          "expect": "[-1.0, 3.0, 1.0]"
+        }
+      ],
+      "hints": [
+        "k = 6/2."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why orthonormal bases are convenient?",
+      "back": "Coordinates are dot products and QᵀQ = I, so no system needs solving."
+    }
+  ]
+}

@@ -1,0 +1,225 @@
+{
+  "id": "m240-m03-l02",
+  "course": "math240",
+  "module": "m240-m03",
+  "title": "Basis, dimension and rank",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m240.basis"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Coordinates",
+      "body": "A **basis** is an independent set that spans the space. Every vector then has **unique** coordinates in that basis. The number of basis vectors is the **dimension**.\n\n**Rank** of A = number of independent columns = dimension of its column space. **Rank-nullity**: rank + nullity = number of columns.\n\nLow rank means the data really lives in fewer dimensions than it seems: the idea behind compression and PCA."
+    },
+    {
+      "type": "read",
+      "title": "Coordinates in a new basis",
+      "lines": [
+        {
+          "code": "b1, b2 = (1, 1), (1, -1)",
+          "explain": ""
+        },
+        {
+          "code": "v = (5, 1)",
+          "explain": ""
+        },
+        {
+          "code": "det = b1[0] * b2[1] - b2[0] * b1[1]",
+          "explain": ""
+        },
+        {
+          "code": "c1 = (v[0] * b2[1] - b2[0] * v[1]) / det",
+          "explain": "Cramer's rule"
+        },
+        {
+          "code": "c2 = (b1[0] * v[1] - v[0] * b1[1]) / det",
+          "explain": ""
+        },
+        {
+          "code": "print(c1, c2)",
+          "explain": ""
+        }
+      ],
+      "output": "3.0 2.0"
+    },
+    {
+      "type": "teach",
+      "title": "Null space",
+      "body": "The **null space** of A is all x with Ax = 0. If it contains more than 0, A loses information: different inputs give the same output.\n\nSolutions of Ax = b = one particular solution + anything in the null space."
+    },
+    {
+      "type": "read",
+      "title": "A null vector",
+      "lines": [
+        {
+          "code": "A = [[1, 2, 3], [2, 4, 6]]",
+          "explain": "rank 1"
+        },
+        {
+          "code": "x = [3, 0, -1]",
+          "explain": ""
+        },
+        {
+          "code": "print([sum(A[i][j] * x[j] for j in range(3)) for i in range(2)])",
+          "explain": ""
+        }
+      ],
+      "output": "[0, 0]"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Rank of [[1, 2], [2, 4]]",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "Second row = 2× first."
+        },
+        {
+          "q": "Nullity of a 3×5 matrix of rank 3",
+          "answer": 2.0,
+          "tol": 0,
+          "method": "5 − 3."
+        },
+        {
+          "q": "Dimension of ℝ⁴",
+          "answer": 4.0,
+          "tol": 0,
+          "method": "Four standard basis vectors."
+        },
+        {
+          "q": "Coordinate c₁ of (5, 1) in basis (1, 1), (1, −1)",
+          "answer": 3.0,
+          "tol": 0,
+          "method": "(5 + 1)/2."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "rank + nullity =",
+          "options": [
+            "number of columns",
+            "number of rows"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "A basis must be...",
+          "options": [
+            "independent and spanning",
+            "orthogonal"
+          ],
+          "answer": 0,
+          "why": "Orthogonal is nice but not required."
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Null space finder",
+      "goal": "```\n[0, 2] [['1', '2', '0', '1'], ['0', '0', '1', '-1'], ['0', '0', '0', '0']]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m240.basis"
+      ],
+      "steps": [
+        {
+          "goal": "Reduced row echelon form with Fractions",
+          "why": "",
+          "hint": "",
+          "line": "from fractions import Fraction as F\n\ndef rref(A):\n    M = [[F(v) for v in r] for r in A]\n    piv, r = [], 0\n    for c in range(len(M[0])):\n        p = next((i for i in range(r, len(M)) if M[i][c] != 0), None)\n        if p is None:\n            continue\n        M[r], M[p] = M[p], M[r]\n        M[r] = [v / M[r][c] for v in M[r]]\n        for i in range(len(M)):\n            if i != r:\n                M[i] = [M[i][k] - M[i][c] * M[r][k] for k in range(len(M[0]))]\n        piv.append(c)\n        r += 1\n    return M, piv",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "from\\s+fractions\\s+import\\s+Fraction\\s+as\\s+F",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Pivot columns of a rank-2 matrix",
+          "why": "",
+          "hint": "",
+          "line": "M, piv = rref([[1, 2, 1, 0], [2, 4, 0, 2], [3, 6, 1, 2]])\nprint(piv, [[str(v) for v in row] for row in M])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[0, 2] [['1', '2', '0', '1'], ['0', '0', '1', '-1'], ['0', '0', '0', '0']]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Rank check",
+      "prompt": "Print the rank of [[1, 2, 3], [4, 5, 6], [7, 8, 9]] (it is singular).",
+      "requirements": [
+        "Prints `2`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "A = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]\nd = A[0][0] * (A[1][1] * A[2][2] - A[1][2] * A[2][1]) - A[0][1] * (A[1][0] * A[2][2] - A[1][2] * A[2][0]) + A[0][2] * (A[1][0] * A[2][1] - A[1][1] * A[2][0])\nprint(2 if d == 0 else 3)\n",
+      "uses": [
+        "m240.basis"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `2`",
+          "expect": "2"
+        }
+      ],
+      "hints": [
+        "det 0 and the first two rows are independent."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Rank-nullity theorem?",
+      "back": "rank + dimension of the null space = number of columns."
+    }
+  ]
+}

@@ -1,0 +1,256 @@
+{
+  "id": "p100-m01-l03",
+  "course": "phy100",
+  "module": "p100-m01",
+  "title": "Projectile motion",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "p100.projectile"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Two independent motions",
+      "body": "Ignoring air resistance, horizontal and vertical motion are **independent**:\n\n- x = (v cos θ) t: constant velocity\n- y = (v sin θ) t − ½gt²: constant acceleration downward\n\nFlight time on level ground T = 2v sin θ/g, range R = v² sin 2θ/g (maximum at 45°), peak height H = v² sin²θ/(2g)."
+    },
+    {
+      "type": "read",
+      "title": "Range for different launch angles",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "v, g = 25.0, 9.81",
+          "explain": ""
+        },
+        {
+          "code": "for deg in (15, 30, 45, 60, 75):",
+          "explain": ""
+        },
+        {
+          "code": "    print(deg, round(v * v * math.sin(math.radians(2 * deg)) / g, 2))",
+          "explain": "complementary angles give equal range"
+        }
+      ],
+      "output": "15 31.86\n30 55.17\n45 63.71\n60 55.17\n75 31.86"
+    },
+    {
+      "type": "teach",
+      "title": "Simulating instead of solving",
+      "body": "Formulas only work for ideal cases. A simulation handles drag, wind and uneven ground: step the state forward by small Δt.\n\nWith drag proportional to v², the range drops and the best angle falls below 45°."
+    },
+    {
+      "type": "read",
+      "title": "Projectile with air drag",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "def flight(deg, k=0.0, dt=1e-4):",
+          "explain": ""
+        },
+        {
+          "code": "    x, y = 0.0, 0.0",
+          "explain": ""
+        },
+        {
+          "code": "    vx, vy = 25 * math.cos(math.radians(deg)), 25 * math.sin(math.radians(deg))",
+          "explain": ""
+        },
+        {
+          "code": "    while y >= 0:",
+          "explain": ""
+        },
+        {
+          "code": "        v = math.hypot(vx, vy)",
+          "explain": ""
+        },
+        {
+          "code": "        vx += -k * v * vx * dt",
+          "explain": ""
+        },
+        {
+          "code": "        vy += (-9.81 - k * v * vy) * dt",
+          "explain": ""
+        },
+        {
+          "code": "        x += vx * dt",
+          "explain": ""
+        },
+        {
+          "code": "        y += vy * dt",
+          "explain": ""
+        },
+        {
+          "code": "    return round(x, 2)",
+          "explain": ""
+        },
+        {
+          "code": "print(flight(45), flight(45, k=0.01), flight(38, k=0.01))",
+          "explain": ""
+        }
+      ],
+      "output": "63.71 43.64 43.45"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Range at 25 m/s, 45° (two decimals)",
+          "answer": 63.7104994903,
+          "tol": 0.005,
+          "unit": "m",
+          "method": "v²/g."
+        },
+        {
+          "q": "Flight time at 20 m/s, 30° (three decimals)",
+          "answer": 2.0387359837,
+          "tol": 0.0005,
+          "unit": "s",
+          "method": "2v sin θ/g."
+        },
+        {
+          "q": "Peak height at 20 m/s, 90° (two decimals)",
+          "answer": 20.3873598369,
+          "tol": 0.005,
+          "unit": "m",
+          "method": "v²/2g."
+        },
+        {
+          "q": "Angle with the same range as 30° (degrees)",
+          "answer": 60.0,
+          "tol": 0,
+          "method": "Complementary angles."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Horizontal velocity of an ideal projectile...",
+          "options": [
+            "stays constant",
+            "decreases"
+          ],
+          "answer": 0,
+          "why": "No horizontal force."
+        },
+        {
+          "q": "With air drag, the best angle is...",
+          "options": [
+            "below 45°",
+            "above 45°"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Target solver",
+      "goal": "```\n24.87\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "p100.projectile"
+      ],
+      "steps": [
+        {
+          "goal": "Range as a function of angle (no drag)",
+          "why": "",
+          "hint": "",
+          "line": "import math\nR = lambda deg, v=30: v * v * math.sin(math.radians(2 * deg)) / 9.81",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Lowest angle that hits a target 70 m away",
+          "why": "",
+          "hint": "",
+          "line": "deg = next(d / 100 for d in range(1, 4500) if R(d / 100) >= 70)\nprint(deg)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "24.87"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Cliff launch",
+      "prompt": "A ball is thrown horizontally at 12 m/s off a 20 m cliff. Print how far from the base it lands (m), rounded to 2 decimals.",
+      "requirements": [
+        "Prints `24.23`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nt = math.sqrt(2 * 20 / 9.81)\nprint(round(12 * t, 2))\n",
+      "uses": [
+        "p100.projectile"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `24.23`",
+          "expect": "24.23"
+        }
+      ],
+      "hints": [
+        "Fall time from the height, then x = vt."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why treat x and y separately?",
+      "back": "Gravity acts only vertically, so horizontal and vertical motions are independent."
+    }
+  ]
+}

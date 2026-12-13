@@ -1,0 +1,229 @@
+{
+  "id": "p220-m04-l02",
+  "course": "phy220",
+  "module": "p220-m04",
+  "title": "Terminal velocity",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "p220.terminal"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "When drag balances weight",
+      "body": "A falling object accelerates until drag equals weight: mg = ½ρv_t²C_DA, so **v_t = √(2mg/(ρC_DA))**.\n\nSkydiver belly-down ~55 m/s; head-down ~80 m/s; with an open parachute ~5 m/s.\n\nSmall particles reach terminal speed almost instantly: why dust hangs in air and fine sediment settles slowly."
+    },
+    {
+      "type": "read",
+      "title": "Terminal speeds",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "rho = 1.225",
+          "explain": ""
+        },
+        {
+          "code": "for name, m, Cd, A in [(\"skydiver\", 80, 1.0, 0.5), (\"parachute\", 90, 1.5, 30), (\"hailstone 2 cm\", 0.0038, 0.5, 3.14e-4)]:",
+          "explain": ""
+        },
+        {
+          "code": "    print(name, round(math.sqrt(2 * m * 9.81 / (rho * Cd * A)), 2))",
+          "explain": ""
+        }
+      ],
+      "output": "skydiver 50.62\nparachute 5.66\nhailstone 2 cm 19.69"
+    },
+    {
+      "type": "teach",
+      "title": "Approaching terminal velocity",
+      "body": "With quadratic drag the speed is v(t) = v_t tanh(gt/v_t). After about 3v_t/g seconds you're within 1%."
+    },
+    {
+      "type": "read",
+      "title": "Simulation vs formula",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "vt, g, dt = 55.0, 9.81, 0.001",
+          "explain": ""
+        },
+        {
+          "code": "v, t = 0.0, 0.0",
+          "explain": ""
+        },
+        {
+          "code": "while t < 10:",
+          "explain": ""
+        },
+        {
+          "code": "    v += g * (1 - (v / vt) ** 2) * dt",
+          "explain": ""
+        },
+        {
+          "code": "    t += dt",
+          "explain": ""
+        },
+        {
+          "code": "print(round(v, 4), round(vt * math.tanh(g * 10 / vt), 4))",
+          "explain": ""
+        }
+      ],
+      "output": "51.9819 51.9797"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Terminal speed (m/s, two decimals): 80 kg, C_D = 1, A = 0.5, ρ = 1.225",
+          "answer": 50.6222504922,
+          "tol": 0.005,
+          "unit": "m/s",
+          "method": "√(2mg/ρC_DA)."
+        },
+        {
+          "q": "Factor v_t changes by if mass quadruples",
+          "answer": 2.0,
+          "tol": 0,
+          "method": "√m."
+        },
+        {
+          "q": "Speed (m/s, three decimals) after 5 s with v_t = 55",
+          "answer": 39.1759832885,
+          "tol": 0.0005,
+          "unit": "m/s",
+          "method": "v_t tanh(gt/v_t)."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "At terminal velocity, acceleration is...",
+          "options": [
+            "zero",
+            "g"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Opening a parachute increases...",
+          "options": [
+            "C_D·A",
+            "mass"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Skydive profile",
+      "goal": "```\n[(15, 51.8), (30, 52.2), (45, 52.2), (60, 52.2), (75, 5.8), (90, 5.8)]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "p220.terminal"
+      ],
+      "steps": [
+        {
+          "goal": "Freefall then canopy opening at 60 s",
+          "why": "",
+          "hint": "",
+          "line": "rho, m, dt = 1.225, 85.0, 0.01\nv, t, out = 0.0, 0.0, []\nwhile t < 90:\n    CdA = 0.5 if t < 60 else 40.0\n    v += (9.81 - 0.5 * rho * CdA * v * v / m) * dt\n    t += dt\n    if abs(t - round(t)) < dt / 2 and round(t) % 15 == 0:\n        out.append((round(t), round(v, 1)))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "rho,\\s+m,\\s+dt\\s+=\\s+1\\.225,\\s+85\\.0,\\s+0\\.01",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Speed every 15 s",
+          "why": "",
+          "hint": "",
+          "line": "print(out)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[(15, 51.8), (30, 52.2), (45, 52.2), (60, 52.2), (75, 5.8), (90, 5.8)]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Raindrop",
+      "prompt": "A 4 mm raindrop (m = 3.35e−5 kg, C_D = 0.5, A = 1.257e−5 m²) falls in air (1.225). Print its terminal speed rounded to 2 decimals.",
+      "requirements": [
+        "Prints `9.24`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nprint(round(math.sqrt(2 * 3.35e-5 * 9.81 / (1.225 * 0.5 * 1.257e-5)), 2))\n",
+      "uses": [
+        "p220.terminal"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `9.24`",
+          "expect": "9.24"
+        }
+      ],
+      "hints": [
+        "Same formula."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Terminal velocity?",
+      "back": "The speed where drag equals weight: v_t = √(2mg/(ρC_DA))."
+    }
+  ]
+}

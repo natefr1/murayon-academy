@@ -1,0 +1,225 @@
+{
+  "id": "m240-m04-l01",
+  "course": "math240",
+  "module": "m240-m04",
+  "title": "Eigenvalues and eigenvectors",
+  "minutes": 22,
+  "lang": "python",
+  "teaches": [
+    "m240.eigen"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Directions that only stretch",
+      "body": "An **eigenvector** v of A keeps its direction: Av = λv. λ is the **eigenvalue** (the stretch factor).\n\nFind λ from det(A − λI) = 0 (the characteristic polynomial), then v from (A − λI)v = 0.\n\nA = [[2, 1], [1, 2]]: λ² − 4λ + 3 = 0 → λ = 3 (v = (1, 1)) and λ = 1 (v = (1, −1))."
+    },
+    {
+      "type": "read",
+      "title": "Checking Av = λv",
+      "lines": [
+        {
+          "code": "A = [[2, 1], [1, 2]]",
+          "explain": ""
+        },
+        {
+          "code": "for lam, v in [(3, (1, 1)), (1, (1, -1))]:",
+          "explain": ""
+        },
+        {
+          "code": "    Av = (A[0][0] * v[0] + A[0][1] * v[1], A[1][0] * v[0] + A[1][1] * v[1])",
+          "explain": ""
+        },
+        {
+          "code": "    print(lam, Av, (lam * v[0], lam * v[1]))",
+          "explain": ""
+        }
+      ],
+      "output": "3 (3, 3) (3, 3)\n1 (1, -1) (1, -1)"
+    },
+    {
+      "type": "teach",
+      "title": "What eigenvalues tell you",
+      "body": "- Vibration: eigenvalues are natural frequencies, eigenvectors the mode shapes\n- Stability: a system xₖ₊₁ = Axₖ dies out if all |λ| < 1\n- Principal stress directions, principal axes of inertia\n- Google's PageRank: the eigenvector for λ = 1 of the link matrix\n\nFor 2×2: λ₁ + λ₂ = trace, λ₁λ₂ = det."
+    },
+    {
+      "type": "read",
+      "title": "Trace and determinant",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "a, b, c, d = 4.0, 1.0, 2.0, 3.0",
+          "explain": ""
+        },
+        {
+          "code": "tr, det = a + d, a * d - b * c",
+          "explain": ""
+        },
+        {
+          "code": "disc = math.sqrt(tr * tr - 4 * det)",
+          "explain": ""
+        },
+        {
+          "code": "print((tr + disc) / 2, (tr - disc) / 2)",
+          "explain": ""
+        }
+      ],
+      "output": "5.0 2.0"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Larger eigenvalue of [[2, 1], [1, 2]]",
+          "answer": 3.0,
+          "tol": 0,
+          "method": "λ² − 4λ + 3."
+        },
+        {
+          "q": "Larger eigenvalue of [[4, 1], [2, 3]]",
+          "answer": 5.0,
+          "tol": 0,
+          "method": "trace 7, det 10."
+        },
+        {
+          "q": "Eigenvalues of a diagonal [[5, 0], [0, −2]]: product",
+          "answer": -10.0,
+          "tol": 0,
+          "method": "Product = det."
+        },
+        {
+          "q": "Sum of eigenvalues of [[1, 4], [2, 3]]",
+          "answer": 4.0,
+          "tol": 0,
+          "method": "Trace."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Av = λv means v...",
+          "options": [
+            "keeps its direction",
+            "becomes zero"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "xₖ₊₁ = Axₖ decays to 0 when...",
+          "options": [
+            "all |λ| < 1",
+            "det A = 1"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "2×2 eigen solver",
+      "goal": "```\n5.0 (1, 1.0) (5.0, 5.0)\n2.0 (1, -2.0) (2.0, -4.0)\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m240.eigen"
+      ],
+      "steps": [
+        {
+          "goal": "Eigenvalues from trace and determinant",
+          "why": "",
+          "hint": "",
+          "line": "import math\n\ndef eig2(a, b, c, d):\n    tr, det = a + d, a * d - b * c\n    disc = tr * tr - 4 * det\n    if disc < 0:\n        return None\n    s = math.sqrt(disc)\n    return (tr + s) / 2, (tr - s) / 2",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Eigenvalues and an eigenvector for each",
+          "why": "",
+          "hint": "",
+          "line": "a, b, c, d = 4, 1, 2, 3\nfor lam in eig2(a, b, c, d):\n    v = (b, lam - a)\n    print(lam, v, (a * v[0] + b * v[1], c * v[0] + d * v[1]))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "5.0 (1, 1.0) (5.0, 5.0)\n2.0 (1, -2.0) (2.0, -4.0)"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Stability",
+      "prompt": "Population model xₖ₊₁ = Axₖ with A = [[0.5, 0.8], [0.3, 0.6]]. Print the largest eigenvalue rounded to 4 decimals (growth if > 1).",
+      "requirements": [
+        "Prints `1.0424`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\na, b, c, d = 0.5, 0.8, 0.3, 0.6\ntr, det = a + d, a * d - b * c\nprint(round((tr + math.sqrt(tr * tr - 4 * det)) / 2, 4))\n",
+      "uses": [
+        "m240.eigen"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `1.0424`",
+          "expect": "1.0424"
+        }
+      ],
+      "hints": [
+        "Use trace and determinant."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Eigenvector?",
+      "back": "A non-zero v with Av = λv: a direction A only stretches."
+    }
+  ]
+}

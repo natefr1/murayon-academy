@@ -1,0 +1,225 @@
+{
+  "id": "p200-m05-l01",
+  "course": "phy200",
+  "module": "p200-m05",
+  "title": "AC and RMS",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "p200.ac"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Alternating current",
+      "body": "Mains voltage is v(t) = V_peak sin(2πft): 60 Hz in the US, 50 Hz in most other countries.\n\n**RMS** (root-mean-square) is the equivalent DC heating value: V_rms = V_peak/√2 for a sine. \"120 V\" means 120 V RMS ≈ 170 V peak.\n\nAverage power in a resistor: P = V_rms²/R."
+    },
+    {
+      "type": "read",
+      "title": "RMS by sampling",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "Vp, f, n = 170.0, 60, 10_000",
+          "explain": ""
+        },
+        {
+          "code": "samples = [Vp * math.sin(2 * math.pi * f * k / (f * n)) for k in range(n)]",
+          "explain": ""
+        },
+        {
+          "code": "print(round(math.sqrt(sum(s * s for s in samples) / n), 3), round(Vp / math.sqrt(2), 3))",
+          "explain": ""
+        }
+      ],
+      "output": "120.208 120.208"
+    },
+    {
+      "type": "teach",
+      "title": "Phase",
+      "body": "In capacitors and inductors, current and voltage are out of step: in a capacitor current **leads** voltage by 90°, in an inductor it **lags** by 90°.\n\nPower factor cos φ: the fraction of apparent power doing real work. Utilities penalise poor power factor."
+    },
+    {
+      "type": "read",
+      "title": "Real power with a phase shift",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "Vrms, Irms = 230.0, 10.0",
+          "explain": ""
+        },
+        {
+          "code": "for deg in (0, 30, 60, 90):",
+          "explain": ""
+        },
+        {
+          "code": "    print(deg, round(Vrms * Irms * math.cos(math.radians(deg)), 1))",
+          "explain": ""
+        }
+      ],
+      "output": "0 2300.0\n30 1991.9\n60 1150.0\n90 0.0"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "V_rms of a 340 V peak sine (one decimal)",
+          "answer": 240.4163056034,
+          "tol": 0.05,
+          "unit": "V",
+          "method": "Peak/√2."
+        },
+        {
+          "q": "Peak of 120 V RMS (one decimal)",
+          "answer": 169.7056274848,
+          "tol": 0.05,
+          "unit": "V",
+          "method": "× √2."
+        },
+        {
+          "q": "Average power: 120 V RMS across 60 Ω",
+          "answer": 240.0,
+          "tol": 0,
+          "unit": "W",
+          "method": "V²/R."
+        },
+        {
+          "q": "Real power: 230 V, 10 A, φ = 60°",
+          "answer": 1150.0,
+          "tol": 0,
+          "unit": "W",
+          "method": "VI cos φ."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "In a capacitor, current...",
+          "options": [
+            "leads voltage by 90°",
+            "lags voltage by 90°"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "\"120 V\" mains refers to...",
+          "options": [
+            "RMS voltage",
+            "peak voltage"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Power analyser",
+      "goal": "```\n1820.0 2275.0 0.8\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "p200.ac"
+      ],
+      "steps": [
+        {
+          "goal": "Samples of voltage and a lagging current",
+          "why": "",
+          "hint": "",
+          "line": "import math\nn, f = 1000, 60\nv = [325 * math.sin(2 * math.pi * k / n) for k in range(n)]\ni = [14 * math.sin(2 * math.pi * k / n - math.radians(36.87)) for k in range(n)]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Real power, apparent power, power factor",
+          "why": "",
+          "hint": "",
+          "line": "P = sum(a * b for a, b in zip(v, i)) / n\nS = math.sqrt(sum(a * a for a in v) / n) * math.sqrt(sum(b * b for b in i) / n)\nprint(round(P, 1), round(S, 1), round(P / S, 3))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "1820.0 2275.0 0.8"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Heater current",
+      "prompt": "A 1500 W heater on 120 V RMS. Print the RMS current and the peak current, rounded to 3 decimals.",
+      "requirements": [
+        "Prints `12.5 17.678`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nI = 1500 / 120\nprint(round(I, 3), round(I * math.sqrt(2), 3))\n",
+      "uses": [
+        "p200.ac"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `12.5 17.678`",
+          "expect": "12.5 17.678"
+        }
+      ],
+      "hints": [
+        "P/V, then × √2."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is RMS?",
+      "back": "The DC value that delivers the same average power; for a sine, peak/√2."
+    }
+  ]
+}

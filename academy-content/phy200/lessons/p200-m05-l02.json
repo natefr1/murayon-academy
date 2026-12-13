@@ -1,0 +1,240 @@
+{
+  "id": "p200-m05-l02",
+  "course": "phy200",
+  "module": "p200-m05",
+  "title": "Impedance and resonance",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "p200.impedance"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Complex resistance",
+      "body": "With phasors (complex numbers from MATH140), each component has an **impedance**:\n\n- Resistor: Z = R\n- Inductor: Z = jωL\n- Capacitor: Z = 1/(jωC)\n\nSeries and parallel rules then work exactly like resistors. |Z| gives the current size; arg Z the phase."
+    },
+    {
+      "type": "read",
+      "title": "Impedance of a series RLC",
+      "lines": [
+        {
+          "code": "import math, cmath",
+          "explain": ""
+        },
+        {
+          "code": "R, L, C = 10.0, 0.1, 10e-6",
+          "explain": ""
+        },
+        {
+          "code": "for f in (100, 159.15, 500):",
+          "explain": ""
+        },
+        {
+          "code": "    w = 2 * math.pi * f",
+          "explain": ""
+        },
+        {
+          "code": "    Z = R + 1j * w * L + 1 / (1j * w * C)",
+          "explain": ""
+        },
+        {
+          "code": "    print(f, round(abs(Z), 2), round(math.degrees(cmath.phase(Z)), 1))",
+          "explain": ""
+        }
+      ],
+      "output": "100 96.84 -84.1\n159.15 10.0 -0.0\n500 282.51 88.0"
+    },
+    {
+      "type": "teach",
+      "title": "Resonance",
+      "body": "At ω₀ = 1/√(LC) the inductor and capacitor cancel: Z = R, current peaks. Resonant frequency f₀ = 1/(2π√(LC)).\n\nRadios tune by adjusting C to resonate at a station's frequency. The **quality factor** Q = (1/R)√(L/C) measures how sharp the peak is."
+    },
+    {
+      "type": "read",
+      "title": "Current vs frequency",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "R, L, C, V = 10.0, 0.1, 10e-6, 1.0",
+          "explain": ""
+        },
+        {
+          "code": "f0 = 1 / (2 * math.pi * math.sqrt(L * C))",
+          "explain": ""
+        },
+        {
+          "code": "for f in (f0 * 0.5, f0 * 0.9, f0, f0 * 1.1, f0 * 2):",
+          "explain": ""
+        },
+        {
+          "code": "    w = 2 * math.pi * f",
+          "explain": ""
+        },
+        {
+          "code": "    print(round(f, 1), round(V / abs(R + 1j * (w * L - 1 / (w * C))) * 1000, 2))",
+          "explain": "mA"
+        }
+      ],
+      "output": "79.6 6.65\n143.2 42.81\n159.2 100.0\n175.1 46.4\n318.3 6.65"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Resonant frequency (Hz, two decimals): L = 0.1 H, C = 10 µF",
+          "answer": 159.1549430919,
+          "tol": 0.005,
+          "unit": "Hz",
+          "method": "1/(2π√LC)."
+        },
+        {
+          "q": "|Z| of a 0.1 H inductor at 50 Hz (two decimals)",
+          "answer": 31.4159265359,
+          "tol": 0.005,
+          "unit": "Ω",
+          "method": "ωL."
+        },
+        {
+          "q": "|Z| of 10 µF at 50 Hz (two decimals)",
+          "answer": 318.3098861838,
+          "tol": 0.005,
+          "unit": "Ω",
+          "method": "1/ωC."
+        },
+        {
+          "q": "Q of R = 10, L = 0.1, C = 10 µF",
+          "answer": 10.0,
+          "tol": 0,
+          "method": "(1/R)√(L/C) = 100/10."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "At resonance a series RLC has impedance...",
+          "options": [
+            "R",
+            "0"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "A capacitor's impedance at high frequency is...",
+          "options": [
+            "small",
+            "large"
+          ],
+          "answer": 0,
+          "why": "1/ωC."
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Bandwidth finder",
+      "goal": "```\n15.9 15.92\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "p200.impedance"
+      ],
+      "steps": [
+        {
+          "goal": "Current response of a series RLC",
+          "why": "",
+          "hint": "",
+          "line": "import math\nR, L, C = 10.0, 0.1, 10e-6\ncur = lambda f: 1 / abs(R + 1j * (2 * math.pi * f * L - 1 / (2 * math.pi * f * C)))\nf0 = 1 / (2 * math.pi * math.sqrt(L * C))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Half-power points (current ≥ peak/√2) and bandwidth",
+          "why": "",
+          "hint": "",
+          "line": "fs = [f0 * (0.5 + k / 10000) for k in range(10001)]\nband = [f for f in fs if cur(f) >= cur(f0) / math.sqrt(2)]\nprint(round(band[-1] - band[0], 2), round(R / (2 * math.pi * L), 2))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "15.9 15.92"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Tuning",
+      "prompt": "Print the capacitance (pF) needed with a 250 µH coil to resonate at 1 MHz, rounded to 2 decimals.",
+      "requirements": [
+        "Prints `101.32`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nprint(round(1 / ((2 * math.pi * 1e6) ** 2 * 250e-6) * 1e12, 2))\n",
+      "uses": [
+        "p200.impedance"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `101.32`",
+          "expect": "101.32"
+        }
+      ],
+      "hints": [
+        "C = 1/(ω²L)."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Resonant frequency of an LC circuit?",
+      "back": "f₀ = 1/(2π√(LC))."
+    }
+  ]
+}

@@ -1,0 +1,242 @@
+{
+  "id": "p220-m03-l03",
+  "course": "phy220",
+  "module": "p220-m03",
+  "title": "Pipe flow and losses",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "p220.pipe-loss"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Pressure drop in pipes",
+      "body": "**Darcy-Weisbach**: ΔP = f (L/D)(½ρv²).\n\n- Laminar: f = 64/Re (exact)\n- Turbulent: f from the Moody chart or Colebrook equation; smooth pipes ~0.02\n\nFittings (elbows, valves) add losses K·½ρv². Pump power = ΔP × Q / η."
+    },
+    {
+      "type": "read",
+      "title": "Pressure drop along a pipe",
+      "lines": [
+        {
+          "code": "rho, nu, D, L, v = 1000.0, 1e-6, 0.025, 50.0, 1.5",
+          "explain": ""
+        },
+        {
+          "code": "Re = v * D / nu",
+          "explain": ""
+        },
+        {
+          "code": "f = 64 / Re if Re < 2300 else 0.316 / Re ** 0.25",
+          "explain": "Blasius for smooth turbulent pipes"
+        },
+        {
+          "code": "dP = f * L / D * 0.5 * rho * v * v",
+          "explain": ""
+        },
+        {
+          "code": "print(round(Re), round(f, 5), round(dP / 1000, 2))",
+          "explain": "kPa"
+        }
+      ],
+      "output": "37500 0.02271 51.09"
+    },
+    {
+      "type": "teach",
+      "title": "Pipe sizing trade-off",
+      "body": "Bigger pipes cost more but lose far less: at fixed flow, ΔP ∝ 1/D⁵ roughly (turbulent). Doubling the diameter cuts friction losses by about 30×.\n\nPoiseuille's law for laminar flow: Q = πD⁴ΔP/(128μL). The fourth power is why narrowed arteries matter so much."
+    },
+    {
+      "type": "read",
+      "title": "Pump power vs pipe size",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "rho, nu, L, Q, eta = 1000.0, 1e-6, 100.0, 0.002, 0.7",
+          "explain": ""
+        },
+        {
+          "code": "for D in (0.025, 0.04, 0.05):",
+          "explain": ""
+        },
+        {
+          "code": "    v = Q / (math.pi * D * D / 4)",
+          "explain": ""
+        },
+        {
+          "code": "    Re = v * D / nu",
+          "explain": ""
+        },
+        {
+          "code": "    f = 0.316 / Re ** 0.25",
+          "explain": ""
+        },
+        {
+          "code": "    dP = f * L / D * 0.5 * rho * v * v",
+          "explain": ""
+        },
+        {
+          "code": "    print(D, round(v, 2), round(dP * Q / eta))",
+          "explain": "W"
+        }
+      ],
+      "output": "0.025 4.07 1678\n0.04 1.59 180\n0.05 1.02 62"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Laminar friction factor at Re = 1600",
+          "answer": 0.04,
+          "tol": 0,
+          "method": "64/Re."
+        },
+        {
+          "q": "Blasius f (five decimals) at Re = 37500",
+          "answer": 0.0227080199,
+          "tol": 1e-05,
+          "method": "0.316 Re^{−1/4}."
+        },
+        {
+          "q": "Pump power (W): ΔP = 50 kPa, Q = 0.002 m³/s, η = 0.7 (two decimals)",
+          "answer": 142.8571428571,
+          "tol": 0.005,
+          "unit": "W",
+          "method": "ΔP·Q/η."
+        },
+        {
+          "q": "Poiseuille flow factor when diameter doubles",
+          "answer": 16.0,
+          "tol": 0,
+          "method": "D⁴."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Laminar friction factor equals...",
+          "options": [
+            "64/Re",
+            "0.02 always"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Doubling pipe diameter at fixed flow...",
+          "options": [
+            "cuts losses dramatically",
+            "doubles losses"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Colebrook solver",
+      "goal": "```\n0.01799 0.02217 0.01777\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "p220.pipe-loss"
+      ],
+      "steps": [
+        {
+          "goal": "Solve 1/√f = −2 log10(ε/(3.7D) + 2.51/(Re√f)) by iteration",
+          "why": "",
+          "hint": "",
+          "line": "import math\n\ndef colebrook(Re, rel_rough):\n    x = 7.0  # x = 1/√f\n    for _ in range(50):\n        x = -2 * math.log10(rel_rough / 3.7 + 2.51 * x / Re)\n    return 1 / (x * x)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Friction factor for smooth and rough pipes at Re = 1e5",
+          "why": "",
+          "hint": "",
+          "line": "print(round(colebrook(1e5, 0.0), 5), round(colebrook(1e5, 0.001), 5), round(0.316 / 1e5 ** 0.25, 5))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "0.01799 0.02217 0.01777"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Laminar drop",
+      "prompt": "Oil (μ = 0.1 Pa·s) flows at Q = 1e−4 m³/s through a 10 m pipe of D = 0.02 m. Print ΔP in kPa from Poiseuille (ΔP = 128μLQ/(πD⁴)), rounded to 2 decimals.",
+      "requirements": [
+        "Prints `25.46`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nprint(round(128 * 0.1 * 10 * 1e-4 / (math.pi * 0.02 ** 4) / 1000, 2))\n",
+      "uses": [
+        "p220.pipe-loss"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `25.46`",
+          "expect": "25.46"
+        }
+      ],
+      "hints": [
+        "Rearrange Q = πD⁴ΔP/(128μL)."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Darcy-Weisbach?",
+      "back": "ΔP = f(L/D)(½ρv²), with f = 64/Re for laminar flow."
+    }
+  ]
+}

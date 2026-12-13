@@ -1,0 +1,237 @@
+{
+  "id": "p230-m05-l01",
+  "course": "phy230",
+  "module": "p230-m05",
+  "title": "Signal propagation",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "p230.attenuation"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "How signals weaken",
+      "body": "- **Spreading**: a point source spreads its power over 4πr², so intensity falls as 1/r² (−6 dB per doubling of distance)\n- **Absorption**: the medium turns energy into heat; loss in dB grows **linearly** with distance (fibre 0.2 dB/km, coax cable more, high frequencies in air more)\n\nFree-space path loss for radio: FSPL(dB) = 20 log₁₀(4πd/λ)."
+    },
+    {
+      "type": "read",
+      "title": "WiFi path loss",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "lam = 3e8 / 2.4e9",
+          "explain": ""
+        },
+        {
+          "code": "for d in (1, 10, 50, 100):",
+          "explain": ""
+        },
+        {
+          "code": "    print(d, round(20 * math.log10(4 * math.pi * d / lam), 1))",
+          "explain": ""
+        }
+      ],
+      "output": "1 40.0\n10 60.0\n50 74.0\n100 80.0"
+    },
+    {
+      "type": "teach",
+      "title": "Link budgets",
+      "body": "Received power (dBm) = transmit power + antenna gains − path loss − other losses. Compare with the receiver's sensitivity; the difference is the **margin**.\n\ndBm: decibels relative to 1 mW. 0 dBm = 1 mW, 20 dBm = 100 mW, −90 dBm = 1 pW."
+    },
+    {
+      "type": "read",
+      "title": "A simple link budget",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "tx, g_tx, g_rx, sens = 20.0, 2.0, 2.0, -85.0",
+          "explain": ""
+        },
+        {
+          "code": "lam = 3e8 / 2.4e9",
+          "explain": ""
+        },
+        {
+          "code": "for d in (50, 200, 800):",
+          "explain": ""
+        },
+        {
+          "code": "    fspl = 20 * math.log10(4 * math.pi * d / lam)",
+          "explain": ""
+        },
+        {
+          "code": "    rx = tx + g_tx + g_rx - fspl - 5",
+          "explain": "5 dB walls"
+        },
+        {
+          "code": "    print(d, round(rx, 1), round(rx - sens, 1))",
+          "explain": ""
+        }
+      ],
+      "output": "50 -55.0 30.0\n200 -67.1 17.9\n800 -79.1 5.9"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Spreading loss change (dB, two decimals) from 10 m to 40 m",
+          "answer": 12.0411998266,
+          "tol": 0.005,
+          "unit": "dB",
+          "method": "6.02 dB per doubling × 2."
+        },
+        {
+          "q": "Absorption over 30 km of fibre at 0.2 dB/km",
+          "answer": 6.0,
+          "tol": 0,
+          "unit": "dB",
+          "method": "Linear in dB."
+        },
+        {
+          "q": "20 dBm in milliwatts",
+          "answer": 100.0,
+          "tol": 0,
+          "unit": "mW",
+          "method": "10^(20/10)."
+        },
+        {
+          "q": "FSPL (dB, one decimal) at 2.4 GHz over 100 m",
+          "answer": 80.0459970203,
+          "tol": 0.05,
+          "unit": "dB",
+          "method": "20 log(4πd/λ)."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Absorption loss in dB grows with distance...",
+          "options": [
+            "linearly",
+            "logarithmically"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Link margin is...",
+          "options": [
+            "received power minus sensitivity",
+            "transmit power"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Range finder",
+      "goal": "```\n2400000000.0 502\n5000000000.0 240\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "p230.attenuation"
+      ],
+      "steps": [
+        {
+          "goal": "Free-space received power vs distance",
+          "why": "",
+          "hint": "",
+          "line": "import math\ndef rx(d, f=2.4e9, tx=20, gains=4, extra=5):\n    lam = 3e8 / f\n    return tx + gains - 20 * math.log10(4 * math.pi * d / lam) - extra",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Maximum range with −85 dBm sensitivity and 10 dB margin, at 2.4 and 5 GHz",
+          "why": "",
+          "hint": "",
+          "line": "for f in (2.4e9, 5e9):\n    d = 1.0\n    while rx(d, f) > -75:\n        d *= 1.01\n    print(f, round(d))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "2400000000.0 502\n5000000000.0 240"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "dBm to watts",
+      "prompt": "Print −30 dBm in microwatts.",
+      "requirements": [
+        "Prints `1.0`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(10 ** (-30 / 10) * 1000)\n",
+      "uses": [
+        "p230.attenuation"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `1.0`",
+          "expect": "1.0"
+        }
+      ],
+      "hints": [
+        "mW = 10^(dBm/10), then × 1000."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Two ways signals weaken?",
+      "back": "Spreading (1/r², −6 dB per doubling) and absorption (dB loss linear in distance)."
+    }
+  ]
+}

@@ -1,0 +1,238 @@
+{
+  "id": "p210-m01-l02",
+  "course": "phy210",
+  "module": "p210-m01",
+  "title": "Phase changes",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "p210.latent"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Latent heat",
+      "body": "During melting or boiling, added heat breaks bonds instead of raising temperature: Q = mL.\n\nWater: melting L_f = 334 kJ/kg, boiling L_v = 2260 kJ/kg. Boiling 1 kg of water takes 5× the energy of heating it from 0 to 100 °C.\n\nEvaporative cooling (sweat, cooling towers, heat pipes) exploits the huge L_v."
+    },
+    {
+      "type": "read",
+      "title": "Ice at −20 °C to steam",
+      "lines": [
+        {
+          "code": "m = 1.0",
+          "explain": ""
+        },
+        {
+          "code": "steps = [",
+          "explain": ""
+        },
+        {
+          "code": "    (\"warm ice\", m * 2100 * 20),",
+          "explain": ""
+        },
+        {
+          "code": "    (\"melt\", m * 334_000),",
+          "explain": ""
+        },
+        {
+          "code": "    (\"heat water\", m * 4186 * 100),",
+          "explain": ""
+        },
+        {
+          "code": "    (\"boil\", m * 2_260_000),",
+          "explain": ""
+        },
+        {
+          "code": "]",
+          "explain": ""
+        },
+        {
+          "code": "for name, q in steps:",
+          "explain": ""
+        },
+        {
+          "code": "    print(name, round(q))",
+          "explain": ""
+        },
+        {
+          "code": "print(\"total\", round(sum(q for _, q in steps)))",
+          "explain": ""
+        }
+      ],
+      "output": "warm ice 42000\nmelt 334000\nheat water 418600\nboil 2260000\ntotal 3054600"
+    },
+    {
+      "type": "teach",
+      "title": "Heat pipes and phase-change cooling",
+      "body": "A heat pipe evaporates fluid at the hot end and condenses it at the cold end, moving heat far faster than solid copper. Laptops, spacecraft and high-power LEDs use them."
+    },
+    {
+      "type": "read",
+      "title": "Water evaporation cooling power",
+      "lines": [
+        {
+          "code": "Lv = 2.26e6",
+          "explain": "J/kg"
+        },
+        {
+          "code": "for g_per_hour in (100, 500, 1000):",
+          "explain": ""
+        },
+        {
+          "code": "    print(g_per_hour, round(g_per_hour / 1000 * Lv / 3600, 1))",
+          "explain": "watts"
+        }
+      ],
+      "output": "100 62.8\n500 313.9\n1000 627.8"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Energy to melt 2 kg of ice at 0 °C (kJ)",
+          "answer": 668.0,
+          "tol": 0,
+          "unit": "kJ",
+          "method": "2 × 334."
+        },
+        {
+          "q": "Energy to boil 0.5 kg of water at 100 °C (kJ)",
+          "answer": 1130.0,
+          "tol": 0,
+          "unit": "kJ",
+          "method": "0.5 × 2260."
+        },
+        {
+          "q": "Cooling power (W, one decimal) evaporating 1 kg/h of water",
+          "answer": 627.7777777778,
+          "tol": 0.05,
+          "unit": "W",
+          "method": "L_v·rate."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "During melting, added heat...",
+          "options": [
+            "breaks bonds; temperature stays constant",
+            "raises temperature"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Which is larger for water?",
+          "options": [
+            "Latent heat of vaporisation",
+            "Latent heat of fusion"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Heating curve",
+      "goal": "```\n0 -20.0\n30 -5.71\n200 0\n500 29.62\n700 77.4\n2000 100\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "p210.latent"
+      ],
+      "steps": [
+        {
+          "goal": "Temperature of 1 kg of ice heated at 1 kW, starting at −20 °C",
+          "why": "",
+          "hint": "",
+          "line": "def temp_at(t, P=1000.0):\n    Q = P * t\n    for size, slope, start in [(42000, 2100, -20), (334000, None, 0), (418600, 4186, 0), (2260000, None, 100)]:\n        if Q <= size:\n            return start + Q / slope if slope else start\n        Q -= size\n    return 100",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "def\\s+temp_at\\(t,\\s+P=1000\\.0\\):",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Sample the curve",
+          "why": "",
+          "hint": "",
+          "line": "for t in (0, 30, 200, 500, 700, 2000):\n    print(t, round(temp_at(t), 2))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "0 -20.0\n30 -5.71\n200 0\n500 29.62\n700 77.4\n2000 100"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Ice in a drink",
+      "prompt": "How much ice (kg) at 0 °C cools 0.3 kg of water from 25 °C to 0 °C? (Ice melts; c = 4186, L = 334000.) Print it rounded to 4 decimals.",
+      "requirements": [
+        "Prints `0.094`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(round(0.3 * 4186 * 25 / 334000, 4))\n",
+      "uses": [
+        "p210.latent"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.094`",
+          "expect": "0.094"
+        }
+      ],
+      "hints": [
+        "mcΔT = m_ice·L."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Latent heat?",
+      "back": "Energy per kilogram to change phase at constant temperature: Q = mL."
+    }
+  ]
+}

@@ -1,0 +1,221 @@
+{
+  "id": "p200-m04-l01",
+  "course": "phy200",
+  "module": "p200-m04",
+  "title": "Inductors and RL circuits",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "p200.inductor"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Electrical inertia",
+      "body": "An inductor (a coil) resists changes in current: V = L dI/dt (henries).\n\nIn an RL circuit current rises as I = (V/R)(1 − e^{−t/τ}), τ = L/R. Energy stored: ½LI².\n\nInterrupting an inductor's current suddenly makes a huge voltage spike: why relays need flyback diodes, and how ignition coils make sparks."
+    },
+    {
+      "type": "read",
+      "title": "Current rise in an RL circuit",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "V, R, L = 12.0, 4.0, 0.2",
+          "explain": ""
+        },
+        {
+          "code": "tau = L / R",
+          "explain": ""
+        },
+        {
+          "code": "for k in (0, 1, 2, 5):",
+          "explain": ""
+        },
+        {
+          "code": "    print(k, round(V / R * (1 - math.exp(-k)), 4))",
+          "explain": ""
+        }
+      ],
+      "output": "0 0.0\n1 1.8964\n2 2.594\n5 2.9798"
+    },
+    {
+      "type": "teach",
+      "title": "The spike",
+      "body": "Cut 2 A through 0.2 H in 1 µs: V = L ΔI/Δt = 0.2 × 2/10⁻⁶ = 400,000 V (in theory; in reality something arcs). A diode across the coil lets the current decay gently instead."
+    },
+    {
+      "type": "read",
+      "title": "Inductor energy",
+      "lines": [
+        {
+          "code": "L, I = 0.2, 2.0",
+          "explain": ""
+        },
+        {
+          "code": "print(0.5 * L * I * I, L * I / 1e-6)",
+          "explain": ""
+        }
+      ],
+      "output": "0.4 400000.00000000006"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "τ for L = 0.2 H, R = 4 Ω",
+          "answer": 0.05,
+          "tol": 0,
+          "unit": "s",
+          "method": "L/R."
+        },
+        {
+          "q": "Final current: 12 V, 4 Ω",
+          "answer": 3.0,
+          "tol": 0,
+          "unit": "A",
+          "method": "V/R."
+        },
+        {
+          "q": "Energy in 0.5 H at 4 A",
+          "answer": 4.0,
+          "tol": 0,
+          "unit": "J",
+          "method": "½LI²."
+        },
+        {
+          "q": "Voltage across 10 mH when current changes 2 A in 1 ms",
+          "answer": 20.0,
+          "tol": 0,
+          "unit": "V",
+          "method": "L ΔI/Δt."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "An inductor opposes changes in...",
+          "options": [
+            "current",
+            "voltage"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "A flyback diode protects against...",
+          "options": [
+            "voltage spikes when switching off",
+            "overcurrent"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "RL simulation",
+      "goal": "```\n1.8965 1.8964\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "p200.inductor"
+      ],
+      "steps": [
+        {
+          "goal": "Step L dI/dt = V − IR",
+          "why": "",
+          "hint": "",
+          "line": "V, R, L, dt = 12.0, 4.0, 0.2, 1e-5\nI, t = 0.0, 0.0",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "V,\\s+R,\\s+L,\\s+dt\\s+=\\s+12\\.0,\\s+4\\.0,\\s+0\\.2,\\s+1e\\-5",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Current after one time constant vs exact",
+          "why": "",
+          "hint": "",
+          "line": "import math\nwhile t < L / R:\n    I += (V - I * R) / L * dt\n    t += dt\nprint(round(I, 4), round(3 * (1 - math.exp(-1)), 4))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "1.8965 1.8964"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Rise time",
+      "prompt": "Print the time (ms) for an RL circuit (L = 50 mH, R = 10 Ω) to reach 90% of final current, rounded to 3 decimals.",
+      "requirements": [
+        "Prints `11.513`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nprint(round(-0.05 / 10 * math.log(0.1) * 1000, 3))\n",
+      "uses": [
+        "p200.inductor"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `11.513`",
+          "expect": "11.513"
+        }
+      ],
+      "hints": [
+        "t = −τ ln(0.1)."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Time constant of an RL circuit?",
+      "back": "τ = L/R."
+    }
+  ]
+}

@@ -1,0 +1,233 @@
+{
+  "id": "m230-m01-l02",
+  "course": "math230",
+  "module": "m230-m01",
+  "title": "Partial derivatives",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m230.partial"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "One variable at a time",
+      "body": "∂f/∂x: differentiate with respect to x, holding y fixed. ∂f/∂y: the other way round.\n\nf(x, y) = x²y + 3y² → f_x = 2xy, f_y = x² + 6y.\n\nEach partial is a slope along one axis. Second partials f_xx, f_yy, f_xy describe curvature; for smooth f, **f_xy = f_yx** (Clairaut)."
+    },
+    {
+      "type": "read",
+      "title": "Partials numerically",
+      "lines": [
+        {
+          "code": "f = lambda x, y: x * x * y + 3 * y * y",
+          "explain": ""
+        },
+        {
+          "code": "h = 1e-6",
+          "explain": ""
+        },
+        {
+          "code": "fx = (f(2 + h, 1) - f(2 - h, 1)) / (2 * h)",
+          "explain": ""
+        },
+        {
+          "code": "fy = (f(2, 1 + h) - f(2, 1 - h)) / (2 * h)",
+          "explain": ""
+        },
+        {
+          "code": "print(round(fx, 6), round(fy, 6))",
+          "explain": "2xy = 4, x² + 6y = 10"
+        }
+      ],
+      "output": "4.0 10.0"
+    },
+    {
+      "type": "teach",
+      "title": "Sensitivity",
+      "body": "Partials answer \"which input matters most?\". Volume of a cylinder V = πr²h: ∂V/∂r = 2πrh, ∂V/∂h = πr².\n\nWith r = 2, h = 10: ∂V/∂r ≈ 125.7 vs ∂V/∂h ≈ 12.6. The radius is 10× more sensitive: control its tolerance more tightly."
+    },
+    {
+      "type": "read",
+      "title": "Total differential",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "r, h = 2.0, 10.0",
+          "explain": ""
+        },
+        {
+          "code": "dr, dh = 0.01, 0.05",
+          "explain": ""
+        },
+        {
+          "code": "dV = 2 * math.pi * r * h * dr + math.pi * r * r * dh",
+          "explain": "df ≈ f_r dr + f_h dh"
+        },
+        {
+          "code": "exact = math.pi * (r + dr) ** 2 * (h + dh) - math.pi * r * r * h",
+          "explain": ""
+        },
+        {
+          "code": "print(round(dV, 4), round(exact, 4))",
+          "explain": ""
+        }
+      ],
+      "output": "1.885 1.8944"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "f = x²y + 3y². f_x at (2, 1)",
+          "answer": 4.0,
+          "tol": 0,
+          "method": "2xy."
+        },
+        {
+          "q": "Same f. f_y at (2, 1)",
+          "answer": 10.0,
+          "tol": 0,
+          "method": "x² + 6y."
+        },
+        {
+          "q": "∂V/∂h for V = πr²h at r = 2 (two decimals)",
+          "answer": 12.5663706144,
+          "tol": 0.01,
+          "method": "πr²."
+        },
+        {
+          "q": "f = x³y². f_xy at (1, 1)",
+          "answer": 6.0,
+          "tol": 0,
+          "method": "∂/∂y (3x²y²) = 6x²y."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Computing ∂f/∂x treats y as...",
+          "options": [
+            "a constant",
+            "a function of x"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "For smooth f, f_xy and f_yx are...",
+          "options": [
+            "equal",
+            "opposite"
+          ],
+          "answer": 0,
+          "why": "Clairaut."
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Sensitivity table",
+      "goal": "```\n[312.5, 30000.0]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m230.partial"
+      ],
+      "steps": [
+        {
+          "goal": "Numeric partials of any f",
+          "why": "",
+          "hint": "",
+          "line": "def partials(f, p, h=1e-6):\n    out = []\n    for i in range(len(p)):\n        a, b = list(p), list(p)\n        a[i] += h\n        b[i] -= h\n        out.append((f(*a) - f(*b)) / (2 * h))\n    return out",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "def\\s+partials\\(f,\\s+p,\\s+h=1e\\-6\\):",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Sensitivity of kinetic energy ½mv² at m = 1200, v = 25",
+          "why": "",
+          "hint": "",
+          "line": "print([round(d, 3) for d in partials(lambda m, v: 0.5 * m * v * v, [1200, 25])])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[312.5, 30000.0]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Error budget",
+      "prompt": "Rectangle area A = xy with x = 4.0 ± 0.02, y = 7.0 ± 0.03. Print the worst-case dA = |y|dx + |x|dy.",
+      "requirements": [
+        "Prints `0.26`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(round(7.0 * 0.02 + 4.0 * 0.03, 4))\n",
+      "uses": [
+        "m230.partial"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.26`",
+          "expect": "0.26"
+        }
+      ],
+      "hints": [
+        "A_x = y, A_y = x."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Partial derivative?",
+      "back": "The derivative with respect to one variable while the others are held fixed."
+    }
+  ]
+}

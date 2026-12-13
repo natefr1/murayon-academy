@@ -1,0 +1,221 @@
+{
+  "id": "p230-m05-l03",
+  "course": "phy230",
+  "module": "p230-m05",
+  "title": "Spectra and frequency analysis",
+  "minutes": 22,
+  "lang": "python",
+  "teaches": [
+    "p230.spectra"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Which frequencies are in a signal?",
+      "body": "The **discrete Fourier transform** (DFT) turns N samples into N frequency bins spaced f_s/N apart:\n\nX_k = Σ x_n e^{−2πikn/N}\n\nPeaks in |X_k| reveal the frequencies present: a machine's vibration tones, a voice's formants, interference on a sensor line. The FFT computes it fast (N log N)."
+    },
+    {
+      "type": "read",
+      "title": "Finding two tones",
+      "lines": [
+        {
+          "code": "import cmath, math",
+          "explain": ""
+        },
+        {
+          "code": "fs, N = 1000, 200",
+          "explain": ""
+        },
+        {
+          "code": "x = [math.sin(2 * math.pi * 50 * n / fs) + 0.5 * math.sin(2 * math.pi * 120 * n / fs) for n in range(N)]",
+          "explain": ""
+        },
+        {
+          "code": "mags = [abs(sum(x[n] * cmath.exp(-2j * math.pi * k * n / N) for n in range(N))) * 2 / N for k in range(N // 2)]",
+          "explain": ""
+        },
+        {
+          "code": "peaks = sorted(range(len(mags)), key=lambda k: -mags[k])[:2]",
+          "explain": ""
+        },
+        {
+          "code": "print(sorted((k * fs / N, round(mags[k], 3)) for k in peaks))",
+          "explain": ""
+        }
+      ],
+      "output": "[(50.0, 1.0), (120.0, 0.5)]"
+    },
+    {
+      "type": "teach",
+      "title": "Resolution and leakage",
+      "body": "Bin spacing f_s/N: longer recordings give finer frequency resolution. A tone between bins \"leaks\" into neighbours; multiplying by a window (Hann) reduces leakage at the cost of slightly wider peaks.\n\nSignal-to-noise: averaging several spectra makes real peaks stand out from random noise."
+    },
+    {
+      "type": "read",
+      "title": "Bin spacing",
+      "lines": [
+        {
+          "code": "fs = 48_000",
+          "explain": ""
+        },
+        {
+          "code": "for N in (256, 4096, 65536):",
+          "explain": ""
+        },
+        {
+          "code": "    print(N, round(fs / N, 3), round(N / fs, 4))",
+          "explain": "Hz per bin, seconds recorded"
+        }
+      ],
+      "output": "256 187.5 0.0053\n4096 11.719 0.0853\n65536 0.732 1.3653"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Bin spacing (Hz) for f_s = 1000, N = 200",
+          "answer": 5.0,
+          "tol": 0,
+          "unit": "Hz",
+          "method": "f_s/N."
+        },
+        {
+          "q": "Recording length (s) for 0.5 Hz resolution",
+          "answer": 2.0,
+          "tol": 0,
+          "unit": "s",
+          "method": "1/Δf."
+        },
+        {
+          "q": "Bin index of 120 Hz with f_s = 1000, N = 200",
+          "answer": 24.0,
+          "tol": 0,
+          "method": "f·N/f_s."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Finer frequency resolution needs...",
+          "options": [
+            "a longer recording",
+            "a higher sample rate"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "A window function reduces...",
+          "options": [
+            "spectral leakage",
+            "the sample rate"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Vibration analyser",
+      "goal": "```\n47.0\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "p230.spectra"
+      ],
+      "steps": [
+        {
+          "goal": "A noisy machine signal with a 47 Hz tone",
+          "why": "",
+          "hint": "",
+          "line": "import cmath, math, random\nrandom.seed(9)\nfs, N = 500, 500\nx = [0.3 * math.sin(2 * math.pi * 47 * n / fs) + random.gauss(0, 0.5) for n in range(N)]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+cmath,\\s+math,\\s+random",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Find the strongest frequency",
+          "why": "",
+          "hint": "",
+          "line": "mags = [abs(sum(x[n] * cmath.exp(-2j * math.pi * k * n / N) for n in range(N))) for k in range(1, N // 2)]\nk = max(range(len(mags)), key=lambda i: mags[i]) + 1\nprint(k * fs / N)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "47.0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Mains hum",
+      "prompt": "A 1-second recording at 2000 Hz has N = 2000 samples. Print the bin index where 60 Hz hum appears.",
+      "requirements": [
+        "Prints `60`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(60 * 2000 // 2000)\n",
+      "uses": [
+        "p230.spectra"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `60`",
+          "expect": "60"
+        }
+      ],
+      "hints": [
+        "k = f·N/f_s."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does the DFT do?",
+      "back": "Decomposes N samples into frequency components spaced f_s/N apart."
+    }
+  ]
+}

@@ -1,0 +1,243 @@
+{
+  "id": "m230-m03-l03",
+  "course": "math230",
+  "module": "m230-m03",
+  "title": "Triple integrals and centres of mass",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m230.triple"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Integrating over solids",
+      "body": "∭_V f dV adds f over a solid: mass from density, charge from charge density.\n\nCentre of mass: x̄ = (1/M)∭ x ρ dV (same for ȳ, z̄).\n\nMoment of inertia about the z-axis: I = ∭ (x² + y²) ρ dV. It decides how hard an object is to spin (PHY100)."
+    },
+    {
+      "type": "read",
+      "title": "Mass of a cube with varying density",
+      "lines": [
+        {
+          "code": "n = 60",
+          "explain": ""
+        },
+        {
+          "code": "h = 1 / n",
+          "explain": ""
+        },
+        {
+          "code": "rho = lambda x, y, z: 1 + z",
+          "explain": "heavier toward the top"
+        },
+        {
+          "code": "cells = [((i + 0.5) * h, (j + 0.5) * h, (k + 0.5) * h) for i in range(n) for j in range(n) for k in range(n)]",
+          "explain": ""
+        },
+        {
+          "code": "M = sum(rho(*c) for c in cells) * h ** 3",
+          "explain": ""
+        },
+        {
+          "code": "zbar = sum(c[2] * rho(*c) for c in cells) * h ** 3 / M",
+          "explain": ""
+        },
+        {
+          "code": "print(round(M, 6), round(zbar, 6))",
+          "explain": "1.5 and 5/9"
+        }
+      ],
+      "output": "1.5 0.55554"
+    },
+    {
+      "type": "teach",
+      "title": "Moments of inertia",
+      "body": "Standard results come from these integrals:\n\n- Solid cylinder about its axis: ½MR²\n- Thin hoop: MR²\n- Solid sphere: (2/5)MR²\n- Rod about its centre: ML²/12\n\nA hoop is harder to spin up than a disc of the same mass: its mass sits farther out."
+    },
+    {
+      "type": "read",
+      "title": "Disc inertia by integration",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "M, R, n = 2.0, 0.5, 100_000",
+          "explain": ""
+        },
+        {
+          "code": "sigma = M / (math.pi * R * R)",
+          "explain": ""
+        },
+        {
+          "code": "dr = R / n",
+          "explain": ""
+        },
+        {
+          "code": "I = sum(((i + 0.5) * dr) ** 2 * sigma * 2 * math.pi * (i + 0.5) * dr for i in range(n)) * dr",
+          "explain": ""
+        },
+        {
+          "code": "print(round(I, 6), 0.5 * M * R * R)",
+          "explain": ""
+        }
+      ],
+      "output": "0.25 0.25"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Mass of the unit cube with ρ = 1 + z",
+          "answer": 1.5,
+          "tol": 0,
+          "method": "∫₀¹(1 + z)dz."
+        },
+        {
+          "q": "z̄ of that cube",
+          "answer": 0.5555555556,
+          "tol": 0,
+          "method": "(∫z(1 + z))/1.5 = (5/6)/1.5."
+        },
+        {
+          "q": "I of a 2 kg disc, R = 0.5 m",
+          "answer": 0.25,
+          "tol": 0,
+          "unit": "kg·m²",
+          "method": "½MR²."
+        },
+        {
+          "q": "I of a 3 kg rod, L = 2 m, about its centre",
+          "answer": 1.0,
+          "tol": 0,
+          "unit": "kg·m²",
+          "method": "ML²/12."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Moment of inertia weighs mass by...",
+          "options": [
+            "distance² from the axis",
+            "distance from the axis"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Hoop vs disc of equal mass and radius: harder to spin?",
+          "options": [
+            "The hoop",
+            "The disc"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Inertia calculator",
+      "goal": "```\n1.0 1.0\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m230.triple"
+      ],
+      "steps": [
+        {
+          "goal": "Rod inertia by summing slices",
+          "why": "",
+          "hint": "",
+          "line": "def rod_inertia(M, L, n=100000):\n    dx = L / n\n    return sum(((i + 0.5) * dx - L / 2) ** 2 * (M / L) * dx for i in range(n))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "def\\s+rod_inertia\\(M,\\s+L,\\s+n=100000\\):",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Compare with ML²/12",
+          "why": "",
+          "hint": "",
+          "line": "print(round(rod_inertia(3, 2), 6), 3 * 4 / 12)",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "1.0 1.0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Composite centre of mass",
+      "prompt": "Masses 2 kg at x = 0, 3 kg at x = 4, 5 kg at x = 10. Print x̄.",
+      "requirements": [
+        "Prints `6.2`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print((2 * 0 + 3 * 4 + 5 * 10) / 10)\n",
+      "uses": [
+        "m230.triple"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `6.2`",
+          "expect": "6.2"
+        }
+      ],
+      "hints": [
+        "Σmx/Σm."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Centre of mass?",
+      "back": "x̄ = (1/M)∭ xρ dV: the density-weighted average position."
+    }
+  ]
+}

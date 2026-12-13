@@ -1,0 +1,209 @@
+{
+  "id": "p230-m03-l03",
+  "course": "phy230",
+  "module": "p230-m03",
+  "title": "Total internal reflection",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "p230.tir"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Trapping light",
+      "body": "Going from dense to less dense (n₁ > n₂), beyond the **critical angle** θ_c = arcsin(n₂/n₁) no light escapes: it all reflects.\n\nGlass to air: θ_c ≈ 41.8°. Diamond: 24.4°, which is why it sparkles.\n\n**Optical fibres** keep light inside a glass core by total internal reflection, carrying internet traffic across oceans with tiny loss."
+    },
+    {
+      "type": "read",
+      "title": "Critical angles",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "for name, n1 in [(\"water\", 1.33), (\"glass\", 1.5), (\"diamond\", 2.42)]:",
+          "explain": ""
+        },
+        {
+          "code": "    print(name, round(math.degrees(math.asin(1 / n1)), 2))",
+          "explain": ""
+        }
+      ],
+      "output": "water 48.75\nglass 41.81\ndiamond 24.41"
+    },
+    {
+      "type": "teach",
+      "title": "Fibre acceptance",
+      "body": "A fibre with core n₁ and cladding n₂ accepts light within a cone set by its numerical aperture NA = √(n₁² − n₂²). Fibre loss ~0.2 dB/km: after 100 km, 20 dB, so 1% of the light remains and amplifiers are spaced along the line."
+    },
+    {
+      "type": "read",
+      "title": "Fibre loss budget",
+      "lines": [
+        {
+          "code": "loss_db_per_km = 0.2",
+          "explain": ""
+        },
+        {
+          "code": "for km in (10, 50, 100):",
+          "explain": ""
+        },
+        {
+          "code": "    print(km, km * loss_db_per_km, round(10 ** (-km * loss_db_per_km / 10) * 100, 2))",
+          "explain": "dB and % remaining"
+        }
+      ],
+      "output": "10 2.0 63.1\n50 10.0 10.0\n100 20.0 1.0"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Critical angle (°, two decimals) glass n = 1.5 to air",
+          "answer": 41.8103148958,
+          "tol": 0.005,
+          "unit": "°",
+          "method": "arcsin(1/n)."
+        },
+        {
+          "q": "NA (four decimals) for n₁ = 1.48, n₂ = 1.46",
+          "answer": 0.2424871131,
+          "tol": 0.0001,
+          "method": "√(n₁² − n₂²)."
+        },
+        {
+          "q": "% of light left after 20 dB loss",
+          "answer": 1.0,
+          "tol": 0,
+          "unit": "%",
+          "method": "10⁻²."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "TIR requires going from...",
+          "options": [
+            "higher n to lower n",
+            "lower n to higher n"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Diamond sparkles because...",
+          "options": [
+            "its critical angle is small",
+            "it is a mirror"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Fibre link design",
+      "goal": "```\n132.5\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "p230.tir"
+      ],
+      "steps": [
+        {
+          "goal": "Loss budget for a fibre link",
+          "why": "",
+          "hint": "",
+          "line": "tx_dbm, rx_min_dbm = 3.0, -28.0\nloss_km, connector_db, margin_db = 0.2, 1.5, 3.0",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "tx_dbm,\\s+rx_min_dbm\\s+=\\s+3\\.0,\\s+\\-28\\.0",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Maximum length",
+          "why": "",
+          "hint": "",
+          "line": "print(round((tx_dbm - rx_min_dbm - connector_db - margin_db) / loss_km, 1))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "132.5"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Underwater light",
+      "prompt": "Print the critical angle (degrees) for light leaving water (n = 1.33) into air, rounded to 2 decimals.",
+      "requirements": [
+        "Prints `48.75`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "import math\nprint(round(math.degrees(math.asin(1 / 1.33)), 2))\n",
+      "uses": [
+        "p230.tir"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `48.75`",
+          "expect": "48.75"
+        }
+      ],
+      "hints": [
+        "arcsin(1/1.33)."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Total internal reflection?",
+      "back": "From a denser to a less dense medium beyond θ_c = arcsin(n₂/n₁), all light reflects."
+    }
+  ]
+}

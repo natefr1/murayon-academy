@@ -1,0 +1,223 @@
+{
+  "id": "m240-m01-l03",
+  "course": "math240",
+  "module": "m240-m01",
+  "title": "Matrices as transformations",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m240.mat-transform"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "What a matrix does",
+      "body": "A matrix A transforms vectors: x ↦ Ax. Its **columns** are where the basis vectors land.\n\n- Rotation by θ: [[cos θ, −sin θ], [sin θ, cos θ]]\n- Scaling: [[sx, 0], [0, sy]]\n- Shear: [[1, k], [0, 1]]\n\nMatrix multiplication AB = \"do B, then A\". Order matters: AB ≠ BA in general."
+    },
+    {
+      "type": "read",
+      "title": "Rotating a square",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "th = math.radians(90)",
+          "explain": ""
+        },
+        {
+          "code": "R = [[math.cos(th), -math.sin(th)], [math.sin(th), math.cos(th)]]",
+          "explain": ""
+        },
+        {
+          "code": "mul = lambda M, v: [M[0][0] * v[0] + M[0][1] * v[1], M[1][0] * v[0] + M[1][1] * v[1]]",
+          "explain": ""
+        },
+        {
+          "code": "print([[round(c, 6) for c in mul(R, p)] for p in [(1, 0), (1, 1), (0, 1)]])",
+          "explain": ""
+        }
+      ],
+      "output": "[[0.0, 1.0], [-1.0, 1.0], [-1.0, 0.0]]"
+    },
+    {
+      "type": "teach",
+      "title": "Composition",
+      "body": "To rotate then scale, multiply S·R (rightmost acts first). Graphics engines combine model, view and projection matrices into one and apply it to millions of vertices.\n\nIn 3D graphics, 4×4 matrices with homogeneous coordinates also handle translation."
+    },
+    {
+      "type": "read",
+      "title": "Order matters",
+      "lines": [
+        {
+          "code": "def matmul(A, B):",
+          "explain": ""
+        },
+        {
+          "code": "    return [[sum(A[i][k] * B[k][j] for k in range(2)) for j in range(2)] for i in range(2)]",
+          "explain": ""
+        },
+        {
+          "code": "R = [[0, -1], [1, 0]]",
+          "explain": "90° rotation"
+        },
+        {
+          "code": "S = [[2, 0], [0, 1]]",
+          "explain": "stretch x"
+        },
+        {
+          "code": "print(matmul(S, R), matmul(R, S))",
+          "explain": ""
+        }
+      ],
+      "output": "[[0, -2], [1, 0]] [[0, -1], [2, 0]]"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Image of (1, 0) under rotation by 90°: y-component",
+          "answer": 1.0,
+          "tol": 0,
+          "method": "Column 1 of R."
+        },
+        {
+          "q": "[[2, 1], [0, 3]] times (1, 2): first component",
+          "answer": 4.0,
+          "tol": 0,
+          "method": "2 + 2."
+        },
+        {
+          "q": "Entry (1,1) of [[1, 2], [3, 4]]·[[5, 6], [7, 8]]",
+          "answer": 19.0,
+          "tol": 0,
+          "method": "5 + 14."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "A matrix's columns are...",
+          "options": [
+            "images of the basis vectors",
+            "its eigenvalues"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "AB applied to x means...",
+          "options": [
+            "B first, then A",
+            "A first, then B"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "2D transformer",
+      "goal": "```\n[[0.0, 1.732, 0.732, -1.0], [0.0, 1.0, 2.732, 1.732]]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m240.mat-transform"
+      ],
+      "steps": [
+        {
+          "goal": "Matrix multiply for any sizes",
+          "why": "",
+          "hint": "",
+          "line": "def matmul(A, B):\n    return [[sum(A[i][k] * B[k][j] for k in range(len(B))) for j in range(len(B[0]))] for i in range(len(A))]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "def\\s+matmul\\(A,\\s+B\\):",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Rotate 30° then scale by 2, applied to the unit square",
+          "why": "",
+          "hint": "",
+          "line": "import math\nc, s = math.cos(math.radians(30)), math.sin(math.radians(30))\nM = matmul([[2, 0], [0, 2]], [[c, -s], [s, c]])\nsquare = [[0, 1, 1, 0], [0, 0, 1, 1]]\nprint([[round(v, 3) for v in row] for row in matmul(M, square)])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[[0.0, 1.732, 0.732, -1.0], [0.0, 1.0, 2.732, 1.732]]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Shear",
+      "prompt": "Apply the shear [[1, 0.5], [0, 1]] to the points (0,0), (1,0), (1,1), (0,1). Print the transformed list of tuples.",
+      "requirements": [
+        "Prints `[(0.0, 0), (1.0, 0), (1.5, 1), (0.5, 1)]`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "pts = [(0, 0), (1, 0), (1, 1), (0, 1)]\nprint([(x + 0.5 * y, y) for x, y in pts])\n",
+      "uses": [
+        "m240.mat-transform"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `[(0.0, 0), (1.0, 0), (1.5, 1), (0.5, 1)]`",
+          "expect": "[(0.0, 0), (1.0, 0), (1.5, 1), (0.5, 1)]"
+        }
+      ],
+      "hints": [
+        "x′ = x + 0.5y."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What is matrix multiplication geometrically?",
+      "back": "Composition of transformations: AB means apply B, then A."
+    }
+  ]
+}

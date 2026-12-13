@@ -1,0 +1,229 @@
+{
+  "id": "m230-m01-l03",
+  "course": "math230",
+  "module": "m230-m01",
+  "title": "Gradients and directional derivatives",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "m230.gradient"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "The gradient vector",
+      "body": "∇f = (f_x, f_y) (or with f_z in 3D).\n\n- It points in the direction of **steepest increase**\n- Its length is the steepest rate\n- It is **perpendicular** to level curves\n\nDirectional derivative along a unit vector u: D_u f = ∇f · u."
+    },
+    {
+      "type": "read",
+      "title": "Steepest direction on a hill",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "f = lambda x, y: 100 - x * x - 2 * y * y",
+          "explain": ""
+        },
+        {
+          "code": "grad = lambda x, y: (-2 * x, -4 * y)",
+          "explain": ""
+        },
+        {
+          "code": "g = grad(3, 1)",
+          "explain": ""
+        },
+        {
+          "code": "print(g, round(math.hypot(*g), 4))",
+          "explain": ""
+        }
+      ],
+      "output": "(-6, -4) 7.2111"
+    },
+    {
+      "type": "teach",
+      "title": "Gradient descent preview",
+      "body": "To minimise f, step **against** the gradient: p ← p − α∇f(p). This single idea trains neural networks and fits models (MATH310, MATH350).\n\nThe step size α matters: too large overshoots, too small crawls."
+    },
+    {
+      "type": "read",
+      "title": "Descending a bowl",
+      "lines": [
+        {
+          "code": "x, y, a = 4.0, -3.0, 0.1",
+          "explain": ""
+        },
+        {
+          "code": "for _ in range(50):",
+          "explain": ""
+        },
+        {
+          "code": "    gx, gy = 2 * (x - 1), 4 * (y - 2)",
+          "explain": ""
+        },
+        {
+          "code": "    x, y = x - a * gx, y - a * gy",
+          "explain": ""
+        },
+        {
+          "code": "print(round(x, 6), round(y, 6))",
+          "explain": "minimum at (1, 2)"
+        }
+      ],
+      "output": "1.000043 2.0"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "|∇f| for f = 100 − x² − 2y² at (3, 1) (four decimals)",
+          "answer": 7.2111025509,
+          "tol": 0.0001,
+          "method": "|(−6, −4)|."
+        },
+        {
+          "q": "D_u f for ∇f = (3, 4), u = (1, 0)",
+          "answer": 3.0,
+          "tol": 0,
+          "method": "Dot product."
+        },
+        {
+          "q": "Max rate of increase when ∇f = (3, 4)",
+          "answer": 5.0,
+          "tol": 0,
+          "method": "|∇f|."
+        },
+        {
+          "q": "Rate along a level curve",
+          "answer": 0.0,
+          "tol": 0,
+          "method": "Gradient ⟂ level curves."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "The gradient points toward...",
+          "options": [
+            "steepest increase",
+            "steepest decrease"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Gradient descent steps...",
+          "options": [
+            "against the gradient",
+            "along the gradient"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Numeric gradient descent",
+      "goal": "```\n[1.0, 1.0]\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m230.gradient"
+      ],
+      "steps": [
+        {
+          "goal": "Numeric gradient",
+          "why": "",
+          "hint": "",
+          "line": "def grad(f, p, h=1e-6):\n    return [(f(*[p[j] + (h if j == i else 0) for j in range(len(p))]) - f(*[p[j] - (h if j == i else 0) for j in range(len(p))])) / (2 * h) for i in range(len(p))]",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "def\\s+grad\\(f,\\s+p,\\s+h=1e\\-6\\):",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Minimise the Rosenbrock function slowly",
+          "why": "",
+          "hint": "",
+          "line": "f = lambda x, y: (1 - x) ** 2 + 100 * (y - x * x) ** 2\np = [-1.0, 1.0]\nfor _ in range(20000):\n    g = grad(f, p)\n    p = [p[i] - 0.001 * g[i] for i in range(2)]\nprint([round(v, 3) for v in p])",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "[1.0, 1.0]"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Directional derivative",
+      "prompt": "f(x, y) = x²y. Print the directional derivative at (1, 2) in the direction (3, 4)/5.",
+      "requirements": [
+        "Prints `3.2`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "gx, gy = 2 * 1 * 2, 1 * 1\nprint((gx * 3 + gy * 4) / 5)\n",
+      "uses": [
+        "m230.gradient"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `3.2`",
+          "expect": "3.2"
+        }
+      ],
+      "hints": [
+        "∇f = (2xy, x²) = (4, 1)."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "What does the gradient tell you?",
+      "back": "The direction of steepest increase and its rate; it is perpendicular to level curves."
+    }
+  ]
+}

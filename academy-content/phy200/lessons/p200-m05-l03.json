@@ -1,0 +1,253 @@
+{
+  "id": "p200-m05-l03",
+  "course": "phy200",
+  "module": "p200-m05",
+  "title": "Circuit simulation",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "p200.circuit-sim"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Time-stepping a circuit",
+      "body": "Write each component's equation and step in time:\n\n- Capacitor: dV_C/dt = I/C\n- Inductor: dI/dt = V_L/L\n\nA series RLC driven by v(t): L dI/dt = v − IR − V_C. Two state variables (I and V_C), stepped with a small Δt.\n\nCheck against known results: resonance frequency, decay rate R/(2L)."
+    },
+    {
+      "type": "read",
+      "title": "Ringing of an RLC circuit",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "R, L, C = 2.0, 0.01, 100e-6",
+          "explain": ""
+        },
+        {
+          "code": "I, Vc, dt = 0.0, 5.0, 1e-6",
+          "explain": "capacitor starts charged at 5 V"
+        },
+        {
+          "code": "peaks, prev, rising = [], 0.0, False",
+          "explain": ""
+        },
+        {
+          "code": "for k in range(20000):",
+          "explain": ""
+        },
+        {
+          "code": "    I += (-Vc - I * R) / L * dt",
+          "explain": "semi-implicit Euler"
+        },
+        {
+          "code": "    Vc += I / C * dt",
+          "explain": ""
+        },
+        {
+          "code": "    if prev < Vc and not rising:",
+          "explain": ""
+        },
+        {
+          "code": "        rising = True",
+          "explain": ""
+        },
+        {
+          "code": "    if rising and Vc < prev:",
+          "explain": ""
+        },
+        {
+          "code": "        peaks.append(round(prev, 3))",
+          "explain": ""
+        },
+        {
+          "code": "        rising = False",
+          "explain": ""
+        },
+        {
+          "code": "    prev = Vc",
+          "explain": ""
+        },
+        {
+          "code": "print(peaks[:4], round(1 / (2 * math.pi * math.sqrt(L * C)), 1))",
+          "explain": ""
+        }
+      ],
+      "output": "[5.0, 2.659, 1.414, 0.752] 159.2"
+    },
+    {
+      "type": "teach",
+      "title": "Damping regimes",
+      "body": "Series RLC: ζ = (R/2)√(C/L).\n\n- ζ < 1: underdamped, rings\n- ζ = 1: critically damped, fastest without overshoot\n- ζ > 1: overdamped, sluggish\n\nThe same mathematics as a mass-spring-damper (PHY100, MATH300): inductance ↔ mass, capacitance ↔ spring compliance, resistance ↔ friction."
+    },
+    {
+      "type": "read",
+      "title": "Choosing R for critical damping",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "L, C = 0.01, 100e-6",
+          "explain": ""
+        },
+        {
+          "code": "print(round(2 * math.sqrt(L / C), 3))",
+          "explain": "ζ = 1"
+        }
+      ],
+      "output": "20.0"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Damping ratio for R = 2, L = 0.01, C = 100 µF",
+          "answer": 0.1,
+          "tol": 0,
+          "method": "(R/2)√(C/L)."
+        },
+        {
+          "q": "R for critical damping with L = 0.01 H, C = 100 µF",
+          "answer": 20.0,
+          "tol": 0,
+          "unit": "Ω",
+          "method": "2√(L/C)."
+        },
+        {
+          "q": "Decay rate R/(2L) for R = 2, L = 0.01",
+          "answer": 100.0,
+          "tol": 0,
+          "unit": "1/s",
+          "method": "2/0.02."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "ζ < 1 means...",
+          "options": [
+            "the circuit rings",
+            "no oscillation"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Inductance is analogous to...",
+          "options": [
+            "mass",
+            "friction"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Step response",
+      "goal": "```\n12.537 10.0\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "p200.circuit-sim"
+      ],
+      "steps": [
+        {
+          "goal": "Series RLC switched onto 10 V at t = 0",
+          "why": "",
+          "hint": "",
+          "line": "R, L, C = 8.0, 0.01, 100e-6\nI, Vc, dt = 0.0, 0.0, 1e-6\nmax_v = 0.0",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "R,\\s+L,\\s+C\\s+=\\s+8\\.0,\\s+0\\.01,\\s+100e\\-6",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Overshoot of the capacitor voltage",
+          "why": "",
+          "hint": "",
+          "line": "for _ in range(50000):\n    I += (10 - Vc - I * R) / L * dt\n    Vc += I / C * dt\n    max_v = max(max_v, Vc)\nprint(round(max_v, 3), round(Vc, 3))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "12.537 10.0"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Energy check",
+      "prompt": "A 100 µF capacitor at 5 V discharges fully through a resistor. Print the energy (J) the resistor dissipates.",
+      "requirements": [
+        "Prints `0.00125`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(0.5 * 100e-6 * 5 ** 2)\n",
+      "uses": [
+        "p200.circuit-sim"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `0.00125`",
+          "expect": "0.00125"
+        }
+      ],
+      "hints": [
+        "½CV²."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "How is a circuit simulated in time?",
+      "back": "Write dV_C/dt = I/C and dI/dt = V_L/L, then step the state forward with a small time step."
+    }
+  ]
+}

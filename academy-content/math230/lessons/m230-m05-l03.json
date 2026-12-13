@@ -1,0 +1,227 @@
+{
+  "id": "m230-m05-l03",
+  "course": "math230",
+  "module": "m230-m05",
+  "title": "Stokes and the divergence theorem",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "m230.stokes-gauss"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "The same idea in 3D",
+      "body": "**Divergence theorem**: flux out of a closed surface = total divergence inside.\n\n∯_S F · n dS = ∭_V div F dV.\n\n**Stokes' theorem**: circulation around a loop = flux of curl through any surface it bounds.\n\n∮_C F · dr = ∬_S (curl F) · n dS.\n\nTogether with Green's theorem and the FTC, these say: the total of a derivative inside equals the original on the boundary."
+    },
+    {
+      "type": "read",
+      "title": "Divergence theorem on a cube",
+      "lines": [
+        {
+          "code": "## F = (x, y, z): div F = 3, unit cube volume 1 → flux 3",
+          "explain": ""
+        },
+        {
+          "code": "faces = 0.0",
+          "explain": ""
+        },
+        {
+          "code": "for axis in range(3):",
+          "explain": ""
+        },
+        {
+          "code": "    faces += 1.0 * 1.0",
+          "explain": "face at coordinate 1: F · n = 1 over area 1"
+        },
+        {
+          "code": "    faces += 0.0",
+          "explain": "face at coordinate 0: F · n = 0"
+        },
+        {
+          "code": "print(faces, 3 * 1)",
+          "explain": ""
+        }
+      ],
+      "output": "3.0 3"
+    },
+    {
+      "type": "teach",
+      "title": "Gauss's law",
+      "body": "For a point charge, the flux of E through any closed surface around it is q/ε₀, whatever the surface's shape. That follows from the divergence theorem with div E = 0 away from the charge.\n\nThis is how you get E = q/(4πε₀r²) from symmetry alone."
+    },
+    {
+      "type": "read",
+      "title": "Flux through a sphere is independent of radius",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "k, q = 8.99e9, 1e-9",
+          "explain": ""
+        },
+        {
+          "code": "for r in (0.1, 1.0, 10.0):",
+          "explain": ""
+        },
+        {
+          "code": "    E = k * q / r ** 2",
+          "explain": ""
+        },
+        {
+          "code": "    print(r, round(E * 4 * math.pi * r * r, 6), round(q / 8.854e-12, 3))",
+          "explain": ""
+        }
+      ],
+      "output": "0.1 112.971672 112.943\n1.0 112.971672 112.943\n10.0 112.971672 112.943"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Flux of (x, y, z) out of the unit cube",
+          "answer": 3.0,
+          "tol": 0,
+          "method": "div 3 × volume 1."
+        },
+        {
+          "q": "Flux of (x, y, z) out of a sphere of radius 2 (two decimals)",
+          "answer": 100.5309649149,
+          "tol": 0.01,
+          "method": "div 3 × 32π/3."
+        },
+        {
+          "q": "Flux of a divergence-free field out of any closed surface",
+          "answer": 0.0,
+          "tol": 0,
+          "method": "Divergence theorem with div F = 0."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "The divergence theorem relates surface flux to...",
+          "options": [
+            "volume integral of divergence",
+            "curl on the boundary"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Gauss's law flux through a closed surface depends on...",
+          "options": [
+            "the enclosed charge",
+            "the surface shape"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Numerical flux through a sphere",
+      "goal": "```\n12.5664 12.5664\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "m230.stokes-gauss"
+      ],
+      "steps": [
+        {
+          "goal": "Integrate F · n over a sphere of radius R",
+          "why": "",
+          "hint": "",
+          "line": "import math\n\ndef flux(F, R, n=300):\n    s = 0.0\n    dp, dt = math.pi / n, 2 * math.pi / n\n    for i in range(n):\n        p = (i + 0.5) * dp\n        for j in range(n):\n            t = (j + 0.5) * dt\n            nx, ny, nz = math.sin(p) * math.cos(t), math.sin(p) * math.sin(t), math.cos(p)\n            f = F(R * nx, R * ny, R * nz)\n            s += (f[0] * nx + f[1] * ny + f[2] * nz) * R * R * math.sin(p) * dp * dt\n    return s",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "F = (x, y, z) on R = 1: expect 4π",
+          "why": "",
+          "hint": "",
+          "line": "print(round(flux(lambda x, y, z: (x, y, z), 1), 4), round(4 * math.pi, 4))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "12.5664 12.5664"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Gauss box",
+      "prompt": "F = (2x, 0, −z) has divergence 1. Print the flux out of a box 2 × 3 × 4.",
+      "requirements": [
+        "Prints `24`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print((2 - 1) * 2 * 3 * 4)\n",
+      "uses": [
+        "m230.stokes-gauss"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `24`",
+          "expect": "24"
+        }
+      ],
+      "hints": [
+        "div F × volume."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "The big theorems share which idea?",
+      "back": "The integral of a derivative over a region equals the original quantity on its boundary."
+    }
+  ]
+}

@@ -1,0 +1,217 @@
+{
+  "id": "p200-m04-l03",
+  "course": "phy200",
+  "module": "p200-m04",
+  "title": "Transformers and power distribution",
+  "minutes": 15,
+  "lang": "python",
+  "teaches": [
+    "p200.transformer"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Changing voltage with coils",
+      "body": "Two coils on a shared iron core: V_s/V_p = N_s/N_p, and (ideally) power in = power out, so I_s/I_p = N_p/N_s.\n\nTransformers only work with **AC**: they need changing flux.\n\nGrid: generate at ~20 kV, step up to 100s of kV for transmission (tiny current, tiny I²R loss), step down to 120/240 V at homes."
+    },
+    {
+      "type": "read",
+      "title": "Step-down transformer",
+      "lines": [
+        {
+          "code": "Np, Ns, Vp = 2000, 100, 2400.0",
+          "explain": ""
+        },
+        {
+          "code": "Vs = Vp * Ns / Np",
+          "explain": ""
+        },
+        {
+          "code": "P = 1200.0",
+          "explain": "load power"
+        },
+        {
+          "code": "print(Vs, P / Vs, P / Vp)",
+          "explain": "secondary voltage, secondary and primary current"
+        }
+      ],
+      "output": "120.0 10.0 0.5"
+    },
+    {
+      "type": "teach",
+      "title": "Why the grid is AC",
+      "body": "Before efficient power electronics, transformers were the only practical way to change voltage, and they need AC. Today high-voltage DC links are used for very long distances and undersea cables."
+    },
+    {
+      "type": "read",
+      "title": "Loss at two transmission voltages",
+      "lines": [
+        {
+          "code": "P, R = 50e6, 5.0",
+          "explain": "50 MW over a line of 5 Ω"
+        },
+        {
+          "code": "for V in (20e3, 400e3):",
+          "explain": ""
+        },
+        {
+          "code": "    I = P / V",
+          "explain": ""
+        },
+        {
+          "code": "    print(int(V), round(I), round(I * I * R / P * 100, 3))",
+          "explain": "% lost"
+        }
+      ],
+      "output": "20000 2500 62.5\n400000 125 0.156"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Secondary voltage: 2400 V, 2000:100 turns",
+          "answer": 120.0,
+          "tol": 0,
+          "unit": "V",
+          "method": "2400·100/2000."
+        },
+        {
+          "q": "Secondary current for 1200 W at 120 V",
+          "answer": 10.0,
+          "tol": 0,
+          "unit": "A",
+          "method": "P/V."
+        },
+        {
+          "q": "Turns ratio Np/Ns to go from 11 kV to 230 V (two decimals)",
+          "answer": 47.8260869565,
+          "tol": 0.005,
+          "method": "Vp/Vs."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Transformers need...",
+          "options": [
+            "AC",
+            "DC"
+          ],
+          "answer": 0,
+          "why": "Only changing flux induces voltage."
+        },
+        {
+          "q": "Stepping voltage up makes the current...",
+          "options": [
+            "smaller",
+            "larger"
+          ],
+          "answer": 0,
+          "why": "Power is conserved."
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Distribution planner",
+      "goal": "```\n11000 66.116\n33000 7.346\n66000 1.837\n132000 0.459\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "p200.transformer"
+      ],
+      "steps": [
+        {
+          "goal": "Percentage loss for a power, voltage and line resistance",
+          "why": "",
+          "hint": "",
+          "line": "loss = lambda P, V, R: (P / V) ** 2 * R / P * 100",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "loss\\s+=\\s+lambda\\s+P,\\s+V,\\s+R:\\s+\\(P\\s+/\\s+V\\)\\s+\\*\\*\\s+2\\s+\\*\\s+R\\s+/\\s+P\\s+\\*\\s+100",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Lowest standard voltage keeping loss under 2% for 10 MW over 8 Ω",
+          "why": "",
+          "hint": "",
+          "line": "for V in (11e3, 33e3, 66e3, 132e3):\n    print(int(V), round(loss(10e6, V, 8), 3))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "11000 66.116\n33000 7.346\n66000 1.837\n132000 0.459"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Ideal transformer",
+      "prompt": "A 230 V primary with 460 turns feeds a 12 V secondary. Print the secondary turns.",
+      "requirements": [
+        "Prints `24.0`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(460 * 12 / 230)\n",
+      "uses": [
+        "p200.transformer"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `24.0`",
+          "expect": "24.0"
+        }
+      ],
+      "hints": [
+        "Ns = Np·Vs/Vp."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Transformer equations?",
+      "back": "Vs/Vp = Ns/Np and, ideally, Vp·Ip = Vs·Is."
+    }
+  ]
+}

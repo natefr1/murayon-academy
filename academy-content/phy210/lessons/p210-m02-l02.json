@@ -1,0 +1,217 @@
+{
+  "id": "p210-m02-l02",
+  "course": "phy210",
+  "module": "p210-m02",
+  "title": "Convection and cooling",
+  "minutes": 18,
+  "lang": "python",
+  "teaches": [
+    "p210.convection"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "Heat carried by moving fluid",
+      "body": "Convection: q = hAΔT, with h the heat-transfer coefficient (W/m²·K):\n\n- still air: 5–25\n- forced air (fans): 25–250\n- water: 500–10,000+\n\nThat's why liquid cooling handles far more power than air for the same area.\n\n**Newton's law of cooling**: an object cools as T(t) = T_env + (T₀ − T_env)e^{−t/τ}, τ = mc/(hA)."
+    },
+    {
+      "type": "read",
+      "title": "Coffee cooling",
+      "lines": [
+        {
+          "code": "import math",
+          "explain": ""
+        },
+        {
+          "code": "T_env, T0, tau = 21.0, 90.0, 900.0",
+          "explain": "τ in seconds"
+        },
+        {
+          "code": "for minutes in (0, 5, 10, 20, 40):",
+          "explain": ""
+        },
+        {
+          "code": "    print(minutes, round(T_env + (T0 - T_env) * math.exp(-minutes * 60 / tau), 1))",
+          "explain": ""
+        }
+      ],
+      "output": "0 90.0\n5 70.4\n10 56.4\n20 39.2\n40 25.8"
+    },
+    {
+      "type": "teach",
+      "title": "Carrying heat away with flow",
+      "body": "A coolant flow removes q = ṁ c ΔT (ṁ in kg/s). To remove 1 kW with water warming by 10 K: ṁ = 1000/(4186 × 10) ≈ 0.024 kg/s ≈ 1.4 L/min."
+    },
+    {
+      "type": "read",
+      "title": "Coolant flow sizing",
+      "lines": [
+        {
+          "code": "q, c = 1000.0, 4186",
+          "explain": ""
+        },
+        {
+          "code": "for dT in (5, 10, 20):",
+          "explain": ""
+        },
+        {
+          "code": "    mdot = q / (c * dT)",
+          "explain": ""
+        },
+        {
+          "code": "    print(dT, round(mdot, 4), round(mdot * 60, 2))",
+          "explain": "kg/s and L/min"
+        }
+      ],
+      "output": "5 0.0478 2.87\n10 0.0239 1.43\n20 0.0119 0.72"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Convective loss: h = 10, A = 2 m², ΔT = 15 K",
+          "answer": 300.0,
+          "tol": 0,
+          "unit": "W",
+          "method": "hAΔT."
+        },
+        {
+          "q": "Water flow (kg/s, four decimals) to remove 2 kW at ΔT = 10 K",
+          "answer": 0.0477783086,
+          "tol": 0.0001,
+          "unit": "kg/s",
+          "method": "q/(cΔT)."
+        },
+        {
+          "q": "Fraction of the initial temperature excess left after one τ (four decimals)",
+          "answer": 0.3678794412,
+          "tol": 0.0001,
+          "method": "e⁻¹."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Which has the highest h?",
+          "options": [
+            "Water flow",
+            "Still air"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Newton's cooling is...",
+          "options": [
+            "exponential approach to ambient",
+            "linear"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Cooling time",
+      "goal": "```\n10 48.6\n60 8.1\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "p210.convection"
+      ],
+      "steps": [
+        {
+          "goal": "Time for an object to cool to a target",
+          "why": "",
+          "hint": "",
+          "line": "import math\n\ndef time_to(T_target, T0, T_env, m, c, h, A):\n    tau = m * c / (h * A)\n    return -tau * math.log((T_target - T_env) / (T0 - T_env))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "import\\s+math",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "An aluminium part (0.5 kg) from 200 °C to 50 °C in still vs fan air",
+          "why": "",
+          "hint": "",
+          "line": "for h in (10, 60):\n    print(h, round(time_to(50, 200, 25, 0.5, 900, h, 0.03) / 60, 1))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "10 48.6\n60 8.1"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Fan cooling",
+      "prompt": "A board dissipates 40 W from 0.05 m² of surface at h = 80 W/m²·K. Print the steady surface temperature rise ΔT = q/(hA).",
+      "requirements": [
+        "Prints `10.0`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(40 / (80 * 0.05))\n",
+      "uses": [
+        "p210.convection"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `10.0`",
+          "expect": "10.0"
+        }
+      ],
+      "hints": [
+        "Rearrange q = hAΔT."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Why does liquid cooling outperform air?",
+      "back": "Liquids have far higher heat-transfer coefficients and heat capacities."
+    }
+  ]
+}

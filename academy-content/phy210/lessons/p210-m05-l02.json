@@ -1,0 +1,234 @@
+{
+  "id": "p210-m05-l02",
+  "course": "phy210",
+  "module": "p210-m05",
+  "title": "Cooling-system design",
+  "minutes": 20,
+  "lang": "python",
+  "teaches": [
+    "p210.cooling-design"
+  ],
+  "steps": [
+    {
+      "type": "teach",
+      "title": "A design method",
+      "body": "1. Find the heat load P (W) and the maximum allowed temperature\n2. Build the thermal resistance chain from source to ambient\n3. Required total R ≤ (T_max − T_ambient)/P\n4. Pick parts (paste, heatsink, fan, radiator, coolant flow) to meet it with margin\n5. Check transients: heat capacity buys time for short spikes\n\nWrite down every assumption (ambient temperature, airflow, altitude). Most cooling failures come from wrong assumptions, not wrong formulas."
+    },
+    {
+      "type": "read",
+      "title": "Required resistance",
+      "lines": [
+        {
+          "code": "P, Tmax, Tamb = 250.0, 85.0, 40.0",
+          "explain": ""
+        },
+        {
+          "code": "R_needed = (Tmax - Tamb) / P",
+          "explain": ""
+        },
+        {
+          "code": "chain = {\"die-case\": 0.05, \"paste\": 0.03, \"cold plate\": 0.04}",
+          "explain": ""
+        },
+        {
+          "code": "print(round(R_needed, 4), round(R_needed - sum(chain.values()), 4))",
+          "explain": "left for the radiator"
+        }
+      ],
+      "output": "0.18 0.06"
+    },
+    {
+      "type": "teach",
+      "title": "Transients",
+      "body": "A lumped model: C dT/dt = P − (T − T_amb)/R. Time constant τ = RC. A short 10 s burst with τ = 60 s barely moves the temperature; a sustained load reaches T_amb + PR."
+    },
+    {
+      "type": "read",
+      "title": "Burst vs sustained load",
+      "lines": [
+        {
+          "code": "R, C, Tamb, dt = 0.2, 300.0, 25.0, 0.1",
+          "explain": ""
+        },
+        {
+          "code": "T, peak = Tamb, Tamb",
+          "explain": ""
+        },
+        {
+          "code": "for k in range(int(600 / dt)):",
+          "explain": ""
+        },
+        {
+          "code": "    t = k * dt",
+          "explain": ""
+        },
+        {
+          "code": "    P = 400.0 if t < 10 else 100.0",
+          "explain": ""
+        },
+        {
+          "code": "    T += (P - (T - Tamb) / R) / C * dt",
+          "explain": ""
+        },
+        {
+          "code": "    peak = max(peak, T)",
+          "explain": ""
+        },
+        {
+          "code": "print(round(peak, 2), round(T, 2), Tamb + 100 * R)",
+          "explain": ""
+        }
+      ],
+      "output": "45.0 45.0 45.0"
+    },
+    {
+      "type": "drill",
+      "title": "Practice",
+      "problems": [
+        {
+          "q": "Required R (K/W) for 250 W, 85 °C max, 40 °C ambient",
+          "answer": 0.18,
+          "tol": 0,
+          "unit": "K/W",
+          "method": "45/250."
+        },
+        {
+          "q": "Steady temperature: 100 W through 0.2 K/W at 25 °C",
+          "answer": 45.0,
+          "tol": 0,
+          "unit": "°C",
+          "method": "T + PR."
+        },
+        {
+          "q": "τ (s) for R = 0.2 K/W, C = 300 J/K",
+          "answer": 60.0,
+          "tol": 0,
+          "unit": "s",
+          "method": "RC."
+        }
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        {
+          "q": "Most cooling failures come from...",
+          "options": [
+            "wrong assumptions",
+            "wrong formulas"
+          ],
+          "answer": 0,
+          "why": ""
+        },
+        {
+          "q": "Heat capacity helps with...",
+          "options": [
+            "short power spikes",
+            "sustained loads"
+          ],
+          "answer": 0,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "type": "type",
+      "title": "Radiator check",
+      "goal": "```\n2.986 50.0 52.99\n```",
+      "file": "main.py",
+      "start": "",
+      "uses": [
+        "p210.cooling-design"
+      ],
+      "steps": [
+        {
+          "goal": "Water loop: flow, coolant rise and radiator",
+          "why": "",
+          "hint": "",
+          "line": "P = 250.0\nmdot = 0.02  # kg/s water\ndT_water = P / (mdot * 4186)\nhA_radiator = 25.0  # W/K",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "pattern",
+              "name": "step1",
+              "regex": "P\\s+=\\s+250\\.0",
+              "say": "Write the line shown in the goal."
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        },
+        {
+          "goal": "Coolant temperatures with 40 °C air",
+          "why": "",
+          "hint": "",
+          "line": "T_cool_out = 40 + P / hA_radiator\nprint(round(dT_water, 3), round(T_cool_out, 2), round(T_cool_out + dT_water, 2))",
+          "explain": "",
+          "checks": [
+            {
+              "kind": "output",
+              "name": "step2",
+              "expect": "2.986 50.0 52.99"
+            }
+          ],
+          "mistakes": [
+            {
+              "regex": "^\\s*print\\s+[^(\\s]",
+              "say": "In Python 3, print needs parentheses: `print(x)`."
+            },
+            {
+              "regex": "\\^",
+              "say": "In Python, `^` is not a power. Use `**`: `2 ** 10`."
+            },
+            {
+              "regex": ";\\s*$",
+              "say": "Python lines do not end with `;`."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "assignment",
+      "title": "Fan upgrade",
+      "prompt": "A heatsink has R = 0.6 K/W in still air and 0.25 K/W with a fan. For 80 W at 30 °C ambient, print both sink temperatures.",
+      "requirements": [
+        "Prints `78.0 50.0`"
+      ],
+      "file": "main.py",
+      "start": "",
+      "solution": "print(30 + 80 * 0.6, 30 + 80 * 0.25)\n",
+      "uses": [
+        "p210.cooling-design"
+      ],
+      "checks": [
+        {
+          "kind": "output",
+          "name": "Prints `78.0 50.0`",
+          "expect": "78.0 50.0"
+        }
+      ],
+      "hints": [
+        "T + PR."
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "front": "Steps of cooling design?",
+      "back": "Heat load and limit, resistance chain, required R, pick parts with margin, check transients."
+    }
+  ]
+}
